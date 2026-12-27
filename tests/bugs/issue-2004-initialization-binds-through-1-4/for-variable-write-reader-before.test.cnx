@@ -2,9 +2,9 @@
 // test-adr: 057
 // #2004: `count <- 5` writes the `for` variable, not the scope member it
 // shadows, so the member is never initialized -- the reader before the writer
-u32 flag <- 0;
+u32 flagBefore <- 0;
 
-scope S {
+scope SBefore {
     u32 count;
 
     public u32 get() {
@@ -12,7 +12,7 @@ scope S {
     }
 
     public void set() {
-        for (u32 count <- 0; flag < 3; flag +<- 1) {
+        for (u32 count <- 0; flagBefore < 3; flagBefore +<- 1) {
             count <- 5;
         }
     }

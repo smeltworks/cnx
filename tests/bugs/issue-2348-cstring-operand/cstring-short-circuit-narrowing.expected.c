@@ -31,11 +31,11 @@ static inline uint64_t cnx_clamp_add_u64(uint64_t a, uint64_t b) {
     return (uint64_t)(a + (uint64_t)b);
 }
 
-const char haystack[33] = "hello hello";
+const char haystackNarrowing[33] = "hello hello";
 
 uint32_t lengthAfterGuard(void) {
-    const char* c_a = strstr(haystack, "lo");
-    const char* c_b = strstr(haystack, "he");
+    const char* c_a = strstr(haystackNarrowing, "lo");
+    const char* c_b = strstr(haystackNarrowing, "he");
     if (c_a == NULL || c_b == NULL) {
         return 0U;
     }
@@ -43,17 +43,17 @@ uint32_t lengthAfterGuard(void) {
 }
 
 uint32_t lengthAfterSpelledGuard(void) {
-    const char* c_a = strstr(haystack, "lo");
-    const char* c_b = strstr(haystack, "he");
+    const char* c_a = strstr(haystackNarrowing, "lo");
+    const char* c_b = strstr(haystackNarrowing, "he");
     if ((c_a != NULL && c_b != NULL) == false) {
         return 0U;
     }
     return (uint32_t)(cnx_clamp_add_u64(strlen(c_a), strlen(c_b)));
 }
 
-int main(void) {
-    const char* c_pos = strstr(haystack, "lo");
-    const char* c_he = strstr(haystack, "he");
+uint32_t runNarrowing(void) {
+    const char* c_pos = strstr(haystackNarrowing, "lo");
+    const char* c_he = strstr(haystackNarrowing, "he");
     const bool hasText = c_pos != NULL && strlen(c_pos) > 0;
     if (hasText == false) {
         return 1U;

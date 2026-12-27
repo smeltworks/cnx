@@ -27,7 +27,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // The card's own probe, so the snapshot shows its spelling. The step reads
 // `cnx_clamp_add_u32(i, 1)`: the `U` a statement gets is #1647's, since a
 // `for` header does not go through the assignment pipeline.
-uint32_t steps(void) {
+uint32_t stepsCounter(void) {
     uint32_t n = 0U;
     for (uint32_t i = 0U; i < 3; i = cnx_clamp_add_u32(i, 1U)) {
         n = cnx_clamp_add_u32(n, 1U);
@@ -35,7 +35,7 @@ uint32_t steps(void) {
     return n;
 }
 
-uint32_t passes(void) {
+uint32_t passesCounter(void) {
     uint32_t n = 0U;
     for (uint32_t i = 4294967290U; i < 4294967295; i = cnx_clamp_add_u32(i, 10U)) {
         n = cnx_clamp_add_u32(n, 1U);
@@ -46,12 +46,12 @@ uint32_t passes(void) {
     return n;
 }
 
-int main(void) {
-    const uint32_t count = passes();
+uint32_t runCounter(void) {
+    const uint32_t count = passesCounter();
     if (count != 1) {
         return 1U;
     }
-    const uint32_t three = steps();
+    const uint32_t three = stepsCounter();
     if (three != 3) {
         return 3U;
     }

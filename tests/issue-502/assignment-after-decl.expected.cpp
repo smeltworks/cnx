@@ -9,11 +9,11 @@
 
 // test-cpp-only
 // Tests: Issue #502 - Assignment after declaration (not just initialization)
-#include "SeaDash.hpp"
+#include "../../../../../tests/issue-502/SeaDash.hpp"
 
 #include <stdbool.h>
 
-void test(void) {
+void testAssignment(void) {
     SeaDash::Parse::ParseResult result = {};
     result = (SeaDash::Parse::ParseResult){ .data = {1, 2, 3, 0, 0, 0, 0, 0}, .count = 3, .success = !false };
 }

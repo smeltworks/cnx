@@ -11,13 +11,13 @@
 // A whole array written by `<-` is copied element by element, counting in
 // `uint32_t`. A `f32` array writes no other <stdint.h> type, so the type is
 // planned from the write itself.
-const float pattern[4] = {1.0, 2.0, 3.0, 4.0};
+const float patternAssignment[4] = {1.0, 2.0, 3.0, 4.0};
 
-float latest[4] = {0.0, 0.0, 0.0, 0.0};
+float latestAssignment[4] = {0.0, 0.0, 0.0, 0.0};
 
 void refresh(void) {
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 4U; cnx_tmp0++) {
-        latest[cnx_tmp0] = pattern[cnx_tmp0];
+        latestAssignment[cnx_tmp0] = patternAssignment[cnx_tmp0];
     }
 }

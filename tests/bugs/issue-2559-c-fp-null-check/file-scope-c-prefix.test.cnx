@@ -6,20 +6,20 @@
 #include <string.h>
 #include "nullable-globals.cnx"
 
-string<16> haystack <- "hello";
+string<16> haystackPrefix <- "hello";
 mut cstring c_glob;
 
-void find() {
-    c_glob <- strstr(haystack, "z");
+void findPrefix() {
+    c_glob <- strstr(haystackPrefix, "z");
     if (c_glob != C_NULL) {
         u64 n <- strlen(c_glob);
     }
 }
 
-u32 main() {
-    find();
+u32 entryPrefix() {
+    findPrefix();
     u64 m <- strlen(c_glob);
-    u64 s <- strlen(c_shared);
+    u64 s <- strlen(c_sharedNullable);
     u64 g <- strlen(global.c_glob);
     return 0;
 }

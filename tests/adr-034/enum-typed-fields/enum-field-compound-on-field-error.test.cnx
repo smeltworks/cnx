@@ -12,22 +12,22 @@
 // A compound operator on a field with no enum stays E0857:
 // ../bitmap-compound-same-file-error.test.cnx.
 
-enum Mode {
+enum ModeOn {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlOn {
+    ModeOn MODE[2],
     COUNT[6]
 }
 
-struct Holder {
-    Control control;
+struct HolderOn {
+    ControlOn control;
 }
 
-void adjust(mut Control c, mut Holder holder, mut Control[2] many) {
+void adjustOn(mut ControlOn c, mut HolderOn holder, mut ControlOn[2] many) {
     c.MODE +<- 1;
     c.MODE -<- 1;
     c.MODE |<- 1;

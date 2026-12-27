@@ -6,16 +6,19 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern char source[65];
-extern char dest[65];
+extern char sourceVarVar[65];
+extern char destVarVar[65];
 
 /* Function prototypes */
 void copyString(void);
+uint32_t runVarVar(void);
 
 #ifdef __cplusplus
 }

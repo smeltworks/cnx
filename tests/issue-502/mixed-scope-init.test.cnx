@@ -4,7 +4,7 @@
 #include "SeaDash.hpp"
 
 // cnx scope with a struct type
-scope Motor {
+scope MotorMixed {
     public struct State {
         i32 position;
         bool running;
@@ -13,7 +13,7 @@ scope Motor {
 
 // Wrapper combining cnx scope type and C++ namespace type
 struct MixedWrapper {
-    Motor.State motor;
+    MotorMixed.State motor;
     SeaDash.Parse.ParseResult parsed;
 }
 

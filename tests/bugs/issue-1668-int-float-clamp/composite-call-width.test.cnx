@@ -1,9 +1,9 @@
 // test-execution
 // #1668 (C6b, S11): a composite's clamp helper is sized by every value leaf
 // the one operand typer types -- a scope method's result included. Before,
-// 2.2 typed only the variable, so `small + Meter.reading()` saturated at
+// 2.2 typed only the variable, so `small + MeterCallWidth.reading()` saturated at
 // u8's 255 though the sum is a u32.
-scope Meter {
+scope MeterCallWidth {
     public u32 reading() {
         return 100;
     }
@@ -13,13 +13,13 @@ scope Meter {
     }
 }
 
-u32 main() {
+u32 runCallWidth() {
     u8 small <- 200;
-    u32 r <- small + Meter.reading();
+    u32 r <- small + MeterCallWidth.reading();
     if (r != 300) {
         return 1;
     }
-    u32 d <- Meter.doubled(small);
+    u32 d <- MeterCallWidth.doubled(small);
     if (d != 300) {
         return 2;
     }

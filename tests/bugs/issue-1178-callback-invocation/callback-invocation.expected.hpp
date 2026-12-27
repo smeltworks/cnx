@@ -13,22 +13,23 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*record_fp)(const uint8_t);
+typedef void (*recordCallback_fp)(const uint8_t);
 typedef void (*inspect_fp)(const uint8_t);
 
 /* Struct definitions */
-typedef struct Sample {
+typedef struct SampleCallback {
     uint8_t value;
-} Sample;
+} SampleCallback;
 
 /* External variables */
-extern uint8_t witness;
+extern uint8_t witnessCallback;
 
 /* Function prototypes */
-void record(const uint8_t v);
+void recordCallback(const uint8_t v);
 void inspect(const uint8_t v);
-void viaParameter(record_fp cb, const uint8_t value);
-uint8_t Bus__publish(const uint8_t value);
+void viaParameterCallback(recordCallback_fp cb, const uint8_t value);
+uint8_t BusCallback__publish(const uint8_t value);
+uint32_t runCallback(void);
 
 #ifdef __cplusplus
 }

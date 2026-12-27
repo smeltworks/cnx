@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "clamp-u8.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -27,7 +29,7 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // Tests: clamp modifier for u8 type (0 to 255)
 // Validates overflow clamps to 255, underflow clamps to 0
 // ADR-044: Per-variable overflow semantics
-int main(void) {
+uint32_t runClampU8(void) {
     uint8_t val = 200U;
     val = cnx_clamp_add_u8(val, 100U);
     if (val != 255) {

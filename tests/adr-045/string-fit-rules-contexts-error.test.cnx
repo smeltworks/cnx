@@ -5,29 +5,29 @@
 // method. At file scope a substring can only be read as an argument, since a
 // string there takes only a literal.
 
-string<8> source <- "abc";
+string<8> sourceFitContexts <- "abc";
 
-u32 take(string<8> s) {
+u32 takeFitContexts(string<8> s) {
     return 0;
 }
 
 // ASSERTION -- E0865, global variable.
-u32 OUT_OF_BOUNDS <- take(source[6, 4]);
+u32 OUT_OF_BOUNDSFitContexts <- takeFitContexts(sourceFitContexts[6, 4]);
 
-scope Holder {
+scope HolderFitContexts {
     // ASSERTION -- E0865, scope member.
-    u32 outOfBounds <- take(source[6, 4]);
+    u32 outOfBounds <- takeFitContexts(sourceFitContexts[6, 4]);
 
     public u32 read() {
         // NEGATIVE CONTROL -- a substring within its source.
-        string<4> okWithin <- source[4, 4];
+        string<4> okWithin <- sourceFitContexts[4, 4];
 
         // ASSERTION -- E0865, scope method.
-        string<4> outOfBoundsLocal <- source[6, 4];
+        string<4> outOfBoundsLocal <- sourceFitContexts[6, 4];
         return 0;
     }
 }
 
-u32 main() {
+u32 entryFitContexts() {
     return 0;
 }

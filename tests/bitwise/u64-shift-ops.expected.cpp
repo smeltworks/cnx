@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "u64-shift-ops.test.hpp"
+
 #include <stdint.h>
 
 // test-coverage: 5.5-u64-left-shift, 5.6-u64-right-shift
 // test-execution
 // Test u64 shift operations: left shift (<<) and right shift (>>)
 // Coverage: Section 5.5-5.6 for u64 type
-int main(void) {
+uint32_t runU64Ops(void) {
     const uint64_t a = 0x0000000000000001ULL;
     const uint64_t left1 = a << 1ULL;
     const uint64_t left32 = a << 32ULL;

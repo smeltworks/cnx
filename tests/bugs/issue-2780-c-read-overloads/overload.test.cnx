@@ -6,7 +6,7 @@
 // `pick(d)` was a false E0895.
 #include "devices.h"
 
-i32 main() {
+u32 runOv() {
     mut Dev d <- dev_open();
     i32 chosen <- pick(d);
     if (chosen != 2) {

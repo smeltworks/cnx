@@ -10,18 +10,18 @@
 // #2003: a write to `this.count` inside `forever` is a write the analysis
 // sees. `get` reads `count`, and `run` calls it after that write, so the read
 // is defined (ADR-015).
-/* Scope: S */
-static uint32_t S__count = 0;
-static uint32_t S__seen = 0;
+/* Scope: SForever */
+static uint32_t SForever__count = 0;
+static uint32_t SForever__seen = 0;
 
-uint32_t S__get(void) {
-    return S__count;
+uint32_t SForever__get(void) {
+    return SForever__count;
 }
 
-void S__run(void) {
+void SForever__run(void) {
     /* MISRA C:2012 Rule 14.3: infinite loop written as `for (;;)` for cnx `forever` (`while (1)` has a controlling expression with an invariant value, which the rule forbids). */
     for (;;) {
-        S__count = 5U;
-        S__seen = S__get();
+        SForever__count = 5U;
+        SForever__seen = SForever__get();
     }
 }

@@ -11,14 +11,14 @@
 // callee still received #268 auto-const.
 //
 // `s` is never written locally, so PassByValueAnalyzer saw no local write and
-// applied auto-const, emitting `const Sample*`. Sensors.bump does mutate its
-// parameter, so lib/sensors.h declares `Sample*` — and the call discarded the
+// applied auto-const, emitting `const SampleSens*`. Sensors.bump does mutate its
+// parameter, so lib/sensors.h declares `SampleSens*` — and the call discarded the
 // const qualifier:
 //
 //     warning: passing argument 1 of 'Sensors__bump' discards 'const'
 //              qualifier from pointer target type [-Wdiscarded-qualifiers]
 //
-// The transpiler still exited 0. C++ mode was already correct (`Sample&` on
+// The transpiler still exited 0. C++ mode was already correct (`SampleSens&` on
 // both sides), so the divergence was C-mode-only: one decision — "does this
 // callee modify its parameter?" — was answered from accumulated cross-file
 // data in C++ and from per-file data only in C.
@@ -44,15 +44,15 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-/* Scope: Consumer */
+/* Scope: ConsumerCross */
 
-void Consumer__bumpTwice(Sample& s) {
-    Sensors__bump(s);
-    Sensors__bump(s);
+void ConsumerCross__bumpTwice(SampleSens& s) {
+    SensorsSens__bump(s);
+    SensorsSens__bump(s);
 }
 
-uint8_t Consumer__readTwice(const Sample& s) {
-    const uint8_t first = Sensors__readValue(s);
-    const uint8_t second = Sensors__readValue(s);
+uint8_t ConsumerCross__readTwice(const SampleSens& s) {
+    const uint8_t first = SensorsSens__readValue(s);
+    const uint8_t second = SensorsSens__readValue(s);
     return cnx_clamp_add_u8(first, second);
 }

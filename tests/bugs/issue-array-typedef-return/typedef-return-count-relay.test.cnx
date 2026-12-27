@@ -5,10 +5,10 @@
 // hw-relay.h. The full list above it must stay silent.
 #include "hw-relay.h"
 
-hw_bytes_t full() {
+hw_bytes_t fullRelay() {
     return [1, 2, 3, 4];
 }
 
-hw_bytes_t partial() {
+hw_bytes_t partialRelay() {
     return [1, 2];
 }

@@ -2,6 +2,6 @@
 // has no reason to include buf-size.h.
 #include "buf-size.h"
 
-u32 count() {
+u32 countMid() {
     return BUF_SIZE;
 }

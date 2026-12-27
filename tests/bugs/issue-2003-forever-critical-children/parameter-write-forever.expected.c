@@ -22,13 +22,13 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // #2003: a parameter written inside `forever` is a modified parameter, so it
 // is passed by pointer (by reference in C++) and not as const
-uint32_t sink = 0U;
+uint32_t sinkParameter = 0U;
 
-void spin(Point* p) {
+void spinParameter(PointParameter* p) {
     /* MISRA C:2012 Rule 14.3: infinite loop written as `for (;;)` for cnx `forever` (`while (1)` has a controlling expression with an invariant value, which the rule forbids). */
     for (;;) {
         p->x = 3U;
-        sink = p->x;
+        sinkParameter = p->x;
     }
 }
 
@@ -36,6 +36,6 @@ void spinScalar(uint32_t* n) {
     /* MISRA C:2012 Rule 14.3: infinite loop written as `for (;;)` for cnx `forever` (`while (1)` has a controlling expression with an invariant value, which the rule forbids). */
     for (;;) {
         (*n) = cnx_clamp_add_u32((*n), 1U);
-        sink = (*n);
+        sinkParameter = (*n);
     }
 }

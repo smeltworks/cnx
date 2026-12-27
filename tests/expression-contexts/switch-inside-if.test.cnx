@@ -2,9 +2,9 @@
 // test-execution
 // Tests: switch statements nested inside if/else branches
 // Coverage: Section 33.2 - Statement Nesting
-mut u32 result <- 0;
+mut u32 resultSwitchInside <- 0;
 
-u32 main() {
+u32 runSwitchInside() {
     // === SWITCH IN IF-TRUE BRANCH ===
 
     // Test 1: Switch in simple if (true condition)
@@ -14,40 +14,40 @@ u32 main() {
     if (cond = true) {
         switch (selector) {
             case 0 {
-                result <- 100;
+                resultSwitchInside <- 100;
             }
             case 1 {
-                result <- 101;
+                resultSwitchInside <- 101;
             }
             case 2 {
-                result <- 102;
+                resultSwitchInside <- 102;
             }
             default {
-                result <- 199;
+                resultSwitchInside <- 199;
             }
         }
     }
-    if (result != 101) {
+    if (resultSwitchInside != 101) {
         return 1;
     }
 
     // Test 2: Switch in if (false condition - should not execute)
-    result <- 0;
+    resultSwitchInside <- 0;
     cond <- false;
     if (cond = true) {
         switch (selector) {
             case 0 {
-                result <- 200;
+                resultSwitchInside <- 200;
             }
             case 1 {
-                result <- 201;
+                resultSwitchInside <- 201;
             }
             default {
-                result <- 299;
+                resultSwitchInside <- 299;
             }
         }
     }
-    if (result != 0) {
+    if (resultSwitchInside != 0) {
         return 2;
     }
 
@@ -57,24 +57,24 @@ u32 main() {
     cond <- false;
     selector <- 2;
     if (cond = true) {
-        result <- 300;
+        resultSwitchInside <- 300;
     } else {
         switch (selector) {
             case 0 {
-                result <- 400;
+                resultSwitchInside <- 400;
             }
             case 1 {
-                result <- 401;
+                resultSwitchInside <- 401;
             }
             case 2 {
-                result <- 402;
+                resultSwitchInside <- 402;
             }
             default {
-                result <- 499;
+                resultSwitchInside <- 499;
             }
         }
     }
-    if (result != 402) {
+    if (resultSwitchInside != 402) {
         return 3;
     }
 
@@ -84,19 +84,19 @@ u32 main() {
     if (cond = true) {
         switch (selector) {
             case 0 {
-                result <- 500;
+                resultSwitchInside <- 500;
             }
             case 1 {
-                result <- 501;
+                resultSwitchInside <- 501;
             }
             default {
-                result <- 599;
+                resultSwitchInside <- 599;
             }
         }
     } else {
-        result <- 999;
+        resultSwitchInside <- 999;
     }
-    if (result != 500) {
+    if (resultSwitchInside != 500) {
         return 4;
     }
 
@@ -110,32 +110,32 @@ u32 main() {
     if (cond = true) {
         switch (selA) {
             case 0 {
-                result <- 600;
+                resultSwitchInside <- 600;
             }
             case 1 {
-                result <- 601;
+                resultSwitchInside <- 601;
             }
             default {
-                result <- 699;
+                resultSwitchInside <- 699;
             }
         }
     } else {
         switch (selB) {
             case 0 {
-                result <- 700;
+                resultSwitchInside <- 700;
             }
             case 1 {
-                result <- 701;
+                resultSwitchInside <- 701;
             }
             case 2 {
-                result <- 702;
+                resultSwitchInside <- 702;
             }
             default {
-                result <- 799;
+                resultSwitchInside <- 799;
             }
         }
     }
-    if (result != 601) {
+    if (resultSwitchInside != 601) {
         return 5;
     }
 
@@ -144,32 +144,32 @@ u32 main() {
     if (cond = true) {
         switch (selA) {
             case 0 {
-                result <- 600;
+                resultSwitchInside <- 600;
             }
             case 1 {
-                result <- 601;
+                resultSwitchInside <- 601;
             }
             default {
-                result <- 699;
+                resultSwitchInside <- 699;
             }
         }
     } else {
         switch (selB) {
             case 0 {
-                result <- 700;
+                resultSwitchInside <- 700;
             }
             case 1 {
-                result <- 701;
+                resultSwitchInside <- 701;
             }
             case 2 {
-                result <- 702;
+                resultSwitchInside <- 702;
             }
             default {
-                result <- 799;
+                resultSwitchInside <- 799;
             }
         }
     }
-    if (result != 702) {
+    if (resultSwitchInside != 702) {
         return 6;
     }
 
@@ -184,18 +184,18 @@ u32 main() {
         if (inner = true) {
             switch (selector) {
                 case 0 {
-                    result <- 800;
+                    resultSwitchInside <- 800;
                 }
                 case 1 {
-                    result <- 801;
+                    resultSwitchInside <- 801;
                 }
                 default {
-                    result <- 899;
+                    resultSwitchInside <- 899;
                 }
             }
         }
     }
-    if (result != 801) {
+    if (resultSwitchInside != 801) {
         return 7;
     }
 
@@ -205,23 +205,23 @@ u32 main() {
     selector <- 0;
 
     if (outer = true) {
-        result <- 900;
+        resultSwitchInside <- 900;
     } else {
         if (inner = true) {
             switch (selector) {
                 case 0 {
-                    result <- 901;
+                    resultSwitchInside <- 901;
                 }
                 case 1 {
-                    result <- 902;
+                    resultSwitchInside <- 902;
                 }
                 default {
-                    result <- 999;
+                    resultSwitchInside <- 999;
                 }
             }
         }
     }
-    if (result != 901) {
+    if (resultSwitchInside != 901) {
         return 8;
     }
 
@@ -234,17 +234,17 @@ u32 main() {
     if (outer = true) {
         switch (selector) {
             case 0 {
-                result <- 1000;
+                resultSwitchInside <- 1000;
             }
             case 1 {
-                result <- 1001;
+                resultSwitchInside <- 1001;
             }
             default {
-                result <- 1099;
+                resultSwitchInside <- 1099;
             }
         }
     }
-    if (result != 1099) {
+    if (resultSwitchInside != 1099) {
         return 9;
     }
 
@@ -297,20 +297,20 @@ u32 main() {
     if (cond = true) {
         switch (signedSel) {
             case 0 {
-                result <- 1200;
+                resultSwitchInside <- 1200;
             }
             case 1 {
-                result <- 1201;
+                resultSwitchInside <- 1201;
             }
             case 2 {
-                result <- 1202;
+                resultSwitchInside <- 1202;
             }
             default {
-                result <- 1299;
+                resultSwitchInside <- 1299;
             }
         }
     }
-    if (result != 1201) {
+    if (resultSwitchInside != 1201) {
         return 12;
     }
 

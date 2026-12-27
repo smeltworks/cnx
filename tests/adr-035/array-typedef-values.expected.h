@@ -7,23 +7,24 @@
  */
 
 #include <stdint.h>
-#include "array-typedef.h"
+#include "../../../../../tests/adr-035/array-typedef.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Packet {
+typedef struct PacketTypedefValues {
     bytes_t data;
-} Packet;
+} PacketTypedefValues;
 
 /* External variables */
-extern const bytes_t table;
-extern const bytes_t filled;
+extern const bytes_t tableTypedefValues;
+extern const bytes_t filledTypedefValues;
 
 /* Function prototypes */
-uint32_t sum(const bytes_t values);
+uint32_t sumTypedefValues(const bytes_t values);
+uint32_t runTypedefValues(void);
 
 #ifdef __cplusplus
 }

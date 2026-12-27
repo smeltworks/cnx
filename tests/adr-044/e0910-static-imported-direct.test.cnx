@@ -10,16 +10,16 @@
 // NEGATIVE CONTROL: Wide adds at u16 and fits adds 5, and must stay silent.
 #include "adr-044-values.cnx"
 
-u8 Sum <- BASE + BASE;
-u16 Wide <- (u16)BASE + (u16)BASE;
+u8 SumStatic <- BASEValues + BASEValues;
+u16 WideStatic <- (u16)BASEValues + (u16)BASEValues;
 
-scope Holder {
-    u8 doubled <- BASE + BASE;
-    u8 fits <- BASE + 5;
+scope HolderStatic {
+    u8 doubled <- BASEValues + BASEValues;
+    u8 fits <- BASEValues + 5;
 
     public u32 total() {
         return doubled + fits;
     }
 }
 
-void main() {}
+void entryStatic() {}

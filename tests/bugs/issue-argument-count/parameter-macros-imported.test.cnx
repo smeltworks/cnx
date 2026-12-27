@@ -5,8 +5,8 @@
 
 #include "parameter-macros-holder.cnx"
 
-u32 main() {
-    Joiner joiner <- tailJoiner();
+u32 runParameterImported() {
+    JoinerHolder joiner <- tailJoinerHolder();
     mut u32 result <- 0;
     if (joiner.joined != C_NULL) {
         result <- joiner.joined(3, 4);

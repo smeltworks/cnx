@@ -7,8 +7,8 @@
 // leak, moved from Render's requirement map to its form facts.
 #include "lib/origin.cnx"
 
-u32 main() {
-    i32 x <- originX();
+u32 runForm() {
+    i32 x <- originXOrigin();
     if (x != 0) {
         return 1;
     }

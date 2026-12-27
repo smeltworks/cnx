@@ -1,29 +1,29 @@
 // test-error
 // Issue #2354: a bool is already a single bit, so it takes no bit index.
-// `done[1] <- true` used to emit `done = (done & ~(1U << 1)) | (1U << 1)`,
-// which sets the whole bool, and `done[1]` read back as `(done >> 1) & 1`,
+// `doneBool[1] <- true` used to emit `doneBool = (doneBool & ~(1U << 1)) | (1U << 1)`,
+// which sets the whole bool, and `doneBool[1]` read back as `(doneBool >> 1) & 1`,
 // which is always 0. A bool takes one subscript per array dimension only.
 //
-// NEGATIVE CONTROL: `ready[1]`, one element of the bool array, stays silent.
-struct Flags {
+// NEGATIVE CONTROL: `readyBool[1]`, one element of the bool array, stays silent.
+struct FlagsBool {
     bool on;
 }
 
-mut bool done <- false;
-mut bool[4] ready <- [false*];
-mut Flags f <- { on: false };
+mut bool doneBool <- false;
+mut bool[4] readyBool <- [false*];
+mut FlagsBool fBool <- { on: false };
 
-void writes() {
-    done[1] <- true;
-    ready[1][0] <- true;
-    f.on[0] <- true;
-    ready[1] <- true;
+void writesBool() {
+    doneBool[1] <- true;
+    readyBool[1][0] <- true;
+    fBool.on[0] <- true;
+    readyBool[1] <- true;
 }
 
-bool reads() {
-    bool a <- done[0];
-    bool b <- ready[1][0];
-    bool c <- f.on[0];
-    bool d <- ready[1];
+bool readsBool() {
+    bool a <- doneBool[0];
+    bool b <- readyBool[1][0];
+    bool c <- fBool.on[0];
+    bool d <- readyBool[1];
     return d;
 }

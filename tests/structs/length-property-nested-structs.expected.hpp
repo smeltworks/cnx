@@ -26,6 +26,9 @@ typedef struct DeepNest {
     uint64_t timestamp;
 } DeepNest;
 
+/* Function prototypes */
+uint32_t runStructs(void);
+
 #ifdef __cplusplus
 }
 #endif

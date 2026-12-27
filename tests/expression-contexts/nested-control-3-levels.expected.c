@@ -25,303 +25,303 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: comprehensive 3-level deep control structure nesting
 // Coverage: Section 33.2 - Statement Nesting (3+ levels)
-uint32_t result = 0;
+uint32_t resultLevels = 0;
 
-uint32_t counter = 0;
+uint32_t counterLevels = 0;
 
-int main(void) {
+uint32_t runLevels(void) {
     bool a = !false;
     bool b = !false;
     bool c = !false;
-    result = 0U;
+    resultLevels = 0U;
     if (a == true) {
         if (b == true) {
             if (c == true) {
-                result = 1U;
+                resultLevels = 1U;
             }
         }
     }
-    if (result != 1) {
+    if (resultLevels != 1) {
         return 1U;
     }
     b = !true;
-    result = 0U;
+    resultLevels = 0U;
     if (a == true) {
         if (b == true) {
             if (c == true) {
-                result = 2U;
+                resultLevels = 2U;
             }
         }
     }
-    if (result != 0) {
+    if (resultLevels != 0) {
         return 2U;
     }
     a = !false;
     b = !true;
     c = !false;
-    result = 0U;
+    resultLevels = 0U;
     if (a == true) {
         if (b == true) {
-            result = 10U;
+            resultLevels = 10U;
         } else {
             if (c == true) {
-                result = 11U;
+                resultLevels = 11U;
             }
         }
     }
-    if (result != 11) {
+    if (resultLevels != 11) {
         return 3U;
     }
     a = !false;
     b = !false;
-    counter = 0U;
-    result = 0U;
+    counterLevels = 0U;
+    resultLevels = 0U;
     if (a == true) {
         if (b == true) {
-            while (counter < 3) {
-                result = cnx_clamp_add_u32(result, 10U);
-                counter = cnx_clamp_add_u32(counter, 1U);
+            while (counterLevels < 3) {
+                resultLevels = cnx_clamp_add_u32(resultLevels, 10U);
+                counterLevels = cnx_clamp_add_u32(counterLevels, 1U);
             }
         }
     }
-    if (result != 30) {
+    if (resultLevels != 30) {
         return 4U;
     }
     a = !false;
-    counter = 0U;
-    result = 0U;
+    counterLevels = 0U;
+    resultLevels = 0U;
     if (a == true) {
-        while (counter < 3) {
-            if (counter == 1) {
-                result = cnx_clamp_add_u32(result, 100U);
+        while (counterLevels < 3) {
+            if (counterLevels == 1) {
+                resultLevels = cnx_clamp_add_u32(resultLevels, 100U);
             }
-            counter = cnx_clamp_add_u32(counter, 1U);
+            counterLevels = cnx_clamp_add_u32(counterLevels, 1U);
         }
     }
-    if (result != 100) {
+    if (resultLevels != 100) {
         return 5U;
     }
-    counter = 0U;
-    result = 0U;
-    while (counter < 4) {
-        if (counter > 0) {
-            if (counter < 3) {
-                result = cnx_clamp_add_u32(result, 1U);
+    counterLevels = 0U;
+    resultLevels = 0U;
+    while (counterLevels < 4) {
+        if (counterLevels > 0) {
+            if (counterLevels < 3) {
+                resultLevels = cnx_clamp_add_u32(resultLevels, 1U);
             }
         }
-        counter = cnx_clamp_add_u32(counter, 1U);
+        counterLevels = cnx_clamp_add_u32(counterLevels, 1U);
     }
-    if (result != 2) {
+    if (resultLevels != 2) {
         return 6U;
     }
     uint32_t i = 0U;
     uint32_t j = 0U;
     uint32_t k = 0U;
-    counter = 0U;
+    counterLevels = 0U;
     while (i < 2) {
         j = 0U;
         while (j < 2) {
             k = 0U;
             while (k < 2) {
-                counter = cnx_clamp_add_u32(counter, 1U);
+                counterLevels = cnx_clamp_add_u32(counterLevels, 1U);
                 k = cnx_clamp_add_u32(k, 1U);
             }
             j = cnx_clamp_add_u32(j, 1U);
         }
         i = cnx_clamp_add_u32(i, 1U);
     }
-    if (counter != 8) {
+    if (counterLevels != 8) {
         return 7U;
     }
-    result = 0U;
+    resultLevels = 0U;
     for (uint32_t x = 0U; x < 5; x = cnx_clamp_add_u32(x, 1U)) {
         if (x > 1) {
             if (x < 4) {
-                result = cnx_clamp_add_u32(result, x);
+                resultLevels = cnx_clamp_add_u32(resultLevels, x);
             }
         }
     }
-    if (result != 5) {
+    if (resultLevels != 5) {
         return 8U;
     }
-    counter = 0U;
+    counterLevels = 0U;
     for (uint32_t p = 0U; p < 2; p = cnx_clamp_add_u32(p, 1U)) {
         for (uint32_t q = 0U; q < 2; q = cnx_clamp_add_u32(q, 1U)) {
             for (uint32_t r = 0U; r < 2; r = cnx_clamp_add_u32(r, 1U)) {
-                counter = cnx_clamp_add_u32(counter, 1U);
+                counterLevels = cnx_clamp_add_u32(counterLevels, 1U);
             }
         }
     }
-    if (counter != 8) {
+    if (counterLevels != 8) {
         return 9U;
     }
-    result = 0U;
+    resultLevels = 0U;
     for (uint32_t m = 0U; m < 3; m = cnx_clamp_add_u32(m, 1U)) {
         uint32_t n = 0U;
         while (n < 2) {
             if (m == 1) {
-                result = cnx_clamp_add_u32(result, 5U);
+                resultLevels = cnx_clamp_add_u32(resultLevels, 5U);
             }
             n = cnx_clamp_add_u32(n, 1U);
         }
     }
-    if (result != 10) {
+    if (resultLevels != 10) {
         return 10U;
     }
     a = !false;
-    result = 0U;
+    resultLevels = 0U;
     if (a == true) {
         for (uint32_t f = 0U; f < 2; f = cnx_clamp_add_u32(f, 1U)) {
             uint32_t g = 0U;
             while (g < 3) {
-                result = cnx_clamp_add_u32(result, 1U);
+                resultLevels = cnx_clamp_add_u32(resultLevels, 1U);
                 g = cnx_clamp_add_u32(g, 1U);
             }
         }
     }
-    if (result != 6) {
+    if (resultLevels != 6) {
         return 11U;
     }
-    counter = 0U;
-    result = 0U;
-    while (counter < 2) {
+    counterLevels = 0U;
+    resultLevels = 0U;
+    while (counterLevels < 2) {
         for (uint32_t h = 0U; h < 3; h = cnx_clamp_add_u32(h, 1U)) {
             if (h == 1) {
-                result = cnx_clamp_add_u32(result, 7U);
+                resultLevels = cnx_clamp_add_u32(resultLevels, 7U);
             }
         }
-        counter = cnx_clamp_add_u32(counter, 1U);
+        counterLevels = cnx_clamp_add_u32(counterLevels, 1U);
     }
-    if (result != 14) {
+    if (resultLevels != 14) {
         return 12U;
     }
     a = !false;
     b = !false;
     uint32_t sel = 2U;
-    result = 0U;
+    resultLevels = 0U;
     if (a == true) {
         if (b == true) {
             switch (sel) {
                         case 0: {
-                                    result = 100U;
+                                    resultLevels = 100U;
                                     break;
                         }
                         case 1: {
-                                    result = 101U;
+                                    resultLevels = 101U;
                                     break;
                         }
                         case 2: {
-                                    result = 102U;
+                                    resultLevels = 102U;
                                     break;
                         }
                         default: {
-                                    result = 199U;
+                                    resultLevels = 199U;
                                     break;
                         }
             }
         }
     }
-    if (result != 102) {
+    if (resultLevels != 102) {
         return 13U;
     }
-    result = 0U;
+    resultLevels = 0U;
     for (uint32_t s = 0U; s < 4; s = cnx_clamp_add_u32(s, 1U)) {
         if (s > 0 && s < 3) {
             switch (s) {
                         case 1: {
-                                    result = cnx_clamp_add_u32(result, 10U);
+                                    resultLevels = cnx_clamp_add_u32(resultLevels, 10U);
                                     break;
                         }
                         case 2: {
-                                    result = cnx_clamp_add_u32(result, 20U);
+                                    resultLevels = cnx_clamp_add_u32(resultLevels, 20U);
                                     break;
                         }
                         default: {
-                                    result = cnx_clamp_add_u32(result, 99U);
+                                    resultLevels = cnx_clamp_add_u32(resultLevels, 99U);
                                     break;
                         }
             }
         }
     }
-    if (result != 30) {
+    if (resultLevels != 30) {
         return 14U;
     }
     sel = 1U;
     a = !false;
     b = !false;
-    result = 0U;
+    resultLevels = 0U;
     switch (sel) {
         case 0: {
-            result = 200U;
+            resultLevels = 200U;
             break;
         }
         case 1: {
             if (a == true) {
                 if (b == true) {
-                    result = 201U;
+                    resultLevels = 201U;
                 }
             }
             break;
         }
         case 2: {
-            result = 202U;
+            resultLevels = 202U;
             break;
         }
         default: {
-            result = 299U;
+            resultLevels = 299U;
             break;
         }
     }
-    if (result != 201) {
+    if (resultLevels != 201) {
         return 15U;
     }
     a = !false;
-    counter = 0U;
-    result = 0U;
+    counterLevels = 0U;
+    resultLevels = 0U;
     if (a == true) {
-        while (counter < 2) {
-            switch (counter) {
+        while (counterLevels < 2) {
+            switch (counterLevels) {
                         case 0: {
-                                    result = cnx_clamp_add_u32(result, 5U);
+                                    resultLevels = cnx_clamp_add_u32(resultLevels, 5U);
                                     break;
                         }
                         case 1: {
-                                    result = cnx_clamp_add_u32(result, 15U);
+                                    resultLevels = cnx_clamp_add_u32(resultLevels, 15U);
                                     break;
                         }
                         default: {
-                                    result = cnx_clamp_add_u32(result, 99U);
+                                    resultLevels = cnx_clamp_add_u32(resultLevels, 99U);
                                     break;
                         }
             }
-            counter = cnx_clamp_add_u32(counter, 1U);
+            counterLevels = cnx_clamp_add_u32(counterLevels, 1U);
         }
     }
-    if (result != 20) {
+    if (resultLevels != 20) {
         return 16U;
     }
-    counter = 0U;
+    counterLevels = 0U;
     for (uint32_t aa = 0U; aa < 3; aa = cnx_clamp_add_u32(aa, 1U)) {
         for (uint32_t bb = 0U; bb < 3; bb = cnx_clamp_add_u32(bb, 1U)) {
             for (uint32_t cc = 0U; cc < 2; cc = cnx_clamp_add_u32(cc, 1U)) {
-                counter = cnx_clamp_add_u32(counter, 1U);
+                counterLevels = cnx_clamp_add_u32(counterLevels, 1U);
             }
         }
     }
-    if (counter != 18) {
+    if (counterLevels != 18) {
         return 17U;
     }
-    result = 0U;
+    resultLevels = 0U;
     for (uint32_t dd = 0U; dd < 2; dd = cnx_clamp_add_u32(dd, 1U)) {
         for (uint32_t ee = 0U; ee < 2; ee = cnx_clamp_add_u32(ee, 1U)) {
             for (uint32_t ff = 0U; ff < 3; ff = cnx_clamp_add_u32(ff, 1U)) {
                 if (ff != 1) {
-                    result = cnx_clamp_add_u32(result, 1U);
+                    resultLevels = cnx_clamp_add_u32(resultLevels, 1U);
                 }
             }
         }
     }
-    if (result != 8) {
+    if (resultLevels != 8) {
         return 18U;
     }
     return 0U;

@@ -5,7 +5,7 @@
 
 #include "CppNamespace.hpp"
 
-scope Test {
+scope TestCall {
     public void run() {
         // BUG FIX: Function call without global. prefix should use :: separator
         // Before fix: SeaDash_Parse.parse() - WRONG (mixed _ and .)

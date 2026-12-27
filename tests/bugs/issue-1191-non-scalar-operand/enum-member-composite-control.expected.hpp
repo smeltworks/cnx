@@ -6,16 +6,21 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    Perm__READ = 1,
-    Perm__WRITE = 2,
-    Perm__ALL = 4
-} Perm;
+    PermComposite__READ = 1,
+    PermComposite__WRITE = 2,
+    PermComposite__ALL = 4
+} PermComposite;
+
+/* Function prototypes */
+uint32_t runComposite(void);
 
 #ifdef __cplusplus
 }

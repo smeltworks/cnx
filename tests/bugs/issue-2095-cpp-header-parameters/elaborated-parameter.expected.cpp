@@ -12,7 +12,7 @@
 // #2095: a C++ header's parameter written with its keyword (`struct Box*`,
 // `const struct Box`, `enum Mode`) is the type it names, as one written
 // without (`Box*`) is. Lowered as `int`, `widen(b)` was E0895.
-#include "lib/shape.hpp"
+#include "../../../../../../tests/bugs/issue-2095-cpp-header-parameters/lib/shape.hpp"
 
 #include <stdint.h>
 

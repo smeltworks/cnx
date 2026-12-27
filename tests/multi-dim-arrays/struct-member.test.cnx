@@ -6,12 +6,12 @@ struct Image {
     u8[240] pixels[320];
 }
 
-mut Image screen;
+mut Image screenStr;
 
-i32 main() {
-    screen.width <- 320;
-    screen.height <- 240;
-    screen.pixels[0][0] <- 0;
-    screen.pixels[239][319] <- 255;
+i32 entryStr() {
+    screenStr.width <- 320;
+    screenStr.height <- 240;
+    screenStr.pixels[0][0] <- 0;
+    screenStr.pixels[239][319] <- 255;
     return 0;
 }

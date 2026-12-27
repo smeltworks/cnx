@@ -14,41 +14,42 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__idle = 0,
-    Mode__busy = 1
-} Mode;
+    ModeQualification__idle = 0,
+    ModeQualification__busy = 1
+} ModeQualification;
 typedef enum {
-    A__B__c = 0,
-    A__B__d = 1
-} A__B;
+    AQualification__B__c = 0,
+    AQualification__B__d = 1
+} AQualification__B;
 typedef enum {
-    A__Mode__off = 0,
-    A__Mode__on = 1
-} A__Mode;
+    AQualification__ModeQualification__off = 0,
+    AQualification__ModeQualification__on = 1
+} AQualification__ModeQualification;
 
 /* Struct definitions */
-typedef struct Config {
+typedef struct ConfigQualification {
     uint8_t x;
-} Config;
-typedef struct A__S {
+} ConfigQualification;
+typedef struct AQualification__S {
     uint8_t x;
-    A__B kind;
-} A__S;
-typedef struct A__Wrapper {
-    Mode mode;
+    AQualification__B kind;
+} AQualification__S;
+typedef struct AQualification__Wrapper {
+    ModeQualification mode;
     uint8_t v;
-} A__Wrapper;
+} AQualification__Wrapper;
 
 /* External variables */
-extern const A__B A__current;
+extern const AQualification__B AQualification__current;
 
 /* Function prototypes */
-A__B A__pick(void);
-uint8_t A__readStruct(const A__S& value);
-uint8_t A__wrapperValue(const A__Wrapper& w);
-uint8_t A__isBusy(const A__B value);
-uint8_t A__useGlobalConfig(const Config& cfg);
-uint8_t A__configValue(void);
+AQualification__B AQualification__pick(void);
+uint8_t AQualification__readStruct(const AQualification__S& value);
+uint8_t AQualification__wrapperValue(const AQualification__Wrapper& w);
+uint8_t AQualification__isBusy(const AQualification__B value);
+uint8_t AQualification__useGlobalConfig(const ConfigQualification& cfg);
+uint8_t AQualification__configValue(void);
+uint32_t runQualification(void);
 
 #ifdef __cplusplus
 }

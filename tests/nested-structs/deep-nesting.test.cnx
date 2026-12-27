@@ -1,15 +1,15 @@
 // ADR-032: Deep Nested Struct Test
 // Tests: 3+ levels of nesting
-struct Color {
+struct ColorDeep {
     u8 r;
     u8 g;
     u8 b;
 }
 
 struct Material {
-    Color ambient;
-    Color diffuse;
-    Color specular;
+    ColorDeep ambient;
+    ColorDeep diffuse;
+    ColorDeep specular;
     f32 shininess;
 }
 
@@ -19,7 +19,7 @@ struct Mesh {
 }
 
 // 3-level deep initialization
-Mesh cube <- {
+Mesh cubeDeep <- {
     material: {
         ambient: { r: 50, g: 50, b: 50 },
         diffuse: { r: 200, g: 100, b: 50 },
@@ -29,12 +29,12 @@ Mesh cube <- {
     vertexCount: 36
 };
 
-i32 main() {
+i32 entryDeep() {
     // 3-level deep read access
-    u8 ambientRed <- cube.material.ambient.r;
-    u8 diffuseGreen <- cube.material.diffuse.g;
-    u8 specularBlue <- cube.material.specular.b;
-    f32 shine <- cube.material.shininess;
+    u8 ambientRed <- cubeDeep.material.ambient.r;
+    u8 diffuseGreen <- cubeDeep.material.diffuse.g;
+    u8 specularBlue <- cubeDeep.material.specular.b;
+    f32 shine <- cubeDeep.material.shininess;
 
     return 0;
 }

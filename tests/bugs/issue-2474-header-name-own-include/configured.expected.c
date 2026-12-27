@@ -11,15 +11,15 @@
 // and configured-trailing.h sized, then unsized. cnx reads each header as the
 // compile does (#2504), and C composes the declarations, so samples has the
 // 8 elements C reads, as a value and as a dimension.
-#include "lib/configured.h"
-#include "lib/configured-samples.h"
-#include "lib/configured-trailing.h"
+#include "../../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured.h"
+#include "../../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured-samples.h"
+#include "../../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured-trailing.h"
 
 #include <stdint.h>
 
-uint8_t copy[8] = {0};
+uint8_t copyConfigured[8] = {0};
 
-int main(void) {
+uint32_t runConfigured(void) {
     const uint32_t n = 8;
     if (n != 8) {
         return 1U;
@@ -27,8 +27,8 @@ int main(void) {
     if (8 != 8) {
         return 2U;
     }
-    copy[7] = 1U;
-    if (copy[7U] != 1) {
+    copyConfigured[7] = 1U;
+    if (copyConfigured[7U] != 1) {
         return 3U;
     }
     return 0U;

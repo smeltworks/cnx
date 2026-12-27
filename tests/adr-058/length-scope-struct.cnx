@@ -2,7 +2,7 @@
 // cross-file fixtures -- length-property-scope-struct-imported-error directly,
 // and length-property-scope-struct-transitive-error through the relay.
 
-scope L {
+scope LScope {
     public struct Cfg {
         u8[4] data;
     }

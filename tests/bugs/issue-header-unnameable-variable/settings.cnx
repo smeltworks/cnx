@@ -4,4 +4,4 @@
 #include "helper.cnx"
 #include "ns-config.hpp"
 
-Ns.Config config <- { rate: 3 };
+Ns.Config configSettings <- { rate: 3 };

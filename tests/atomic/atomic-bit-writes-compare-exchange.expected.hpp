@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsCompare
  *   A: bit 0
  *   B: bit 1
  *   Mode: bits 2-4 (3 bits)
@@ -21,18 +21,19 @@ extern "C" {
  *   D: bit 6
  *   E: bit 7
  */
-typedef uint8_t Flags;
+typedef uint8_t FlagsCompare;
 
 /* External variables */
-extern volatile uint32_t word;
-extern volatile int32_t sword;
-extern volatile uint64_t dword;
-extern volatile Flags flags;
-extern volatile float fl;
+extern volatile uint32_t wordCompare;
+extern volatile int32_t swordCompare;
+extern volatile uint64_t dwordCompare;
+extern volatile FlagsCompare flagsCompare;
+extern volatile float flCompare;
 extern volatile double dbl;
 
 /* Function prototypes */
-void set(const uint32_t x);
+void setCompare(const uint32_t x);
+void entryCompare(void);
 
 #ifdef __cplusplus
 }

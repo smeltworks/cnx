@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t seen;
+extern uint8_t seenConfig;
+
+/* Function prototypes */
+uint32_t runConfig(void);
 
 #ifdef __cplusplus
 }

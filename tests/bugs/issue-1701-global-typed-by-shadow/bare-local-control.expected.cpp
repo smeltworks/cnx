@@ -21,24 +21,24 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 }
 
 // test-execution
-// #1701 NEGATIVE CONTROL: in the same function, the BARE `x` is the `u8`
+// #1701 NEGATIVE CONTROL: in the same function, the BARE `xBareLocal` is the `u8`
 // local, which saturates at 255. This was right before the fix.
-extern const uint32_t x = 0U;
+extern const uint32_t xBareLocal = 0U;
 
-uint32_t f(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `x` emitted as `f__x` (a plain `x` would hide the file-scope `x` for the rest of its scope, so `global.x` would reach the local). */
-    uint8_t f__x = 1U;
-    f__x = cnx_clamp_add_u8(f__x, 255U);
-    const uint32_t local = f__x;
+uint32_t fBareLocal(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `xBareLocal` emitted as `fBareLocal__xBareLocal` (a plain `xBareLocal` would hide the file-scope `xBareLocal` for the rest of its scope, so `global.xBareLocal` would reach the local). */
+    uint8_t fBareLocal__xBareLocal = 1U;
+    fBareLocal__xBareLocal = cnx_clamp_add_u8(fBareLocal__xBareLocal, 255U);
+    const uint32_t local = fBareLocal__xBareLocal;
     return local;
 }
 
-int main(void) {
-    const uint32_t local = f();
+uint32_t runBareLocal(void) {
+    const uint32_t local = fBareLocal();
     if (local != 255) {
         return 1U;
     }
-    if (x != 0) {
+    if (xBareLocal != 0) {
         return 2U;
     }
     return 0U;

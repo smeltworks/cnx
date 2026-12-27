@@ -4,4 +4,4 @@
 // content is an include emits no header (#1234).
 #include "adr-044-bounded.cnx"
 
-u8 BOUNDED_RELAY <- 1;
+u8 BOUNDED_RELAYRelay <- 1;

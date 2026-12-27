@@ -5,17 +5,17 @@
 
 #include "handlers.h"
 
-u32 single(u32 code) {
+u32 singleParameters(u32 code) {
     return code;
 }
 
-struct Slots {
-    single one;
+struct SlotsParameters {
+    singleParameters one;
 }
 
-u32 main() {
+u32 entryParameters() {
     installer_t right <- install_handler;
-    Slots slots <- { one: install_handler };
+    SlotsParameters slots <- { one: install_handler };
     u32 number <- slots.one(1);
     if (right = C_NULL) {
         return 0;

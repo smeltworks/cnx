@@ -8,7 +8,7 @@ u32 idOf(device_t device) {
     return device_id(device);
 }
 
-i32 main() {
+i32 entryLater() {
     device_t device <- device_open();
     u32 id <- idOf(device);
     if (id = 0) {

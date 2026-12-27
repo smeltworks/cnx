@@ -3,22 +3,22 @@
 
 #include "function-names.cnx"
 
-scope Drive {
+scope DriveImp {
     public void change() {
-        advance <- 1;
-        global.settle <- 1;
-        Motor.stop <- advance;
+        advanceNames <- 1;
+        global.settleBase <- 1;
+        MotorNames.stop <- advanceNames;
     }
 }
 
-u32 main() {
-    settle <- advance;
-    Motor.stop <- 1;
+u32 entryImp() {
+    settleBase <- advanceNames;
+    MotorNames.stop <- 1;
 
     // Stays silent: a variable of the same scope, and a local of a function's name
-    Motor.speed <- 1;
-    mut u32 settle <- 1;
-    settle <- 2;
-    advance();
-    return settle - 2;
+    MotorNames.speed <- 1;
+    mut u32 settleBase <- 1;
+    settleBase <- 2;
+    advanceNames();
+    return settleBase - 2;
 }

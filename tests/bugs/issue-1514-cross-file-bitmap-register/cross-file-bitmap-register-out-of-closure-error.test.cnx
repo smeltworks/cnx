@@ -9,5 +9,5 @@
 #include "lib/other.cnx"
 
 void main() {
-    Other.go();
+    OtherOthe.go();
 }

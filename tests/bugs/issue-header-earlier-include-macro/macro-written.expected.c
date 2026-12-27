@@ -8,14 +8,14 @@
 // test-execution
 // declared-use.h has no conditional: an earlier include's macro writes its
 // declaration, so C reads `extern uint8_t declared[5];`, and so must cnx.
-#include "lib/declare-macro.h"
-#include "lib/declared-use.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/declare-macro.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/declared-use.h"
 
 #include <stdint.h>
 
-uint8_t copy[5] = {0};
+uint8_t copyMacroWritten[5] = {0};
 
-int main(void) {
+uint32_t runMacroWritten(void) {
     if (5 != 5) {
         return 1U;
     }

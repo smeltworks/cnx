@@ -3,15 +3,17 @@
  * A safer C for embedded systems
  */
 
+#include "scope-dimension-chain-three-level.test.h"
+
 #include <stdint.h>
 
 // Test: an array sized by a sibling's size, three levels deep (#2360 review)
 // Each level settles in a later pass of 1.4's fixpoint, so `third` is sized
 // only if `this.second` is read from the pass that sized it.
-/* Scope: Probe */
-static const uint8_t Probe__first[4] = {0};
-static const uint8_t Probe__second[4] = {0};
-static const uint8_t Probe__third[4] = {0};
+/* Scope: ProbeDimensionChain */
+static const uint8_t ProbeDimensionChain__first[4] = {0};
+static const uint8_t ProbeDimensionChain__second[4] = {0};
+static const uint8_t ProbeDimensionChain__third[4] = {0};
 
-int main(void) {
+void entryDimensionChain(void) {
 }

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "unnamed-parameter.test.hpp"
+
 // test-execution
 // test-no-warnings
 // test-link: lib/readings.c
@@ -11,11 +13,11 @@
 // so `twice`, `scaled` and `note` were never declared and each call was E0422.
 //
 // Control: `next` names its parameter, and was always declared.
-#include "lib/readings.h"
+#include "../../../../../../tests/bugs/issue-header-typedef-name-parameter/lib/readings.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runUnnamedParameter(void) {
     const uint8_t doubled = twice(21U);
     if (doubled != 42) {
         return 1U;

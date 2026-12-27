@@ -1,10 +1,10 @@
-28:12 error[E0940]: 'u' is a register of type 'Uart'; parameter 'port' of function 'setHigh' takes a 'GpioPort'
-       help: Pass an instance of 'GpioPort' declared at file or scope level (`GpioPort NAME(address);`), or a 'GpioPort' parameter (ADR-072).
-33:16 error[E0940]: 'UART0' is a register of type 'Uart'; parameter 'port' of function 'setHigh' takes a 'GpioPort'
-       help: Pass an instance of 'GpioPort' declared at file or scope level (`GpioPort NAME(address);`), or a 'GpioPort' parameter (ADR-072).
-39:12 error[E0940]: 'UART0' is a register of type 'Uart'; parameter 'port' of function 'setHigh' takes a 'GpioPort'
-       help: Pass an instance of 'GpioPort' declared at file or scope level (`GpioPort NAME(address);`), or a 'GpioPort' parameter (ADR-072).
-41:12 error[E0940]: 'value' is not a register instance; parameter 'port' of function 'setHigh' takes a 'GpioPort'
-       help: Pass an instance of 'GpioPort' declared at file or scope level (`GpioPort NAME(address);`), or a 'GpioPort' parameter (ADR-072).
-42:12 error[E0940]: 'GPIO1.DR' is not a register instance; parameter 'port' of function 'setHigh' takes a 'GpioPort'
-       help: Pass an instance of 'GpioPort' declared at file or scope level (`GpioPort NAME(address);`), or a 'GpioPort' parameter (ADR-072).
+28:29 error[E0940]: 'u' is a register of type 'UartRegisterParameter'; parameter 'port' of function 'setHighRegisterParameter' takes a 'GpioPortRegisterParameter'
+       help: Pass an instance of 'GpioPortRegisterParameter' declared at file or scope level (`GpioPortRegisterParameter NAME(address);`), or a 'GpioPortRegisterParameter' parameter (ADR-072).
+33:33 error[E0940]: 'UART0RegisterParameter' is a register of type 'UartRegisterParameter'; parameter 'port' of function 'setHighRegisterParameter' takes a 'GpioPortRegisterParameter'
+       help: Pass an instance of 'GpioPortRegisterParameter' declared at file or scope level (`GpioPortRegisterParameter NAME(address);`), or a 'GpioPortRegisterParameter' parameter (ADR-072).
+39:29 error[E0940]: 'UART0RegisterParameter' is a register of type 'UartRegisterParameter'; parameter 'port' of function 'setHighRegisterParameter' takes a 'GpioPortRegisterParameter'
+       help: Pass an instance of 'GpioPortRegisterParameter' declared at file or scope level (`GpioPortRegisterParameter NAME(address);`), or a 'GpioPortRegisterParameter' parameter (ADR-072).
+41:29 error[E0940]: 'value' is not a register instance; parameter 'port' of function 'setHighRegisterParameter' takes a 'GpioPortRegisterParameter'
+       help: Pass an instance of 'GpioPortRegisterParameter' declared at file or scope level (`GpioPortRegisterParameter NAME(address);`), or a 'GpioPortRegisterParameter' parameter (ADR-072).
+42:29 error[E0940]: 'GPIO1RegisterParameter.DR' is not a register instance; parameter 'port' of function 'setHighRegisterParameter' takes a 'GpioPortRegisterParameter'
+       help: Pass an instance of 'GpioPortRegisterParameter' declared at file or scope level (`GpioPortRegisterParameter NAME(address);`), or a 'GpioPortRegisterParameter' parameter (ADR-072).

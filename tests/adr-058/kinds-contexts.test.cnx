@@ -7,10 +7,10 @@
 
 #include "length-relay.cnx"
 
-u32 counter <- 300;
-u32 globalBits <- counter.type_bit_length;
+u32 counterContexts <- 300;
+u32 globalBits <- counterContexts.type_bit_length;
 
-scope Meter {
+scope MeterContexts {
     u32 reading <- 12345;
 
     public u32 digits() {
@@ -31,7 +31,7 @@ scope Meter {
     }
 }
 
-u32 topLevel(u32 x) {
+u32 topLevelContexts(u32 x) {
     return x.value_char_count;
 }
 
@@ -39,34 +39,34 @@ u32 topLevelBytes(u32 x) {
     return x.value_byte_length;
 }
 
-u32 main() {
+u32 runContexts() {
     if (globalBits != 32) {
         return 1;
     }
-    u32 digits <- Meter.digits();
+    u32 digits <- MeterContexts.digits();
     if (digits != 5) {
         return 2;
     }
-    u32 bits <- Meter.bits();
+    u32 bits <- MeterContexts.bits();
     if (bits != 14) {
         return 3;
     }
-    u32 seven <- topLevel(7);
+    u32 seven <- topLevelContexts(7);
     if (seven != 1) {
         return 4;
     }
-    // imported transitive: length-declarations.cnx's sharedScalar is 5
-    if (sharedScalar.value_bit_length != 3) {
+    // imported transitive: length-declarations.cnx's sharedScalarDeclarations is 5
+    if (sharedScalarDeclarations.value_bit_length != 3) {
         return 5;
     }
-    if (sharedArray.memory_element_count != 4) {
+    if (sharedArrayDeclarations.memory_element_count != 4) {
         return 6;
     }
-    u32 signedDigits <- Meter.signedDigits();
+    u32 signedDigits <- MeterContexts.signedDigits();
     if (signedDigits != 3) {
         return 7;
     }
-    u32 memory <- Meter.memory();
+    u32 memory <- MeterContexts.memory();
     if (memory != 4) {
         return 8;
     }
@@ -75,16 +75,16 @@ u32 main() {
         return 9;
     }
     // imported direct: length-relay.cnx's own const
-    if (LENGTH_RELAY_MARKER.value_char_count != 1) {
+    if (LENGTH_RELAY_MARKERRelay.value_char_count != 1) {
         return 10;
     }
-    if (LENGTH_RELAY_MARKER.type_byte_length != 4) {
+    if (LENGTH_RELAY_MARKERRelay.type_byte_length != 4) {
         return 11;
     }
-    if (sharedScalar.type_char_count != 3) {
+    if (sharedScalarDeclarations.type_char_count != 3) {
         return 12;
     }
-    if (sharedArray.value_byte_length != 16) {
+    if (sharedArrayDeclarations.value_byte_length != 16) {
         return 13;
     }
     return 0;

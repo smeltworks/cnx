@@ -22,21 +22,21 @@
 // definition in the .c lost its visible declaration (MISRA C:2012 Rule 8.4),
 // and the .c redefined the struct inline: one source of truth emitting two
 // definitions that stayed consistent only by luck.
-extern const Point ORIGIN = { .x = 0, .y = 0 };
+extern const PointSelf ORIGINSelf = { .x = 0, .y = 0 };
 
-extern const Point UNIT = { .x = 1, .y = 1 };
+extern const PointSelf UNITSelf = { .x = 1, .y = 1 };
 
-int main(void) {
-    if (ORIGIN.x != 0) {
+uint32_t runSelf(void) {
+    if (ORIGINSelf.x != 0) {
         return 1U;
     }
-    if (ORIGIN.y != 0) {
+    if (ORIGINSelf.y != 0) {
         return 2U;
     }
-    if (UNIT.x != 1) {
+    if (UNITSelf.x != 1) {
         return 3U;
     }
-    if (UNIT.y != 1) {
+    if (UNITSelf.y != 1) {
         return 4U;
     }
     return 0U;

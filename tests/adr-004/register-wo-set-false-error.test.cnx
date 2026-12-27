@@ -9,39 +9,39 @@
 // const were accepted and emitted `GPIO__DR_SET = (1U << 3)`: the bit the
 // author meant to clear was set. The rule is about the value now.
 
-register GpioPort {
+register GpioPortSet {
     0x84 wo u32 DR_SET,
     0x88 wo u32 DR_CLEAR,
     0x00 rw u32 DR,
     0x10 w1c u32 INTSTAT,
 }
 
-GpioPort GPIO(0x42000000);
+GpioPortSet GPIOSet(0x42000000);
 
-u32 OFF <- 0;
+u32 OFFSet <- 0;
 bool DOWN <- false;
 
 // NEGATIVE CONTROL -- true, a non-zero range value, a runtime value, a zero to
 // the WHOLE member, a zero to an rw bit, and the CLEAR register itself.
-void okWrites(u32 n) {
-    GPIO.DR_SET[3] <- true;
-    GPIO.DR_SET[0, 4] <- 0xF;
-    GPIO.DR_SET[3] <- n;
-    GPIO.DR_SET <- 0;
-    GPIO.DR[3] <- false;
-    GPIO.DR_CLEAR[3] <- true;
+void okWritesSet(u32 n) {
+    GPIOSet.DR_SET[3] <- true;
+    GPIOSet.DR_SET[0, 4] <- 0xF;
+    GPIOSet.DR_SET[3] <- n;
+    GPIOSet.DR_SET <- 0;
+    GPIOSet.DR[3] <- false;
+    GPIOSet.DR_CLEAR[3] <- true;
 }
 
-void main() {
+void entrySet() {
     // ASSERTION 1 -- the original case.
-    GPIO.DR_SET[3] <- false; // ERROR: Use DR_CLEAR register to clear bits
+    GPIOSet.DR_SET[3] <- false; // ERROR: Use DR_CLEAR register to clear bits
     // ASSERTION 2 -- a range.
-    GPIO.DR_SET[0, 4] <- 0;
+    GPIOSet.DR_SET[0, 4] <- 0;
     // ASSERTIONS 3-6 -- the spellings codegen's text comparison let through.
-    GPIO.DR_SET[3] <- 0x0;
-    GPIO.DR_SET[3] <- 0b0;
-    GPIO.DR_SET[3] <- OFF;
-    GPIO.DR_SET[3] <- DOWN;
+    GPIOSet.DR_SET[3] <- 0x0;
+    GPIOSet.DR_SET[3] <- 0b0;
+    GPIOSet.DR_SET[3] <- OFFSet;
+    GPIOSet.DR_SET[3] <- DOWN;
     // ASSERTION 7 -- w1c is a write-1 member too.
-    GPIO.INTSTAT[3] <- false;
+    GPIOSet.INTSTAT[3] <- false;
 }

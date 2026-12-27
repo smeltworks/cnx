@@ -4,20 +4,20 @@
 // member is the same case twice, bare or qualified. gcc and g++ found it in
 // what cnx wrote
 
-enum Light {
+enum LightLabelDuplicate {
     dark,
-    dim,
+    dimLabelDuplicate,
     bright
 }
 
-Light dim <- Light.bright;
+LightLabelDuplicate dimLabelDuplicate <- LightLabelDuplicate.bright;
 
-u32 bareMember(Light light) {
+u32 bareMember(LightLabelDuplicate light) {
     switch (light) {
         case dark {
             return 1;
         }
-        case dim {
+        case dimLabelDuplicate {
             return 2;
         }
         case bright {
@@ -29,12 +29,12 @@ u32 bareMember(Light light) {
     }
 }
 
-u32 twoSpellings(Light light) {
+u32 twoSpellings(LightLabelDuplicate light) {
     switch (light) {
         case dark {
             return 1;
         }
-        case Light.dark {
+        case LightLabelDuplicate.dark {
             return 2;
         }
         default {
@@ -43,15 +43,15 @@ u32 twoSpellings(Light light) {
     }
 }
 
-u32 distinct(Light light) {
+u32 distinct(LightLabelDuplicate light) {
     switch (light) {
         case dark {
             return 1;
         }
-        case dim {
+        case dimLabelDuplicate {
             return 2;
         }
-        case Light.dim {
+        case LightLabelDuplicate.dimLabelDuplicate {
             return 3;
         }
         default(0) {
@@ -60,6 +60,6 @@ u32 distinct(Light light) {
     }
 }
 
-u32 main() {
-    return distinct(Light.dim);
+u32 entryLabelDuplicate() {
+    return distinct(LightLabelDuplicate.dimLabelDuplicate);
 }

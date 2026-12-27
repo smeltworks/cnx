@@ -13,19 +13,20 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Inner {
+typedef struct InnerNestedArg {
     uint8_t data[6];
-} Inner;
-typedef struct Outer {
-    Inner inner;
+} InnerNestedArg;
+typedef struct OuterNestedArg {
+    InnerNestedArg inner;
     uint8_t data;
-} Outer;
+} OuterNestedArg;
 
 /* External variables */
-extern Outer o;
+extern OuterNestedArg oNestedArg;
 
 /* Function prototypes */
-void fill(uint8_t buf[6]);
+void fillNestedArg(uint8_t buf[6]);
+uint32_t runNestedArg(void);
 
 #ifdef __cplusplus
 }

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "elem-bytes.test.h"
+
 // test-execution
 // Issue #2474: two headers give elem_t different widths, and each declares
 // buf[4] of it. Each file's buf.type_byte_length reads its own header's
@@ -12,12 +14,12 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t a = aByteCount();
+uint32_t runElem(void) {
+    const uint32_t a = aByteCountElem();
     if (a != 4) {
         return 1U;
     }
-    const uint32_t b = bByteCount();
+    const uint32_t b = bByteCountB();
     if (b != 16) {
         return 2U;
     }

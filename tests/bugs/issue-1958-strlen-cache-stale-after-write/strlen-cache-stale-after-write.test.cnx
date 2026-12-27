@@ -2,26 +2,26 @@
 // Issue #1958: a length read after the string is written in the same `if`
 // measures the string as written, not the length cached before the condition.
 
-mut string<8> greeting <- "ab";
+mut string<8> greetingStale <- "ab";
 
-void grow() {
-    greeting <- "abcd";
+void growStale() {
+    greetingStale <- "abcd";
 }
 
-void fill(mut string<8> s) {
+void fillStale(mut string<8> s) {
     s <- "abcd";
 }
 
-mut string<8> other <- "ab";
+mut string<8> otherStale <- "ab";
 
 void growOther() {
-    other <- "abcd";
+    otherStale <- "abcd";
 }
 
 // A parameter can be the global another name writes, with no call between.
 u32 readsAlias(string<8> s) {
     if (s.value_char_count = 2) {
-        other <- "abcd";
+        otherStale <- "abcd";
         u32 n <- s.value_char_count;
         if (n != 4) {
             return 7;
@@ -31,9 +31,9 @@ u32 readsAlias(string<8> s) {
 }
 
 u32 writesAlias(mut string<8> t) {
-    if (other.value_char_count = 2) {
+    if (otherStale.value_char_count = 2) {
         t <- "abcd";
-        u32 n <- other.value_char_count;
+        u32 n <- otherStale.value_char_count;
         if (n != 4) {
             return 8;
         }
@@ -41,18 +41,18 @@ u32 writesAlias(mut string<8> t) {
     return 0;
 }
 
-struct Named {
+struct NamedStale {
     string<8> name;
 }
 
 // Set in main: a file-scope initializer with a string field is #2259.
-mut Named named;
-mut Named longer;
+mut NamedStale namedStale;
+mut NamedStale longer;
 
 // A whole-struct write changes the strings it holds.
 u32 readsMember(string<8> s) {
     if (s.value_char_count = 2) {
-        named <- longer;
+        namedStale <- longer;
         u32 n <- s.value_char_count;
         if (n != 4) {
             return 12;
@@ -73,7 +73,7 @@ u32 callsAlias(string<8> s) {
     return 0;
 }
 
-u32 main() {
+u32 runStale() {
     mut string<8> label <- "ab";
     if (label.value_char_count = 2) {
         label <- "abcd";
@@ -96,16 +96,16 @@ u32 main() {
 
     mut string<8> passed <- "ab";
     if (passed.value_char_count = 2) {
-        fill(passed);
+        fillStale(passed);
         u32 n <- passed.value_char_count;
         if (n != 4) {
             return 3;
         }
     }
 
-    if (greeting.value_char_count = 2) {
-        grow();
-        u32 n <- greeting.value_char_count;
+    if (greetingStale.value_char_count = 2) {
+        growStale();
+        u32 n <- greetingStale.value_char_count;
         if (n != 4) {
             return 4;
         }
@@ -136,22 +136,22 @@ u32 main() {
         return 11;
     }
 
-    other <- "ab";
-    u32 viaRead <- readsAlias(other);
+    otherStale <- "ab";
+    u32 viaRead <- readsAlias(otherStale);
     if (viaRead != 0) {
         return viaRead;
     }
-    other <- "ab";
-    u32 viaWrite <- writesAlias(other);
+    otherStale <- "ab";
+    u32 viaWrite <- writesAlias(otherStale);
     if (viaWrite != 0) {
         return viaWrite;
     }
-    other <- "ab";
-    u32 viaCall <- callsAlias(other);
+    otherStale <- "ab";
+    u32 viaCall <- callsAlias(otherStale);
     if (viaCall != 0) {
         return viaCall;
     }
-    named.name <- "ab";
+    namedStale.name <- "ab";
     longer.name <- "abcd";
-    return readsMember(named.name);
+    return readsMember(namedStale.name);
 }

@@ -8,14 +8,15 @@
 
 #include <stdint.h>
 #include "parameter-macros-holder.hpp"
-#include "parameter-macros.h"
+#include "../../../../../../tests/bugs/issue-argument-count/parameter-macros.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t through(const tail_joined_t joined);
+uint32_t throughMacros(const tail_joined_t joined);
+uint32_t runMacros(void);
 
 #ifdef __cplusplus
 }

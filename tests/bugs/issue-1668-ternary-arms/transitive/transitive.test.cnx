@@ -4,7 +4,7 @@
 // declarations are: here two `.cnx` includes away.
 #include "mid.cnx"
 
-void f() {
+void fTran() {
     // NEGATIVE CONTROL -- arms of the same category
     u32 same <- (midFlag > 0) ? leafCount : leafTotal;
 

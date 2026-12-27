@@ -66,7 +66,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeSaturate[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -97,69 +97,69 @@ static inline uint32_t cnx_clamp_enum_field_u32(uint32_t value, uint32_t mask, u
 // 0xFE. Reduced to 8 bits instead, the sum would be 0x0D, with MODE at Run.
 // NEGATIVE CONTROLS: a sum that fits keeps its bits, MODE included, and a
 // difference that saturates at 0 leaves MODE at Idle, a member.
-uint32_t add(const uint8_t start, const uint8_t step) {
-    Control c = cnx_clamp_enum_field_u8(start, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, step), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+uint32_t addSaturate(const uint8_t start, const uint8_t step) {
+    ControlSaturate c = cnx_clamp_enum_field_u8(start, 0x3U, 0U, cnx_enum_runs_ModeSaturate, 2U);
+    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, step), 0x3U, 0U, cnx_enum_runs_ModeSaturate, 2U);
     return c;
 }
 
 uint32_t addWhole(const uint8_t start, const uint8_t step) {
-    const Control c = cnx_clamp_enum_field_u8(start, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    const Control sum = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, step), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const ControlSaturate c = cnx_clamp_enum_field_u8(start, 0x3U, 0U, cnx_enum_runs_ModeSaturate, 2U);
+    const ControlSaturate sum = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, step), 0x3U, 0U, cnx_enum_runs_ModeSaturate, 2U);
     return sum;
 }
 
 uint32_t subtract(const uint8_t start, const uint8_t step) {
-    Control c = cnx_clamp_enum_field_u8(start, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    c = cnx_clamp_enum_field_u8(cnx_clamp_sub_u8(c, step), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    ControlSaturate c = cnx_clamp_enum_field_u8(start, 0x3U, 0U, cnx_enum_runs_ModeSaturate, 2U);
+    c = cnx_clamp_enum_field_u8(cnx_clamp_sub_u8(c, step), 0x3U, 0U, cnx_enum_runs_ModeSaturate, 2U);
     return c;
 }
 
-uint32_t multiply(const uint8_t start, const uint8_t step) {
-    Control c = cnx_clamp_enum_field_u8(start, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    c = cnx_clamp_enum_field_u8(cnx_clamp_mul_u8(c, step), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+uint32_t multiplySaturate(const uint8_t start, const uint8_t step) {
+    ControlSaturate c = cnx_clamp_enum_field_u8(start, 0x3U, 0U, cnx_enum_runs_ModeSaturate, 2U);
+    c = cnx_clamp_enum_field_u8(cnx_clamp_mul_u8(c, step), 0x3U, 0U, cnx_enum_runs_ModeSaturate, 2U);
     return c;
 }
 
-uint32_t wideAdd(const uint16_t high, const uint16_t step) {
-    Wide w = 0xFFFF00;
-    w = cnx_clamp_enum_field_u32(cnx_clamp_add_u24(w, high), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    w = cnx_clamp_enum_field_u32(cnx_clamp_add_u24(w, step), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+uint32_t wideAddSaturate(const uint16_t high, const uint16_t step) {
+    WideSaturate w = 0xFFFF00;
+    w = cnx_clamp_enum_field_u32(cnx_clamp_add_u24(w, high), 0x3U, 0U, cnx_enum_runs_ModeSaturate, 2U);
+    w = cnx_clamp_enum_field_u32(cnx_clamp_add_u24(w, step), 0x3U, 0U, cnx_enum_runs_ModeSaturate, 2U);
     return w;
 }
 
-int main(void) {
-    const uint32_t over = add(0xFDU, 0x10U);
+uint32_t runSaturate(void) {
+    const uint32_t over = addSaturate(0xFDU, 0x10U);
     if (over != 0xFE) {
-        return 1;
+        return 1U;
     }
     const uint32_t overWhole = addWhole(0xFDU, 0x10U);
     if (overWhole != 0xFE) {
-        return 2;
+        return 2U;
     }
-    const uint32_t product = multiply(0x41U, 4U);
+    const uint32_t product = multiplySaturate(0x41U, 4U);
     if (product != 0xFE) {
-        return 3;
+        return 3U;
     }
     const uint32_t under = subtract(0x01U, 0x02U);
     if (under != 0) {
-        return 4;
+        return 4U;
     }
-    const uint32_t fits = add(0x05U, 0x10U);
+    const uint32_t fits = addSaturate(0x05U, 0x10U);
     if (fits != 0x15) {
-        return 5;
+        return 5U;
     }
-    const uint32_t clamped = add(0x06U, 0x01U);
+    const uint32_t clamped = addSaturate(0x06U, 0x01U);
     if (clamped != 0x06) {
-        return 6;
+        return 6U;
     }
-    const uint32_t wideOver = wideAdd(0x00F1U, 0x0020U);
+    const uint32_t wideOver = wideAddSaturate(0x00F1U, 0x0020U);
     if (wideOver != 0xFFFFFE) {
-        return 7;
+        return 7U;
     }
-    const uint32_t wideFits = wideAdd(0x0011U, 0x0020U);
+    const uint32_t wideFits = wideAddSaturate(0x0011U, 0x0020U);
     if (wideFits != 0xFFFF31) {
-        return 8;
+        return 8U;
     }
-    return 0;
+    return 0U;
 }

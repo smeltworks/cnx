@@ -2,7 +2,7 @@
 // this file's public interface mentions it.
 #include "dup-lib.cnx"
 
-u32 useA() {
-    sharedWork viaA <- sharedWork;
+u32 useAConsumer() {
+    sharedWorkDup viaA <- sharedWorkDup;
     return viaA();
 }

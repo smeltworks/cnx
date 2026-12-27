@@ -6,7 +6,7 @@
 
 #include "c-parameter.h"
 
-void f() {
+void fParameter() {
     take_named({ a: 1, zz: 2 });
     take_named({ a: 1 });
     take_named({ a: 1, b: 2 });

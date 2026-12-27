@@ -11,15 +11,15 @@
 #include "relay-header-relay.cnx"
 #include "relay-header-declaring-relay.cnx"
 
-u32 main() {
-    u32 fromRelay <- relayBase();
+u32 runRelay() {
+    u32 fromRelay <- relayBaseBase();
     if (fromRelay != 7) {
         return 1;
     }
-    if (RELAY_BASE != 7) {
+    if (RELAY_BASEBase != 7) {
         return 2;
     }
-    if (DECLARING_RELAY_OWN != 3) {
+    if (DECLARING_RELAY_OWNDeclaring != 3) {
         return 3;
     }
     return 0;

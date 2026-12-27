@@ -1,6 +1,6 @@
 // Helper file: enum and struct definitions for cross-file struct member test
 
-enum MyEnum {
+enum MyEnumTypes {
     A <- 0,
     B <- 1,
     NONE <- 0xFF
@@ -8,7 +8,7 @@ enum MyEnum {
 
 scope CrossFileEnum {
     public struct TItem {
-        MyEnum assigned;
+        MyEnumTypes assigned;
         u8 padding;
     }
 
@@ -17,6 +17,6 @@ scope CrossFileEnum {
     }
 }
 
-u8 COUNT <- 4;
+u8 COUNTTypes <- 4;
 
-mut CrossFileEnum.Config config;
+mut CrossFileEnum.Config configTypes;

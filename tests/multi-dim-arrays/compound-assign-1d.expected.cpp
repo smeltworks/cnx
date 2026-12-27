@@ -32,57 +32,57 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 
 // Test: Compound assignment on 1D arrays
 // Covers all compound operators: +<-, -<-, *<-, /<-, %<-, &<-, |<-, ^<-, <<<-, >><-
-uint32_t data[10] = {};
+uint32_t dataAssi[10] = {};
 
-int main(void) {
-    data[0] = 100U;
-    data[1] = 50U;
-    data[2] = 10U;
-    data[3] = 100U;
-    data[4] = 17U;
-    data[5] = 0b11110000U;
-    data[6] = 0b00001111U;
-    data[7] = 0b10101010U;
-    data[8] = 8U;
-    data[9] = 128U;
-    data[0] = cnx_clamp_add_u32(data[0], 25U);
-    data[1] = cnx_clamp_sub_u32(data[1], 15U);
-    data[2] = cnx_clamp_mul_u32(data[2], 7U);
-    data[3] /= 4U;
-    data[4] %= 5U;
-    data[5] &= 0b11001100U;
-    data[6] |= 0b11110000U;
-    data[7] ^= 0b11111111U;
-    data[8] <<= 2U;
-    data[9] >>= 3U;
-    if (data[0U] != 125) {
+int32_t entryAssi(void) {
+    dataAssi[0] = 100U;
+    dataAssi[1] = 50U;
+    dataAssi[2] = 10U;
+    dataAssi[3] = 100U;
+    dataAssi[4] = 17U;
+    dataAssi[5] = 0b11110000U;
+    dataAssi[6] = 0b00001111U;
+    dataAssi[7] = 0b10101010U;
+    dataAssi[8] = 8U;
+    dataAssi[9] = 128U;
+    dataAssi[0] = cnx_clamp_add_u32(dataAssi[0], 25U);
+    dataAssi[1] = cnx_clamp_sub_u32(dataAssi[1], 15U);
+    dataAssi[2] = cnx_clamp_mul_u32(dataAssi[2], 7U);
+    dataAssi[3] /= 4U;
+    dataAssi[4] %= 5U;
+    dataAssi[5] &= 0b11001100U;
+    dataAssi[6] |= 0b11110000U;
+    dataAssi[7] ^= 0b11111111U;
+    dataAssi[8] <<= 2U;
+    dataAssi[9] >>= 3U;
+    if (dataAssi[0U] != 125) {
         return 1;
     }
-    if (data[1U] != 35) {
+    if (dataAssi[1U] != 35) {
         return 2;
     }
-    if (data[2U] != 70) {
+    if (dataAssi[2U] != 70) {
         return 3;
     }
-    if (data[3U] != 25) {
+    if (dataAssi[3U] != 25) {
         return 4;
     }
-    if (data[4U] != 2) {
+    if (dataAssi[4U] != 2) {
         return 5;
     }
-    if (data[5U] != 192) {
+    if (dataAssi[5U] != 192) {
         return 6;
     }
-    if (data[6U] != 255) {
+    if (dataAssi[6U] != 255) {
         return 7;
     }
-    if (data[7U] != 85) {
+    if (dataAssi[7U] != 85) {
         return 8;
     }
-    if (data[8U] != 32) {
+    if (dataAssi[8U] != 32) {
         return 9;
     }
-    if (data[9U] != 16) {
+    if (dataAssi[9U] != 16) {
         return 10;
     }
     return 0;

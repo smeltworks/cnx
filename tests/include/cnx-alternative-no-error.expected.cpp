@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "cnx-alternative-no-error.test.hpp"
+
 // E0504: Including .h without .cnx alternative should NOT produce error
 // TestConfig.h exists but TestConfig.cnx does NOT
-#include "TestConfig.h"
+#include "../../../../../tests/include/TestConfig.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t entryAlternative(void) {
     return 0U;
 }

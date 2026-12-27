@@ -14,17 +14,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct AppConfig {
+typedef struct AppConfigScopeNo {
     uint32_t value;
     bool enabled;
-} AppConfig;
+} AppConfigScopeNo;
 
 /* Function prototypes */
-void Storage__load(AppConfig* config);
-void Storage__save(const AppConfig* config);
-void loadConfig(AppConfig* config);
-void saveConfig(const AppConfig* config);
-void directLoad(AppConfig* config);
+void StorageScopeNo__load(AppConfigScopeNo* config);
+void StorageScopeNo__save(const AppConfigScopeNo* config);
+void loadConfigScopeNo(AppConfigScopeNo* config);
+void saveConfig(const AppConfigScopeNo* config);
+void directLoad(AppConfigScopeNo* config);
+uint32_t runScopeNo(void);
 
 #ifdef __cplusplus
 }

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "struct-literal-argument-included.test.h"
+
 // test-execution
 // test-adr: 014
 // ADR-014 / ADR-006 (#1530): a struct literal passed to a cnx function
@@ -13,12 +15,12 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t v = geomSum(&(GeomPoint){ .x = 1U, .y = 2U });
+uint32_t runIncluded(void) {
+    const uint32_t v = geomSumLiteral(&(GeomPointLiteral){ .x = 1U, .y = 2U });
     if (v != 3) {
         return 1U;
     }
-    const uint32_t p = geomSum(&((GeomPoint){ .x = 5U, .y = 6U }));
+    const uint32_t p = geomSumLiteral(&((GeomPointLiteral){ .x = 5U, .y = 6U }));
     if (p != 11) {
         return 2U;
     }

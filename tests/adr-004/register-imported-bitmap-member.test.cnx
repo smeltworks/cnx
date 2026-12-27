@@ -2,18 +2,18 @@
 #pragma target cortex-m7
 // A public scoped register declared in an INCLUDED file, typed by a bitmap
 // that is PRIVATE to its scope, used here through a bitmap field. The macro
-// exported for `Chip.R.DR` casts to `Chip__Pins`, so the consumer compiles
+// exported for `ChipBitmap.R.DR` casts to `Chip__Pins`, so the consumer compiles
 // only if the header defines that typedef -- the closure that pulls a private
 // type into the interface behind a public declaration has to follow a
 // register's member types as well as a function's signature (#1453).
 
 #include "register-bitmap-declarations.cnx"
 
-void main() {
-    Chip.R.DIR <- 0x01;
-    Chip.R.DR.LED <- true;
-    bool pressed <- Chip.R.DR.BUTTON;
+void entryMember() {
+    ChipBitmap.R.DIR <- 0x01;
+    ChipBitmap.R.DR.LED <- true;
+    bool pressed <- ChipBitmap.R.DR.BUTTON;
     if (pressed = true) {
-        Chip.R.DR.LED <- false;
+        ChipBitmap.R.DR.LED <- false;
     }
 }

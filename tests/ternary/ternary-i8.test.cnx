@@ -1,54 +1,54 @@
 // test-execution
 // ADR-022: Ternary operator test for i8
 // Tests: ternary with i8 in conditions and branches, including negative values
-i8 getMax(i8 a, i8 b) {
+i8 getMaxTernaryI8(i8 a, i8 b) {
     return (a > b) ? a : b;
 }
 
-i8 getMin(i8 a, i8 b) {
+i8 getMinTernaryI8(i8 a, i8 b) {
     return (a < b) ? a : b;
 }
 
-i8 getAbs(i8 x) {
+i8 getAbsTernaryI8(i8 x) {
     return (x < 0) ? -x : x;
 }
 
-u32 main() {
+u32 runTernaryI8() {
     i8 a <- 10;
     i8 b <- 20;
     i8 c <- -30;
     i8 d <- -5;
 
     // Test max function with positive values
-    i8 maxResult1 <- getMax(a, b);
+    i8 maxResult1 <- getMaxTernaryI8(a, b);
     if (maxResult1 != 20) {
         return 1;
     }
 
     // Test max with negative values
-    i8 maxResult2 <- getMax(c, d);
+    i8 maxResult2 <- getMaxTernaryI8(c, d);
     if (maxResult2 != -5) {
         return 2;
     }
 
     // Test min function with positive values
-    i8 minResult1 <- getMin(a, b);
+    i8 minResult1 <- getMinTernaryI8(a, b);
     if (minResult1 != 10) {
         return 3;
     }
 
     // Test min with negative values
-    i8 minResult2 <- getMin(c, d);
+    i8 minResult2 <- getMinTernaryI8(c, d);
     if (minResult2 != -30) {
         return 4;
     }
 
     // Test abs function
-    i8 absResult1 <- getAbs(c);
+    i8 absResult1 <- getAbsTernaryI8(c);
     if (absResult1 != 30) {
         return 5;
     }
-    i8 absResult2 <- getAbs(a);
+    i8 absResult2 <- getAbsTernaryI8(a);
     if (absResult2 != 10) {
         return 6;
     }

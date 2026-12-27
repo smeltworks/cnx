@@ -4,7 +4,7 @@
 
 #include "CppTestClass.hpp"
 
-void test() {
+void testCases() {
     // Edge case 1: Local with multiple fields
     CppTestClass localMulti <- { value: 50, name: "local" };
 
@@ -16,6 +16,6 @@ void test() {
     obj.name <- "updated";
 }
 
-void main() {
-    test();
+void entryCases() {
+    testCases();
 }

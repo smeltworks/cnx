@@ -1,7 +1,7 @@
 // A scope whose callback reads its own variable, for callback-handover-imported-*
 #include "../callback-handover-timer.h"
 
-scope Gauge {
+scope GaugeHandover {
     mut u32 label;
 
     void set(u32 value) {

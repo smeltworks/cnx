@@ -6,14 +6,14 @@
 #include "lib/configured-grid.h"
 #include "lib/grid-reader.cnx"
 
-mut u8[grid[0].type_element_count] row;
+mut u8[grid[0].type_element_count] rowDisputedRow;
 
-u32 main() {
+u32 runDisputedRow() {
     u32 count <- grid[0].type_element_count;
     if (count != 3) {
         return 1;
     }
-    if (row.type_element_count != 3) {
+    if (rowDisputedRow.type_element_count != 3) {
         return 2;
     }
     if (grid[0].type_byte_length != 3) {
@@ -22,6 +22,6 @@ u32 main() {
     if (grid[0][0].type_bit_length != 8) {
         return 4;
     }
-    row[0] <- 1;
-    return gridReader() - 1;
+    rowDisputedRow[0] <- 1;
+    return gridReaderGrid() - 1;
 }

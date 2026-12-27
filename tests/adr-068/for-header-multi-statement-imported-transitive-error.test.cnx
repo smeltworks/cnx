@@ -8,22 +8,22 @@
 
 #include "for-header-relay.cnx"
 
-scope Logger {
+scope LoggerMultiTransitive {
     public void run() {
         u8 n <- 0;
         // NEGATIVE CONTROL -- a bit index on an imported integer is one expression.
-        for (n <- 0; n < 2; global.sharedFlags[0] <- true) {}
+        for (n <- 0; n < 2; global.sharedFlagsDeclarations[0] <- true) {}
         // ASSERTION -- scope method context.
-        for (n <- 0; n < 2; global.sharedCounter +<- 1) {}
+        for (n <- 0; n < 2; global.sharedCounterDeclarations +<- 1) {}
     }
 }
 
-u8 main() {
+u8 entryMultiTransitive() {
     u8 n <- 0;
     // ASSERTION -- top-level function context: a substring, slice, atomic, float bit.
-    for (sharedName <- sharedName[0, 1]; n < 4; n +<- 1) {}
+    for (sharedNameDeclarations <- sharedNameDeclarations[0, 1]; n < 4; n +<- 1) {}
     for (n <- 0; n < 2; sharedBuffer[0, 2] <- 0x0102) {}
-    for (n <- 0; n < 2; sharedCounter +<- 1) {}
-    for (sharedLevel[31] <- true; n < 2; n +<- 1) {}
+    for (n <- 0; n < 2; sharedCounterDeclarations +<- 1) {}
+    for (sharedLevelDeclarations[31] <- true; n < 2; n +<- 1) {}
     return n;
 }

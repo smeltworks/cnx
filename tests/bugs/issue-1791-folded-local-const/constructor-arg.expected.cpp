@@ -3,16 +3,18 @@
  * A safer C for embedded systems
  */
 
+#include "constructor-arg.test.hpp"
+
 // test-execution
 // test-cpp-only
 // test-no-warnings
 // #1791 review: a constructor argument is written by name, so a const it
 // names keeps its declaration even when its other use is a folded width.
-#include "Tally.hpp"
+#include "../../../../../../tests/bugs/issue-1791-folded-local-const/Tally.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runConstructor(void) {
     const uint8_t W = 3U;
     const uint32_t b = 0xFFU;
     const uint32_t r = ((b) & 0x7U);

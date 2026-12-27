@@ -9,7 +9,7 @@
 // test-adr: 044
 // ADR-044 "Bounded `clamp` and `wrap`" (#2602): `-x` over a bounded operand
 // reduces its exact value into the operand's bounds (#2418: a unary `-` is
-// an operator of its own), here `sharedSwing` (`wrap(-10, 5)`), declared two
+// an operator of its own), here `sharedSwingAdr` (`wrap(-10, 5)`), declared two
 // includes away, through adr-044-bounded-relay.cnx. At -10 the exact 10 wraps
 // by the span of 16 to -6.
 // NEGATIVE CONTROL: `plain`, an i8 with no bounds, negates -10 to 10.
@@ -72,9 +72,9 @@ static inline int8_t cnx_wrap_bounds_sub_i8(int8_t a, int8_t b, int8_t low, int8
     return (int8_t)result;
 }
 
-uint32_t negations(const int8_t v) {
-    sharedSwing = cnx_wrap_bounds_i8(v, (-10), 5);
-    const int8_t shared = cnx_wrap_bounds_sub_i8(0, sharedSwing, (-10), 5);
+uint32_t negationsBounded(const int8_t v) {
+    sharedSwingAdr = cnx_wrap_bounds_i8(v, (-10), 5);
+    const int8_t shared = cnx_wrap_bounds_sub_i8(0, sharedSwingAdr, (-10), 5);
     if (shared != -6) {
         return 1U;
     }
@@ -85,6 +85,6 @@ uint32_t negations(const int8_t v) {
     return 0U;
 }
 
-int main(void) {
-    return negations(-10);
+uint32_t runBounded(void) {
+    return negationsBounded(-10);
 }

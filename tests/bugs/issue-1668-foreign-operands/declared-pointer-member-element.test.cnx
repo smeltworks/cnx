@@ -3,7 +3,7 @@
 // declared as a pointer is one, so its subscript is an element, not a bit.
 #include "declared_ops_cpp.hpp"
 
-void read() {
+void readMemberElement() {
     u8 v <- cops.buf[2];
     // Controls: an array member's subscript is an element, and a scalar
     // member's is a bit

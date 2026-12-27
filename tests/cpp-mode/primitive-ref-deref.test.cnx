@@ -3,7 +3,7 @@
 // When a primitive is reassigned, it becomes a reference (uint32_t&)
 // The body should use 'val' directly, not '(*val)'
 
-scope Test {
+scope TestRef {
     u32 helper(u32 x) {
         return x + 1;
     }
@@ -14,9 +14,9 @@ scope Test {
     }
 }
 
-u32 main() {
+u32 entryRef() {
     mut u32 input <- 5;
-    u32 result <- global.Test.process(input);
+    u32 result <- global.TestRef.process(input);
     // process calls helper(5) which returns 6, then assigns to val
     if (result != 6) {
         return 1;

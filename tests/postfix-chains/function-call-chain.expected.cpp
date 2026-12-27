@@ -56,7 +56,7 @@ void setTransform(const FuncCallChain__Transform& t, const uint32_t index) {
     transforms[index] = t;
 }
 
-int main(void) {
+void entryFunctionCall(void) {
     transforms[0].position.x = 1.0;
     transforms[0].position.y = 2.0;
     transforms[0].position.z = 3.0;

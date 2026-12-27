@@ -5,26 +5,28 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "multi-anon.test.hpp"
+
 // test-cpp-only
 // test-execution
 // Test: Multiple anonymous struct fields in one parent struct
-#include "anon_types.h"
+#include "../../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runMultiAnon(void) {
     const DisplayConfig display = { .resolution = { .width = 1920U, .height = 1080U }, .settings = { .brightness = 80U, .contrast = 50U } };
     if (display.resolution.width != 1920) {
-        return 1;
+        return 1U;
     }
     if (display.resolution.height != 1080) {
-        return 2;
+        return 2U;
     }
     if (display.settings.brightness != 80) {
-        return 3;
+        return 3U;
     }
     if (display.settings.contrast != 50) {
-        return 4;
+        return 4U;
     }
     DisplayConfig display2 = {};
     display2.resolution.width = 800U;
@@ -32,10 +34,10 @@ int main(void) {
     display2.settings.brightness = 0U;
     display2.settings.contrast = 0U;
     if (display2.resolution.width != 800) {
-        return 5;
+        return 5U;
     }
     if (display2.resolution.height != 600) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

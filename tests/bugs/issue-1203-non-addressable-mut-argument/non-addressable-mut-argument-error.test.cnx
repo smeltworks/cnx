@@ -8,12 +8,12 @@
 // parameter, and a `mut` variable to the `mut` parameter or callback
 // parameter, stay silent.
 
-enum EColor {
+enum EColorNon {
     RED,
     GREEN
 }
 
-struct Config {
+struct ConfigNon {
     u32 total;
 }
 
@@ -21,27 +21,27 @@ u32 platformMillis() {
     return 12345;
 }
 
-void modifies(mut u32 value) {
+void modifiesNon(mut u32 value) {
     value +<- 1;
 }
 
-void readsOnly(u32 value) {
+void readsOnlyNon(u32 value) {
     u32 copy <- value;
 }
 
-void touch(mut Config c) {
+void touchNon(mut ConfigNon c) {
     c.total <- 1;
 }
 
-void paint(mut EColor c) {
-    c <- EColor.GREEN;
+void paintNon(mut EColorNon c) {
+    c <- EColorNon.GREEN;
 }
 
-void setFlag(mut bool b) {
+void setFlagNon(mut bool b) {
     b <- true;
 }
 
-void handlerType(mut u32 v) {
+void handlerTypeNon(mut u32 v) {
     v +<- 1;
 }
 
@@ -49,7 +49,7 @@ void otherHandler(mut u32 v) {
     v +<- 2;
 }
 
-void install(mut handlerType cb) {
+void installNon(mut handlerTypeNon cb) {
     cb <- otherHandler;
 }
 
@@ -57,34 +57,34 @@ struct Sized {
     u32 size;
 }
 
-struct Holder {
-    handlerType cb;
+struct HolderNon {
+    handlerTypeNon cb;
 }
 
-void useAll() {
+void useAllNon() {
     mut u32 a <- 1;
-    modifies(500);
-    modifies(platformMillis());
-    modifies(a + 1);
-    modifies((u32)a);
-    modifies((a > 0) ? a : 0);
-    touch({ total: 0 });
-    paint(EColor.RED);
-    setFlag(a[3]);
-    readsOnly(500);
-    modifies(a);
-    install(otherHandler);
-    mut handlerType slot <- otherHandler;
-    install(slot);
-    Holder h <- { cb: otherHandler };
+    modifiesNon(500);
+    modifiesNon(platformMillis());
+    modifiesNon(a + 1);
+    modifiesNon((u32)a);
+    modifiesNon((a > 0) ? a : 0);
+    touchNon({ total: 0 });
+    paintNon(EColorNon.RED);
+    setFlagNon(a[3]);
+    readsOnlyNon(500);
+    modifiesNon(a);
+    installNon(otherHandler);
+    mut handlerTypeNon slot <- otherHandler;
+    installNon(slot);
+    HolderNon h <- { cb: otherHandler };
     h.cb(5);
     h.cb(a);
     u8[4] lens <- [1, 2, 3, 4];
     string<8> name <- "abc";
-    modifies(lens.type_element_count);
-    modifies(name.value_char_count);
-    modifies(a.type_bit_length);
-    modifies((a).type_bit_length);
+    modifiesNon(lens.type_element_count);
+    modifiesNon(name.value_char_count);
+    modifiesNon(a.type_bit_length);
+    modifiesNon((a).type_bit_length);
     mut Sized sz <- { size: 1 };
-    modifies(sz.size);
+    modifiesNon(sz.size);
 }

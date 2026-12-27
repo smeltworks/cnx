@@ -6,15 +6,19 @@
  * Header file for cross-language interoperability
  */
 
-#include "lib/cpp-pw.hpp"
+#include <stdint.h>
+#include "../../../../../../tests/bugs/issue-2473-chained-callback-mut-argument/lib/cpp-pw.hpp"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern Pw p;
-extern Rv r;
+extern Pw pRuns;
+extern Rv rRuns;
+
+/* Function prototypes */
+uint32_t runRuns(void);
 
 #ifdef __cplusplus
 }

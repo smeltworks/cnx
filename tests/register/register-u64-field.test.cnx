@@ -11,7 +11,7 @@ register Timer64 {
 
 Timer64 TIMER64(0x40001000);
 
-void main() {
+void entryU64Field() {
     // Write to 64-bit register field
     TIMER64.COMPARE <- 0x123456789ABCDEF0;
 

@@ -79,82 +79,82 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // place that is not atomic does. On host the read-modify-write is a
 // compare-exchange loop. A bit write stores the whole place again, so the
 // value it recomposes is narrowed there too.
-volatile uint8_t ticks = 5U;
+volatile uint8_t ticksHost = 5U;
 
-volatile uint8_t level = 90U;
+volatile uint8_t levelHost = 90U;
 
-volatile uint8_t circle = 20U;
+volatile uint8_t circleHost = 20U;
 
 // known only at run time: a constant step of 250 is E0868 (ADR-044)
-uint8_t big = 250U;
+uint8_t bigHost = 250U;
 
 bool on = !false;
 
-int main(void) {
+uint32_t runHost(void) {
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         uint8_t __operand = 7U;
         uint8_t __old;
         uint8_t __new;
-        __atomic_load(&ticks, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&ticksHost, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_wrap_bounds_add_u8(__old, __operand, 0U, 9U);
-        } while (!__atomic_compare_exchange(&ticks, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&ticksHost, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (ticks != 2) {
-        return 1;
+    if (ticksHost != 2) {
+        return 1U;
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         uint8_t __operand = 7U;
         uint8_t __old;
         uint8_t __new;
-        __atomic_load(&ticks, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&ticksHost, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_wrap_bounds_add_u8(__old, __operand, 0U, 9U);
-        } while (!__atomic_compare_exchange(&ticks, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&ticksHost, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (ticks != 9) {
-        return 2;
+    if (ticksHost != 9) {
+        return 2U;
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         uint32_t __operand = 50U;
         uint8_t __old;
         uint8_t __new;
-        __atomic_load(&level, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&levelHost, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_bounds_u8(cnx_clamp_add_u8(__old, __operand), 0U, 100U);
-        } while (!__atomic_compare_exchange(&level, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&levelHost, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (level != 100) {
-        return 3;
+    if (levelHost != 100) {
+        return 3U;
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
-        uint32_t __operand = big;
+        uint32_t __operand = bigHost;
         uint8_t __old;
         uint8_t __new;
-        __atomic_load(&circle, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&circleHost, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_wrap_bounds_u8(cnx_clamp_add_u8(__old, __operand), 10U, 20U);
-        } while (!__atomic_compare_exchange(&circle, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&circleHost, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (circle != 13) {
-        return 4;
+    if (circleHost != 13) {
+        return 4U;
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         bool __operand = on;
         uint8_t __old;
         uint8_t __new;
-        __atomic_load(&level, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&levelHost, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_bounds_u8((uint8_t)((__old & ~(1U << 7)) | ((__operand ? 1U : 0U) << 7)), 0U, 100U);
-        } while (!__atomic_compare_exchange(&level, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&levelHost, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (level != 100) {
-        return 5;
+    if (levelHost != 100) {
+        return 5U;
     }
-    return 0;
+    return 0U;
 }

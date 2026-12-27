@@ -1,7 +1,7 @@
 // test-execution
 // #2010 / #1019: a scope member initialized only in a `for` header counts as
 // assigned in the scope, so another function reading it is not E0381.
-scope S {
+scope SScopeFor {
     mut u32 count;
 
     public void set() {
@@ -14,9 +14,9 @@ scope S {
     }
 }
 
-u32 main() {
-    S.set();
-    u32 got <- S.get();
+u32 runScopeFor() {
+    SScopeFor.set();
+    u32 got <- SScopeFor.get();
     if (got != 0) {
         return 1;
     }

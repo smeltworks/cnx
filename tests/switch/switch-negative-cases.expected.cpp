@@ -10,28 +10,28 @@
 // test-execution
 // Issue #107: Negative Literals in Switch Case Labels
 // Tests: switch statement with negative integer literals
-int32_t result = 0;
+int32_t resultNegativeCases = 0;
 
 void handleValue(const int8_t val) {
     switch (val) {
         case -128: {
-            result = 1;
+            resultNegativeCases = 1;
             break;
         }
         case -1: {
-            result = 2;
+            resultNegativeCases = 2;
             break;
         }
         case 0: {
-            result = 3;
+            resultNegativeCases = 3;
             break;
         }
         case 127: {
-            result = 4;
+            resultNegativeCases = 4;
             break;
         }
         default: {
-            result = 9;
+            resultNegativeCases = 9;
             break;
         }
     }
@@ -41,48 +41,48 @@ void handleValue(const int8_t val) {
 void handleHex(const int16_t val) {
     switch (val) {
         case -0x80: {
-            result = 10;
+            resultNegativeCases = 10;
             break;
         }
         case -0x01: {
-            result = 20;
+            resultNegativeCases = 20;
             break;
         }
         case 0x00: {
-            result = 30;
+            resultNegativeCases = 30;
             break;
         }
         default: {
-            result = 99;
+            resultNegativeCases = 99;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runNegativeCases(void) {
     const int8_t minI8 = -128;
     const int8_t negOne = -1;
     const int8_t zero = 0;
     const int8_t maxI8 = 127;
     const int8_t other = 50;
     handleValue(minI8);
-    if (result != 1) {
+    if (resultNegativeCases != 1) {
         return 1U;
     }
     handleValue(negOne);
-    if (result != 2) {
+    if (resultNegativeCases != 2) {
         return 2U;
     }
     handleValue(zero);
-    if (result != 3) {
+    if (resultNegativeCases != 3) {
         return 3U;
     }
     handleValue(maxI8);
-    if (result != 4) {
+    if (resultNegativeCases != 4) {
         return 4U;
     }
     handleValue(other);
-    if (result != 9) {
+    if (resultNegativeCases != 9) {
         return 5U;
     }
     const int16_t negHex80 = -128;
@@ -90,19 +90,19 @@ int main(void) {
     const int16_t zeroHex = 0;
     const int16_t otherHex = 100;
     handleHex(negHex80);
-    if (result != 10) {
+    if (resultNegativeCases != 10) {
         return 6U;
     }
     handleHex(negHex01);
-    if (result != 20) {
+    if (resultNegativeCases != 20) {
         return 7U;
     }
     handleHex(zeroHex);
-    if (result != 30) {
+    if (resultNegativeCases != 30) {
         return 8U;
     }
     handleHex(otherHex);
-    if (result != 99) {
+    if (resultNegativeCases != 99) {
         return 9U;
     }
     return 0U;

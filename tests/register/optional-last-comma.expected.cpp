@@ -10,12 +10,12 @@
 
 // Tests: the comma behind the last member of a register or an offset group is
 // optional
-int main(void) {
+void entryOptional(void) {
     Leds__DATA = 1U;
     Leds__MASK = 3U;
-    Guard__FEED = 5U;
-    Console__SENT = 2U;
-    Console__CONTROL = 4U;
-    Console__SPEED = 6U;
-    Console__PARITY = 7U;
+    GuardOptional__FEED = 5U;
+    ConsoleOptional__SENT = 2U;
+    ConsoleOptional__CONTROL = 4U;
+    ConsoleOptional__SPEED = 6U;
+    ConsoleOptional__PARITY = 7U;
 }

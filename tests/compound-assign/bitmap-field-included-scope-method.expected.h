@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "lib/compound-flags.h"
 
 #ifdef __cplusplus
@@ -13,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Sc__set(void);
+void ScIncludedScope__set(void);
+uint32_t runIncludedScope(void);
 
 #ifdef __cplusplus
 }

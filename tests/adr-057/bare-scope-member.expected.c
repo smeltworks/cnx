@@ -23,21 +23,21 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Test bare identifier resolves to scope member
 // test-execution
 // test-adr: 057, 016
-/* Scope: Counter */
-static uint32_t Counter__value = 0U;
+/* Scope: CounterScope */
+static uint32_t CounterScope__value = 0U;
 
-void Counter__increment(void) {
-    Counter__value = cnx_clamp_add_u32(Counter__value, 1U);
+void CounterScope__increment(void) {
+    CounterScope__value = cnx_clamp_add_u32(CounterScope__value, 1U);
 }
 
-uint32_t Counter__getValue(void) {
-    return Counter__value;
+uint32_t CounterScope__getValue(void) {
+    return CounterScope__value;
 }
 
-int main(void) {
-    Counter__increment();
-    Counter__increment();
-    const uint32_t result = Counter__getValue();
+uint32_t runScope(void) {
+    CounterScope__increment();
+    CounterScope__increment();
+    const uint32_t result = CounterScope__getValue();
     if (result != 2) {
         return 1U;
     }

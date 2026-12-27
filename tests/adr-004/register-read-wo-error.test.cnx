@@ -8,18 +8,18 @@
 // register read is an expression, so it reaches an initializer as well as a
 // function body.
 
-register ControlBlock {
+register ControlBlockRead {
     0x00 rw u32 CTRL,
     0x04 ro u32 STATUS,
     0x08 wo u32 COMMAND,
     0x0C w1c u32 PENDING,
 }
 
-ControlBlock CONTROL_REG(0x40000000);
+ControlBlockRead CONTROL_REG(0x40000000);
 
 // NEGATIVE CONTROL -- reads of rw, ro and w1c members are all fine. A w1c
 // status register is READ to see what is pending; only `wo` returns nothing.
-u32 okReads() {
+u32 okReadsRead() {
     return CONTROL_REG.CTRL + CONTROL_REG.STATUS + CONTROL_REG.PENDING;
 }
 
@@ -29,14 +29,14 @@ void okWrite() {
 }
 
 // ASSERTION 1 -- global variable initializer.
-u32 globalRead <- CONTROL_REG.COMMAND;
+u32 globalReadRead <- CONTROL_REG.COMMAND;
 
 // ASSERTION 2 -- top-level function.
-void main() {
+void entryRead() {
     u32 value <- CONTROL_REG.COMMAND; // ERROR: cannot read from write-only
 }
 
-scope Board {
+scope BoardRead {
     // ASSERTION 3 -- scope member initializer.
     u32 memberRead <- global.CONTROL_REG.COMMAND;
 

@@ -3,7 +3,7 @@
 // `Config` this file can see (it does not include motor-config.cnx).
 #include "ext_config.h"
 
-scope Motor {
+scope MotorConfig {
     // Control: `c.a + 1` mixes nothing and stays silent
     public i32 plusOne(Config c) {
         return c.a + 1;

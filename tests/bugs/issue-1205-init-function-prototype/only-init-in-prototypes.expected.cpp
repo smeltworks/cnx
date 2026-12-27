@@ -16,12 +16,12 @@
 // -- drops the declaration here and puts the Rule 8.4 violation straight back,
 // with every other fixture still green, because no other fixture reaches a
 // header whose only external definition is a generated one.
-/* Scope: S */
+/* Scope: SOnly */
 
-static void S__onTick(const Message& m) {
+static void SOnly__onTick(const MessageOnly& m) {
 }
 
-Controller Controller_init(void) {
-    Controller value = { S__onTick };
+ControllerOnly ControllerOnly_init(void) {
+    ControllerOnly value = { SOnly__onTick };
     return value;
 }

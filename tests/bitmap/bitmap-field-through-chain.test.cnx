@@ -4,7 +4,7 @@
 // element, a scope member or this. is a bit write on the bitmap value it reaches.
 // The same holds through a `mut` parameter (a pointer in C), an array
 // parameter, and a scope member that shadows a global of the same name.
-bitmap8 Flags {
+bitmap8 FlagsChain {
     A,
     B,
     Mode[3],
@@ -13,27 +13,27 @@ bitmap8 Flags {
     E
 }
 
-struct Holder {
-    Flags fl;
-    Flags[2] fls;
+struct HolderChain {
+    FlagsChain fl;
+    FlagsChain[2] fls;
 }
 
-mut Holder gs <- { fl: 0, fls: [0*] };
-mut Holder[2] gss <- [{ fl: 0, fls: [0*] }*];
-mut Flags shadowed <- 0;
+mut HolderChain gsChain <- { fl: 0, fls: [0*] };
+mut HolderChain[2] gssChain <- [{ fl: 0, fls: [0*] }*];
+mut FlagsChain shadowedChain <- 0;
 
-scope Sc {
-    public mut Flags pfl <- 0;
-    public mut Holder ps <- { fl: 0, fls: [0*] };
-    mut Flags fl;
-    mut Holder gs <- { fl: 0, fls: [0*] };
+scope ScChain {
+    public mut FlagsChain pfl <- 0;
+    public mut HolderChain ps <- { fl: 0, fls: [0*] };
+    mut FlagsChain fl;
+    mut HolderChain gsChain <- { fl: 0, fls: [0*] };
 
     public void setC() {
-        gs.fls[0].C <- true;
+        gsChain.fls[0].C <- true;
     }
 
     public bool getC() {
-        return gs.fls[0].C;
+        return gsChain.fls[0].C;
     }
 
     public void setA() {
@@ -45,75 +45,75 @@ scope Sc {
     }
 }
 
-void viaParam(mut Holder h) {
+void viaParamChain(mut HolderChain h) {
     h.fls[1].Mode <- 3;
 }
 
-void viaParamArray(mut Holder[2] hs) {
+void viaParamArray(mut HolderChain[2] hs) {
     hs[1].fl.B <- true;
 }
 
 u8 writeShadow() {
-    mut Flags shadowed;
-    shadowed.A <- true;
-    shadowed.Mode <- 6;
-    return shadowed.Mode;
+    mut FlagsChain shadowedChain;
+    shadowedChain.A <- true;
+    shadowedChain.Mode <- 6;
+    return shadowedChain.Mode;
 }
 
-u32 main() {
-    gss[1].fl.Mode <- 5;
-    if (gss[1].fl.Mode != 5) {
+u32 runChain() {
+    gssChain[1].fl.Mode <- 5;
+    if (gssChain[1].fl.Mode != 5) {
         return 1;
     }
-    if (gss[0].fl.Mode != 0) {
+    if (gssChain[0].fl.Mode != 0) {
         return 2;
     }
-    if (gss[1].fl.A != false) {
+    if (gssChain[1].fl.A != false) {
         return 3;
     }
 
-    gs.fls[1].A <- true;
-    if (gs.fls[1].A != true) {
+    gsChain.fls[1].A <- true;
+    if (gsChain.fls[1].A != true) {
         return 4;
     }
-    if (gs.fls[0].A != false) {
+    if (gsChain.fls[0].A != false) {
         return 5;
     }
-    if (gs.fls[1].B != false) {
+    if (gsChain.fls[1].B != false) {
         return 6;
     }
 
-    gs.fl.B <- true;
-    if (gs.fl.B != true) {
+    gsChain.fl.B <- true;
+    if (gsChain.fl.B != true) {
         return 7;
     }
 
-    Sc.pfl.B <- true;
-    if (Sc.pfl.B != true) {
+    ScChain.pfl.B <- true;
+    if (ScChain.pfl.B != true) {
         return 8;
     }
-    if (Sc.pfl.A != false) {
+    if (ScChain.pfl.A != false) {
         return 9;
     }
 
-    Sc.ps.fl.Mode <- 2;
-    if (Sc.ps.fl.Mode != 2) {
+    ScChain.ps.fl.Mode <- 2;
+    if (ScChain.ps.fl.Mode != 2) {
         return 10;
     }
-    if (Sc.ps.fl.C != false) {
+    if (ScChain.ps.fl.C != false) {
         return 11;
     }
 
-    Sc.ps.fls[1].Mode <- 7;
-    if (Sc.ps.fls[1].Mode != 7) {
+    ScChain.ps.fls[1].Mode <- 7;
+    if (ScChain.ps.fls[1].Mode != 7) {
         return 12;
     }
-    if (Sc.ps.fls[0].Mode != 0) {
+    if (ScChain.ps.fls[0].Mode != 0) {
         return 13;
     }
 
-    Sc.setA();
-    bool scopeA <- Sc.getA();
+    ScChain.setA();
+    bool scopeA <- ScChain.getA();
     if (scopeA != true) {
         return 14;
     }
@@ -122,41 +122,41 @@ u32 main() {
     if (localMode != 6) {
         return 15;
     }
-    if (shadowed.A != false) {
+    if (shadowedChain.A != false) {
         return 16;
     }
-    if (shadowed.Mode != 0) {
+    if (shadowedChain.Mode != 0) {
         return 17;
     }
 
-    viaParam(gs);
-    if (gs.fls[1].Mode != 3) {
+    viaParamChain(gsChain);
+    if (gsChain.fls[1].Mode != 3) {
         return 18;
     }
-    if (gs.fls[1].A != true) {
+    if (gsChain.fls[1].A != true) {
         return 19;
     }
-    if (gs.fls[0].Mode != 0) {
+    if (gsChain.fls[0].Mode != 0) {
         return 20;
     }
 
-    viaParamArray(gss);
-    if (gss[1].fl.B != true) {
+    viaParamArray(gssChain);
+    if (gssChain[1].fl.B != true) {
         return 21;
     }
-    if (gss[1].fl.Mode != 5) {
+    if (gssChain[1].fl.Mode != 5) {
         return 22;
     }
-    if (gss[0].fl.B != false) {
+    if (gssChain[0].fl.B != false) {
         return 23;
     }
 
-    Sc.setC();
-    bool scopeC <- Sc.getC();
+    ScChain.setC();
+    bool scopeC <- ScChain.getC();
     if (scopeC != true) {
         return 24;
     }
-    if (gs.fls[0].C != false) {
+    if (gsChain.fls[0].C != false) {
         return 25;
     }
 

@@ -13,14 +13,17 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Pair {
+typedef struct PairForMember {
     uint8_t a;
     uint32_t b;
-} Pair;
+} PairForMember;
 
 /* External variables */
-extern const Pair cfg;
-extern const uint8_t i;
+extern const PairForMember cfgForMember;
+extern const uint8_t iForMember;
+
+/* Function prototypes */
+uint32_t runForMember(void);
 
 #ifdef __cplusplus
 }

@@ -21,7 +21,7 @@ uint8_t ConstArrayTest__lookup(const uint8_t index) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runCon(void) {
     if (ConstArrayTest__LOOKUP_TABLE[0U] != 10) {
         return 1U;
     }

@@ -12,7 +12,7 @@
 // accepted and compiles -- a local initialized from it, an assignment, an
 // argument and a struct field -- and each holds the function. A rule that
 // rejected every function value would fail here.
-uint32_t localHelper(void) {
+uint32_t localHelperCallbackControl(void) {
     return 7U;
 }
 
@@ -20,17 +20,17 @@ uint32_t otherHelper(void) {
     return 11U;
 }
 
-Holder Holder_init(void) {
-    Holder value = { .handler = localHelper };
+HolderCallbackControl HolderCallbackControl_init(void) {
+    HolderCallbackControl value = { .handler = localHelperCallbackControl };
     return value;
 }
 
-uint32_t callThrough(localHelper_fp given) {
+uint32_t callThroughCallbackControl(localHelperCallbackControl_fp given) {
     return given();
 }
 
-int main(void) {
-    localHelper_fp chosen = localHelper;
+uint32_t runCallbackControl(void) {
+    localHelperCallbackControl_fp chosen = localHelperCallbackControl;
     const uint32_t first = chosen();
     if (first != 7) {
         return 1U;
@@ -40,11 +40,11 @@ int main(void) {
     if (second != 11) {
         return 2U;
     }
-    const uint32_t through = callThrough(localHelper);
+    const uint32_t through = callThroughCallbackControl(localHelperCallbackControl);
     if (through != 7) {
         return 3U;
     }
-    const Holder holder = { .handler = otherHelper };
+    const HolderCallbackControl holder = { .handler = otherHelper };
     const uint32_t held = holder.handler();
     if (held != 11) {
         return 4U;

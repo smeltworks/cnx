@@ -14,21 +14,21 @@
 
 #include <stdint.h>
 
-void setHigh(NestedExtEnum__Config& cfg) {
-    cfg.level = ELevel__LEVEL_HIGH;
+void setHighNestedInclude(NestedExtEnum__Config& cfg) {
+    cfg.level = ELevelLevel2__LEVEL_HIGH;
 }
 
-int main(void) {
-    NestedExtEnum__Config cfg = { .level = ELevel__LEVEL_LOW };
-    if (cfg.level != ELevel__LEVEL_LOW) {
+uint32_t entryNestedInclude(void) {
+    NestedExtEnum__Config cfg = { .level = ELevelLevel2__LEVEL_LOW };
+    if (cfg.level != ELevelLevel2__LEVEL_LOW) {
         return 1U;
     }
-    cfg.level = ELevel__LEVEL_MEDIUM;
-    if (cfg.level != ELevel__LEVEL_MEDIUM) {
+    cfg.level = ELevelLevel2__LEVEL_MEDIUM;
+    if (cfg.level != ELevelLevel2__LEVEL_MEDIUM) {
         return 2U;
     }
-    setHigh(cfg);
-    if (cfg.level != ELevel__LEVEL_HIGH) {
+    setHighNestedInclude(cfg);
+    if (cfg.level != ELevelLevel2__LEVEL_HIGH) {
         return 3U;
     }
     return 0U;

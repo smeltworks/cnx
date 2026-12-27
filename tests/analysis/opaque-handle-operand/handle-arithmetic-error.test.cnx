@@ -11,9 +11,9 @@ u32 offsetOf(Port port) {
     return port + 4;
 }
 
-u32 main() {
+u32 entryArithmetic() {
     mut Port local <- port_open();
-    Holder holder <- { port: port_open() };
+    HolderHolder holder <- { port: port_open() };
     sharedPort <- port_open();
 
     u32 sum <- local + 1;

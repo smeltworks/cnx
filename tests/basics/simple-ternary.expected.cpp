@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "simple-ternary.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -29,7 +31,7 @@ static inline int32_t cnx_clamp_sub_i32(int32_t a, int64_t b) {
 // test-execution
 // Tests: Ternary conditional operator
 // Demonstrates: condition ? value_if_true : value_if_false
-int main(void) {
+uint32_t runTernary(void) {
     const uint32_t a = 10U;
     const uint32_t b = 20U;
     const uint32_t max = (a > b) ? a : b;

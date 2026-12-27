@@ -3,11 +3,11 @@
 // byte_length returns total bytes of storage
 // u32[16] = 16 elements x 4 bytes = 64 bytes
 
-mut u32[16] globalArr;
+mut u32[16] globalArrArrayByte;
 
-scope TestScope {
+scope TestScopeArrayByte {
     public u32 getGlobalArrayByteLength() {
-        return global.globalArr.type_byte_length;
+        return global.globalArrArrayByte.type_byte_length;
     }
     u32[16] scopeArr;
     public u32 getScopeArrayByteLength() {
@@ -26,27 +26,27 @@ scope U32ArrayByteLength {
     }
 }
 
-i32 main() {
-    globalArr[0] <- 100000;
+u32 runArrayByte() {
+    globalArrArrayByte[0] <- 100000;
 
     // Test global array byte_length = 64 (16 x 4)
-    if (globalArr.type_byte_length != 64) {
+    if (globalArrArrayByte.type_byte_length != 64) {
         return 1;
     }
 
     // Test via scope function
-    mut u32 result <- TestScope.getGlobalArrayByteLength();
+    mut u32 result <- TestScopeArrayByte.getGlobalArrayByteLength();
     if (result != 64) {
         return 2;
     }
 
-    result <- TestScope.getScopeArrayByteLength();
+    result <- TestScopeArrayByte.getScopeArrayByteLength();
     if (result != 64) {
         return 3;
     }
 
     // Test public scope array
-    if (TestScope.publicArr.type_byte_length != 64) {
+    if (TestScopeArrayByte.publicArr.type_byte_length != 64) {
         return 4;
     }
 
@@ -73,7 +73,7 @@ i32 main() {
     }
 
     // Test element byte_length (single element = 4 bytes)
-    if (globalArr[0].type_byte_length != 4) {
+    if (globalArrArrayByte[0].type_byte_length != 4) {
         return 8;
     }
 

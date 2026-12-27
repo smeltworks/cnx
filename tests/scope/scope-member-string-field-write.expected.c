@@ -31,55 +31,55 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // that field, like the same field of a local struct. So is the scope's own
 // string written as `Scope.member` from outside, and a string field of an
 // element of a scope's struct array, through either spelling.
-/* Scope: S */
-Cfg S__cfg = {0};
-char S__sname[9] = "";
-Cfg S__cfgs[2] = {0};
+/* Scope: SFieldWrite */
+CfgFieldWrite SFieldWrite__cfg = {0};
+char SFieldWrite__sname[9] = "";
+CfgFieldWrite SFieldWrite__cfgs[2] = {0};
 
-void S__setInside(void) {
-    cnx_string_copy(S__cfg.name, "abc", 16U);
-    cnx_string_copy(S__cfgs[1].name, "in1", 16U);
+void SFieldWrite__setInside(void) {
+    cnx_string_copy(SFieldWrite__cfg.name, "abc", 16U);
+    cnx_string_copy(SFieldWrite__cfgs[1].name, "in1", 16U);
 }
 
-uint32_t S__insideLength(void) {
-    return (uint32_t) strlen(S__cfg.name);
+uint32_t SFieldWrite__insideLength(void) {
+    return (uint32_t) strlen(SFieldWrite__cfg.name);
 }
 
-int main(void) {
-    S__cfg.word = 0U;
-    S__cfgs[0].word = 0U;
-    S__cfgs[1].word = 0U;
-    S__setInside();
-    const uint32_t n1 = S__insideLength();
+uint32_t runFieldWrite(void) {
+    SFieldWrite__cfg.word = 0U;
+    SFieldWrite__cfgs[0].word = 0U;
+    SFieldWrite__cfgs[1].word = 0U;
+    SFieldWrite__setInside();
+    const uint32_t n1 = SFieldWrite__insideLength();
     if (n1 != 3) {
         return 1U;
     }
-    if (strcmp(S__cfg.name, "abc") != 0) {
+    if (strcmp(SFieldWrite__cfg.name, "abc") != 0) {
         return 2U;
     }
-    cnx_string_copy(S__cfg.name, "wxyz", 16U);
-    const uint32_t n2 = (uint32_t) strlen(S__cfg.name);
+    cnx_string_copy(SFieldWrite__cfg.name, "wxyz", 16U);
+    const uint32_t n2 = (uint32_t) strlen(SFieldWrite__cfg.name);
     if (n2 != 4) {
         return 3U;
     }
-    if (strcmp(S__cfg.name, "wxyz") != 0) {
+    if (strcmp(SFieldWrite__cfg.name, "wxyz") != 0) {
         return 4U;
     }
-    cnx_string_copy(S__sname, "out", 8U);
-    if (strcmp(S__sname, "out") != 0) {
+    cnx_string_copy(SFieldWrite__sname, "out", 8U);
+    if (strcmp(SFieldWrite__sname, "out") != 0) {
         return 5U;
     }
-    if (strcmp(S__cfgs[1U].name, "in1") != 0) {
+    if (strcmp(SFieldWrite__cfgs[1U].name, "in1") != 0) {
         return 6U;
     }
-    cnx_string_copy(S__cfgs[0].name, "out0", 16U);
-    if (strcmp(S__cfgs[0U].name, "out0") != 0) {
+    cnx_string_copy(SFieldWrite__cfgs[0].name, "out0", 16U);
+    if (strcmp(SFieldWrite__cfgs[0U].name, "out0") != 0) {
         return 7U;
     }
-    if (strcmp(S__cfgs[1U].name, "in1") != 0) {
+    if (strcmp(SFieldWrite__cfgs[1U].name, "in1") != 0) {
         return 8U;
     }
-    Cfg c = {0};
+    CfgFieldWrite c = {0};
     c.word = 0U;
     cnx_string_copy(c.name, "loc", 16U);
     if (strcmp(c.name, "loc") != 0) {

@@ -20,43 +20,43 @@
 // keeps its text after `shout`. A function's parameter should not be modified
 // (MISRA C:2012 Rule 17.8), so `shout` copies it into a local on entry and
 // rebinds the local (#2817).
-const char* lastSeen = "init";
+const char* lastSeenCstring = "init";
 
-const char* louder = "louder";
+const char* louderCstring = "louder";
 
-void note(const char* label) {
-    lastSeen = label;
+void noteCstring(const char* label) {
+    lastSeenCstring = label;
 }
 
 void shout(const char* name) {
     /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
     const char* cnx_copied_name = name;
-    lastSeen = cnx_copied_name;
-    cnx_copied_name = louder;
-    lastSeen = cnx_copied_name;
+    lastSeenCstring = cnx_copied_name;
+    cnx_copied_name = louderCstring;
+    lastSeenCstring = cnx_copied_name;
 }
 
-int main(void) {
+uint32_t runCstring(void) {
     const char* word = "ready";
     const char* spoken = "ready";
-    note(word);
-    if (strcmp(lastSeen, word) != 0) {
-        return 1;
+    noteCstring(word);
+    if (strcmp(lastSeenCstring, word) != 0) {
+        return 1U;
     }
     shout(spoken);
-    if (strcmp(lastSeen, "louder") != 0) {
-        return 2;
+    if (strcmp(lastSeenCstring, "louder") != 0) {
+        return 2U;
     }
     if (strcmp(spoken, "ready") != 0) {
-        return 5;
+        return 5U;
     }
-    note(spoken);
-    if (strcmp(lastSeen, spoken) != 0) {
-        return 3;
+    noteCstring(spoken);
+    if (strcmp(lastSeenCstring, spoken) != 0) {
+        return 3U;
     }
-    note("go");
-    if (strcmp(lastSeen, "go") != 0) {
-        return 4;
+    noteCstring("go");
+    if (strcmp(lastSeenCstring, "go") != 0) {
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

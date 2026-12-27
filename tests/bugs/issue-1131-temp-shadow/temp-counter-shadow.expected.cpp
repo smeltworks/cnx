@@ -30,20 +30,20 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // ADR-063 part 2 renames it to `cnx_tmp<N>` — the same rename also absorbs the
 // argument temporary that spelled itself `_cnx_tmp_<N>`. Both families already
 // drew from one counter, so unifying the spelling cannot collide.
-uint8_t buffer[4] = {};
+uint8_t bufferTemp[4] = {};
 
 extern const uint8_t _tmp0 = 7U;
 
-int main(void) {
+uint32_t runTemp(void) {
     const uint32_t magic = 0U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */
     const uint32_t cnx_tmp0 = (uint32_t)(magic);
-    buffer[0] = (uint8_t)(cnx_tmp0);
-    buffer[1] = (uint8_t)(cnx_tmp0 >> 8U);
-    buffer[2] = (uint8_t)(cnx_tmp0 >> 16U);
-    buffer[3] = (uint8_t)(cnx_tmp0 >> 24U);
-    buffer[0] = cnx_clamp_add_u8(buffer[0U], _tmp0);
-    if (buffer[0U] != 7) {
+    bufferTemp[0] = (uint8_t)(cnx_tmp0);
+    bufferTemp[1] = (uint8_t)(cnx_tmp0 >> 8U);
+    bufferTemp[2] = (uint8_t)(cnx_tmp0 >> 16U);
+    bufferTemp[3] = (uint8_t)(cnx_tmp0 >> 24U);
+    bufferTemp[0] = cnx_clamp_add_u8(bufferTemp[0U], _tmp0);
+    if (bufferTemp[0U] != 7) {
         return 1U;
     }
     return 0U;

@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*handler_fp)(const uint32_t, const uint32_t handler__buf[2]);
+typedef void (*handlerCallbackTypedef_fp)(const uint32_t, const uint32_t handlerCallbackTypedef__bufCallbackTypedef[2]);
 
 /* External variables */
-extern const uint32_t buf[2];
-extern uint32_t seen;
+extern const uint32_t bufCallbackTypedef[2];
+extern uint32_t seenCallbackTypedef;
 
 /* Function prototypes */
-void handler(const uint32_t total, const uint32_t handler__buf[2]);
-void run(handler_fp cb);
+void handlerCallbackTypedef(const uint32_t total, const uint32_t handlerCallbackTypedef__bufCallbackTypedef[2]);
+void runCallbackTypedef(handlerCallbackTypedef_fp cb);
+uint32_t runTestCallbackTypedef(void);
 
 #ifdef __cplusplus
 }

@@ -9,7 +9,7 @@ void okAtTheEnd() {
     string<10> tail <- source[54, 10];
 }
 
-void test() {
+void testBounds() {
     string<64> source <- "Hello, World!";
     string<10> invalid <- source[60, 10];
 }

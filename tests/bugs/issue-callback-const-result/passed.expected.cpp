@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "passed.test.hpp"
+
 // test-execution
 // A header's function that returns a `const char*`, a `const` struct's pointer
 // or a `volatile` one is of the type that says so, wherever it is given: to a
 // function, through a pointer to it, or to a place of a C function type. cnx
 // lost the `const` and called the two types different.
-#include "names.h"
+#include "../../../../../../tests/bugs/issue-callback-const-result/names.h"
 
 #include <stdint.h>
 
@@ -25,7 +27,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-int main(void) {
+uint32_t runPassed(void) {
     const uint32_t label = use_label(names_label);
     if (label != 1) {
         return 1U;

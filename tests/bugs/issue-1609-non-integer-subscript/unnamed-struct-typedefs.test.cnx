@@ -14,7 +14,7 @@ u32 levelOf(sensors_t sensors) {
     return sensors[2].level;
 }
 
-i32 main() {
+u32 runTypedefs() {
     mut uart_regs_t uart <- open_uart();
     u32 status <- statusOf(uart);
     if (status != 4) {

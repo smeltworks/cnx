@@ -12,11 +12,11 @@ void hear(cstring text) {
 }
 
 // `line_ref_t` is `const char (*)[4]`, and `first` writes no element of it
-u32 lead(line_ref_t line) {
+u32 leadConstParameter(line_ref_t line) {
     return first(line);
 }
 
-i32 main() {
+u32 runConstParameter() {
     say("B");
     caption("-C");
     if (total != 133) {
@@ -56,7 +56,7 @@ i32 main() {
     if (three != 6) {
         return 7;
     }
-    u32 letter <- lead(get_line());
+    u32 letter <- leadConstParameter(get_line());
     if (letter != 70) {
         return 8;
     }

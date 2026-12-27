@@ -8,8 +8,8 @@
 // still sees all three overloads.
 #include "pick.h"
 
-i32 main() {
-    mut Callback handler <- c_report;
+u32 runOve() {
+    mut Callback handler <- pick_report;
     i32 chosen <- pick(handler);
     if (chosen != 2) {
         return 1;

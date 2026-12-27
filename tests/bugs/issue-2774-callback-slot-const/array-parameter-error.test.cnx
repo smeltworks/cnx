@@ -6,7 +6,7 @@
 // that the call is judged.
 #include "array-slots.h"
 
-void run() {
+void runArrayParameter() {
     mut Callback handler <- c_sum;
     take_slot(handler);
     take_short(handler);

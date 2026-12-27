@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t LIMIT;
+extern const uint32_t LIMITOnly;
 
 /* Function prototypes */
-void bump(uint32_t& v);
-uint32_t readOnly(const uint32_t value);
+void bumpOnly(uint32_t& v);
+uint32_t readOnlyOnly(const uint32_t value);
+uint32_t runOnly(void);
 
 #ifdef __cplusplus
 }

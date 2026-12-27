@@ -13,19 +13,20 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Plain
+/* Bitmap: PlainComplement
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Plain;
-/* Bitmap: Wide
+typedef uint8_t PlainComplement;
+/* Bitmap: WideComplement
  *   LOW: bits 0-11 (12 bits)
  *   HIGH: bits 12-23 (12 bits)
  */
-typedef uint32_t Wide;
+typedef uint32_t WideComplement;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
+uint8_t atRunTimeComplement(const uint8_t value);
+uint32_t runComplement(void);
 
 #ifdef __cplusplus
 }

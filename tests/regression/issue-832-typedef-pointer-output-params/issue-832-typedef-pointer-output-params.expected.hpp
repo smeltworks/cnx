@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "issue-832-typedef-pointer-output-params.hpp"
+#include "../../../../../../tests/regression/issue-832-typedef-pointer-output-params/issue-832-typedef-pointer-output-params.hpp"
 
 #ifdef __cplusplus
 extern "C" {

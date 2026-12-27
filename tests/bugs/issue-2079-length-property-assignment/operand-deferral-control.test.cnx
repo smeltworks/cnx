@@ -6,7 +6,7 @@
 // length-property-write.test.cnx; one file cannot assert both, since 2.1
 // stops at the file's first failing stage.
 
-u32 main() {
+u32 entryDeferral() {
     mut u8 flag <- 0;
     flag +<- true;
     return 0;

@@ -573,6 +573,7 @@ Linked fixtures with no derivable context:
 - `adr-015/callback-handover.test.cnx`
 - `adr-015/cpp-aggregate-written.test.cnx`
 - `adr-015/cpp-union-member-defines.test.cnx`
+- `adr-015/framework-main-own-output-cpp/own-output-defines.test.cnx`
 - `adr-015/framework-main-own-output/own-output-defines.test.cnx`
 - `adr-015/framework-main/argument-defines.test.cnx`
 - `adr-015/framework-main/attributed-member-name-defines.test.cnx`

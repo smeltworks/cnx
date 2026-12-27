@@ -6,17 +6,17 @@
  * Header file for cross-language interoperability
  */
 
-#include "hw.h"
+#include "../../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const hw_bytes_t pattern;
+extern const hw_bytes_t patternReproduction;
 
 /* Function prototypes */
-void f(void);
+void fReproduction(void);
 
 #ifdef __cplusplus
 }

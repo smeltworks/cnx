@@ -14,39 +14,40 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 3
-} Mode;
+    ModeStaticOperation__Idle = 0,
+    ModeStaticOperation__Run = 1,
+    ModeStaticOperation__Fault = 3
+} ModeStaticOperation;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlStaticOperation
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
-/* Bitmap: Plain
+typedef uint8_t ControlStaticOperation;
+/* Bitmap: PlainStaticOperation
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Plain;
-/* Bitmap: Half
+typedef uint8_t PlainStaticOperation;
+/* Bitmap: HalfStaticOperation
  *   LOW: bits 0-7 (8 bits)
  *   HIGH: bits 8-15 (8 bits)
  */
-typedef uint16_t Half;
+typedef uint16_t HalfStaticOperation;
 
 /* External variables */
-extern const uint8_t A;
-extern const uint8_t B;
-extern const uint8_t HIGH_BIT;
-extern const Control difference;
-extern const Half carried;
-extern const Plain full;
+extern const uint8_t AStaticOperation;
+extern const uint8_t BStaticOperation;
+extern const uint8_t HIGH_BITStaticOperation;
+extern const ControlStaticOperation difference;
+extern const HalfStaticOperation carried;
+extern const PlainStaticOperation fullStaticOperation;
 
 /* Function prototypes */
 uint16_t atRunTime16(const uint16_t value);
 uint32_t atRunTime32(const uint32_t value);
+uint32_t runStaticOperation(void);
 
 #ifdef __cplusplus
 }

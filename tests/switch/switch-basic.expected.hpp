@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t result;
+extern uint32_t resultSwitchBasic;
 
 /* Function prototypes */
-void handleCommand(const uint32_t cmd);
+void handleCommandSwitchBasic(const uint32_t cmd);
+uint32_t runSwitchBasic(void);
 
 #ifdef __cplusplus
 }

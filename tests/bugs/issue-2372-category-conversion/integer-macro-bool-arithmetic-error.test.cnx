@@ -4,15 +4,15 @@
 // Boolean, so arithmetic on it is E0807, as on the same expression inline.
 #include "integer-macro.h"
 
-mut u8 n;
+mut u8 nIntegerArithmetic;
 
-void main() {
+void entryIntegerArithmetic() {
     // NEGATIVE CONTROLS -- each stays silent.
-    n <- MODE + 1;
-    n <- COUNT + 1;
+    nIntegerArithmetic <- MODE + 1;
+    nIntegerArithmetic <- COUNT + 1;
 
     // ASSERTIONS
-    n <- READY + 1;
-    n <- READY_ALIAS + 1;
-    n <- (MODE != 0) + 1;
+    nIntegerArithmetic <- READY + 1;
+    nIntegerArithmetic <- READY_ALIAS + 1;
+    nIntegerArithmetic <- (MODE != 0) + 1;
 }

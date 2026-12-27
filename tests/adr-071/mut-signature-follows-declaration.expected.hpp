@@ -12,29 +12,30 @@
 extern "C" {
 #endif
 
-typedef struct Point Point;
+typedef struct PointSignature PointSignature;
 
 /* Callback typedefs */
-typedef void (*onPoke_fp)(Point&);
+typedef void (*onPoke_fp)(PointSignature&);
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointSignature {
     uint32_t x;
     uint32_t y;
-} Point;
-typedef struct Handler {
+} PointSignature;
+typedef struct HandlerSignature {
     onPoke_fp poke;
-} Handler;
+} HandlerSignature;
 
 /* Function prototypes */
-void onPoke(Point& p);
-void impl(Point& p);
-void lazy(Point& p);
-void bump(uint32_t& v);
-void viaMember(Point& p);
-void forward(const Handler& hh, Point& p);
+void onPoke(PointSignature& p);
+void impl(PointSignature& p);
+void lazy(PointSignature& p);
+void bumpSignature(uint32_t& v);
+void viaMember(PointSignature& p);
+void forwardSignature(const HandlerSignature& hh, PointSignature& p);
+uint32_t runSignature(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Handler Handler_init(void);
+HandlerSignature HandlerSignature_init(void);
 
 #ifdef __cplusplus
 }

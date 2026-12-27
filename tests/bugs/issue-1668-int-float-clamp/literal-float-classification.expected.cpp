@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "literal-float-classification.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -34,7 +36,7 @@ static inline uint64_t cnx_clamp_mul_u64(uint64_t a, uint64_t b) {
 //   character is its own Rule 10.4 category and `%` is not MISRA's character
 //   exception. `+` is, so it checks the classification: a character operand
 //   is allowed there and a floating one is not.
-int main(void) {
+uint32_t runClassification(void) {
     const uint32_t hex32 = 0xFF32U;
     if (hex32 != 65330) {
         return 1U;

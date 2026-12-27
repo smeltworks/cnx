@@ -14,10 +14,10 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EColor__RED = 0,
-    EColor__GREEN = 1,
-    EColor__COUNT = 2
-} EColor;
+    EColorFolded__RED = 0,
+    EColorFolded__GREEN = 1,
+    EColorFolded__COUNT = 2
+} EColorFolded;
 
 /* Struct definitions */
 typedef struct Info {
@@ -27,14 +27,17 @@ typedef struct Info {
 
 /* External variables */
 extern const uint8_t LOCAL;
-extern const uint8_t BIG;
-extern const uint8_t neg[2];
-extern const uint8_t counted[3];
-extern const uint8_t three[6];
-extern const uint8_t shifted[8];
-extern const uint8_t plain[4];
-extern const uint8_t wide[400];
+extern const uint8_t BIGFolded;
+extern const uint8_t negFolded[2];
+extern const uint8_t countedFolded[3];
+extern const uint8_t threeFolded[6];
+extern const uint8_t shiftedFolded[8];
+extern const uint8_t plainFolded[4];
+extern const uint8_t wideFolded[400];
 extern const Info info;
+
+/* Function prototypes */
+uint32_t runFolded(void);
 
 #ifdef __cplusplus
 }

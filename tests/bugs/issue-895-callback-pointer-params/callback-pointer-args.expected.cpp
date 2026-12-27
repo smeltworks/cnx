@@ -13,8 +13,8 @@
 // its address (#2574): a string literal to `const char*`, an indexed 2D row to
 // `const uint8_t*`. A `mut` pointer callback given a member writes the member
 // itself, never a hoisted copy of it.
-#include "decay-cb.h"
-#include "member-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/decay-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/member-cb.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -28,19 +28,19 @@ uint32_t stringTag(const char* s) {
     return (uint32_t) strlen(s);
 }
 
-void fill(uint8_t* v) {
+void fillArgs(uint8_t* v) {
     (*v) = 42U;
 }
 
 uint32_t viaMutParam(CBox& b) {
-    fill(&b.val);
+    fillArgs(&b.val);
     return b.val;
 }
 
-int main(void) {
+uint32_t runArgs(void) {
     set_scb(stringTag);
     set_bcb(firstByte);
-    set_fill(fill);
+    set_fill(fillArgs);
     const uint32_t n = stringTag("abc");
     if (n != 3) {
         return 1U;

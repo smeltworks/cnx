@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "use-c-extern-var.test.hpp"
+
 // test-execution
 // test-coverage: 30-use-c-extern-var
 // Tests: Using extern C variables
@@ -29,7 +31,7 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-int main(void) {
+uint32_t runExtern(void) {
     const uint32_t initial = extern_counter;
     if (initial != 0) {
         return 1U;

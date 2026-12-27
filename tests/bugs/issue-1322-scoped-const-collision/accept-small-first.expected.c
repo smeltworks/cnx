@@ -12,18 +12,18 @@
 // counted initializers are exact, whichever scope is declared first. The
 // emitted size came from the shared bare key: one table was `[8]` with two
 // initializers (MISRA C:2012 Rule 9.3) or `[2]` read at index 7.
-/* Scope: Small */
-const uint8_t Small__table[2] = {1U, 2U};
+/* Scope: SmallSmall */
+const uint8_t SmallSmall__table[2] = {1U, 2U};
 
-/* Scope: Large */
-const uint8_t Large__table[8] = {1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U};
+/* Scope: LargeSmall */
+const uint8_t LargeSmall__table[8] = {1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U};
 
-int main(void) {
-    const uint8_t small = Small__table[1U];
+uint32_t runSmall(void) {
+    const uint8_t small = SmallSmall__table[1U];
     if (small != 2) {
         return 1U;
     }
-    const uint8_t large = Large__table[7U];
+    const uint8_t large = LargeSmall__table[7U];
     if (large != 8) {
         return 2U;
     }

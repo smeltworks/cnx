@@ -10,14 +10,14 @@
 // update. An atomic is reached by `bounded-compound-atomic-*`, one fixture per
 // form the read-modify-write takes.
 
-struct Dial {
+struct DialCompounds {
     wrap(0, 9) u8 tick;
 }
 
 // known only at run time: a constant step of 250 is E0868 (ADR-044)
-mut u8 big <- 250;
+mut u8 bigCompounds <- 250;
 
-scope Counter {
+scope CounterCompounds {
     mut wrap(0, 9) u8 count <- 0;
 
     u8 bump(u8 by) {
@@ -26,18 +26,18 @@ scope Counter {
     }
 }
 
-mut u8 calls <- 0;
+mut u8 callsCompounds <- 0;
 
-u8 nextIndex() {
-    calls +<- 1;
+u8 nextIndexCompounds() {
+    callsCompounds +<- 1;
     return 1;
 }
 
-void advance(mut wrap(0, 9) u8 dial) {
+void advanceCompounds(mut wrap(0, 9) u8 dial) {
     dial +<- 4;
 }
 
-i32 main() {
+u32 runCompounds() {
     // wrap, operands sharing the bounds: 0 - 1 is 9
     mut wrap(0, 9) u8 digit <- 0;
     mut wrap(0, 9) u8 digitExpanded <- 0;
@@ -78,8 +78,8 @@ i32 main() {
     // a mix saturates at the type: 20 + 250 is 255, wrapped into 10 to 20: 13
     mut wrap(10, 20) u8 circle <- 20;
     mut wrap(10, 20) u8 circleExpanded <- 20;
-    circle +<- big;
-    circleExpanded <- circleExpanded + big;
+    circle +<- bigCompounds;
+    circleExpanded <- circleExpanded + bigCompounds;
     if (circle != 13) {
         return 7;
     }
@@ -117,24 +117,24 @@ i32 main() {
     }
 
     // an element whose subscript has a side effect is reached once: 5 + 7 is 2
-    digits[nextIndex()] +<- seven;
+    digits[nextIndexCompounds()] +<- seven;
     if (digits[1] != 2) {
         return 13;
     }
-    if (calls != 1) {
+    if (callsCompounds != 1) {
         return 14;
     }
 
     // a struct field: 8 + 3 is 1
-    mut Dial dial <- { tick: 8 };
+    mut DialCompounds dial <- { tick: 8 };
     dial.tick +<- 3;
     if (dial.tick != 1) {
         return 15;
     }
 
     // a scope member, from a plain operand: 0 + 7 is 7, then 7 + 7 is 4
-    u8 first <- Counter.bump(7);
-    u8 second <- Counter.bump(7);
+    u8 first <- CounterCompounds.bump(7);
+    u8 second <- CounterCompounds.bump(7);
     if (first != 7) {
         return 16;
     }
@@ -144,7 +144,7 @@ i32 main() {
 
     // a `mut` parameter: 7 + 4 is 1
     mut wrap(0, 9) u8 turned <- 7;
-    advance(turned);
+    advanceCompounds(turned);
     if (turned != 1) {
         return 18;
     }

@@ -5,7 +5,7 @@
 
 #include "enum-field-known-fields.test.h"
 
-#include "enum_field_cast_macros.h"
+#include "../../../../../../tests/adr-034/enum-typed-fields/enum_field_cast_macros.h"
 
 
 #include <stdint.h>
@@ -41,8 +41,8 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Level[2U] = {0U, 2U};
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_LevelKnown[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeKnown[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -70,29 +70,29 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // fixes MODE at Run and LEVEL at Low: no clamp. COUNT takes the rest.
 // NEGATIVE CONTROL: `(x << 2) | 0x01` into Dual leaves LEVEL to x, so it is
 // clamped: x = 3 puts 3 in LEVEL, clamped to Peak, so the byte is 0x09.
-const Control STATIC_CONTROL = (uint8_t)((uint32_t)((uint8_t)((uint32_t)(uint8_t)((uint64_t)CAST_ONE ^ (uint64_t)0xFFU) & (uint32_t)0xFC)) | (uint32_t)0x01);
+const ControlKnown STATIC_CONTROLKnown = (uint8_t)((uint32_t)((uint8_t)((uint32_t)(uint8_t)((uint64_t)CAST_ONE ^ (uint64_t)0xFFU) & (uint32_t)0xFC)) | (uint32_t)0x01);
 
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeKnown(const uint8_t value) {
     return value;
 }
 
-int main(void) {
-    const uint8_t staticBits = STATIC_CONTROL;
+uint32_t runKnown(void) {
+    const uint8_t staticBits = STATIC_CONTROLKnown;
     if (staticBits != 0xFD) {
         return 1U;
     }
-    const uint8_t x = atRunTime(3U);
-    const Control local = (uint8_t)((uint32_t)((uint8_t)((uint32_t)x << 2)) | (uint32_t)0x01);
+    const uint8_t x = atRunTimeKnown(3U);
+    const ControlKnown local = (uint8_t)((uint32_t)((uint8_t)((uint32_t)x << 2)) | (uint32_t)0x01);
     const uint8_t localBits = local;
     if (localBits != 0x0D) {
         return 2U;
     }
-    const Dual both = (uint8_t)((uint32_t)((uint8_t)((uint32_t)x << 4)) | (uint32_t)0x01);
+    const DualKnown both = (uint8_t)((uint32_t)((uint8_t)((uint32_t)x << 4)) | (uint32_t)0x01);
     const uint8_t bothBits = both;
     if (bothBits != 0x31) {
         return 3U;
     }
-    const Dual levelUnknown = cnx_clamp_enum_field_u8(cnx_clamp_enum_field_u8((uint8_t)((uint32_t)((uint8_t)((uint32_t)x << 2)) | (uint32_t)0x01), 0x3U, 0U, cnx_enum_runs_Mode, 2U), 0x3U, 2U, cnx_enum_runs_Level, 2U);
+    const DualKnown levelUnknown = cnx_clamp_enum_field_u8(cnx_clamp_enum_field_u8((uint8_t)((uint32_t)((uint8_t)((uint32_t)x << 2)) | (uint32_t)0x01), 0x3U, 0U, cnx_enum_runs_ModeKnown, 2U), 0x3U, 2U, cnx_enum_runs_LevelKnown, 2U);
     const uint8_t levelBits = levelUnknown;
     if (levelBits != 0x09) {
         return 4U;

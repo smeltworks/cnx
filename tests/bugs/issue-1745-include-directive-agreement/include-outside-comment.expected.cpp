@@ -3,17 +3,19 @@
  * A safer C for embedded systems
  */
 
+#include "include-outside-comment.test.hpp"
+
 // test-execution
 // Issue #1745 (b), negative control: the same include as
-// commented-out-include-error, as a real directive, supplies `EGhost`.
+// commented-out-include-error, as a real directive, supplies `EGhostGhost`.
 #include "ghost.hpp"
 
 #include <stdint.h>
 
-int main(void) {
-    const EGhost g = EGhost__B;
-    if (g != EGhost__B) {
-        return 1;
+uint32_t runComment(void) {
+    const EGhostGhost g = EGhostGhost__B;
+    if (g != EGhostGhost__B) {
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

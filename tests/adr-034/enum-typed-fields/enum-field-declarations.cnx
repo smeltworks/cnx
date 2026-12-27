@@ -3,20 +3,20 @@
 // with a gap in its values for enum-field-gap-imported-direct and
 // enum-field-gap-imported-transitive.
 
-enum GpioMode {
+enum GpioModeDeclarations {
     Input,
     Output,
     Alternate,
     Analog
 }
 
-enum Gappy {
+enum GappyDeclarations {
     Zero,
     One,
     Three <- 3
 }
 
-scope Pins {
+scope PinsDeclarations {
     public enum Level {
         Low,
         High

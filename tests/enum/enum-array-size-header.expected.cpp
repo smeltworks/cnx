@@ -9,10 +9,10 @@
 
 // Same-file enum value used as array size in header (fixed in v0.1.65)
 // Cross-file case tested in tests/enum-external/enum-array-dimension.test.cnx
-extern const uint8_t DATA[3] = {10U, 20U, 30U};
+extern const uint8_t DATASize[3] = {10U, 20U, 30U};
 
-/* Scope: Test */
+/* Scope: TestSize */
 
-uint8_t Test__get(const uint8_t idx) {
-    return DATA[idx];
+uint8_t TestSize__get(const uint8_t idx) {
+    return DATASize[idx];
 }

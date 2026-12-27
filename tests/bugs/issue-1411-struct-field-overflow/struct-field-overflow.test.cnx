@@ -15,19 +15,23 @@
 
 #include "declarations.cnx"
 
-struct Reading {
+struct ReadingStructField {
     u8 level;
     clamp u8 explicitLevel;
     wrap u8 checksum;
 }
 
 struct Station {
-    Reading inner;
+    ReadingStructField inner;
 }
 
-i32 main() {
+u32 runStructField() {
     // --- Same-file struct: expression assignment. ---
-    mut Reading r <- { level: 250, explicitLevel: 250, checksum: 250 };
+    mut ReadingStructField r <- {
+        level: 250,
+        explicitLevel: 250,
+        checksum: 250
+    };
     r.level <- r.level + 10;
     if (r.level != 255) {
         return 1;
@@ -42,7 +46,11 @@ i32 main() {
     }
 
     // --- Same-file struct: compound assignment. ---
-    mut Reading c <- { level: 250, explicitLevel: 250, checksum: 250 };
+    mut ReadingStructField c <- {
+        level: 250,
+        explicitLevel: 250,
+        checksum: 250
+    };
     c.level +<- 10;
     if (c.level != 255) {
         return 4;
@@ -57,7 +65,7 @@ i32 main() {
     }
 
     // --- Subtraction saturates at the other end. ---
-    mut Reading low <- { level: 5, explicitLevel: 5, checksum: 5 };
+    mut ReadingStructField low <- { level: 5, explicitLevel: 5, checksum: 5 };
     low.level <- low.level - 10;
     if (low.level != 0) {
         return 7;
@@ -81,7 +89,11 @@ i32 main() {
     }
 
     // --- Cross-file: the same statements on a struct from an include. ---
-    mut ImportedReading i <- { level: 250, explicitLevel: 250, checksum: 250 };
+    mut ImportedReadingDeclarations i <- {
+        level: 250,
+        explicitLevel: 250,
+        checksum: 250
+    };
     i.level <- i.level + 10;
     if (i.level != 255) {
         return 11;

@@ -8,14 +8,14 @@
 // test-execution
 // test-adr: 057
 // ADR-057's move of a parameter that hides a file-scope name (#1290) is about
-// the file the parameter is in. `helper-parameter.cnx` can see no `raw`, so its
+// the file the parameter is in. `helper-parameter.cnx` can see no `rawUnmoved`, so its
 // parameter keeps its name, and its .h and .c are the same whichever file
-// includes it. Its snapshots beside it assert that. Before, the global `raw`
+// includes it. Its snapshots beside it assert that. Before, the global `rawUnmoved`
 // declared below, which the helper cannot see, moved the helper's parameter
 // to `pass__raw`.
 //
-// NEGATIVE CONTROL: this file's own parameter `raw` does hide this file's
-// global, so it still moves, and `global.raw` reaches the global.
+// NEGATIVE CONTROL: this file's own parameter `rawUnmoved` does hide this file's
+// global, so it still moves, and `global.rawUnmoved` reaches the global.
 #include "helper-parameter.h"
 
 #include <stdint.h>
@@ -33,22 +33,22 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-uint8_t raw = 7U;
+uint8_t rawUnmoved = 7U;
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `raw` emitted as `sum__raw` (a plain `raw` would hide the file-scope `raw` for the rest of its scope, so `global.raw` would reach the local). */
-uint8_t sum(const uint8_t sum__raw) {
-    return cnx_clamp_add_u8(sum__raw, raw);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `rawUnmoved` emitted as `sumUnmoved__rawUnmoved` (a plain `rawUnmoved` would hide the file-scope `rawUnmoved` for the rest of its scope, so `global.rawUnmoved` would reach the local). */
+uint8_t sumUnmoved(const uint8_t sumUnmoved__rawUnmoved) {
+    return cnx_clamp_add_u8(sumUnmoved__rawUnmoved, rawUnmoved);
 }
 
-int main(void) {
-    const uint8_t passed = pass(3U);
+uint32_t runUnmoved(void) {
+    const uint8_t passed = passHelper(3U);
     if (passed != 3) {
         return 1U;
     }
-    const uint8_t summed = sum(5U);
+    const uint8_t summed = sumUnmoved(5U);
     if (summed != 12) {
         return 2U;
     }
-    raw = passed;
+    rawUnmoved = passed;
     return 0U;
 }

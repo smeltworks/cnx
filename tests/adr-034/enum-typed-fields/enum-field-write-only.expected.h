@@ -14,21 +14,24 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    IwdgKey__Unlock = 21845,
-    IwdgKey__Reload = 43690,
-    IwdgKey__Enable = 52428
-} IwdgKey;
+    IwdgKeyWriteOnly__Unlock = 21845,
+    IwdgKeyWriteOnly__Reload = 43690,
+    IwdgKeyWriteOnly__Enable = 52428
+} IwdgKeyWriteOnly;
 
 /* Bitmaps */
-/* Bitmap: KeyRegister
+/* Bitmap: KeyRegisterWriteOnly
  *   KEY: bits 0-15 (16 bits)
  */
-typedef uint16_t KeyRegister;
+typedef uint16_t KeyRegisterWriteOnly;
 
 /* Registers (ADR-072) */
 /* Register: IWDG1 @ 0x58004800U */
-#define IWDG1__KR (*(volatile KeyRegister*)(0x58004800U))
+#define IWDG1__KR (*(volatile KeyRegisterWriteOnly*)(0x58004800U))
 #define IWDG1__PR (*(volatile uint32_t*)(0x58004804U))
+
+/* Function prototypes */
+void entryWriteOnly(void);
 
 #ifdef __cplusplus
 }

@@ -13,7 +13,7 @@ void my_point_handler(Point p) {
     handler_sum <- p.x + p.y;
 }
 
-i32 main() {
+u32 runCallbackAssign() {
     // Test 1: Direct assignment to callback typedef variable
     PointCallback cb <- my_point_handler;
     Point p1 <- { x: 3, y: 7 };

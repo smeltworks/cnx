@@ -3,6 +3,6 @@
 
 // This comment ends with backslash \
 
-u32 main() {
+u32 entryLine() {
     return 0;
 }

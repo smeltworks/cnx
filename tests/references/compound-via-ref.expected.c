@@ -38,32 +38,32 @@ static inline int32_t cnx_clamp_sub_i32(int32_t a, int64_t b) {
 
 // Test: Compound assignment through reference parameters
 // Verifies that pass-by-reference works with compound operators
-void addToValue(int32_t* value, const int32_t amount) {
+void addToValueVia(int32_t* value, const int32_t amount) {
     (*value) = cnx_clamp_add_i32((*value), amount);
 }
 
-void subtractFromValue(int32_t* value, const int32_t amount) {
+void subtractFromValueVia(int32_t* value, const int32_t amount) {
     (*value) = cnx_clamp_sub_i32((*value), amount);
 }
 
-void multiplyValue(int32_t* value, const int32_t factor) {
+void multiplyValueVia(int32_t* value, const int32_t factor) {
     (*value) = cnx_clamp_mul_i32((*value), factor);
 }
 
-int main(void) {
+int32_t entryVia(void) {
     int32_t x = 100;
     int32_t amount = 50;
-    addToValue(&x, amount);
+    addToValueVia(&x, amount);
     if (x != 150) {
         return 1;
     }
     amount = 30;
-    subtractFromValue(&x, amount);
+    subtractFromValueVia(&x, amount);
     if (x != 120) {
         return 2;
     }
     amount = 2;
-    multiplyValue(&x, amount);
+    multiplyValueVia(&x, amount);
     if (x != 240) {
         return 3;
     }

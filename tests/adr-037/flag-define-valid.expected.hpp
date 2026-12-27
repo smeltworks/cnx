@@ -13,11 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t LED_PIN;
+extern const uint32_t LED_PINValid;
 extern const uint32_t ALT_PIN;
 
 /* Function prototypes */
-void setup(void);
+void setupValid(void);
 
 #ifdef __cplusplus
 }

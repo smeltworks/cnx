@@ -9,7 +9,7 @@
 
 // test-cpp-only
 // Bug #561: Private function const inference
-// handleSet is a PRIVATE function that passes config to CommandHandler.setValue
+// handleSet is a PRIVATE function that passes config to CommandHandlerComm.setValue
 // which modifies cfg.value. Therefore:
 // 1. handleSet's config param should NOT be const (it's passed to a modifying function)
 // 2. process's config param should NOT be const (it calls handleSet which transitively modifies)
@@ -18,17 +18,17 @@
 
 #include <stdint.h>
 
-/* Scope: SerialHandler */
+/* Scope: SerialHandlerSerialHandler */
 
-void SerialHandler__handleSet(Config& config) {
-    const uint8_t result = CommandHandler__setValue(config, 42U);
+void SerialHandlerSerialHandler__handleSet(ConfigPrivateConfig& config) {
+    const uint8_t result = CommandHandlerComm__setValue(config, 42U);
 }
 
-void SerialHandler__process(Config& config) {
-    SerialHandler__handleSet(config);
+void SerialHandlerSerialHandler__process(ConfigPrivateConfig& config) {
+    SerialHandlerSerialHandler__handleSet(config);
 }
 
-int main(void) {
-    Config c = { .value = 0U };
-    SerialHandler__process(c);
+void entrySerialHandler(void) {
+    ConfigPrivateConfig c = { .value = 0U };
+    SerialHandlerSerialHandler__process(c);
 }

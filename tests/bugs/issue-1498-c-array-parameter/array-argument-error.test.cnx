@@ -10,7 +10,7 @@
 // `T (*rows)[4]` is C's spelling of the parameter `T rows[][4]`.
 #include "c-arrays.h"
 
-void run(u8 one, cstring single, string<15> label) {
+void runArrayArgument(u8 one, cstring single, string<15> label) {
     u8[8] exact <- [1, 2, 3, 4, 5, 6, 7, 8];
     u32[8] wide <- [1, 2, 3, 4, 5, 6, 7, 8];
     u8[4] small <- [1, 2, 3, 4];

@@ -3,13 +3,13 @@
 // read every assignment site. Before, the signed rule read only a bare
 // variable's declared type, an amount only a literal or a scope/file const,
 // and a compound shift only as a statement (#1726).
-struct Sample {
+struct SampleShiftOperand {
     i32 v;
     u8 small;
 }
 
-void main() {
-    Sample p <- { v: 4, small: 2 };
+void entryShiftOperand() {
+    SampleShiftOperand p <- { v: 4, small: 2 };
     u8 a <- 1;
     u32 w <- 1;
     u8 NINE <- 9;

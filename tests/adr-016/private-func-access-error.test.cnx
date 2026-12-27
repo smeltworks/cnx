@@ -9,6 +9,6 @@ scope Service {
 }
 
 // NEGATIVE CONTROL -- a public function of the same scope, called the same way.
-void main() {
+void entryFunc() {
     Service.internalHelper(); // ERROR: calling private function
 }

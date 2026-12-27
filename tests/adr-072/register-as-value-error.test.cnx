@@ -4,31 +4,31 @@
 // ADR-072, E0942: a register is hardware at a fixed address, not a value. An
 // instance or a register parameter is never read, assigned or stored whole.
 
-register GpioPort {
+register GpioPortAsValue {
     0x00 rw u32 DR,
 }
 
-GpioPort GPIO1(0x401B8000);
-GpioPort GPIO2(0x401BC000);
+GpioPortAsValue GPIO1AsValue(0x401B8000);
+GpioPortAsValue GPIO2AsValue(0x401BC000);
 
-void readParam(GpioPort port) {
+void readParam(GpioPortAsValue port) {
     u32 y <- port;
 }
 
-void assignParam(GpioPort port) {
-    port <- GPIO2;
+void assignParam(GpioPortAsValue port) {
+    port <- GPIO2AsValue;
 }
 
 // Negative controls: a member is a value, and an argument to a register
 // parameter is passed, not read
-void setHigh(GpioPort port) {
+void setHighAsValue(GpioPortAsValue port) {
     port.DR <- 0xFFFFFFFF;
 }
 
-void main() {
-    u32 x <- GPIO1;
-    u32 ok <- GPIO1.DR;
-    setHigh(GPIO1);
-    readParam(GPIO1);
-    assignParam(GPIO1);
+void entryAsValue() {
+    u32 x <- GPIO1AsValue;
+    u32 ok <- GPIO1AsValue.DR;
+    setHighAsValue(GPIO1AsValue);
+    readParam(GPIO1AsValue);
+    assignParam(GPIO1AsValue);
 }

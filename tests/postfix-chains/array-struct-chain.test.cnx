@@ -27,7 +27,7 @@ scope ArrayChain {
 }
 
 // 2D array of structs
-mut ArrayChain.Entity[4][4] grid <- [[{
+mut ArrayChain.Entity[4][4] gridArrayStruct <- [[{
     transform: {
         position: { x: 0.0, y: 0.0, z: 0.0 },
         rotation: { x: 0.0, y: 0.0, z: 0.0 },
@@ -43,19 +43,19 @@ mut ArrayChain.Mesh[3] meshes <- [{
     indices: [0*]
 }*];
 
-void main() {
+void entryArrayStruct() {
     // Chain: 2D_array[i][j].struct_member.field (5 levels)
-    grid[0][0].transform.position.x <- 1.0;
-    grid[0][0].transform.position.y <- 2.0;
-    grid[0][0].transform.position.z <- 3.0;
+    gridArrayStruct[0][0].transform.position.x <- 1.0;
+    gridArrayStruct[0][0].transform.position.y <- 2.0;
+    gridArrayStruct[0][0].transform.position.z <- 3.0;
 
-    grid[1][2].transform.rotation.x <- 0.0;
-    grid[1][2].transform.rotation.y <- 90.0;
-    grid[1][2].transform.rotation.z <- 0.0;
+    gridArrayStruct[1][2].transform.rotation.x <- 0.0;
+    gridArrayStruct[1][2].transform.rotation.y <- 90.0;
+    gridArrayStruct[1][2].transform.rotation.z <- 0.0;
 
     // Read through 5-level chain
-    f32 px <- grid[0][0].transform.position.x;
-    f32 ry <- grid[1][2].transform.rotation.y;
+    f32 px <- gridArrayStruct[0][0].transform.position.x;
+    f32 ry <- gridArrayStruct[1][2].transform.rotation.y;
 
     // Chain: array[i].struct_member[j].field (5 levels)
     meshes[0].vertices[0].x <- 0.0;
@@ -71,13 +71,13 @@ void main() {
     f32 vz <- meshes[0].vertices[7].z;
 
     // Chain: 2D_array[i][j].field[bit] (4 levels with bit indexing)
-    grid[2][3].flags <- 0xFF;
-    grid[2][3].flags[0] <- true;
-    grid[2][3].flags[7] <- false;
+    gridArrayStruct[2][3].flags <- 0xFF;
+    gridArrayStruct[2][3].flags[0] <- true;
+    gridArrayStruct[2][3].flags[7] <- false;
 
     // Read bit through 4-level chain
-    bool bit0 <- grid[2][3].flags[0];
-    bool bit7 <- grid[2][3].flags[7];
+    bool bit0 <- gridArrayStruct[2][3].flags[0];
+    bool bit7 <- gridArrayStruct[2][3].flags[7];
 
     // Array indexing on nested arrays
     meshes[1].indices[0] <- 0;
@@ -85,11 +85,11 @@ void main() {
     u32 idx <- meshes[1].indices[0];
 
     // Compound assignment through chain
-    grid[0][1].transform.scale.x <- 1.0;
-    grid[0][1].transform.scale.x *<- 2.0;
-    f32 sx <- grid[0][1].transform.scale.x;
+    gridArrayStruct[0][1].transform.scale.x <- 1.0;
+    gridArrayStruct[0][1].transform.scale.x *<- 2.0;
+    f32 sx <- gridArrayStruct[0][1].transform.scale.x;
 
     // ID access through 2D array
-    grid[3][3].id <- 999;
-    u32 entityId <- grid[3][3].id;
+    gridArrayStruct[3][3].id <- 999;
+    u32 entityId <- gridArrayStruct[3][3].id;
 }

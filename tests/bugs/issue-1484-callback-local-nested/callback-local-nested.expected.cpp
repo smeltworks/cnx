@@ -26,7 +26,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // uses its own callback type, so dropping any one arm of the walk loses
 // exactly one typedef and the C no longer compiles. `critical` is in
 // callback-local-critical, which cannot run on host until #1147.
-uint32_t total = 0U;
+uint32_t totalCallbackNested = 0U;
 
 
 typedef void (*onIf_fp)(const uint32_t);
@@ -38,31 +38,31 @@ typedef void (*onDefault_fp)(const uint32_t);
 typedef void (*onForever_fp)(const uint32_t);
 
 void onIf(const uint32_t n) {
-    total = cnx_clamp_add_u32(total, n);
+    totalCallbackNested = cnx_clamp_add_u32(totalCallbackNested, n);
 }
 
 void onWhile(const uint32_t n) {
-    total = cnx_clamp_add_u32(total, n);
+    totalCallbackNested = cnx_clamp_add_u32(totalCallbackNested, n);
 }
 
 void onDo(const uint32_t n) {
-    total = cnx_clamp_add_u32(total, n);
+    totalCallbackNested = cnx_clamp_add_u32(totalCallbackNested, n);
 }
 
 void onFor(const uint32_t n) {
-    total = cnx_clamp_add_u32(total, n);
+    totalCallbackNested = cnx_clamp_add_u32(totalCallbackNested, n);
 }
 
 void onCase(const uint32_t n) {
-    total = cnx_clamp_add_u32(total, n);
+    totalCallbackNested = cnx_clamp_add_u32(totalCallbackNested, n);
 }
 
 void onDefault(const uint32_t n) {
-    total = cnx_clamp_add_u32(total, n);
+    totalCallbackNested = cnx_clamp_add_u32(totalCallbackNested, n);
 }
 
 void onForever(const uint32_t n) {
-    total = cnx_clamp_add_u32(total, n);
+    totalCallbackNested = cnx_clamp_add_u32(totalCallbackNested, n);
 }
 
 // A forever loop is only legal in a void function (E0705).
@@ -75,12 +75,12 @@ void spinOnce(void) {
     }
 }
 
-int main(void) {
-    if (total == 0) {
+uint32_t runCallbackNested(void) {
+    if (totalCallbackNested == 0) {
         const onIf_fp handler = onIf;
         handler(5U);
     }
-    if (total != 5) {
+    if (totalCallbackNested != 5) {
         return 1U;
     }
     uint32_t i = 0U;
@@ -89,24 +89,24 @@ int main(void) {
         beat(2U);
         i = cnx_clamp_add_u32(i, 1U);
     }
-    if (total != 7) {
+    if (totalCallbackNested != 7) {
         return 2U;
     }
     do {
         const onDo_fp step = onDo;
         step(1U);
-    } while (total < 8);
-    if (total != 8) {
+    } while (totalCallbackNested < 8);
+    if (totalCallbackNested != 8) {
         return 3U;
     }
     for (uint32_t j = 0U; j < 1; j = cnx_clamp_add_u32(j, 1U)) {
         const onFor_fp tick = onFor;
         tick(2U);
     }
-    if (total != 10) {
+    if (totalCallbackNested != 10) {
         return 4U;
     }
-    switch (total) {
+    switch (totalCallbackNested) {
         case 10: {
             const onCase_fp matched = onCase;
             matched(1U);
@@ -118,10 +118,10 @@ int main(void) {
             break;
         }
     }
-    if (total != 11) {
+    if (totalCallbackNested != 11) {
         return 5U;
     }
-    switch (total) {
+    switch (totalCallbackNested) {
         case 0: {
             const onCase_fp never = onCase;
             never(100U);
@@ -133,11 +133,11 @@ int main(void) {
             break;
         }
     }
-    if (total != 12) {
+    if (totalCallbackNested != 12) {
         return 6U;
     }
     spinOnce();
-    if (total != 13) {
+    if (totalCallbackNested != 13) {
         return 7U;
     }
     return 0U;

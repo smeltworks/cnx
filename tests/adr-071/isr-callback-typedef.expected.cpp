@@ -11,21 +11,21 @@
 // test-adr: 071
 // A read-only `ISR` parameter takes no `const` (Decision 7), in the
 // function's prototype and in its `_fp` typedef alike.
-void tick(void) {
+void tickIsr(void) {
 }
 
-void run(ISR cb) {
+void runIsr(ISR cb) {
     cb();
 }
 
-Holder Holder_init(void) {
-    Holder value = { run };
+HolderIsr HolderIsr_init(void) {
+    HolderIsr value = { runIsr };
     return value;
 }
 
-int main(void) {
-    Holder h = { run };
-    h.r = run;
-    h.r(tick);
+uint32_t runTestIsr(void) {
+    HolderIsr h = { runIsr };
+    h.r = runIsr;
+    h.r(tickIsr);
     return 0U;
 }

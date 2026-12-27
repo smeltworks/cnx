@@ -3,7 +3,7 @@
 // ADR-017: Basic Enum Test
 // Tests basic enum declaration, usage, and code generation
 // Simple enum with auto-incrementing values
-enum State {
+enum StateBasicEnum {
     IDLE,
     RUNNING,
     PAUSED,
@@ -11,7 +11,7 @@ enum State {
 }
 
 // Enum with explicit values
-enum Command {
+enum CommandBasicEnum {
     READ <- 0x01,
     WRITE <- 0x02,
     ERASE <- 0x04,
@@ -19,38 +19,38 @@ enum Command {
 }
 
 // Enum with bit flag pattern
-enum Flags {
+enum FlagsBasicEnum {
     NONE <- 0,
     READABLE <- 1,
     WRITABLE <- 2,
     EXECUTABLE <- 4
 }
 
-mut State currentState <- State.IDLE;
+mut StateBasicEnum currentState <- StateBasicEnum.IDLE;
 
-Command lastCmd <- Command.READ;
+CommandBasicEnum lastCmd <- CommandBasicEnum.READ;
 
-u32 main() {
+u32 runBasicEnum() {
 
     // Test auto-increment values
-    if ((u32)State.IDLE != 0) {
+    if ((u32)StateBasicEnum.IDLE != 0) {
         return 1;
     }
-    if ((u32)State.RUNNING != 1) {
+    if ((u32)StateBasicEnum.RUNNING != 1) {
         return 2;
     }
 
     // Test explicit values
-    if ((u32)Command.ERASE != 0x04) {
+    if ((u32)CommandBasicEnum.ERASE != 0x04) {
         return 3;
     }
-    if ((u32)Command.RESET != 0xFF) {
+    if ((u32)CommandBasicEnum.RESET != 0xFF) {
         return 4;
     }
 
     // Test assignment and comparison
-    currentState <- State.RUNNING;
-    if (currentState != State.RUNNING) {
+    currentState <- StateBasicEnum.RUNNING;
+    if (currentState != StateBasicEnum.RUNNING) {
         return 5;
     }
 

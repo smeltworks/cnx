@@ -5,34 +5,34 @@
 // compile. Each compound form, plain and saturating, must keep its value.
 #pragma target host
 
-atomic u32 counter <- 0;
-atomic u8 small <- 250;
-atomic u16 bits <- 0x00F0;
+atomic u32 counterAtomicHost <- 0;
+atomic u8 smallAtomicHost <- 250;
+atomic u16 bitsAtomicHost <- 0x00F0;
 
-void increment() {
-    counter +<- 1;
+void incrementAtomicHost() {
+    counterAtomicHost +<- 1;
 }
 
-u32 main() {
-    increment();
-    increment();
-    if (counter != 2) {
+u32 runAtomicHost() {
+    incrementAtomicHost();
+    incrementAtomicHost();
+    if (counterAtomicHost != 2) {
         return 1;
     }
-    counter -<- 1;
-    if (counter != 1) {
+    counterAtomicHost -<- 1;
+    if (counterAtomicHost != 1) {
         return 2;
     }
-    small +<- 10;
-    if (small != 255) {
+    smallAtomicHost +<- 10;
+    if (smallAtomicHost != 255) {
         return 3;
     }
-    bits |<- 0x0F00;
-    if (bits != 0x0FF0) {
+    bitsAtomicHost |<- 0x0F00;
+    if (bitsAtomicHost != 0x0FF0) {
         return 4;
     }
-    bits &<- 0x0F0F;
-    if (bits != 0x0F00) {
+    bitsAtomicHost &<- 0x0F0F;
+    if (bitsAtomicHost != 0x0F00) {
         return 5;
     }
     return 0;

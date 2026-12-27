@@ -6,19 +6,22 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern char Wide__message[65];
-extern char Narrow__message[9];
+extern char WideSharedName__message[65];
+extern char NarrowSharedName__message[9];
 extern char Unique__banner[17];
 
 /* Function prototypes */
-void Wide__set(void);
-void Narrow__set(void);
+void WideSharedName__set(void);
+void NarrowSharedName__set(void);
 void Unique__set(void);
+uint32_t runSharedName(void);
 
 #ifdef __cplusplus
 }

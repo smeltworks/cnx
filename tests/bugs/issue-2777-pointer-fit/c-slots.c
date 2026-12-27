@@ -6,7 +6,7 @@ struct Dev {
 
 static Dev only_dev;
 
-uint8_t c_report(int32_t code, const char *text) {
+uint8_t fit_report(int32_t code, const char *text) {
     (void)code;
     (void)text;
     return 3U;
@@ -18,12 +18,12 @@ static uint8_t c_replacement(int32_t code, const char *text) {
     return 7U;
 }
 
-Dev *dev_open(void) {
+Dev *fit_open(void) {
     return &only_dev;
 }
 
 /* Writes through the slot: the caller sees it only if it passed its address */
-void take_slot(SameCallback *slot) {
+void fit_slot(SameCallback *slot) {
     *slot = c_replacement;
 }
 

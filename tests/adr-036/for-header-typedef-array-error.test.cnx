@@ -6,7 +6,7 @@
 
 #include "for-header-typedef.h"
 
-u32 main() {
+u32 entryTypedef() {
     mut u32 n <- 0;
     // NEGATIVE CONTROL -- a header typedef of a scalar.
     for (mut Byte k <- 0; k < 3; k <- k + 1) {}

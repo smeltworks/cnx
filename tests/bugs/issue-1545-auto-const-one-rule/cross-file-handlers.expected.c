@@ -8,19 +8,19 @@
 // Declared HERE; wired to the callback in cross-file-callback-const.test.cnx.
 // #1545's relationship axis: the same auto-const decision, reached with the
 // wiring in a DIFFERENT file from the declaration. The shape must not change.
-#include "log_api.h"
+#include "../../../../../../tests/bugs/issue-1545-auto-const-one-rule/log_api.h"
 
 #include <stdint.h>
 #include <string.h>
 
-uint8_t xwitness = 0U;
+uint8_t xwitnessHandlers = 0U;
 
 // Callback-compatible via the OTHER file. Must NOT get auto-const.
-void xOnLog(char* msg) {
-    xwitness = (uint8_t)msg[0U];
+void xOnLogHandlers(char* msg) {
+    xwitnessHandlers = (uint8_t)msg[0U];
 }
 
 // Never wired anywhere. Must get auto-const -- the control for this file.
-void xPlainRead(const char* text) {
-    xwitness = (uint8_t)text[0U];
+void xPlainReadHandlers(const char* text) {
+    xwitnessHandlers = (uint8_t)text[0U];
 }

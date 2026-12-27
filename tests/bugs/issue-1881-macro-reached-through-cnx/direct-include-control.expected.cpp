@@ -8,19 +8,19 @@
 // test-execution
 // Issue #1881 negative control: main includes buf-size.h itself as well as
 // lib/mid.cnx, so its header carries the include from its own list.
-#include "lib/buf-size.h"
+#include "../../../../../../tests/bugs/issue-1881-macro-reached-through-cnx/lib/buf-size.h"
 #include "lib/mid.hpp"
 
 #include <stdint.h>
 
-uint8_t x[BUF_SIZE] = {};
+uint8_t xDirectInclude[BUF_SIZE] = {};
 
-int main(void) {
-    x[0] = 1U;
-    if (x[0U] != 1) {
+uint32_t runDirectInclude(void) {
+    xDirectInclude[0] = 1U;
+    if (xDirectInclude[0U] != 1) {
         return 1U;
     }
-    const uint32_t got = count();
+    const uint32_t got = countMid();
     if (got != 8) {
         return 2U;
     }

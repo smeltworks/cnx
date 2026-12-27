@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "do-while-nested.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -21,7 +23,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Coverage: Section 7.3 - Nested do-while loops
 // Tests: do-while loops nested inside other do-while loops
-int main(void) {
+uint32_t runDoNested(void) {
     uint32_t i = 0U;
     uint32_t j = 0U;
     uint32_t count = 0U;

@@ -3,12 +3,12 @@
 // Tests: cnx style array parameters in C++ mode
 // Bug: u8[8] param generated as uint8_t& instead of uint8_t param[8]
 
-void fillBuffer(mut u8[8] buf) {
+void fillBufferParamCpp(mut u8[8] buf) {
     buf[0] <- 0xAA;
     buf[1] <- 0xBB;
 }
 
-u8 readFirst(u8[8] data) {
+u8 readFirstParamCpp(u8[8] data) {
     return data[0];
 }
 
@@ -22,10 +22,10 @@ u8 sumFirstTwo(mut u8[8] buf, u8[4] ref) {
     return buf[0] + ref[1];
 }
 
-u32 main() {
+u32 runParamCpp() {
     // Test 1: Non-const array param - fill and verify
     mut u8[8] buffer;
-    fillBuffer(buffer);
+    fillBufferParamCpp(buffer);
     if (buffer[0] != 0xAA) {
         return 1;
     }
@@ -36,7 +36,7 @@ u32 main() {
     // Test 2: Const array param - read from const array
     mut u8[8] data <- [0*];
     data[0] <- 42;
-    u8 val <- readFirst(data);
+    u8 val <- readFirstParamCpp(data);
     if (val != 42) {
         return 3;
     }

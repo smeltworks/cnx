@@ -17,30 +17,31 @@ extern "C" {
 typedef void (*ISR)(void);
 
 /* Callback typedefs */
-typedef uint32_t (*step_fp)(const uint32_t);
-typedef void (*choose_fp)(step_fp&);
+typedef uint32_t (*stepSteps_fp)(const uint32_t);
+typedef void (*chooseMutCallback_fp)(stepSteps_fp&);
 
 /* Struct definitions */
 typedef struct Machine {
-    step_fp next;
-    step_fp steps[2];
-    choose_fp change;
+    stepSteps_fp next;
+    stepSteps_fp steps[2];
+    chooseMutCallback_fp change;
 } Machine;
 
 /* External variables */
-extern step_fp chosen;
+extern stepSteps_fp chosenMutCallback;
 extern uint32_t rung;
 
 /* Function prototypes */
-void choose(step_fp& handler);
-uint32_t ask(step_fp handler, const uint32_t value);
-uint32_t replace(step_fp& handler);
-void fill(step_fp handlers[2]);
-void corner(step_fp grid[2][2]);
-uint32_t Panel__advance(void);
-void ring(void);
-void hush(void);
+void chooseMutCallback(stepSteps_fp& handler);
+uint32_t ask(stepSteps_fp handler, const uint32_t value);
+uint32_t replaceMutCallback(stepSteps_fp& handler);
+void fillMutCallback(stepSteps_fp handlers[2]);
+void cornerMutCallback(stepSteps_fp grid[2][2]);
+uint32_t PanelMutCallback__advance(void);
+void ringMutCallback(void);
+void hushMutCallback(void);
 void rewire(ISR& handler);
+uint32_t runMutCallback(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 Machine Machine_init(void);
 

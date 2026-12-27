@@ -14,26 +14,27 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*addTwo_fp)(const uint32_t, const uint32_t);
+typedef uint32_t (*addTwoMulti_fp)(const uint32_t, const uint32_t);
 typedef uint32_t (*addThree_fp)(const uint32_t, const uint32_t, const uint32_t);
-typedef uint32_t (*mixedParams_fp)(const uint32_t, const bool);
+typedef uint32_t (*mixedParamsMulti_fp)(const uint32_t, const bool);
 
 /* Struct definitions */
 typedef struct TwoParamHandler {
-    addTwo_fp handler;
+    addTwoMulti_fp handler;
 } TwoParamHandler;
 typedef struct ThreeParamHandler {
     addThree_fp handler;
 } ThreeParamHandler;
 typedef struct MixedHandler {
-    mixedParams_fp handler;
+    mixedParamsMulti_fp handler;
 } MixedHandler;
 
 /* Function prototypes */
-uint32_t addTwo(const uint32_t a, const uint32_t b);
+uint32_t addTwoMulti(const uint32_t a, const uint32_t b);
 uint32_t multiplyTwo(const uint32_t a, const uint32_t b);
 uint32_t addThree(const uint32_t a, const uint32_t b, const uint32_t c);
-uint32_t mixedParams(const uint32_t val, const bool flag);
+uint32_t mixedParamsMulti(const uint32_t val, const bool flag);
+uint32_t runMulti(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 TwoParamHandler TwoParamHandler_init(void);
 ThreeParamHandler ThreeParamHandler_init(void);

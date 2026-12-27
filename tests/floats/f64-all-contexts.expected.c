@@ -9,32 +9,32 @@
 // Global variable declarations
 double global_d = 3.141592653589793;
 
-const double global_uninit = 0.0;
+const double global_uninitF64All = 0.0;
 
 // Struct member
 // Array element type
 double measurements[8] = {0};
 
 // Function with f64 parameter and return
-double multiply(const double a, const double b) {
+double multiplyF64All(const double a, const double b) {
     return a * b;
 }
 
 // Local variables in function
-void calculate(void) {
+void calculateF64All(void) {
     const double local = 2.718281828;
-    const double result = multiply(local, 2.0);
+    const double result = multiplyF64All(local, 2.0);
     measurements[0] = result;
 }
 
 // In arithmetic expression
-void arithmetic(void) {
+void arithmeticF64All(void) {
     const double x = 100.0;
     const double y = x * 2.5 / 5.0;
 }
 
 // In comparison
-void compare(void) {
+void compareF64All(void) {
     const double a = 1.5;
     const double b = 2.5;
     if (a <= b) {
@@ -43,13 +43,13 @@ void compare(void) {
 }
 
 // In ternary expression
-double min(const double a, const double b) {
+double minF64All(const double a, const double b) {
     return (a < b) ? a : b;
 }
 
-int main(void) {
-    calculate();
-    arithmetic();
-    compare();
-    const double result = min(3.14159, 2.71828);
+void entryF64All(void) {
+    calculateF64All();
+    arithmeticF64All();
+    compareF64All();
+    const double result = minF64All(3.14159, 2.71828);
 }

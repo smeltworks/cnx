@@ -1,12 +1,12 @@
-14:22 error[E0800]: Division by zero
+14:32 error[E0800]: Division by zero
        help: Consider using safe_div(output, numerator, divisor, defaultValue) for runtime safety
-18:24 error[E0800]: Division by zero
+18:34 error[E0800]: Division by zero
        help: Consider using safe_div(output, numerator, divisor, defaultValue) for runtime safety
-25:22 error[E0800]: Division by zero
+25:32 error[E0800]: Division by zero
        help: Consider using safe_div(output, numerator, divisor, defaultValue) for runtime safety
-29:24 error[E0800]: Division by zero
+29:34 error[E0800]: Division by zero
        help: Consider using safe_div(output, numerator, divisor, defaultValue) for runtime safety
-34:24 error[E0800]: Division by zero
+34:34 error[E0800]: Division by zero
        help: Consider using safe_div(output, numerator, divisor, defaultValue) for runtime safety
-35:24 error[E0800]: Division by zero
+35:34 error[E0800]: Division by zero
        help: Consider using safe_div(output, numerator, divisor, defaultValue) for runtime safety

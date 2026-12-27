@@ -18,15 +18,16 @@ typedef struct F32AllCtx__Point {
 
 /* External variables */
 extern float global_f;
-extern const float global_uninit;
-extern float samples[4];
+extern const float global_uninitAllContexts;
+extern float samplesAllContexts[4];
 
 /* Function prototypes */
-float add(const float a, const float b);
-void process(void);
-void arithmetic(void);
-void compare(void);
-float max(const float a, const float b);
+float addAllContexts(const float a, const float b);
+void processAllContexts(void);
+void arithmeticAllContexts(void);
+void compareAllContexts(void);
+float maxAllContexts(const float a, const float b);
+void entryAllContexts(void);
 
 #ifdef __cplusplus
 }

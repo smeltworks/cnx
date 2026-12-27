@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Pins
+/* Bitmap: PinsBitRegister
  *   A: bit 0
  *   B: bit 1
  *   C: bit 2
@@ -21,18 +21,19 @@ extern "C" {
  *   Mode: bits 4-6 (3 bits)
  *   R7: bit 7
  */
-typedef uint8_t Pins;
+typedef uint8_t PinsBitRegister;
 
 /* Registers (ADR-072) */
-/* Register: GPIO @ 0x40000000U */
-#define GPIO__DATA (*(volatile Pins*)(0x40000000U))
-#define GPIO__SET (*(volatile Pins*)(0x40000004U))
+/* Register: GPIOBitRegister @ 0x40000000U */
+#define GPIOBitRegister__DATA (*(volatile PinsBitRegister*)(0x40000000U))
+#define GPIOBitRegister__SET (*(volatile PinsBitRegister*)(0x40000004U))
 
 /* External variables */
-extern volatile Pins ap;
+extern volatile PinsBitRegister apBitRegister;
 
 /* Function prototypes */
-void set(const uint8_t i);
+void setBitRegister(const uint8_t i);
+uint32_t entryBitRegister(void);
 
 #ifdef __cplusplus
 }

@@ -13,10 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char label[9];
-extern const uint8_t byBytes[((uint32_t)9U)];
+extern const char labelConstant[9];
+extern const uint8_t byBytesConstant[((uint32_t)9U)];
 extern const uint8_t byChars[((uint32_t)9U)];
 extern const uint32_t viaChars;
+
+/* Function prototypes */
+uint32_t runConstant(void);
 
 #ifdef __cplusplus
 }

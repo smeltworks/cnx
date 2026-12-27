@@ -8,28 +8,7 @@
 
 import { createRequire } from "node:module";
 
-import HarnessRun from "./HarnessRun";
 import ScriptRun from "./ScriptRun";
-
-/** No fixture is in it, so the harness says its number of workers and ends. */
-const NO_FIXTURES = "docs/decisions";
-
-describe("the integration harness", () => {
-  it.each([
-    { jobs: "2", extra: [], workers: 2 },
-    { jobs: "3", extra: [], workers: 3 },
-    { jobs: "3", extra: ["--jobs", "2"], workers: 2 },
-  ])(
-    "starts $workers workers for CNX_JOBS=$jobs and $extra",
-    ({ jobs, extra, workers }) => {
-      const { output } = HarnessRun.of(
-        [NO_FIXTURES, "--transpile-only", ...extra],
-        { CNX_JOBS: jobs },
-      );
-      expect(output).toContain(`Workers: ${workers} parallel`);
-    },
-  );
-});
 
 describe("vitest", () => {
   function configured(jobs: string | undefined): string {

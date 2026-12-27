@@ -28,11 +28,11 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // the C compiler to answer. Its numbers are the target's, so this asserts
 // what every target agrees on: memory holds the type, bits are bytes * 8, and
 // a string's buffer holds its '\0'.
-int main(void) {
-    if (((uint32_t)sizeof(Cfg)) < 5) {
+uint32_t runRow(void) {
+    if (((uint32_t)sizeof(CfgRow)) < 5) {
         return 1U;
     }
-    if (((uint32_t)sizeof(Cfg) * 8U) != cnx_clamp_mul_u32(((uint32_t)sizeof(Cfg)), 8)) {
+    if (((uint32_t)sizeof(CfgRow) * 8U) != cnx_clamp_mul_u32(((uint32_t)sizeof(CfgRow)), 8)) {
         return 2U;
     }
     if (((uint32_t)sizeof(bool)) != 1) {
@@ -44,11 +44,11 @@ int main(void) {
     if (((uint32_t)sizeof(uint32_t)) != 4) {
         return 5U;
     }
-    if (((uint32_t)sizeof(Mode)) < 1) {
+    if (((uint32_t)sizeof(ModeRow)) < 1) {
         return 6U;
     }
-    const Fl g = {0};
-    if (((uint32_t)sizeof(Fl)) != 1) {
+    const FlRow g = {0};
+    if (((uint32_t)sizeof(FlRow)) != 1) {
         return 7U;
     }
     const char s[9] = "ab";
@@ -65,8 +65,8 @@ int main(void) {
     if (3 != 3) {
         return 11U;
     }
-    const Cfg two[2] = {{ .a = 0U, .b = 0U }, { .a = 0U, .b = 0U }};
-    if (((uint32_t)sizeof(Cfg) * 2U) != cnx_clamp_mul_u32(((uint32_t)sizeof(Cfg)), 2)) {
+    const CfgRow two[2] = {{ .a = 0U, .b = 0U }, { .a = 0U, .b = 0U }};
+    if (((uint32_t)sizeof(CfgRow) * 2U) != cnx_clamp_mul_u32(((uint32_t)sizeof(CfgRow)), 2)) {
         return 12U;
     }
     if (2 != 2) {

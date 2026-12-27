@@ -12,21 +12,21 @@ f32 fromBool(bool flag) {
     return flag;
 }
 
-void takeFloat(f32 value) {}
+void takeFloatCategory(f32 value) {}
 
-void rejected(bool flag, Color color, u32 count, f64 wide, Byte byte, Word word, f32 ratio) {
+void rejectedCategory(bool flag, ColorConversions color, u32 count, f64 wide, ByteConversions byte, WordConversions word, f32 ratio) {
     f32 fromEnum <- color;
     mut f32 assigned <- 0.0;
     assigned <- count;
-    takeFloat(byte);
+    takeFloatCategory(byte);
     f32 narrowed <- wide;
-    f32 included <- RATIO;
+    f32 included <- RATIOConversions;
     assigned +<- wide;
     f32 suffixed <- 2.5f64;
     i8 signChange <- byte;
     u8 narrowing <- word;
     bool truth <- byte;
-    mut Byte bits <- byte;
+    mut ByteConversions bits <- byte;
     bits <- flag;
     bits <- color;
     bits <- ratio;
@@ -35,7 +35,7 @@ void rejected(bool flag, Color color, u32 count, f64 wide, Byte byte, Word word,
     i16 castSign <- (i16)byte;
 }
 
-void controls(u32 count, f32 ratio, Byte byte) {
+void controlsCategory(u32 count, f32 ratio, ByteConversions byte) {
     f32 literal <- 2.0;
     f64 widened <- ratio;
     u8 holding <- byte;

@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -18,7 +19,10 @@ typedef struct BoolByteLen__TestStruct {
 } BoolByteLen__TestStruct;
 
 /* External variables */
-extern const bool globalBool;
+extern const bool globalBoolBoolByte;
+
+/* Function prototypes */
+uint32_t runBoolByte(void);
 
 #ifdef __cplusplus
 }

@@ -17,32 +17,32 @@
 // 16-bit configuration bitmap
 // Register using multiple bitmap types as members
 void configureUART(void) {
-    UART__CTRL = (uint8_t)((UART__CTRL & ~(1U << 0)) | (1U << 0));
-    UART__CTRL = (uint8_t)((UART__CTRL & ~(1U << 1)) | (1U << 1));
-    UART__CTRL = (uint8_t)((UART__CTRL & ~(1U << 2)) | (1U << 2));
-    UART__CTRL = (uint8_t)((UART__CTRL & ~(0x3U << 5)) | (3U << 5));
+    UARTBitfield__CTRL = (uint8_t)((UARTBitfield__CTRL & ~(1U << 0)) | (1U << 0));
+    UARTBitfield__CTRL = (uint8_t)((UARTBitfield__CTRL & ~(1U << 1)) | (1U << 1));
+    UARTBitfield__CTRL = (uint8_t)((UARTBitfield__CTRL & ~(1U << 2)) | (1U << 2));
+    UARTBitfield__CTRL = (uint8_t)((UARTBitfield__CTRL & ~(0x3U << 5)) | (3U << 5));
 }
 
 bool isUARTReady(void) {
-    return ((((UART__STATUS >> 0) & 0x1U)) != 0U);
+    return ((((UARTBitfield__STATUS >> 0) & 0x1U)) != 0U);
 }
 
 void configureTimer(const uint8_t prescale) {
-    TIMER__CONFIG = (uint16_t)((TIMER__CONFIG & ~(1U << 0)) | (0U << 0));
-    TIMER__CONFIG = (uint16_t)((TIMER__CONFIG & ~(0xFFU << 4)) | ((prescale & 0xFFU) << 4));
-    TIMER__CONFIG = (uint16_t)((TIMER__CONFIG & ~(1U << 2)) | (1U << 2));
-    TIMER__CONFIG = (uint16_t)((TIMER__CONFIG & ~(1U << 3)) | (1U << 3));
-    TIMER__CONFIG = (uint16_t)((TIMER__CONFIG & ~(1U << 0)) | (1U << 0));
+    TIMERBitfield__CONFIG = (uint16_t)((TIMERBitfield__CONFIG & ~(1U << 0)) | (0U << 0));
+    TIMERBitfield__CONFIG = (uint16_t)((TIMERBitfield__CONFIG & ~(0xFFU << 4)) | ((prescale & 0xFFU) << 4));
+    TIMERBitfield__CONFIG = (uint16_t)((TIMERBitfield__CONFIG & ~(1U << 2)) | (1U << 2));
+    TIMERBitfield__CONFIG = (uint16_t)((TIMERBitfield__CONFIG & ~(1U << 3)) | (1U << 3));
+    TIMERBitfield__CONFIG = (uint16_t)((TIMERBitfield__CONFIG & ~(1U << 0)) | (1U << 0));
 }
 
-int main(void) {
+void entryBitfield(void) {
     configureUART();
     const bool uartReady = isUARTReady();
     if (uartReady == true) {
-        UART__DATA = 0x55U;
+        UARTBitfield__DATA = 0x55U;
     }
     configureTimer(100U);
-    const bool hasError = ((((UART__STATUS >> 4) & 0x1U)) != 0U);
-    const bool isBusy = ((((UART__STATUS >> 7) & 0x1U)) != 0U);
-    const uint8_t dataBits = static_cast<uint8_t>(((UART__CTRL >> 5) & 0x3U));
+    const bool hasError = ((((UARTBitfield__STATUS >> 4) & 0x1U)) != 0U);
+    const bool isBusy = ((((UARTBitfield__STATUS >> 7) & 0x1U)) != 0U);
+    const uint8_t dataBits = static_cast<uint8_t>(((UARTBitfield__CTRL >> 5) & 0x3U));
 }

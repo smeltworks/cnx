@@ -4,24 +4,24 @@
 // its parameters, and an array parameter's name is written there. A parameter
 // that shadows a file-scope name is written in the typedef under the C name
 // its prototype and definition use (`handler__buf`), not the global's.
-u32[2] buf <- [70, 80];
-mut u32 seen <- 0;
+u32[2] bufCallbackTypedef <- [70, 80];
+mut u32 seenCallbackTypedef <- 0;
 
-void handler(u32 total, u32[2] buf) {
-    seen <- total + buf[1];
+void handlerCallbackTypedef(u32 total, u32[2] bufCallbackTypedef) {
+    seenCallbackTypedef <- total + bufCallbackTypedef[1];
 }
 
-void run(handler cb) {
+void runCallbackTypedef(handlerCallbackTypedef cb) {
     u32[2] local <- [1, 2];
     cb(5, local);
 }
 
-u32 main() {
-    run(handler);
-    if (seen != 7) {
+u32 runTestCallbackTypedef() {
+    runCallbackTypedef(handlerCallbackTypedef);
+    if (seenCallbackTypedef != 7) {
         return 1;
     }
-    if (global.buf[1] != 80) {
+    if (global.bufCallbackTypedef[1] != 80) {
         return 2;
     }
     return 0;

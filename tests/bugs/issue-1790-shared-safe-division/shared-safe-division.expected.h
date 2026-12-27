@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-int32_t safeQuotient(const int32_t n, const int32_t d);
+int32_t safeQuotientShared(const int32_t n, const int32_t d);
 int32_t halve(const int32_t n);
-int32_t safeRemainder(const int32_t n, const int32_t d);
+int32_t safeRemainderShared(const int32_t n, const int32_t d);
 int32_t parity(const int32_t n);
 int16_t safeQuotient16(const int16_t n, const int16_t d);
 int16_t wrapHalve16(const int16_t n);
+uint32_t runShared(void);
 
 #ifdef __cplusplus
 }

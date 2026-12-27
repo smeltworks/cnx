@@ -1,5 +1,5 @@
 // ADR-045: Test substring with offset
-void test() {
+void testOffset() {
     string<64> source <- "Hello, World!";
     string<6> world <- source[7, 6];
 }

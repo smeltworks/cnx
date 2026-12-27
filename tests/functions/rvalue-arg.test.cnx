@@ -1,17 +1,17 @@
 // test-execution
 // Tests: Issue #245 - rvalue expressions passed to pointer parameters
 
-u32 process(u32 crc, u8 byte) {
+u32 processRvalue(u32 crc, u8 byte) {
     return crc ^ byte;
 }
 
-u32 main() {
+u32 runRvalue() {
     u32 value <- 0x12345678;
     mut u32 crc <- 0;
 
     // Test: passing bitwise expression (rvalue) to u8 parameter
     // Should generate: process(&crc, &(uint8_t){value & 0xFF})
-    crc <- process(crc, value[0, 8]);
+    crc <- processRvalue(crc, value[0, 8]);
     if (crc != 0x78) {
         return 1;
     }
@@ -20,7 +20,7 @@ u32 main() {
     u8 a <- 10;
     u8 b <- 5;
     crc <- 0;
-    crc <- process(crc, a + b);
+    crc <- processRvalue(crc, a + b);
     if (crc != 15) {
         return 2;
     }

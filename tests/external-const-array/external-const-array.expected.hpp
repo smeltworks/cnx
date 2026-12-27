@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
 #include "config.hpp"
 
@@ -14,7 +15,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern bool enabled[4];
+extern bool enabledExternalConst[4];
+
+/* Function prototypes */
+uint32_t entryExternalConst(void);
 
 #ifdef __cplusplus
 }

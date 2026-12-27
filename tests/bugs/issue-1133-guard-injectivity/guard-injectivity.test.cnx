@@ -17,7 +17,7 @@
 #include "alpha/module.cnx"
 #include "beta/module.cnx"
 
-u32 main() {
+u32 runGuard() {
     u8 small <- AlphaModule.one();
     u64 large <- BetaModule.big();
 

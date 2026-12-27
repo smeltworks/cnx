@@ -14,11 +14,11 @@
 
 #include <stdint.h>
 
-uint8_t classify(const uint8_t v) {
+uint8_t classifyLabel(const uint8_t v) {
     uint8_t result = 0U;
     switch (v) {
         case 1U: {
-            result = LEVEL_C;
+            result = LEVEL_CDeclarations;
             break;
         }
         case 2U: {
@@ -33,10 +33,10 @@ uint8_t classify(const uint8_t v) {
     return result;
 }
 
-int main(void) {
-    const uint8_t got = classify(1U);
+uint32_t runLabel(void) {
+    const uint8_t got = classifyLabel(1U);
     if (got != 2) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

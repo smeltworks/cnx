@@ -3,5 +3,5 @@
 
 u32 forwardedLevel() {
     sharedReset();
-    return sharedLevel;
+    return sharedLevelShared;
 }

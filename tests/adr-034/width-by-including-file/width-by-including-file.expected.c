@@ -3,18 +3,20 @@
  * A safer C for embedded systems
  */
 
+#include "width-by-including-file.test.h"
+
 // test-execution
 // test-adr: 034
 // #2484 review: a bit-field's width is read through the macros of the files
 // that include its header. side.cnx defines W as 5 through other.h but never
 // includes hw.h, so its W is not the one C read `a : W` by: `a` is 3 bits,
 // and a write that fits them is accepted.
-#include "hw.h"
+#include "../../../../../../tests/adr-034/width-by-including-file/hw.h"
 #include "side.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runFile(void) {
     HwReg r = { .a = 0U };
     r.a = 7U;
     if (r.a != 7) {

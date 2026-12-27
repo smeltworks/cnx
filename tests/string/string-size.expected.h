@@ -11,10 +11,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char buffer[51];
+extern const char bufferString[51];
 
 /* Function prototypes */
-void test(void);
+void testString(void);
 
 #ifdef __cplusplus
 }

@@ -8,26 +8,26 @@
 // test-execution
 // test-adr: 034
 // ADR-034's `scope method | imported direct` cell (#2155 review 9): a scope
-// method writes the fields of `shared`, a bitmap declared in an included
+// method writes the fields of `sharedCompoundFlags`, a bitmap declared in an included
 // file, and the writes land on its own bits.
 #include "lib/compound-flags.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-/* Scope: Sc */
+/* Scope: ScIncludedScope */
 
-void Sc__set(void) {
-    shared = (uint8_t)((shared & ~(1U << 0)) | (1U << 0));
-    shared = (uint8_t)((shared & ~(0x7FU << 1)) | (5U << 1));
+void ScIncludedScope__set(void) {
+    sharedCompoundFlags = (uint8_t)((sharedCompoundFlags & ~(1U << 0)) | (1U << 0));
+    sharedCompoundFlags = (uint8_t)((sharedCompoundFlags & ~(0x7FU << 1)) | (5U << 1));
 }
 
-int main(void) {
-    Sc__set();
-    if (((shared >> 0) & 0x1U) != true) {
+uint32_t runIncludedScope(void) {
+    ScIncludedScope__set();
+    if (((sharedCompoundFlags >> 0) & 0x1U) != true) {
         return 1U;
     }
-    if (((shared >> 1) & 0x7FU) != 5) {
+    if (((sharedCompoundFlags >> 1) & 0x7FU) != 5) {
         return 2U;
     }
     return 0U;

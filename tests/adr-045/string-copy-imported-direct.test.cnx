@@ -4,18 +4,18 @@
 // include hop(s); the copy is bounded by the imported declaration's capacity.
 #include "string-declarations.cnx"
 
-void fill() {
-    narrowShared <- "abc";
+void fillCopy() {
+    narrowSharedString <- "abc";
 }
 
-scope Writer {
+scope WriterCopy {
     public void go() {
-        global.narrowShared <- "xy";
+        global.narrowSharedString <- "xy";
     }
 }
 
-i32 main() {
-    fill();
-    Writer.go();
+u32 runCopy() {
+    fillCopy();
+    WriterCopy.go();
     return 0;
 }

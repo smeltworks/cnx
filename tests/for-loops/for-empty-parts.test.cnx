@@ -1,19 +1,19 @@
 // Coverage: Section 7.4 - for loop with empty init/condition/update
 // Tests: for loops with optional parts omitted
-mut u32 globalCounter <- 0;
+mut u32 globalCounterEmpty <- 0;
 
 // Test 1: Empty init (variable declared outside)
 void testEmptyInit() {
     mut u32 i <- 0;
     for (; i < 5; i <- i + 1) {
-        globalCounter +<- 1;
+        globalCounterEmpty +<- 1;
     }
 }
 
 // Test 2: Empty update (update inside loop body)
 void testEmptyUpdate() {
     for (mut u32 i <- 0; i < 5; ) {
-        globalCounter +<- 1;
+        globalCounterEmpty +<- 1;
         i <- i + 1;
     }
 }
@@ -22,7 +22,7 @@ void testEmptyUpdate() {
 void testEmptyInitAndUpdate() {
     mut u32 i <- 0;
     for (; i < 3; ) {
-        globalCounter +<- 1;
+        globalCounterEmpty +<- 1;
         i <- i + 1;
     }
 }
@@ -34,7 +34,7 @@ void testExplicitCondition() {
     for (mut u32 i <- 0; i < 5; i <- i + 1) {
         count +<- 1;
     }
-    globalCounter +<- count;
+    globalCounterEmpty +<- count;
 }
 
 // Test 5: All parts present (structured approach)
@@ -42,12 +42,12 @@ void testExplicitCondition() {
 void testStructuredLoop() {
     mut u32 i <- 0;
     for (; i < 3; ) {
-        globalCounter +<- 1;
+        globalCounterEmpty +<- 1;
         i +<- 1;
     }
 }
 
-void main() {
+void entryEmpty() {
     testEmptyInit();
     testEmptyUpdate();
     testEmptyInitAndUpdate();

@@ -16,9 +16,9 @@ extern "C" {
 /* External variables */
 extern const uint8_t GLOBAL_MAX;
 extern const uint16_t GLOBAL_THRESHOLD;
-extern const uint8_t globalCounter;
+extern const uint8_t globalCounterMethodContexts;
 extern const bool globalEnabled;
-extern const int16_t globalOffset;
+extern const int16_t globalOffsetMethodContexts;
 extern const float globalScale;
 extern uint8_t Contexts__publicValue;
 extern uint16_t Contexts__publicClampValue;
@@ -71,6 +71,7 @@ void Contexts__modifyAllPrivate(void);
 void Contexts__modifyAllPublic(void);
 bool Contexts__checkThresholds(void);
 bool Contexts__getAllFlags(void);
+uint32_t runMethodContexts(void);
 
 #ifdef __cplusplus
 }

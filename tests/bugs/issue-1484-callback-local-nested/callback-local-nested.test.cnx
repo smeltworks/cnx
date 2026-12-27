@@ -4,34 +4,34 @@
 // uses its own callback type, so dropping any one arm of the walk loses
 // exactly one typedef and the C no longer compiles. `critical` is in
 // callback-local-critical, which cannot run on host until #1147.
-mut u32 total <- 0;
+mut u32 totalCallbackNested <- 0;
 
 void onIf(u32 n) {
-    total <- total + n;
+    totalCallbackNested <- totalCallbackNested + n;
 }
 
 void onWhile(u32 n) {
-    total <- total + n;
+    totalCallbackNested <- totalCallbackNested + n;
 }
 
 void onDo(u32 n) {
-    total <- total + n;
+    totalCallbackNested <- totalCallbackNested + n;
 }
 
 void onFor(u32 n) {
-    total <- total + n;
+    totalCallbackNested <- totalCallbackNested + n;
 }
 
 void onCase(u32 n) {
-    total <- total + n;
+    totalCallbackNested <- totalCallbackNested + n;
 }
 
 void onDefault(u32 n) {
-    total <- total + n;
+    totalCallbackNested <- totalCallbackNested + n;
 }
 
 void onForever(u32 n) {
-    total <- total + n;
+    totalCallbackNested <- totalCallbackNested + n;
 }
 
 // A forever loop is only legal in a void function (E0705).
@@ -43,12 +43,12 @@ void spinOnce() {
     }
 }
 
-u32 main() {
-    if (total = 0) {
+u32 runCallbackNested() {
+    if (totalCallbackNested = 0) {
         onIf handler <- onIf;
         handler(5);
     }
-    if (total != 5) {
+    if (totalCallbackNested != 5) {
         return 1;
     }
     mut u32 i <- 0;
@@ -57,24 +57,24 @@ u32 main() {
         beat(2);
         i <- i + 1;
     }
-    if (total != 7) {
+    if (totalCallbackNested != 7) {
         return 2;
     }
     do {
         onDo step <- onDo;
         step(1);
-    } while (total < 8);
-    if (total != 8) {
+    } while (totalCallbackNested < 8);
+    if (totalCallbackNested != 8) {
         return 3;
     }
     for (mut u32 j <- 0; j < 1; j <- j + 1) {
         onFor tick <- onFor;
         tick(2);
     }
-    if (total != 10) {
+    if (totalCallbackNested != 10) {
         return 4;
     }
-    switch (total) {
+    switch (totalCallbackNested) {
         case 10 {
             onCase matched <- onCase;
             matched(1);
@@ -84,10 +84,10 @@ u32 main() {
             unmatched(100);
         }
     }
-    if (total != 11) {
+    if (totalCallbackNested != 11) {
         return 5;
     }
-    switch (total) {
+    switch (totalCallbackNested) {
         case 0 {
             onCase never <- onCase;
             never(100);
@@ -97,11 +97,11 @@ u32 main() {
             fallback(1);
         }
     }
-    if (total != 12) {
+    if (totalCallbackNested != 12) {
         return 6;
     }
     spinOnce();
-    if (total != 13) {
+    if (totalCallbackNested != 13) {
         return 7;
     }
     return 0;

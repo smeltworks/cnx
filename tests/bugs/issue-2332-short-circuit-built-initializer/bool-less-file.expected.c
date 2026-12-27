@@ -8,7 +8,7 @@
 // test-execution
 // test-no-warnings
 // Tests: #2332 - a file whose only bool is the one a lowered && writes still includes <stdbool.h>
-#include "lib/bool-take.h"
+#include "../../../../../../tests/bugs/issue-2332-short-circuit-built-initializer/lib/bool-take.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -43,29 +43,29 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-uint32_t calls = 0U;
+uint32_t callsLess = 0U;
 
-uint32_t w(const Named* x) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+uint32_t wLess(const NamedLess* x) {
+    callsLess = cnx_clamp_add_u32(callsLess, 1U);
     return x->n;
 }
 
-int main(void) {
+uint32_t runLess(void) {
     const uint32_t a = 0U;
     const char t[9] = "hi";
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
     bool cnx_tmp1 = (a == 1);
     if (cnx_tmp1) {
         /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-        Named cnx_tmp0 = { .s = { 0 }, .n = 1U };
+        NamedLess cnx_tmp0 = { .s = { 0 }, .n = 1U };
         cnx_string_copy(cnx_tmp0.s, t, 8U);
-        cnx_tmp1 = (w(&cnx_tmp0) == 1);
+        cnx_tmp1 = (wLess(&cnx_tmp0) == 1);
     }
     const uint32_t r = take(cnx_tmp1);
     if (r != 2) {
         return 1U;
     }
-    if (calls != 0) {
+    if (callsLess != 0) {
         return 2U;
     }
     return 0U;

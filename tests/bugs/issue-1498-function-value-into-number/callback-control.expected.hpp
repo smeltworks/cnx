@@ -13,19 +13,20 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*localHelper_fp)(void);
+typedef uint32_t (*localHelperCallbackControl_fp)(void);
 
 /* Struct definitions */
-typedef struct Holder {
-    localHelper_fp handler;
-} Holder;
+typedef struct HolderCallbackControl {
+    localHelperCallbackControl_fp handler;
+} HolderCallbackControl;
 
 /* Function prototypes */
-uint32_t localHelper(void);
+uint32_t localHelperCallbackControl(void);
 uint32_t otherHelper(void);
-uint32_t callThrough(localHelper_fp given);
+uint32_t callThroughCallbackControl(localHelperCallbackControl_fp given);
+uint32_t runCallbackControl(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Holder Holder_init(void);
+HolderCallbackControl HolderCallbackControl_init(void);
 
 #ifdef __cplusplus
 }

@@ -14,7 +14,7 @@ scope Graphics {
     }
 }
 
-void main() {
+void entryHeaders() {
     Color c <- Graphics.getDefaultColor();
     Size s <- Graphics.getDefaultSize();
 }

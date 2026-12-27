@@ -8,32 +8,32 @@
 #include "access-decls.cnx"
 
 // global variable
-u8 depthGlobal <- sharedFlags[4][3];
-bool widthGlobal <- sharedFlags[20];
-u32 floatGlobal <- sharedFloat[0, 8];
+u8 depthGlobalBit <- sharedFlagsDecls[4][3];
+bool widthGlobalBit <- sharedFlagsDecls[20];
+u32 floatGlobalBit <- sharedFloatDecls[0, 8];
 
-scope Probe {
+scope ProbeBit {
     // scope member
-    u8 depthMember <- sharedFlags[4][3];
-    u16 widthMember <- sharedFlags[0, 9];
-    u32 floatMember <- sharedFloat[8, 8];
+    u8 depthMember <- sharedFlagsDecls[4][3];
+    u16 widthMember <- sharedFlagsDecls[0, 9];
+    u32 floatMember <- sharedFloatDecls[8, 8];
 
     // scope method
     public void go() {
-        global.sharedFlags[1][2] <- true;
-        global.sharedFlags[12] <- true;
-        global.sharedArr[global.sharedIndex()][3] <- true;
+        global.sharedFlagsDecls[1][2] <- true;
+        global.sharedFlagsDecls[12] <- true;
+        global.sharedArr[global.sharedIndexDecls()][3] <- true;
     }
 }
 
 // top-level function, and the `for` header's declaration inside it
-void main() {
+void entryBit() {
     sharedArr[1][2][3] <- true;
-    bool b <- sharedFlags[8];
-    sharedArr[sharedIndex()][0, 2] <- 1;
-    for (mut u8 i <- sharedFlags[4][3]; i < 3; i +<- 1) {}
-    for (mut u8 j <- sharedFlags[6, 4]; j < 3; j +<- 1) {}
+    bool b <- sharedFlagsDecls[8];
+    sharedArr[sharedIndexDecls()][0, 2] <- 1;
+    for (mut u8 i <- sharedFlagsDecls[4][3]; i < 3; i +<- 1) {}
+    for (mut u8 j <- sharedFlagsDecls[6, 4]; j < 3; j +<- 1) {}
     // NEGATIVE CONTROL -- in range, one bit index, a literal subscript
-    sharedFlags[7] <- true;
+    sharedFlagsDecls[7] <- true;
     sharedArr[1][3] <- true;
 }

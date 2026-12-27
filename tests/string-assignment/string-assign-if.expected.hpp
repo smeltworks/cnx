@@ -14,11 +14,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern char status[33];
+extern char statusAssignIf[33];
 
 /* Function prototypes */
-void setStatus(const bool ok);
+void setStatusAssignIf(const bool ok);
 void setNested(const uint32_t level);
+uint32_t runAssignIf(void);
 
 #ifdef __cplusplus
 }

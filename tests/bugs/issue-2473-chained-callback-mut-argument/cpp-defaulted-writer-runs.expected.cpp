@@ -11,29 +11,29 @@
 // Tests: a C++ overload set with a defaulted pointer writer and a by-value
 // overload (#2473 review). Each argument is written for the first overload
 // the call can reach, and the write checks judge that same overload:
-// `p.put(passed, 2)` reaches the writer, so `passed` is written; `r.put(one)`
+// `pRuns.put(passed, 2)` reaches the writer, so `passed` is written; `rRuns.put(one)`
 // reaches only the writer, so it is passed by its address.
-#include "lib/cpp-pw.hpp"
+#include "../../../../../../tests/bugs/issue-2473-chained-callback-mut-argument/lib/cpp-pw.hpp"
 
 #include <stdint.h>
 
-Pw p = {};
+Pw pRuns = {};
 
-Rv r = {};
+Rv rRuns = {};
 
-int main(void) {
+uint32_t runRuns(void) {
     int32_t passed = 0;
-    p.put(&passed, 2);
+    pRuns.put(&passed, 2);
     if (passed != 42) {
         return 1U;
     }
     int32_t left = 0;
-    p.put(&left);
+    pRuns.put(&left);
     if (left != 40) {
         return 2U;
     }
     int32_t one = 0;
-    r.put(&one);
+    rRuns.put(&one);
     if (one != 40) {
         return 3U;
     }

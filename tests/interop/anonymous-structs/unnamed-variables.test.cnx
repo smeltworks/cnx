@@ -4,7 +4,7 @@
 // member, and one element copied to another, which is the same type
 #include "unnamed_variables.h"
 
-i32 main() {
+u32 runUnnamedVariables() {
     loose.a <- 1;
     loose.b <- loose.a + 1;
     rows[1].a <- 3;

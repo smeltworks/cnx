@@ -3,7 +3,7 @@
 // #2017: an integer compared with a string literal, on each side of = and !=, emitted strcmp(x, "abc")
 #pragma target host
 
-i32 main() {
+i32 entryIntegerOperand() {
     u32 x <- 5;
     if (x = "abc") {
         return 1;

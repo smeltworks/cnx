@@ -8,7 +8,7 @@
 // never rejects. The lexical frames resolve it. Measured: no fixture in the
 // corpus relied on the gap, so it is closed rather than reproduced.
 
-scope Sensor {
+scope SensorConversion {
     u32 wide <- 1000;
 
     // NEGATIVE CONTROLS -- the same source into a wide enough target, and the

@@ -42,21 +42,21 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // saturated.
 // NEGATIVE CONTROL: a result that goes to a bitmap is computed at its
 // width, whatever its operands are.
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeDestination(const uint8_t value) {
     return value;
 }
 
-uint32_t wideAtRunTime(const uint32_t value) {
+uint32_t wideAtRunTimeDestination(const uint32_t value) {
     return value;
 }
 
-uint32_t scaled(const Byte& value) {
+uint32_t scaledDestination(const ByteDestination& value) {
     return value * 1000U;
 }
 
-int main(void) {
-    const Byte p = atRunTime(0x02U);
-    const uint32_t big = wideAtRunTime(0x1000U);
+uint32_t runDestination(void) {
+    const ByteDestination p = atRunTimeDestination(0x02U);
+    const uint32_t big = wideAtRunTimeDestination(0x1000U);
     const uint32_t sum = cnx_clamp_add_u32(big, p);
     if (sum != 0x1002) {
         return 1U;
@@ -65,12 +65,12 @@ int main(void) {
     if (product != 2000) {
         return 2U;
     }
-    const uint32_t returned = scaled(p);
+    const uint32_t returned = scaledDestination(p);
     if (returned != 2000) {
         return 3U;
     }
-    uint8_t compound = atRunTime(0xFFU);
-    uint8_t whole = atRunTime(0xFFU);
+    uint8_t compound = atRunTimeDestination(0xFFU);
+    uint8_t whole = atRunTimeDestination(0xFFU);
     compound = cnx_clamp_add_u8(compound, p);
     whole = cnx_clamp_add_u8(whole, p);
     if (compound != 0xFF) {
@@ -83,18 +83,18 @@ int main(void) {
     if (above != true) {
         return 6U;
     }
-    const Byte top = atRunTime(0x80U);
+    const ByteDestination top = atRunTimeDestination(0x80U);
     const bool carried = (cnx_clamp_add_u8(top, top)) > 0xFF;
     if (carried == true) {
         return 7U;
     }
-    const uint8_t count = atRunTime(1U);
+    const uint8_t count = atRunTimeDestination(1U);
     const bool shifted = (static_cast<uint8_t>(static_cast<uint32_t>(top) << count)) > 0;
     if (shifted == true) {
         return 8U;
     }
-    const uint8_t step = atRunTime(0x20U);
-    const Byte saturated = cnx_clamp_add_u8(step, 0xF0);
+    const uint8_t step = atRunTimeDestination(0x20U);
+    const ByteDestination saturated = cnx_clamp_add_u8(step, 0xF0);
     if (saturated != 0xFF) {
         return 9U;
     }

@@ -27,45 +27,45 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // ADR-006: a parenthesized variable, field or element is still that object,
 // so a `mut` parameter writes it -- `(a)`, `((a))`, `(cfg).total`,
 // `(cfg.total)`, `(arr[0])` and `(outer.inner).v` (#1203). Before the fix C
-// wrote `modifies(&(uint32_t){(a)})` and the write was lost in a temporary.
-void modifies(uint32_t& value) {
+// wrote `modifiesMut(&(uint32_t){(a)})` and the write was lost in a temporary.
+void modifiesMut(uint32_t& value) {
     value = cnx_clamp_add_u32(value, 1U);
 }
 
-int main(void) {
+uint32_t runMut(void) {
     uint32_t a = 1U;
-    modifies(a);
+    modifiesMut(a);
     if (a != 2) {
         return 1U;
     }
-    modifies(a);
+    modifiesMut(a);
     if (a != 3) {
         return 2U;
     }
-    Config cfg = { .total = 7U };
-    modifies((cfg).total);
+    ConfigMut cfg = { .total = 7U };
+    modifiesMut((cfg).total);
     if (cfg.total != 8) {
         return 3U;
     }
-    modifies((cfg.total));
+    modifiesMut((cfg.total));
     if (cfg.total != 9) {
         return 4U;
     }
     uint32_t arr[3] = {10U, 20U, 30U};
-    modifies((arr[0U]));
+    modifiesMut((arr[0U]));
     if (arr[0U] != 11) {
         return 5U;
     }
-    modifies(((arr[2U])));
+    modifiesMut(((arr[2U])));
     if (arr[2U] != 31) {
         return 6U;
     }
-    Outer outer = { .inner = { .v = 40U } };
-    modifies((outer.inner).v);
+    OuterMut outer = { .inner = { .v = 40U } };
+    modifiesMut((outer.inner).v);
     if (outer.inner.v != 41) {
         return 7U;
     }
-    modifies((outer.inner.v));
+    modifiesMut((outer.inner.v));
     if (outer.inner.v != 42) {
         return 8U;
     }

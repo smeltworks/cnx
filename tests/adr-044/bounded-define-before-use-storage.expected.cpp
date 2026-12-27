@@ -14,97 +14,97 @@
 // ADR-044: a bounded place without an initializer has its storage start at
 // low when its bounds exclude 0, and at 0 otherwise. Each is written here
 // before it is read; the generated declarations are what this asserts.
-uint8_t circle = 10U;
+uint8_t circleStorage = 10U;
 
-uint8_t channel = 0;
+uint8_t channelStorage = 0;
 
 int8_t cold = INT8_MIN;
 
 int16_t colder = (-50);
 
-uint8_t ring[3] = { 10U, 10U, 10U };
+uint8_t ringStorage[3] = { 10U, 10U, 10U };
 
-uint8_t grid[2][2] = { { 1U, 1U }, { 1U, 1U } };
+uint8_t gridStorage[2][2] = { { 1U, 1U }, { 1U, 1U } };
 
 uint64_t huge = 9007199254740993ULL;
 
-Slot Slot_init(void) {
-    Slot value = { 1U, {} };
+SlotStorage SlotStorage_init(void) {
+    SlotStorage value = { 1U, {} };
     return value;
 }
 
-Rack Rack_init(void) {
-    Rack value = { { 1U, {} }, { { 1U, {} }, { 1U, {} } } };
+RackStorage RackStorage_init(void) {
+    RackStorage value = { { 1U, {} }, { { 1U, {} }, { 1U, {} } } };
     return value;
 }
 
-Slot shared = { 1U, {} };
+SlotStorage sharedStorage = { 1U, {} };
 
-Rack rack = { { 1U, {} }, { { 1U, {} }, { 1U, {} } } };
+RackStorage rack = { { 1U, {} }, { { 1U, {} }, { 1U, {} } } };
 
-/* Scope: Meter */
-static uint16_t Meter__level = 100U;
+/* Scope: MeterStorage */
+static uint16_t MeterStorage__level = 100U;
 
-uint16_t Meter__read(void) {
-    Meter__level = 150U;
-    return Meter__level;
+uint16_t MeterStorage__read(void) {
+    MeterStorage__level = 150U;
+    return MeterStorage__level;
 }
 
-int main(void) {
+uint32_t runStorage(void) {
     uint8_t local = 5U;
     local = 7U;
     if (local != 7) {
-        return 1;
+        return 1U;
     }
-    circle = 15U;
-    if (circle != 15) {
-        return 2;
+    circleStorage = 15U;
+    if (circleStorage != 15) {
+        return 2U;
     }
-    channel = 3U;
-    if (channel != 3) {
-        return 3;
+    channelStorage = 3U;
+    if (channelStorage != 3) {
+        return 3U;
     }
     cold = -5;
     if (cold != -5) {
-        return 4;
+        return 4U;
     }
     colder = -20;
     if (colder != -20) {
-        return 5;
+        return 5U;
     }
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp0[3] = {11U, 12U, 13U};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 3U; cnx_tmp1++) {
-        ring[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+        ringStorage[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
     }
-    if (ring[2U] != 13) {
-        return 6;
+    if (ringStorage[2U] != 13) {
+        return 6U;
     }
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp2[2][2] = {{1U, 2U}, {3U, 4U}};
     for (uint32_t cnx_tmp3 = 0U; cnx_tmp3 < 2U; cnx_tmp3++) {
         for (uint32_t cnx_tmp4 = 0U; cnx_tmp4 < 2U; cnx_tmp4++) {
-            grid[cnx_tmp3][cnx_tmp4] = cnx_tmp2[cnx_tmp3][cnx_tmp4];
+            gridStorage[cnx_tmp3][cnx_tmp4] = cnx_tmp2[cnx_tmp3][cnx_tmp4];
         }
     }
-    if (grid[1U][1U] != 4) {
-        return 7;
+    if (gridStorage[1U][1U] != 4) {
+        return 7U;
     }
     huge = 9007199254740995ULL;
     if (huge != 9007199254740995) {
-        return 8;
+        return 8U;
     }
-    shared = (Slot){ .width = 4U, .tag = 1U };
-    if (shared.width != 4) {
-        return 9;
+    sharedStorage = (SlotStorage){ .width = 4U, .tag = 1U };
+    if (sharedStorage.width != 4) {
+        return 9U;
     }
-    rack = (Rack){ .first = (Slot){ .width = 5U, .tag = 2U }, .spare = {(Slot){ .width = 6U, .tag = 3U }, (Slot){ .width = 7U, .tag = 4U }} };
+    rack = (RackStorage){ .first = (SlotStorage){ .width = 5U, .tag = 2U }, .spare = {(SlotStorage){ .width = 6U, .tag = 3U }, (SlotStorage){ .width = 7U, .tag = 4U }} };
     if (rack.spare[1U].width != 7) {
-        return 10;
+        return 10U;
     }
-    const uint16_t metered = Meter__read();
+    const uint16_t metered = MeterStorage__read();
     if (metered != 150) {
-        return 11;
+        return 11U;
     }
-    return 0;
+    return 0U;
 }

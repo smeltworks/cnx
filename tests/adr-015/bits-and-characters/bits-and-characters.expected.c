@@ -14,7 +14,7 @@
 // branch, a header's integer, an element of an array a macro sizes, calls in
 // another file that write the halves, and a bit of a bounded place that is
 // defined first.
-#include "bits-settings.h"
+#include "../../../../../../tests/adr-015/bits-and-characters/bits-settings.h"
 #include "bits-relay.h"
 
 #include <stdint.h>
@@ -62,7 +62,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-int main(void) {
+uint32_t runCharacters(void) {
     uint8_t flags = 0;
     flags = (uint8_t)((flags & ~(0xFU << 0)) | (3U << 0));
     flags = (uint8_t)((flags & ~(0xFU << 4)) | (0U << 4));
@@ -81,13 +81,13 @@ int main(void) {
         wide = (uint16_t)((wide & ~(1U << bit)) | (1U << bit));
     }
     const uint16_t allSet = wide;
-    Mode mode = {0};
+    ModeCharacters mode = {0};
     mode = (mode & ~(0x3U << 0)) | (1U << 0);
     mode = (mode & ~(0x3U << 2)) | (2U << 2);
     mode = (uint8_t)((mode & ~(0x7U << 4)) | (3U << 4));
     mode = (uint8_t)((mode & ~(1U << 7)) | (1U << 7));
     const uint8_t low = (uint8_t)((mode >> 0) & 0xFU);
-    Mode looped = {0};
+    ModeCharacters looped = {0};
     for (uint8_t bit = 0U; bit < 4; bit = cnx_clamp_add_u8(bit, 1U)) {
         looped = (looped & ~(1U << bit)) | (1U << bit);
     }
@@ -111,8 +111,8 @@ int main(void) {
     slots[2] = (uint8_t)((slots[2] & ~(0xFU << 4)) | (0U << 4));
     const uint8_t slot = slots[2U];
     uint8_t called = 0;
-    relayLow(&called);
-    highHalf(&called);
+    relayLowRelay(&called);
+    highHalfWriter(&called);
     const uint8_t calledValue = called;
     uint8_t level = 3U;
     level = cnx_clamp_bounds_u8((uint8_t)((level & ~(1U << 2)) | (1U << 2)), 0U, 19U);

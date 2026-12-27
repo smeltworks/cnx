@@ -15,7 +15,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t Handler__reset(Config& cfg);
+uint8_t HandlerHandler__reset(ConfigConf& cfg);
+void entryHandler(void);
 
 #ifdef __cplusplus
 }

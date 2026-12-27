@@ -9,9 +9,9 @@
 
 // test-execution
 // Tests: an f32 const has one value -- a copy of it equals it
-/* Scope: S */
+/* Scope: SF32Value */
 
-uint32_t S__check(void) {
+uint32_t SF32Value__check(void) {
     const float v = 0.1f;
     if (v != 0.1f) {
         return 1U;
@@ -19,7 +19,7 @@ uint32_t S__check(void) {
     return 0U;
 }
 
-int main(void) {
-    const uint32_t r = S__check();
+uint32_t runF32Value(void) {
+    const uint32_t r = SF32Value__check();
     return r;
 }

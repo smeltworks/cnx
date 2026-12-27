@@ -4,13 +4,13 @@
 // must stay within the source (E0865).
 #include <string.h>
 
-string<4> s <- "abc";
-mut i32 order;
-mut bool same;
+string<4> sSubstringBounds <- "abc";
+mut i32 orderSubstringBounds;
+mut bool sameSubstringBounds;
 
-void main() {
-    order <- strcmp(s[2, 6], "x");
-    same <- s[3, 4] = "x";
+void entrySubstringBounds() {
+    orderSubstringBounds <- strcmp(sSubstringBounds[2, 6], "x");
+    sameSubstringBounds <- sSubstringBounds[3, 4] = "x";
     // Control: within the source
-    order <- strcmp(s[1, 3], "bc");
+    orderSubstringBounds <- strcmp(sSubstringBounds[1, 3], "bc");
 }

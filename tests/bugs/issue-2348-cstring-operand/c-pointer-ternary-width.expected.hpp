@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char s[9];
-extern const int64_t big;
+extern const char sTernaryWidth[9];
+extern const int64_t bigTernaryWidth;
+
+/* Function prototypes */
+uint32_t runTernaryWidth(void);
 
 #ifdef __cplusplus
 }

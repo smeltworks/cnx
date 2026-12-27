@@ -41,7 +41,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_GpioMode[2U] = {0U, 3U};
+static const uint32_t cnx_enum_runs_GpioModeFieldRegister[2U] = {0U, 3U};
 static const uint32_t cnx_enum_runs_Pull[2U] = {0U, 1U};
 
 // #2583: an enum-typed field of an ADR-072 register member. The write is the
@@ -49,25 +49,25 @@ static const uint32_t cnx_enum_runs_Pull[2U] = {0U, 1U};
 // a `volatile` member reads it once, through the clamp helper. A value only
 // known at run time -- a variable, and a ternary of members -- is converted
 // to the unsigned integer the bits are worked in before it is masked.
-GpioMode pin5(void) {
-    return (GpioMode)cnx_clamp_enum((((uint32_t)GPIOA__MODER >> 10) & 0x3U), cnx_enum_runs_GpioMode, 2U);
+GpioModeFieldRegister pin5(void) {
+    return (GpioModeFieldRegister)cnx_clamp_enum((((uint32_t)GPIOAFieldRegister__MODER >> 10) & 0x3U), cnx_enum_runs_GpioModeFieldRegister, 2U);
 }
 
 Pull pull6(void) {
-    return (Pull)cnx_clamp_enum((((uint32_t)GPIOA__MODER >> 12) & 0x3U), cnx_enum_runs_Pull, 2U);
+    return (Pull)cnx_clamp_enum((((uint32_t)GPIOAFieldRegister__MODER >> 12) & 0x3U), cnx_enum_runs_Pull, 2U);
 }
 
-void configure(const GpioMode wanted, const bool pulled) {
-    GPIOA__MODER = (GPIOA__MODER & ~((uint32_t)0x3U << 8)) | (((uint32_t)wanted & (uint32_t)0x3U) << 8);
-    GPIOA__MODER = (GPIOA__MODER & ~((uint32_t)0x3U << 12)) | (((uint32_t)((pulled == true) ? Pull__Up : Pull__None) & (uint32_t)0x3U) << 12);
+void configureFieldRegister(const GpioModeFieldRegister wanted, const bool pulled) {
+    GPIOAFieldRegister__MODER = (GPIOAFieldRegister__MODER & ~((uint32_t)0x3U << 8)) | (((uint32_t)wanted & (uint32_t)0x3U) << 8);
+    GPIOAFieldRegister__MODER = (GPIOAFieldRegister__MODER & ~((uint32_t)0x3U << 12)) | (((uint32_t)((pulled == true) ? Pull__Up : Pull__None) & (uint32_t)0x3U) << 12);
 }
 
-int main(void) {
-    GPIOA__MODER = (GPIOA__MODER & ~((uint32_t)0x3U << 10)) | ((uint32_t)1U << 10);
-    GPIOA__MODER = (GPIOA__MODER & ~((uint32_t)0x3U << 12)) | ((uint32_t)1U << 12);
-    configure(GpioMode__Alternate, !true);
-    const GpioMode mode = pin5();
-    if (mode != GpioMode__Output) {
+uint32_t entryFieldRegister(void) {
+    GPIOAFieldRegister__MODER = (GPIOAFieldRegister__MODER & ~((uint32_t)0x3U << 10)) | ((uint32_t)1U << 10);
+    GPIOAFieldRegister__MODER = (GPIOAFieldRegister__MODER & ~((uint32_t)0x3U << 12)) | ((uint32_t)1U << 12);
+    configureFieldRegister(GpioModeFieldRegister__Alternate, !true);
+    const GpioModeFieldRegister mode = pin5();
+    if (mode != GpioModeFieldRegister__Output) {
         return 1U;
     }
     const Pull pull = pull6();

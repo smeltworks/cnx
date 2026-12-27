@@ -10,4 +10,4 @@
 #ifndef DEBUG /// in a release
 #endif /* DEBUG */
 
-void main() {}
+void entryBehind() {}

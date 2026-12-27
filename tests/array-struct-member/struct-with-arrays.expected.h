@@ -30,6 +30,9 @@ typedef struct WideBuffer {
     uint32_t used;
 } WideBuffer;
 
+/* Function prototypes */
+uint32_t runWith(void);
+
 #ifdef __cplusplus
 }
 #endif

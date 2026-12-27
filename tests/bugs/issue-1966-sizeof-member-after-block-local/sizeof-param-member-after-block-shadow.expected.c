@@ -13,7 +13,7 @@
 // remembered. Written `sizeof(cfg.b)` then; ADR-058's `.type_byte_length` since
 // #1975. Controls: the same parameter with no block, and a struct block-local's
 // own member inside its block.
-uint32_t measure(const Pair* cfg) {
+uint32_t measureSizeof(const PairSizeof* cfg) {
     const uint32_t flag = 1U;
     if (flag == 1) {
         const uint8_t cfg[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
@@ -24,14 +24,14 @@ uint32_t measure(const Pair* cfg) {
     return 4;
 }
 
-uint32_t measureDirect(const Pair* cfg) {
+uint32_t measureDirect(const PairSizeof* cfg) {
     return 4;
 }
 
-uint32_t measureLocalMember(const Pair* cfg) {
+uint32_t measureLocalMember(const PairSizeof* cfg) {
     const uint32_t flag = 1U;
     if (flag == 1) {
-        const Pair cfg = { .a = 0U, .b = 0U };
+        const PairSizeof cfg = { .a = 0U, .b = 0U };
         if (1 != 1) {
             return 5U;
         }
@@ -39,9 +39,9 @@ uint32_t measureLocalMember(const Pair* cfg) {
     return 1;
 }
 
-int main(void) {
-    const Pair p = { .a = 0U, .b = 0U };
-    const uint32_t afterBlock = measure(&p);
+uint32_t runSizeof(void) {
+    const PairSizeof p = { .a = 0U, .b = 0U };
+    const uint32_t afterBlock = measureSizeof(&p);
     if (afterBlock == 3) {
         return 3U;
     }

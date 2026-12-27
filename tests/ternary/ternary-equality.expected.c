@@ -10,7 +10,7 @@
 
 // ADR-022: Ternary with equality comparison
 // Uses = for comparison (cnx syntax)
-uint32_t getValue(const uint32_t x) {
+uint32_t getValueEquality(const uint32_t x) {
     return (x == 0) ? 100U : x;
 }
 
@@ -18,7 +18,7 @@ bool isZero(const int32_t n) {
     return (n == 0) ? !false : !true;
 }
 
-void test(void) {
+void testEquality(void) {
     const uint32_t flag = 1U;
     const uint32_t result = (flag != 0) ? 42U : 0U;
 }

@@ -9,15 +9,15 @@ u32 localTick() {
     return 9;
 }
 
-mut libTick sink <- libTick;
+mut libTickLib sinkCrossVariable <- libTickLib;
 
-u32 main() {
-    u32 got1 <- sink();
+u32 runCrossVariable() {
+    u32 got1 <- sinkCrossVariable();
     if (got1 != 7) {
         return 1;
     }
-    sink <- localTick;
-    u32 got2 <- sink();
+    sinkCrossVariable <- localTick;
+    u32 got2 <- sinkCrossVariable();
     if (got2 != 9) {
         return 2;
     }

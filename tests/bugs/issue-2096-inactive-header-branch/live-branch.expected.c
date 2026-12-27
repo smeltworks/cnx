@@ -3,14 +3,16 @@
  * A safer C for embedded systems
  */
 
+#include "live-branch.test.h"
+
 // test-execution
 // #2096 control: declarations in live branches (`#if 1`, `#ifdef` of a macro
 // the header defines) are symbols
-#include "branches.h"
+#include "../../../../../../tests/bugs/issue-2096-inactive-header-branch/branches.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runLive(void) {
     const int32_t c = c_func();
     const int32_t d = d_func();
     if (c != 1) {

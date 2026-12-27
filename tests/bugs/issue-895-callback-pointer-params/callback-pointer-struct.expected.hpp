@@ -7,23 +7,24 @@
  */
 
 #include <stdint.h>
-#include "struct-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/struct-cb.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Holder {
+typedef struct HolderCallbackStruct {
     CPt pt;
     CPt pts[2];
-} Holder;
+} HolderCallbackStruct;
 
 /* Function prototypes */
 uint32_t sumOf(const CPt& q);
 uint32_t phandler(const CPt* p);
-void reset(CPt* p);
-uint32_t forward(const CPt& r);
+void resetCallbackStruct(CPt* p);
+uint32_t forwardCallbackStruct(const CPt& r);
+uint32_t runCallbackStruct(void);
 
 #ifdef __cplusplus
 }

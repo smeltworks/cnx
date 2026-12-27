@@ -10,10 +10,10 @@
 #include "access-declarations.cnx"
 
 // NEGATIVE CONTROL -- the PUBLIC member of the same imported scope.
-u32 okPublic() {
-    return Config.BAUD;
+u32 okPublicPrivateDirect() {
+    return ConfigDeclarations.BAUD;
 }
 
-u32 main() {
-    return Config.SECRET_BAUD;
+u32 entryPrivateDirect() {
+    return ConfigDeclarations.SECRET_BAUD;
 }

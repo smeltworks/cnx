@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "for-nested.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -20,7 +22,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // For loop tests: Nested loops
 // Tests: for loop inside another for loop
-int main(void) {
+void entryForNested(void) {
     uint32_t total = 0U;
     for (uint32_t i = 0U; i < 5; i = cnx_clamp_add_u32(i, 1U)) {
         for (uint32_t j = 0U; j < 5; j = cnx_clamp_add_u32(j, 1U)) {

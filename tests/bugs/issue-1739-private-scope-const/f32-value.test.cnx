@@ -1,6 +1,6 @@
 // test-execution
 // Tests: an f32 const has one value -- a copy of it equals it
-scope S {
+scope SF32Value {
     f32 F <- 0.1;
 
     public u32 check() {
@@ -12,7 +12,7 @@ scope S {
     }
 }
 
-u32 main() {
-    u32 r <- S.check();
+u32 runF32Value() {
+    u32 r <- SF32Value.check();
     return r;
 }

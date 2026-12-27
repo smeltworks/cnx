@@ -24,8 +24,8 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Regression test: .length in control flow expressions
 // Tests if, while, for, and switch with .length property
-int main(void) {
-    Packet pkt = {0};
+uint32_t runControlFlow(void) {
+    PacketControlFlow pkt = {0};
     pkt.header = 0xDEADBEEFU;
     pkt.pktLength = 256U;
     pkt.type = 1U;

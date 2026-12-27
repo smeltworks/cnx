@@ -24,83 +24,83 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-adr: 057
 // #1290: ADR-057 says `global.` sees PAST a shadow. C has no `::`, so a
 // PARAMETER that shadows a file-scope name must be emitted under a distinct C
-// name, as a shadowing local already is (#1289). Emitted as plain `total`, the
-// parameter hides the global for the whole body and `global.total` silently
+// name, as a shadowing local already is (#1289). Emitted as plain `totalShadowsGlobal`, the
+// parameter hides the global for the whole body and `global.totalShadowsGlobal` silently
 // reads the parameter: wrong value, gcc clean, exit 0.
 //
 // Every value is distinct, so a wrong binding cannot pass by coincidence.
-const uint32_t total = 7U;
+const uint32_t totalShadowsGlobal = 7U;
 
-const uint32_t buf[2] = {70U, 80U};
+const uint32_t bufShadowsGlobal[2] = {70U, 80U};
 
-/* Scope: S */
+/* Scope: SShadowsGlobal */
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `total` emitted as `S__paramCase__total` (a plain `total` would hide the file-scope `total` for the rest of its scope, so `global.total` would reach the local). */
-uint32_t S__paramCase(const uint32_t S__paramCase__total) {
-    return total;
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `totalShadowsGlobal` emitted as `SShadowsGlobal__paramCase__totalShadowsGlobal` (a plain `totalShadowsGlobal` would hide the file-scope `totalShadowsGlobal` for the rest of its scope, so `global.totalShadowsGlobal` would reach the local). */
+uint32_t SShadowsGlobal__paramCase(const uint32_t SShadowsGlobal__paramCase__totalShadowsGlobal) {
+    return totalShadowsGlobal;
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `total` emitted as `S__bareCase__total` (a plain `total` would hide the file-scope `total` for the rest of its scope, so `global.total` would reach the local). */
-uint32_t S__bareCase(const uint32_t S__bareCase__total) {
-    return S__bareCase__total;
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `totalShadowsGlobal` emitted as `SShadowsGlobal__bareCase__totalShadowsGlobal` (a plain `totalShadowsGlobal` would hide the file-scope `totalShadowsGlobal` for the rest of its scope, so `global.totalShadowsGlobal` would reach the local). */
+uint32_t SShadowsGlobal__bareCase(const uint32_t SShadowsGlobal__bareCase__totalShadowsGlobal) {
+    return SShadowsGlobal__bareCase__totalShadowsGlobal;
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `total` emitted as `S__bothCase__total` (a plain `total` would hide the file-scope `total` for the rest of its scope, so `global.total` would reach the local). */
-uint32_t S__bothCase(const uint32_t S__bothCase__total) {
-    return cnx_clamp_add_u32(S__bothCase__total, total);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `totalShadowsGlobal` emitted as `SShadowsGlobal__bothCase__totalShadowsGlobal` (a plain `totalShadowsGlobal` would hide the file-scope `totalShadowsGlobal` for the rest of its scope, so `global.totalShadowsGlobal` would reach the local). */
+uint32_t SShadowsGlobal__bothCase(const uint32_t SShadowsGlobal__bothCase__totalShadowsGlobal) {
+    return cnx_clamp_add_u32(SShadowsGlobal__bothCase__totalShadowsGlobal, totalShadowsGlobal);
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `total` emitted as `S__writeCase__total` (a plain `total` would hide the file-scope `total` for the rest of its scope, so `global.total` would reach the local). */
-uint32_t S__writeCase(uint32_t* S__writeCase__total) {
-    (*S__writeCase__total) = 5U;
-    return total;
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `totalShadowsGlobal` emitted as `SShadowsGlobal__writeCase__totalShadowsGlobal` (a plain `totalShadowsGlobal` would hide the file-scope `totalShadowsGlobal` for the rest of its scope, so `global.totalShadowsGlobal` would reach the local). */
+uint32_t SShadowsGlobal__writeCase(uint32_t* SShadowsGlobal__writeCase__totalShadowsGlobal) {
+    (*SShadowsGlobal__writeCase__totalShadowsGlobal) = 5U;
+    return totalShadowsGlobal;
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `buf` emitted as `S__arrayCase__buf` (a plain `buf` would hide the file-scope `buf` for the rest of its scope, so `global.buf` would reach the local). */
-uint32_t S__arrayCase(const uint32_t S__arrayCase__buf[2]) {
-    return cnx_clamp_add_u32(S__arrayCase__buf[0U], buf[0U]);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `bufShadowsGlobal` emitted as `SShadowsGlobal__arrayCase__bufShadowsGlobal` (a plain `bufShadowsGlobal` would hide the file-scope `bufShadowsGlobal` for the rest of its scope, so `global.bufShadowsGlobal` would reach the local). */
+uint32_t SShadowsGlobal__arrayCase(const uint32_t SShadowsGlobal__arrayCase__bufShadowsGlobal[2]) {
+    return cnx_clamp_add_u32(SShadowsGlobal__arrayCase__bufShadowsGlobal[0U], bufShadowsGlobal[0U]);
 }
 
-uint32_t S__plainCase(const uint32_t fresh) {
+uint32_t SShadowsGlobal__plainCase(const uint32_t fresh) {
     return fresh;
 }
 
 // Outside any scope: the same rule for a free function
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `total` emitted as `freeCase__total` (a plain `total` would hide the file-scope `total` for the rest of its scope, so `global.total` would reach the local). */
-uint32_t freeCase(const uint32_t freeCase__total) {
-    return cnx_clamp_add_u32(freeCase__total, total);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `totalShadowsGlobal` emitted as `freeCase__totalShadowsGlobal` (a plain `totalShadowsGlobal` would hide the file-scope `totalShadowsGlobal` for the rest of its scope, so `global.totalShadowsGlobal` would reach the local). */
+uint32_t freeCase(const uint32_t freeCase__totalShadowsGlobal) {
+    return cnx_clamp_add_u32(freeCase__totalShadowsGlobal, totalShadowsGlobal);
 }
 
-int main(void) {
-    const uint32_t r1 = S__paramCase(42U);
+uint32_t runShadowsGlobal(void) {
+    const uint32_t r1 = SShadowsGlobal__paramCase(42U);
     if (r1 != 7) {
         return 1U;
     }
-    const uint32_t r2 = S__bareCase(42U);
+    const uint32_t r2 = SShadowsGlobal__bareCase(42U);
     if (r2 != 42) {
         return 2U;
     }
-    const uint32_t r3 = S__bothCase(42U);
+    const uint32_t r3 = SShadowsGlobal__bothCase(42U);
     if (r3 != 49) {
         return 3U;
     }
     uint32_t arg = 42U;
-    const uint32_t r4 = S__writeCase(&arg);
+    const uint32_t r4 = SShadowsGlobal__writeCase(&arg);
     if (r4 != 7) {
         return 4U;
     }
     if (arg != 5) {
         return 5U;
     }
-    if (total != 7) {
+    if (totalShadowsGlobal != 7) {
         return 6U;
     }
     const uint32_t local[2] = {1U, 2U};
-    const uint32_t r5 = S__arrayCase(local);
+    const uint32_t r5 = SShadowsGlobal__arrayCase(local);
     if (r5 != 71) {
         return 7U;
     }
-    const uint32_t r6 = S__plainCase(9U);
+    const uint32_t r6 = SShadowsGlobal__plainCase(9U);
     if (r6 != 9) {
         return 8U;
     }

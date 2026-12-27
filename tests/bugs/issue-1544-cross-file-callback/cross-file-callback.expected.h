@@ -6,7 +6,8 @@
  * Header file for cross-language interoperability
  */
 
-#include <reading-handlers.h>
+#include <stdint.h>
+#include <bugs/issue-1544-cross-file-callback/reading-handlers.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -14,6 +15,7 @@ extern "C" {
 
 /* Function prototypes */
 void wireAcrossFiles(void);
+uint32_t runFileCallback(void);
 
 #ifdef __cplusplus
 }

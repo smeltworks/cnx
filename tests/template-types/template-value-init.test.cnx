@@ -9,9 +9,9 @@
 TemplateType<Param1, Param2, Param3> globalTemplate;
 
 // Single parameter template
-Buffer<256, 16> globalBuffer;
+Buffer<256, 16> globalBufferValueInit;
 
-void main() {
+void entryValueInit() {
     // Local template variable - should also initialize with {}
     Array<Element, 100> localArray;
 }

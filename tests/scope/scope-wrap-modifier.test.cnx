@@ -111,7 +111,7 @@ scope WrapTest {
     }
 }
 
-u32 main() {
+u32 runWrapModifier() {
 
     // Test 1-6: Validate initial values
     mut u8 byteResult <- WrapTest.getByteCounter();

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "bit-range-unchanged-comprehensive.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -10,7 +12,7 @@
 // Tests: Writing to bit ranges must NOT affect other bits
 // Verifies correct mask generation for read-modify-write operations
 // Pattern: Start with all 1s, write 0s to a range, verify only target bits change
-int main(void) {
+uint32_t runUnchanged(void) {
     uint32_t value = 0U;
     value = 0xFFFFFFFFU;
     value = (value & ~((uint32_t)0xFFU << 0)) | ((uint32_t)0x00U << 0);

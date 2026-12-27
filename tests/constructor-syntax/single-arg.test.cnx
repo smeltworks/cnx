@@ -3,10 +3,10 @@
 #include "constructor-stubs.h"
 
 u8 thermoCouplePin <- 10;
-Adafruit_MAX31856 thermocouple(thermoCouplePin);
+Adafruit_MAX31856 thermocoupleSingle(thermoCouplePin);
 
-void setup() {
+void setupSingle() {
     // Use the thermocouple object
 }
 
-void loop() {}
+void loopSingle() {}

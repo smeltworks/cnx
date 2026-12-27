@@ -138,7 +138,7 @@ void ClampTest__setSensorValue(const uint16_t val) {
     ClampTest__sensorValue = val;
 }
 
-int main(void) {
+uint32_t runClampModifier(void) {
     uint8_t resultBrightness = ClampTest__getBrightness();
     if (resultBrightness != 200) {
         return 1U;

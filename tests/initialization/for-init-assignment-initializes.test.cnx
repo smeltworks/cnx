@@ -2,7 +2,7 @@
 // #2034: a for init runs once, before the condition, so the variable it
 // assigns is initialized in the loop and after it -- in a loop whose body
 // never runs too. A string is assigned the same way (#2234).
-u32 main() {
+u32 runInitializes() {
     mut u32 i;
     for (i <- 0; i < 3; i +<- 1) {}
     if (i != 3) {

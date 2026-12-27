@@ -3,17 +3,17 @@
 // Issue #1114: a bitmap field is measured by its declared width. A 1-bit field
 // is already a single bit, so it takes no bit index; a multi-bit field takes one.
 //
-// NEGATIVE CONTROL: `s.Mode[1]`, one bit of the 3-bit field, stays silent.
-bitmap8 Status {
+// NEGATIVE CONTROL: `sBitmap.Mode[1]`, one bit of the 3-bit field, stays silent.
+bitmap8 StatusBitmap {
     Ready,
     Mode[3],
     Rest[4]
 }
 
-mut Status s;
+mut StatusBitmap sBitmap;
 
-void writes() {
-    s.Ready[0] <- true;
-    s.Mode[1][0] <- true;
-    s.Mode[1] <- true;
+void writesBitmap() {
+    sBitmap.Ready[0] <- true;
+    sBitmap.Mode[1][0] <- true;
+    sBitmap.Mode[1] <- true;
 }

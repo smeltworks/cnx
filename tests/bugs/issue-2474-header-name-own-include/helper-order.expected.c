@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "helper-order.test.h"
+
 // test-execution
 // test-adr: 071
 // Issue #2474: lib/a-reader.cnx is discovered first, and its header declares
@@ -15,21 +17,21 @@
 
 #include <stdint.h>
 
-int main(void) {
-    useB();
-    const uint32_t b = readB();
+uint32_t runHelper(void) {
+    useBBump();
+    const uint32_t b = readBBump();
     if (b != 1) {
         return 1U;
     }
-    const uint32_t a = readA();
+    const uint32_t a = readAReader();
     if (a != 0) {
         return 2U;
     }
-    const uint32_t bCount = bCopyCount();
+    const uint32_t bCount = bCopyCountBump();
     if (bCount != 8) {
         return 3U;
     }
-    const uint32_t aCount = aCopyCount();
+    const uint32_t aCount = aCopyCountReader();
     if (aCount != 4) {
         return 4U;
     }

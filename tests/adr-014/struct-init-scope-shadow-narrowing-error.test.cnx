@@ -1,25 +1,25 @@
 // test-error
 // test-adr: 014
 // A struct initializer's field takes the type the struct it builds declares:
-// `global.shared <- { x: 300 }` writes the global `Point`'s `u8 x`, not the
-// `u32 x` of the scope's own `Point`, and was emitted `.x = 300U` at exit 0.
+// `global.sharedNarrowing <- { x: 300 }` writes the global `PointNarrowing`'s `u8 x`, not the
+// `u32 x` of the scope's own `PointNarrowing`, and was emitted `.x = 300U` at exit 0.
 // The scope's own struct and a value that fits are the controls.
 
-struct Point {
+struct PointNarrowing {
     u8 x;
 }
 
-mut Point shared;
+mut PointNarrowing sharedNarrowing;
 
-scope S {
-    struct Point {
+scope SNarrowing {
+    struct PointNarrowing {
         u32 x;
     }
 
     public void store() {
-        global.shared <- { x: 300 };
-        global.shared <- { x: 200 };
-        Point own <- { x: 70000 };
-        global.shared.x <- own.x[0, 8];
+        global.sharedNarrowing <- { x: 300 };
+        global.sharedNarrowing <- { x: 200 };
+        PointNarrowing own <- { x: 70000 };
+        global.sharedNarrowing.x <- own.x[0, 8];
     }
 }

@@ -5,8 +5,8 @@
 #include "lib/c-only-config.h"
 #include "lib/mode-buffer.h"
 
-mut u8[mode_buffer.type_element_count] copy;
+mut u8[mode_buffer.type_element_count] copyH;
 
-u32 main() {
+u32 entryH() {
     return 0;
 }

@@ -14,13 +14,13 @@ u32 aClock() {
 }
 
 // NEGATIVE CONTROL -- matching signature: silent.
-Clock.Timer ok <- { dueEvery: 0, tick: aClock };
+ClockCallback.Timer okScopeType <- { dueEvery: 0, tick: aClock };
 
 // ASSERTION 1 -- global initializer.
-Clock.Timer bad <- { dueEvery: 0, tick: notAClock };
+ClockCallback.Timer badScopeType <- { dueEvery: 0, tick: notAClock };
 
 // ASSERTION 2 -- field assignment in a function body.
-void main() {
-    mut Clock.Timer t;
+void entryScopeType() {
+    mut ClockCallback.Timer t;
     t.tick <- notAClock;
 }

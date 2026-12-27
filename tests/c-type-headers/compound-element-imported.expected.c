@@ -6,10 +6,10 @@
 #include "compound-element-imported.test.h"
 
 // #1991: `|<-` on an element of an included u8 buffer is written
-// `buf[1] |= 3U;`, with no cast (only a whole variable gets #845's cast).
+// `bufValues[1] |= 3U;`, with no cast (only a whole variable gets #845's cast).
 // The file writes no fixed-width type, so it includes no <stdint.h>.
 #include "imported-values.h"
 
 void compoundElement(void) {
-    buf[1] |= 3U;
+    bufValues[1] |= 3U;
 }

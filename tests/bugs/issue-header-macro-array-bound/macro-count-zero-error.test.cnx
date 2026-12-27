@@ -3,8 +3,8 @@
 // so cnx reads no count from it.
 #include "lib/zero.h"
 
-mut u8[nothing.type_element_count] copy;
+mut u8[nothing.type_element_count] copyCountZero;
 
-void main() {
-    copy[0] <- 1;
+void entryCountZero() {
+    copyCountZero[0] <- 1;
 }

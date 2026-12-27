@@ -2,7 +2,7 @@
 // Tests: Ternary conditional operator
 // Demonstrates: condition ? value_if_true : value_if_false
 
-u32 main() {
+u32 runTernary() {
     // Simple ternary
     u32 a <- 10;
     u32 b <- 20;

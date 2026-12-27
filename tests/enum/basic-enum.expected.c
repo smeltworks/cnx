@@ -14,25 +14,25 @@
 // Simple enum with auto-incrementing values
 // Enum with explicit values
 // Enum with bit flag pattern
-State currentState = State__IDLE;
+StateBasicEnum currentState = StateBasicEnum__IDLE;
 
-const Command lastCmd = Command__READ;
+const CommandBasicEnum lastCmd = CommandBasicEnum__READ;
 
-int main(void) {
-    if ((uint32_t)State__IDLE != 0) {
+uint32_t runBasicEnum(void) {
+    if ((uint32_t)StateBasicEnum__IDLE != 0) {
         return 1U;
     }
-    if ((uint32_t)State__RUNNING != 1) {
+    if ((uint32_t)StateBasicEnum__RUNNING != 1) {
         return 2U;
     }
-    if ((uint32_t)Command__ERASE != 0x04) {
+    if ((uint32_t)CommandBasicEnum__ERASE != 0x04) {
         return 3U;
     }
-    if ((uint32_t)Command__RESET != 0xFF) {
+    if ((uint32_t)CommandBasicEnum__RESET != 0xFF) {
         return 4U;
     }
-    currentState = State__RUNNING;
-    if (currentState != State__RUNNING) {
+    currentState = StateBasicEnum__RUNNING;
+    if (currentState != StateBasicEnum__RUNNING) {
         return 5U;
     }
     return 0U;

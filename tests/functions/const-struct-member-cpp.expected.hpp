@@ -7,15 +7,16 @@
  */
 
 #include <stdint.h>
-#include "const-struct-member-cpp.h"
+#include "../../../../../tests/functions/const-struct-member-cpp.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t process(const uint32_t crc, const uint8_t byte);
+uint32_t processConstStruct(const uint32_t crc, const uint8_t byte);
 uint32_t testConstStruct(const TestConfig& cfg);
+uint32_t runConstStruct(void);
 
 #ifdef __cplusplus
 }

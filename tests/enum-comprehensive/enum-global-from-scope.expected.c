@@ -10,29 +10,29 @@
 
 // test-execution
 // Tests: global.Enum from inside scope
-const EGlobal globalVar = EGlobal__A;
+const EGlobalGlobalFrom globalVarGlobalFrom = EGlobalGlobalFrom__A;
 
-EGlobal getGlobal(void) {
-    return globalVar;
+EGlobalGlobalFrom getGlobal(void) {
+    return globalVarGlobalFrom;
 }
 
-/* Scope: Test */
+/* Scope: TestGlobalFrom */
 
-EGlobal Test__getGlobalEnum(void) {
-    return EGlobal__A;
+EGlobalGlobalFrom TestGlobalFrom__getGlobalEnum(void) {
+    return EGlobalGlobalFrom__A;
 }
 
-bool Test__testGlobalFunction(void) {
-    const EGlobal val = getGlobal();
-    return (val == EGlobal__A);
+bool TestGlobalFrom__testGlobalFunction(void) {
+    const EGlobalGlobalFrom val = getGlobal();
+    return (val == EGlobalGlobalFrom__A);
 }
 
-int main(void) {
-    const EGlobal fromScope = Test__getGlobalEnum();
-    if (fromScope != EGlobal__A) {
+uint32_t runGlobalFrom(void) {
+    const EGlobalGlobalFrom fromScope = TestGlobalFrom__getGlobalEnum();
+    if (fromScope != EGlobalGlobalFrom__A) {
         return 1U;
     }
-    const bool testResult = Test__testGlobalFunction();
+    const bool testResult = TestGlobalFrom__testGlobalFunction();
     if (testResult == false) {
         return 2U;
     }

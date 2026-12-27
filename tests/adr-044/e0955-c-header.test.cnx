@@ -13,16 +13,16 @@
 
 #include "e0955-c-header.h"
 
-mut wrap pair_t pair;
-mut clamp real_t real <- 0.0;
-mut wrap flag_t flag <- false;
-mut wrap plain_char_t letter <- 0;
-mut wrap byte_pointer_t pointer;
-mut wrap vendor_count_t count <- 0;
-mut wrap VENDOR_BYTE raw <- 0;
-mut wrap uint8_t kept <- 0;
+mut wrap pair_t pairCHeader;
+mut clamp real_t realCHeader <- 0.0;
+mut wrap flag_t flagCHeader <- false;
+mut wrap plain_char_t letterCHeader <- 0;
+mut wrap byte_pointer_t pointerCHeader;
+mut wrap vendor_count_t countCHeader <- 0;
+mut wrap VENDOR_BYTE rawCHeader <- 0;
+mut wrap uint8_t keptCHeader <- 0;
 
-scope Holder {
+scope HolderCHeader {
     mut wrap global.uint8_t held <- 0;
 
     public void bump() {
@@ -30,4 +30,4 @@ scope Holder {
     }
 }
 
-void main() {}
+void entryCHeader() {}

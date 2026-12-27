@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void S__set(void);
-uint32_t S__get(void);
+void SScopeFor__set(void);
+uint32_t SScopeFor__get(void);
+uint32_t runScopeFor(void);
 
 #ifdef __cplusplus
 }

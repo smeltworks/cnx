@@ -15,7 +15,8 @@ extern "C" {
 /* Function prototypes */
 void writeAt(uint8_t arr[8], const uint32_t index, const uint8_t value);
 void writeFirst(uint8_t data[8], const uint8_t value);
-void copyElement(const uint8_t src[4], uint8_t dst[4], const uint32_t index);
+void copyElementAssignment(const uint8_t src[4], uint8_t dst[4], const uint32_t index);
+uint32_t runAssignment(void);
 
 #ifdef __cplusplus
 }

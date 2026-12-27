@@ -13,18 +13,19 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Dial {
+typedef struct DialCompounds {
     uint8_t tick;
-} Dial;
+} DialCompounds;
 
 /* External variables */
-extern uint8_t big;
-extern uint8_t calls;
+extern uint8_t bigCompounds;
+extern uint8_t callsCompounds;
 
 /* Function prototypes */
-uint8_t Counter__bump(const uint8_t by);
-uint8_t nextIndex(void);
-void advance(uint8_t& dial);
+uint8_t CounterCompounds__bump(const uint8_t by);
+uint8_t nextIndexCompounds(void);
+void advanceCompounds(uint8_t& dial);
+uint32_t runCompounds(void);
 
 #ifdef __cplusplus
 }

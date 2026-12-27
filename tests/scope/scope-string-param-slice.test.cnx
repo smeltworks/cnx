@@ -48,6 +48,6 @@ scope StringSliceTest {
     }
 }
 
-u32 main() {
+u32 runStringSlice() {
     return StringSliceTest.testSliceAssignment();
 }

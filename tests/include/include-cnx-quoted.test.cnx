@@ -4,8 +4,8 @@
 // Tests: #include "file.cnx" transpiles to #include "file.h"
 #include "helper-types.cnx"
 
-u32 main() {
-    mut Point p;
+u32 runIncludeQuoted() {
+    mut PointTypes p;
     p.x <- 5;
     return 0;
 }

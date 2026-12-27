@@ -12,13 +12,13 @@
 // #2493 review: a local u64 label past 2^53 keeps its value exactly, and an
 // enum-typed local label (#2105) is written as its member. Each is read only
 // as a label, so neither is declared.
-uint32_t pick(const EMode s) {
+uint32_t pickLabels(const EModeLabels s) {
     switch (s) {
-        case EMode__IDLE: {
+        case EModeLabels__IDLE: {
             return 1U;
             break;
         }
-        case EMode__RUN: {
+        case EModeLabels__RUN: {
             return 2U;
             break;
         }
@@ -29,7 +29,7 @@ uint32_t pick(const EMode s) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runLabels(void) {
     const uint64_t s = 9007199254740993ULL;
     uint32_t r = 0U;
     switch (s) {
@@ -45,11 +45,11 @@ int main(void) {
     if (r != 1) {
         return 1U;
     }
-    const uint32_t idle = pick(EMode__IDLE);
+    const uint32_t idle = pickLabels(EModeLabels__IDLE);
     if (idle != 1) {
         return 2U;
     }
-    const uint32_t run = pick(EMode__RUN);
+    const uint32_t run = pickLabels(EModeLabels__RUN);
     if (run != 2) {
         return 3U;
     }

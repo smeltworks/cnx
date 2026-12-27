@@ -6,19 +6,21 @@
  * Header file for cross-language interoperability
  */
 
-#include "cs_float.h"
+#include <stdint.h>
+#include "../../../../../../tests/bugs/issue-1668-int-float-clamp/cs_float.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const float grid[2];
+extern const float gridSources[2];
 extern const cs_float_t cS;
 
 /* Function prototypes */
-float half(void);
-float Gauge__fn(void);
+float halfSources(void);
+float GaugeSources__fn(void);
+uint32_t runSources(void);
 
 #ifdef __cplusplus
 }

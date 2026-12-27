@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t sharedCounter;
-extern uint32_t buffer[10];
-extern uint32_t writeIdx;
+extern uint32_t sharedCounterNestedCritical;
+extern uint32_t bufferNestedCritical[10];
+extern uint32_t writeIdxNestedCritical;
 
 /* Function prototypes */
 void nestedCriticalTest(void);
 void deeplyNestedCritical(void);
+void entryNestedCritical(void);
 
 #ifdef __cplusplus
 }

@@ -17,26 +17,27 @@
 // cortex-m7, which uses short enums), a bitmap24 as
 // the uint32_t it is. A member may be named `length`, and a register in
 // parentheses is still that register.
-/* ADR-072: Blk must sit at the offsets and widths its register declares */
-static_assert(offsetof(Blk, MODE) == 0x00U, "Blk.MODE is at 0x00");
-static_assert(sizeof(((Blk*)0)->MODE) == 1U, "Blk.MODE is 1 byte(s)");
-static_assert(offsetof(Blk, CTL) == 0x04U, "Blk.CTL is at 0x04");
-static_assert(sizeof(((Blk*)0)->CTL) == 4U, "Blk.CTL is 4 byte(s)");
-static_assert(offsetof(Blk, length) == 0x08U, "Blk.length is at 0x08");
-static_assert(sizeof(((Blk*)0)->length) == 4U, "Blk.length is 4 byte(s)");
+/* ADR-072: BlkLayout must sit at the offsets and widths its register declares */
+static_assert(offsetof(BlkLayout, MODE) == 0x00U, "BlkLayout.MODE is at 0x00");
+static_assert(sizeof(((BlkLayout*)0)->MODE) == 1U, "BlkLayout.MODE is 1 byte(s)");
+static_assert(offsetof(BlkLayout, CTL) == 0x04U, "BlkLayout.CTL is at 0x04");
+static_assert(sizeof(((BlkLayout*)0)->CTL) == 4U, "BlkLayout.CTL is 4 byte(s)");
+static_assert(offsetof(BlkLayout, length) == 0x08U, "BlkLayout.length is at 0x08");
+static_assert(sizeof(((BlkLayout*)0)->length) == 4U, "BlkLayout.length is 4 byte(s)");
 
-void start(Blk* b) {
-    b->MODE = Mode__RUN;
+void startLayout(BlkLayout* b) {
+    b->MODE = ModeLayout__RUN;
     b->CTL = (b->CTL & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
     const uint32_t n = b->length;
     b->length = n;
 }
 
-void forward(Blk* b) {
-    start(b);
+void forwardLayout(BlkLayout* b) {
+    startLayout(b);
 }
 
-int main(void) {
-    start((Blk*)0x40000000U);
-    forward((Blk*)0x40000000U);
+uint32_t runLayout(void) {
+    startLayout((BlkLayout*)0x40000000U);
+    forwardLayout((BlkLayout*)0x40000000U);
+    return 0U;
 }

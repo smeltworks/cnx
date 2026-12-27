@@ -8,34 +8,34 @@
 
 // A scope method writing another file's scope member: matrix cell scope
 // method, imported direct
-scope Writer {
+scope WriterFileScope {
     public void relabel() {
-        Cfg.label <- "method";
+        CfgLib.label <- "method";
     }
 }
 
-u32 main() {
-    Cfg.label <- "hello";
-    if (Cfg.label != "hello") {
+u32 runFileScope() {
+    CfgLib.label <- "hello";
+    if (CfgLib.label != "hello") {
         return 1;
     }
-    Cfg.tags[1] <- "tag";
-    if (Cfg.tags[1] != "tag") {
+    CfgLib.tags[1] <- "tag";
+    if (CfgLib.tags[1] != "tag") {
         return 2;
     }
-    Cfg.structField.member <- "fld";
-    if (Cfg.structField.member != "fld") {
+    CfgLib.structField.member <- "fld";
+    if (CfgLib.structField.member != "fld") {
         return 3;
     }
 
     // NEGATIVE CONTROL: the in-file `this.` spelling inside the scope
-    Cfg.setInFile();
-    if (Cfg.label != "inner") {
+    CfgLib.setInFile();
+    if (CfgLib.label != "inner") {
         return 4;
     }
 
-    Writer.relabel();
-    if (Cfg.label != "method") {
+    WriterFileScope.relabel();
+    if (CfgLib.label != "method") {
         return 5;
     }
     return 0;

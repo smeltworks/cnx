@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "header-outside-comment.test.hpp"
+
 // Issue #1745 (b), negative control: the same header as
 // commented-out-header-error, as a real directive, declares `hidden_fn`.
-#include "hidden.h"
+#include "../../../../../../tests/bugs/issue-1745-include-directive-agreement/hidden.h"
 
 #include <stdint.h>
 
-int main(void) {
+int32_t entryOutside(void) {
     hidden_fn();
     return 0;
 }

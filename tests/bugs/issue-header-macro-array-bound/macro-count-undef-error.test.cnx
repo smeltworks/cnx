@@ -4,8 +4,8 @@
 // slots.type_element_count stays unknown.
 #include "lib/redefined.h"
 
-mut u8[slots.type_element_count] copy;
+mut u8[slots.type_element_count] copyUndef;
 
-void main() {
-    copy[0] <- 1;
+void entryUndef() {
+    copyUndef[0] <- 1;
 }

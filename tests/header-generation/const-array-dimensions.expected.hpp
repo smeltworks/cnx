@@ -14,23 +14,24 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct TReading {
+typedef struct TReadingConstDimensions {
     int16_t value;
     bool valid;
-} TReading;
+} TReadingConstDimensions;
 
 /* External variables */
-extern const uint8_t DEVICE_COUNT;
+extern const uint8_t DEVICE_COUNTConstDimensions;
 extern const uint8_t CHANNEL_COUNT;
-extern bool enabled[4];
-extern const TReading readings[4][4];
-extern const int32_t mixed[4][8];
+extern bool enabledConstDimensions[4];
+extern const TReadingConstDimensions readingsConstDimensions[4][4];
+extern const int32_t mixedConstDimensions[4][8];
 extern const int32_t mixed2[8][4];
-extern const uint16_t both[4][2];
+extern const uint16_t bothConstDimensions[4][2];
 extern const bool literal_arr[4];
 
 /* Function prototypes */
-void Manager__test(void);
+void ManagerConstDimensions__test(void);
+void entryConstDimensions(void);
 
 #ifdef __cplusplus
 }

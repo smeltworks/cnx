@@ -13,19 +13,20 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Cfg {
+typedef struct CfgStringSelf {
     char name[9];
-} Cfg;
+} CfgStringSelf;
 
 /* External variables */
-extern char names[2][9];
-extern char s[9];
-extern Cfg c;
-extern char t[9];
+extern char namesStringSelf[2][9];
+extern char sStringSelf[9];
+extern CfgStringSelf cStringSelf;
+extern char tStringSelf[9];
 
 /* Function prototypes */
 uint8_t staleByte(void);
 void copyName(const uint32_t i, const uint32_t j);
+uint32_t runStringSelf(void);
 
 #ifdef __cplusplus
 }

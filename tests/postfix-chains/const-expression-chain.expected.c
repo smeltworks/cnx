@@ -30,35 +30,35 @@ const uint32_t INDEX_1 = 1U;
 
 const uint32_t INDEX_2 = 2U;
 
-const uint32_t SENSOR_COUNT = 4U;
+const uint32_t SENSOR_COUNTExpression = 4U;
 
-const uint32_t LED_BIT = 3U;
+const uint32_t LED_BITExpression = 3U;
 
 const uint32_t STATUS_BIT = 7U;
 
 /* Scope: ConstExprChain */
 
-ConstExprChain__Sensor sensors[4] = {{ .id = 0U, .data = 0U }, { .id = 0U, .data = 0U }, { .id = 0U, .data = 0U }, { .id = 0U, .data = 0U }};
+ConstExprChain__Sensor sensorsExpression[4] = {{ .id = 0U, .data = 0U }, { .id = 0U, .data = 0U }, { .id = 0U, .data = 0U }, { .id = 0U, .data = 0U }};
 
-int main(void) {
-    sensors[INDEX_0].id = 100U;
-    sensors[INDEX_1].id = 200U;
-    sensors[INDEX_2].id = 300U;
-    const uint32_t id0 = sensors[INDEX_0].id;
-    const uint32_t id1 = sensors[INDEX_1].id;
-    sensors[INDEX_0].data = 0xFFU;
-    sensors[INDEX_0].data = (uint8_t)((sensors[INDEX_0].data & ~(1U << LED_BIT)) | (0U << LED_BIT));
-    sensors[INDEX_0].data = (uint8_t)((sensors[INDEX_0].data & ~(1U << STATUS_BIT)) | (1U << STATUS_BIT));
-    GPIO__DR = (GPIO__DR & ~((uint32_t)1U << LED_BIT)) | ((uint32_t)1U << LED_BIT);
-    GPIO__DR = (GPIO__DR & ~((uint32_t)1U << STATUS_BIT)) | ((uint32_t)0U << STATUS_BIT);
-    GPIO__DR_SET = ((uint32_t)1U << LED_BIT);
+void entryExpression(void) {
+    sensorsExpression[INDEX_0].id = 100U;
+    sensorsExpression[INDEX_1].id = 200U;
+    sensorsExpression[INDEX_2].id = 300U;
+    const uint32_t id0 = sensorsExpression[INDEX_0].id;
+    const uint32_t id1 = sensorsExpression[INDEX_1].id;
+    sensorsExpression[INDEX_0].data = 0xFFU;
+    sensorsExpression[INDEX_0].data = (uint8_t)((sensorsExpression[INDEX_0].data & ~(1U << LED_BITExpression)) | (0U << LED_BITExpression));
+    sensorsExpression[INDEX_0].data = (uint8_t)((sensorsExpression[INDEX_0].data & ~(1U << STATUS_BIT)) | (1U << STATUS_BIT));
+    GPIOExpression__DR = (GPIOExpression__DR & ~((uint32_t)1U << LED_BITExpression)) | ((uint32_t)1U << LED_BITExpression);
+    GPIOExpression__DR = (GPIOExpression__DR & ~((uint32_t)1U << STATUS_BIT)) | ((uint32_t)0U << STATUS_BIT);
+    GPIOExpression__DR_SET = ((uint32_t)1U << LED_BITExpression);
     const uint32_t COMPUTED_IDX = cnx_clamp_add_u32(INDEX_1, INDEX_1);
-    sensors[COMPUTED_IDX].id = 500U;
-    const uint32_t computedId = sensors[COMPUTED_IDX].id;
-    sensors[INDEX_0].data = (uint8_t)((sensors[INDEX_0].data & ~(1U << LED_BIT)) | (1U << LED_BIT));
-    sensors[INDEX_1].data = (uint8_t)((sensors[INDEX_1].data & ~(1U << STATUS_BIT)) | (0U << STATUS_BIT));
-    if (((sensors[INDEX_0].data >> LED_BIT) & 0x1U) == true) {
-        GPIO__DR = (GPIO__DR & ~((uint32_t)1U << LED_BIT)) | ((uint32_t)1U << LED_BIT);
+    sensorsExpression[COMPUTED_IDX].id = 500U;
+    const uint32_t computedId = sensorsExpression[COMPUTED_IDX].id;
+    sensorsExpression[INDEX_0].data = (uint8_t)((sensorsExpression[INDEX_0].data & ~(1U << LED_BITExpression)) | (1U << LED_BITExpression));
+    sensorsExpression[INDEX_1].data = (uint8_t)((sensorsExpression[INDEX_1].data & ~(1U << STATUS_BIT)) | (0U << STATUS_BIT));
+    if (((sensorsExpression[INDEX_0].data >> LED_BITExpression) & 0x1U) == true) {
+        GPIOExpression__DR = (GPIOExpression__DR & ~((uint32_t)1U << LED_BITExpression)) | ((uint32_t)1U << LED_BITExpression);
     }
     const uint32_t ROW = 0U;
     const uint32_t COL = 1U;

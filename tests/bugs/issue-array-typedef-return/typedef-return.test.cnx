@@ -2,7 +2,7 @@
 // test-adr: 035
 // A function whose return type is a C header's array typedef fills a buffer
 // its caller supplies, as one returning the `u8[4]` it stands for does. C
-// returns no array, so `hw_bytes_t give(void)` was rejected as a function
+// returns no array, so `hw_bytes_t giveTypedefReturn(void)` was rejected as a function
 // returning an array. Returned: a global, a list, and the same function
 // declared in an included file. Received: into the typedef, into a `u8[4]`,
 // and as an argument. The `u8[4]` function received into the typedef is the
@@ -10,11 +10,11 @@
 #include "hw.h"
 #include "typedef-source.cnx"
 
-hw_bytes_t pattern <- [1, 2, 3, 4];
+hw_bytes_t patternTypedefReturn <- [1, 2, 3, 4];
 u8[4] twinPattern <- [5, 6, 7, 8];
 
-hw_bytes_t give() {
-    return pattern;
+hw_bytes_t giveTypedefReturn() {
+    return patternTypedefReturn;
 }
 
 hw_bytes_t giveList() {
@@ -29,8 +29,8 @@ u8 secondOf(hw_bytes_t values) {
     return values[1];
 }
 
-i32 main() {
-    hw_bytes_t got <- give();
+u32 runTypedefReturn() {
+    hw_bytes_t got <- giveTypedefReturn();
     if (got[3] != 4) {
         return 1;
     }
@@ -42,15 +42,15 @@ i32 main() {
     if (fromTwin[2] != 7) {
         return 3;
     }
-    u8[4] back <- give();
+    u8[4] back <- giveTypedefReturn();
     if (back[1] != 2) {
         return 4;
     }
-    u8 second <- secondOf(give());
+    u8 second <- secondOf(giveTypedefReturn());
     if (second != 2) {
         return 5;
     }
-    hw_bytes_t fromSource <- giveFromSource();
+    hw_bytes_t fromSource <- giveFromSourceSource();
     if (fromSource[0] != 21) {
         return 6;
     }

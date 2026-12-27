@@ -14,13 +14,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t spare;
+extern const uint32_t spareCross;
 
 /* Function prototypes */
-uint32_t Gauge__bump(void);
-void Gauge__accumulate(void);
-uint32_t Gauge__readTotal(void);
-uint32_t detached(void);
+uint32_t GaugeCross__bump(void);
+void GaugeCross__accumulate(void);
+uint32_t GaugeCross__readTotal(void);
+uint32_t detachedCross(void);
+uint32_t runCross(void);
 
 #ifdef __cplusplus
 }

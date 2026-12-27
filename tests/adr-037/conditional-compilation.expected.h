@@ -20,14 +20,14 @@ extern "C" {
 #define GPIO7__DR_TOGGLE (*(volatile uint32_t*)(0x4200408CU))
 
 /* External variables */
-extern const uint32_t LED_BIT;
+extern const uint32_t LED_BITConditional;
 extern const uint32_t BLINK_DELAY;
 
 /* Function prototypes */
-void LED__on(void);
-void LED__off(void);
-void setup(void);
-void loop(void);
+void LEDConditional__on(void);
+void LEDConditional__off(void);
+void setupConditional(void);
+void loopConditional(void);
 
 #ifdef __cplusplus
 }

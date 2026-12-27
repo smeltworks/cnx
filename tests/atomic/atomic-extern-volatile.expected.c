@@ -29,30 +29,30 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 }
 
 // Global atomic variables should generate volatile extern declarations
-volatile TReading readings[4] = {0};
+volatile TReadingVolatile readingsVolatile[4] = {0};
 
-volatile uint32_t counter = 0U;
+volatile uint32_t counterVolatile = 0U;
 
-volatile uint8_t flags = 0U;
+volatile uint8_t flagsVolatile = 0U;
 
-/* Scope: Manager */
+/* Scope: ManagerVolatile */
 
-void Manager__test(void) {
-    readings[0].valid = !false;
+void ManagerVolatile__test(void) {
+    readingsVolatile[0].valid = !false;
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint64_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&counter);
+            uint32_t __old = __LDREXW(&counterVolatile);
             uint32_t __new = cnx_clamp_add_u32(__old, __operand);
-            if (__STREXW(__new, &counter) == 0) {
+            if (__STREXW(__new, &counterVolatile) == 0) {
                 break;
             }
         } while (1);
     }
-    flags = 0xFFU;
+    flagsVolatile = 0xFFU;
 }
 
-int main(void) {
-    Manager__test();
+void entryVolatile(void) {
+    ManagerVolatile__test();
 }

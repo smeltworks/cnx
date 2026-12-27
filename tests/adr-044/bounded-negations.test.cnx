@@ -4,34 +4,34 @@
 // of its own (#2418), so `-x` over a bounded operand is an operation over
 // operands of the same bounds, and its exact value is reduced into them. The
 // values arrive as parameters, so they are known only at run time.
-// - `level` (`clamp(-10, 5)`) at -10: the exact 10 clamps to 5.
+// - `levelNegations` (`clamp(-10, 5)`) at -10: the exact 10 clamps to 5.
 // - `swing` (`wrap(-10, 5)`) at -10: the exact 10 wraps by the span of 16
 //   to -6.
-// - `edge` (`clamp(-128, 100)`) and `edgeRing` (`wrap(-128, 100)`) at
+// - `edgeNegations` (`clamp(-128, 100)`) and `edgeRing` (`wrap(-128, 100)`) at
 //   -128: the exact 128, past i8, clamps to 100 and wraps by the span of 229
 //   to -101.
 // - `wideRing` (`wrap(-100, 50)` at i64) at -100: the exact 100 wraps by the
 //   span of 151 to -51.
-// - `-level - 4` reads the reduced 5, so it is 1, where an unreduced 10
+// - `-levelNegations - 4` reads the reduced 5, so it is 1, where an unreduced 10
 //   would give 6 and clamp to 5.
-// - `sharedSwing` (`wrap(-10, 5)`, one include away) at -10 is -6 too.
+// - `sharedSwingAdr` (`wrap(-10, 5)`, one include away) at -10 is -6 too.
 // NEGATIVE CONTROL: `plain`, an i8 with no bounds, negates -10 to 10.
 #include "adr-044-bounded.cnx"
 
-mut clamp(-10, 5) i8 level <- 0;
+mut clamp(-10, 5) i8 levelNegations <- 0;
 mut wrap(-10, 5) i8 swing <- 0;
-mut clamp(-128, 100) i8 edge <- 0;
+mut clamp(-128, 100) i8 edgeNegations <- 0;
 mut wrap(-128, 100) i8 edgeRing <- 0;
 mut wrap(-100, 50) i64 wideRing <- 0;
 
-u32 negations(i8 v, i8 low, i64 wide) {
-    level <- v;
+u32 negationsNegations(i8 v, i8 low, i64 wide) {
+    levelNegations <- v;
     swing <- v;
-    edge <- low;
+    edgeNegations <- low;
     edgeRing <- low;
     wideRing <- wide;
-    sharedSwing <- v;
-    i8 clamped <- -level;
+    sharedSwingAdr <- v;
+    i8 clamped <- -levelNegations;
     if (clamped != 5) {
         return 1;
     }
@@ -39,7 +39,7 @@ u32 negations(i8 v, i8 low, i64 wide) {
     if (wrapped != -6) {
         return 2;
     }
-    i8 clampedEdge <- -edge;
+    i8 clampedEdge <- -edgeNegations;
     if (clampedEdge != 100) {
         return 3;
     }
@@ -51,11 +51,11 @@ u32 negations(i8 v, i8 low, i64 wide) {
     if (wrappedWide != -51) {
         return 5;
     }
-    i8 chained <- -level - 4;
+    i8 chained <- -levelNegations - 4;
     if (chained != 1) {
         return 6;
     }
-    i8 shared <- -sharedSwing;
+    i8 shared <- -sharedSwingAdr;
     if (shared != -6) {
         return 7;
     }
@@ -66,6 +66,6 @@ u32 negations(i8 v, i8 low, i64 wide) {
     return 0;
 }
 
-u32 main() {
-    return negations(-10, -128, -100);
+u32 runNegations() {
+    return negationsNegations(-10, -128, -100);
 }

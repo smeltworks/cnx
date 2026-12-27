@@ -9,20 +9,21 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "address-holder.hpp"
-#include "address.hpp"
+#include "../../../../../../tests/bugs/issue-1609-class-subscript/address.hpp"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern Host host;
+extern HostAddress hostClassSubscript;
 
 /* Function prototypes */
 uint8_t octet(const Address& address);
 void renumber(Address& address);
 uint8_t frameByte(const net::Frame& frame, const uint32_t at);
 bool highBit(const uint32_t bits);
+uint32_t runClassSubscript(void);
 
 #ifdef __cplusplus
 }

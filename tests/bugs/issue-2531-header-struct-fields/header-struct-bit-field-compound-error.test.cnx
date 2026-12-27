@@ -18,16 +18,16 @@
 #include "lib/crates.cnx"
 #include "lib/pack-reader.cnx"
 
-void writeEach() {
+void writeEachFieldCompound() {
     // packs.cnx's kind is a 3-bit field, which no compound operator writes
-    sharedPack.kind +<- 1;
+    sharedPackPacks.kind +<- 1;
     // NEGATIVE CONTROL -- packs.cnx's mode is no bit-field
-    sharedPack.mode +<- 1;
+    sharedPackPacks.mode +<- 1;
 }
 
-// writeEach reads both fields, so they are defined first (ADR-015)
-void main() {
-    sharedPack.kind <- 1;
-    sharedPack.mode <- 1;
-    writeEach();
+// writeEachFieldCompound reads both fields, so they are defined first (ADR-015)
+void entryFieldCompound() {
+    sharedPackPacks.kind <- 1;
+    sharedPackPacks.mode <- 1;
+    writeEachFieldCompound();
 }

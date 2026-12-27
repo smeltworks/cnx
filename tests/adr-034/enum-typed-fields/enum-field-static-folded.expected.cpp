@@ -22,52 +22,52 @@
 // NEGATIVE CONTROL: the bitmap const the operations read is written as
 // declared. Its non-member forms are enum-field-static-folded-error.
 // TODO(#2680): constants above 0x7F once a bitmap constant gets its U suffix
-extern const Control ONE = 0x01;
+extern const ControlStaticFolded ONEStaticFolded = 0x01;
 
-extern const Control SHIFTABLE = 0x78;
+extern const ControlStaticFolded SHIFTABLE = 0x78;
 
-extern const Control SUM = 0x2U;
+extern const ControlStaticFolded SUMStaticFolded = 0x2U;
 
-extern const Control PRODUCT = 0x2U;
+extern const ControlStaticFolded PRODUCTStaticFolded = 0x2U;
 
-extern const Control SHIFTED = 0x1EU;
+extern const ControlStaticFolded SHIFTEDStaticFolded = 0x1EU;
 
-extern const Control JOINED = 0x41U;
+extern const ControlStaticFolded JOINEDStaticFolded = 0x41U;
 
-extern const Control FLIPPED = 0xFEU;
+extern const ControlStaticFolded FLIPPEDStaticFolded = 0xFEU;
 
-extern const Control PARENTHESIZED = 0x2U;
+extern const ControlStaticFolded PARENTHESIZED = 0x2U;
 
-extern const Control LIST[2] = {0x2U, 0x2U};
+extern const ControlStaticFolded LISTStaticFolded[2] = {0x2U, 0x2U};
 
-extern const Holder HELD = { .value = 0x2U };
+extern const HolderStaticFolded HELDStaticFolded = { .value = 0x2U };
 
-int main(void) {
-    if (SUM != 0x02) {
+uint32_t runStaticFolded(void) {
+    if (SUMStaticFolded != 0x02) {
         return 1U;
     }
-    if (PRODUCT != 0x02) {
+    if (PRODUCTStaticFolded != 0x02) {
         return 2U;
     }
-    if (SHIFTED != 0x1E) {
+    if (SHIFTEDStaticFolded != 0x1E) {
         return 3U;
     }
-    if (JOINED != 0x41) {
+    if (JOINEDStaticFolded != 0x41) {
         return 4U;
     }
-    if (FLIPPED != 0xFE) {
+    if (FLIPPEDStaticFolded != 0xFE) {
         return 5U;
     }
     if (PARENTHESIZED != 0x02) {
         return 7U;
     }
-    if (LIST[1U] != 0x02) {
+    if (LISTStaticFolded[1U] != 0x02) {
         return 8U;
     }
-    if (HELD.value != 0x02) {
+    if (HELDStaticFolded.value != 0x02) {
         return 9U;
     }
-    if (ONE != 0x01) {
+    if (ONEStaticFolded != 0x01) {
         return 6U;
     }
     return 0U;

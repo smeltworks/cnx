@@ -5,17 +5,17 @@
 // matrix cells: global variable and scope member, same file (#1203
 // review). CONTROL: a `mut` global passed there stays silent.
 
-u32 take(mut u32 value) {
+u32 takeInit(mut u32 value) {
     value +<- 1;
     return value;
 }
 
-u32 sameFileGlobal <- take(5);
-mut u32 source <- 1;
-u32 fromSource <- take(source);
+u32 sameFileGlobal <- takeInit(5);
+mut u32 sourceInit <- 1;
+u32 fromSource <- takeInit(sourceInit);
 
-scope Holder {
-    u32 sameFileMember <- take(7);
+scope HolderInit {
+    u32 sameFileMember <- takeInit(7);
 
     public u32 total() {
         return this.sameFileMember;

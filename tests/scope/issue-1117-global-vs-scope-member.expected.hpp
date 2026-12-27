@@ -16,8 +16,9 @@ extern "C" {
 extern const uint8_t Reg_flags;
 
 /* Function prototypes */
-uint8_t Reg__readBare(void);
-uint8_t Reg__readMember(void);
+uint8_t RegVsMember__readBare(void);
+uint8_t RegVsMember__readMember(void);
+uint32_t runVsMember(void);
 
 #ifdef __cplusplus
 }

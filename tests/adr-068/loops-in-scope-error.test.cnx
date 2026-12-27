@@ -5,7 +5,7 @@
 // which a scope method spells the same way; E0707 reads the header and the
 // literals. Codegen reached the method context through the same generators,
 // but nothing asserted it.
-scope Motor {
+scope MotorLoops {
     u32 ticks <- 0;
 
     // NEGATIVE CONTROL -- a void method may loop forever, and a counted loop

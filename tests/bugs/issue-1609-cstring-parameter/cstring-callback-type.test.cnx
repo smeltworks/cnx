@@ -7,36 +7,36 @@
 // struct field, and one through a parameter too.
 #include "callback-type-library.cnx"
 
-mut cstring lastSeen <- "init";
+mut cstring lastSeenCallbackType <- "init";
 
-void onNote(cstring msg) {
-    lastSeen <- msg;
+void onNoteCallbackType(cstring msg) {
+    lastSeenCallbackType <- msg;
 }
 
 struct Listener {
-    onNote note;
-    onAlert alert;
+    onNoteCallbackType note;
+    onAlertType alert;
 }
 
-void send(onNote handler, cstring text) {
+void sendCallbackType(onNoteCallbackType handler, cstring text) {
     handler(text);
 }
 
-i32 main() {
-    Listener listener <- { note: onNote, alert: onAlert };
+u32 runCallbackType() {
+    Listener listener <- { note: onNoteCallbackType, alert: onAlertType };
     listener.note("field");
-    if (lastSeen != "field") {
+    if (lastSeenCallbackType != "field") {
         return 1;
     }
     listener.alert(7, "included");
-    if (alertText != "included") {
+    if (alertTextType != "included") {
         return 2;
     }
-    if (alertCode != 7) {
+    if (alertCodeType != 7) {
         return 3;
     }
-    send(onNote, "parameter");
-    if (lastSeen != "parameter") {
+    sendCallbackType(onNoteCallbackType, "parameter");
+    if (lastSeenCallbackType != "parameter") {
         return 4;
     }
     return 0;

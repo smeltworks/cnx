@@ -5,14 +5,14 @@
 // E0899.
 #include "cpp-callback-references.hpp"
 
-void recordOnce(i32 value) {
+void recordOnceUnwritten(i32 value) {
     global.record(value);
 }
 
-void run() {
-    mut HandlerPointer onlyObserved <- recordOnce;
+void runUnwritten() {
+    mut HandlerPointer onlyObserved <- recordOnceUnwritten;
     global.observe(onlyObserved);
     // NEGATIVE CONTROL: `Handler *&` reseats it
-    mut HandlerPointer replaced <- recordOnce;
+    mut HandlerPointer replaced <- recordOnceUnwritten;
     global.replace(replaced);
 }

@@ -15,6 +15,7 @@ extern "C" {
 
 /* Function prototypes */
 uint32_t Span__runAll(void);
+uint32_t runD(void);
 
 #ifdef __cplusplus
 }

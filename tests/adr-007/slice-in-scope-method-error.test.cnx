@@ -6,7 +6,7 @@
 // context it can appear in. The buffer is a scope member, reached with `this.`,
 // which is a spelling the same-file function fixtures never exercise.
 
-scope Packet {
+scope PacketMethod {
     u8[8] buf;
 
     // NEGATIVE CONTROL -- the same member, the same source, sliced within its

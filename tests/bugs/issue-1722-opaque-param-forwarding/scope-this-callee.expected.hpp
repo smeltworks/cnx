@@ -6,17 +6,19 @@
  * Header file for cross-language interoperability
  */
 
-#include "dev.h"
+#include <stdint.h>
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void UI__inner(Dev* w);
-void UI__outer(Dev* w);
-void UI__hold(Dev* w);
-void UI__pokeHeld(void);
+void UIScopeThis__inner(Dev* w);
+void UIScopeThis__outer(Dev* w);
+void UIScopeThis__hold(Dev* w);
+void UIScopeThis__pokeHeld(void);
+uint32_t runScopeThis(void);
 
 #ifdef __cplusplus
 }

@@ -3,6 +3,6 @@
 // includes this one.
 #include "reading-values.h"
 
-u8 first(reading_t r) {
+u8 firstReading(reading_t r) {
     return r.v + level();
 }

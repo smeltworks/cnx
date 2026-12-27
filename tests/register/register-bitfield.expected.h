@@ -46,20 +46,21 @@ typedef uint8_t UARTStatus;
 typedef uint16_t TimerConfig;
 
 /* Registers (ADR-072) */
-/* Register: UART @ 0x40010000U */
-#define UART__CTRL (*(volatile UARTControl*)(0x40010000U))
-#define UART__STATUS (*(volatile UARTStatus const *)(0x40010004U))
-#define UART__DATA (*(volatile uint8_t*)(0x40010008U))
+/* Register: UARTBitfield @ 0x40010000U */
+#define UARTBitfield__CTRL (*(volatile UARTControl*)(0x40010000U))
+#define UARTBitfield__STATUS (*(volatile UARTStatus const *)(0x40010004U))
+#define UARTBitfield__DATA (*(volatile uint8_t*)(0x40010008U))
 
-/* Register: TIMER @ 0x40020000U */
-#define TIMER__CONFIG (*(volatile TimerConfig*)(0x40020000U))
-#define TIMER__COUNT (*(volatile uint32_t const *)(0x40020004U))
-#define TIMER__RELOAD (*(volatile uint32_t*)(0x40020008U))
+/* Register: TIMERBitfield @ 0x40020000U */
+#define TIMERBitfield__CONFIG (*(volatile TimerConfig*)(0x40020000U))
+#define TIMERBitfield__COUNT (*(volatile uint32_t const *)(0x40020004U))
+#define TIMERBitfield__RELOAD (*(volatile uint32_t*)(0x40020008U))
 
 /* Function prototypes */
 void configureUART(void);
 bool isUARTReady(void);
 void configureTimer(const uint8_t prescale);
+void entryBitfield(void);
 
 #ifdef __cplusplus
 }

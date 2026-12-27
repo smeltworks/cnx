@@ -6,14 +6,18 @@
  * Header file for cross-language interoperability
  */
 
-#include "kinds-layouts.h"
+#include <stdint.h>
+#include "../../../../../tests/adr-058/kinds-layouts.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern KOdd o;
+extern KOdd oHeader;
+
+/* Function prototypes */
+uint32_t runHeader(void);
 
 #ifdef __cplusplus
 }

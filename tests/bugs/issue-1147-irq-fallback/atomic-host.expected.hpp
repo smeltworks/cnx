@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint32_t counter;
-extern volatile uint8_t small;
-extern volatile uint16_t bits;
+extern volatile uint32_t counterAtomicHost;
+extern volatile uint8_t smallAtomicHost;
+extern volatile uint16_t bitsAtomicHost;
 
 /* Function prototypes */
-void increment(void);
+void incrementAtomicHost(void);
+uint32_t runAtomicHost(void);
 
 #ifdef __cplusplus
 }

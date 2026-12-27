@@ -6,6 +6,8 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -18,7 +20,8 @@ typedef enum {
 } ETestCategory;
 
 /* Function prototypes */
-ETestCategory TestScope__getCategory(void);
+ETestCategory TestScopeGlobalReturn__getCategory(void);
+uint32_t runGlobalReturn(void);
 
 #ifdef __cplusplus
 }

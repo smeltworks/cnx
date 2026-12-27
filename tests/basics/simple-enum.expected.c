@@ -11,32 +11,32 @@
 // test-execution
 // Tests: Basic enum definition and usage
 // Demonstrates: enum declaration, values, assignment, comparison
-int main(void) {
-    Status s = Status__IDLE;
-    if (s != Status__IDLE) {
+uint32_t runSimpleEnum(void) {
+    StatusSimpleEnum s = StatusSimpleEnum__IDLE;
+    if (s != StatusSimpleEnum__IDLE) {
         return 1U;
     }
-    s = Status__RUNNING;
-    if (s != Status__RUNNING) {
+    s = StatusSimpleEnum__RUNNING;
+    if (s != StatusSimpleEnum__RUNNING) {
         return 2U;
     }
-    const Priority p = Priority__HIGH;
-    if (p != Priority__HIGH) {
+    const PrioritySimpleEnum p = PrioritySimpleEnum__HIGH;
+    if (p != PrioritySimpleEnum__HIGH) {
         return 3U;
     }
-    if (Status__IDLE == Status__RUNNING) {
+    if (StatusSimpleEnum__IDLE == StatusSimpleEnum__RUNNING) {
         return 4U;
     }
-    if (Priority__LOW == Priority__HIGH) {
+    if (PrioritySimpleEnum__LOW == PrioritySimpleEnum__HIGH) {
         return 5U;
     }
-    s = Status__PAUSED;
-    const bool isPaused = (s == Status__PAUSED);
+    s = StatusSimpleEnum__PAUSED;
+    const bool isPaused = (s == StatusSimpleEnum__PAUSED);
     if (isPaused != true) {
         return 6U;
     }
-    const Status s1 = Status__IDLE;
-    const Status s2 = Status__STOPPED;
+    const StatusSimpleEnum s1 = StatusSimpleEnum__IDLE;
+    const StatusSimpleEnum s2 = StatusSimpleEnum__STOPPED;
     if (s1 == s2) {
         return 7U;
     }

@@ -13,10 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t buffer[100];
-extern uint8_t ones[50];
-extern const uint16_t magic[10];
+extern uint8_t bufferFillAll[100];
+extern uint8_t onesFillAll[50];
+extern const uint16_t magicFillAll[10];
 extern const int32_t negatives[5];
+
+/* Function prototypes */
+uint32_t runFillAll(void);
 
 #ifdef __cplusplus
 }

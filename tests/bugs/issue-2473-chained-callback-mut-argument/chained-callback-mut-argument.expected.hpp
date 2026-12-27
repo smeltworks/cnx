@@ -13,18 +13,19 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*bump_fp)(uint32_t&);
+typedef uint32_t (*bumpCallbackArgument_fp)(uint32_t&);
 
 /* Struct definitions */
-typedef struct Ops {
-    bump_fp op;
-} Ops;
+typedef struct OpsCallbackArgument {
+    bumpCallbackArgument_fp op;
+} OpsCallbackArgument;
 
 /* Function prototypes */
-uint32_t bump(uint32_t& n);
-Ops make(void);
+uint32_t bumpCallbackArgument(uint32_t& n);
+OpsCallbackArgument makeCallbackArgument(void);
+uint32_t runCallbackArgument(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Ops Ops_init(void);
+OpsCallbackArgument OpsCallbackArgument_init(void);
 
 #ifdef __cplusplus
 }

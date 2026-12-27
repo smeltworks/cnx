@@ -1,7 +1,7 @@
 // #2003: a write to `this.count` inside `forever` is a write the analysis
 // sees. `get` reads `count`, and `run` calls it after that write, so the read
 // is defined (ADR-015).
-scope S {
+scope SForever {
     mut u32 count;
     mut u32 seen;
 

@@ -5,11 +5,11 @@
 #include "cpp-class-array-init.h"
 
 // cnx style array of C++ class (should generate = {})
-CppTestClass[4] items;
+CppTestClass[4] itemsCppClass;
 
 // cnx style array of primitive (should still generate = {0})
-u32[8] counters;
+u32[8] countersCppClass;
 
-void main() {
+void entryCppClass() {
     u8 dummy <- 0;
 }

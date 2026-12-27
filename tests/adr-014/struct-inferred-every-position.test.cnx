@@ -2,7 +2,7 @@
 // ADR-014: a struct literal takes its type from the position it stands in.
 //
 // #1322: this file was the negative-control half of `struct-redundant-type-error`,
-// which asserted E0356 on a WRITTEN type (`Point { x: 0 }`). That grammar
+// which asserted E0356 on a WRITTEN type (`PointInferred { x: 0 }`). That grammar
 // alternative is removed -- it was never valid cnx, because every position
 // that consumes a value already declares a type -- so the controls are now the
 // whole fixture, and they COMPILE rather than sitting inside an error fixture
@@ -23,34 +23,34 @@
 // from never reached codegen, so neither defect was visible to it -- which is the
 // argument for a control that compiles rather than one that merely stays silent.
 
-struct Point {
+struct PointInferred {
     i32 x;
     i32 y;
 }
 
-struct Box {
-    Point corner;
+struct BoxInferred {
+    PointInferred corner;
 }
 
-void takes(Point p) {}
+void takesInferred(PointInferred p) {}
 
-Point ORIGIN <- { x: 0, y: 0 };
-Point atFileScope <- { x: 1, y: 1 };
+PointInferred ORIGINInferred <- { x: 0, y: 0 };
+PointInferred atFileScopeInferred <- { x: 1, y: 1 };
 
-Point returned() {
+PointInferred returnedInferred() {
     return { x: 8, y: 8 };
 }
 
-scope Shapes {
-    Point okMember <- { x: 0, y: 0 };
+scope ShapesInferred {
+    PointInferred okMember <- { x: 0, y: 0 };
 
     public void wire() {
-        Point ok <- { x: 1, y: 1 };
+        PointInferred ok <- { x: 1, y: 1 };
     }
 }
 
-void controls() {
-    mut Point local <- { x: 2, y: 2 };
+void controlsInferred() {
+    mut PointInferred local <- { x: 2, y: 2 };
     local <- { x: 3, y: 3 };
-    Box b <- { corner: { x: 4, y: 4 } };
+    BoxInferred b <- { corner: { x: 4, y: 4 } };
 }

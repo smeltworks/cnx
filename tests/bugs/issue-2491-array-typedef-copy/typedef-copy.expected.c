@@ -10,15 +10,15 @@
 // #2491: a C header's array typedef is copied into a local element by
 // element, as the `u8[4]` it stands for is: from a global, from a parameter
 // and from a cnx array. C has no array initializer that names another array,
-// so `const hw_bytes_t copy = pattern;` was rejected by every compiler. The
+// so `const hw_bytes_t copy = patternTypedefCopy;` was rejected by every compiler. The
 // `u8[4]` copied from a typedef beside them is the control.
-#include "hw.h"
+#include "../../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
 
 #include <stdint.h>
 
-const hw_bytes_t pattern = {1U, 2U, 3U, 4U};
+const hw_bytes_t patternTypedefCopy = {1U, 2U, 3U, 4U};
 
-uint8_t lastOf(const hw_bytes_t given) {
+uint8_t lastOfTypedefCopy(const hw_bytes_t given) {
     hw_bytes_t inner = {0};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 4U; cnx_tmp0++) {
@@ -27,21 +27,21 @@ uint8_t lastOf(const hw_bytes_t given) {
     return inner[3U];
 }
 
-int main(void) {
+uint32_t runTypedefCopy(void) {
     hw_bytes_t copy = {0};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
-        copy[cnx_tmp1] = pattern[cnx_tmp1];
+        copy[cnx_tmp1] = patternTypedefCopy[cnx_tmp1];
     }
     if (copy[0U] != 1) {
-        return 1;
+        return 1U;
     }
     if (copy[3U] != 4) {
-        return 2;
+        return 2U;
     }
-    const uint8_t last = lastOf(pattern);
+    const uint8_t last = lastOfTypedefCopy(patternTypedefCopy);
     if (last != 4) {
-        return 3;
+        return 3U;
     }
     const uint8_t twin[4] = {5U, 6U, 7U, 8U};
     hw_bytes_t fromTwin = {0};
@@ -50,7 +50,7 @@ int main(void) {
         fromTwin[cnx_tmp2] = twin[cnx_tmp2];
     }
     if (fromTwin[2U] != 7) {
-        return 4;
+        return 4U;
     }
     uint8_t back[4] = {0};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
@@ -58,7 +58,7 @@ int main(void) {
         back[cnx_tmp3] = copy[cnx_tmp3];
     }
     if (back[1U] != 2) {
-        return 5;
+        return 5U;
     }
-    return 0;
+    return 0U;
 }

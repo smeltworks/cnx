@@ -44,7 +44,7 @@ volatile uint16_t word_counter = 0U;
 
 volatile uint32_t dword_counter = 0U;
 
-int main(void) {
+void entryAll(void) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1U;

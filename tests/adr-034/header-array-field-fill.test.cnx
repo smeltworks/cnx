@@ -4,7 +4,7 @@
 // size. A dimension is read as C reads it, so octal 010 is 8 slots.
 #include "header-bit-field.h"
 
-u32 main() {
+u32 runFill() {
     CBank bank <- {
         data: [7*],
         regs: [{

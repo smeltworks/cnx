@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "config-lib.hpp"
 
 #ifdef __cplusplus
@@ -13,12 +14,15 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct S__Holder {
-    Config c;
-} S__Holder;
-typedef struct Top {
-    S__Holder h;
-} Top;
+typedef struct SCro__Holder {
+    ConfigConfig c;
+} SCro__Holder;
+typedef struct TopCro {
+    SCro__Holder h;
+} TopCro;
+
+/* Function prototypes */
+uint32_t runCro(void);
 
 #ifdef __cplusplus
 }

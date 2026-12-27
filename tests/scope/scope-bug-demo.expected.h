@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t globalCount;
-extern const uint8_t limit;
+extern const uint8_t globalCountBug;
+extern const uint8_t limitBug;
 
 /* Function prototypes */
-void Counter__increment(void);
-uint8_t Counter__getCount(void);
+void CounterBug__increment(void);
+uint8_t CounterBug__getCount(void);
+uint32_t runBug(void);
 
 #ifdef __cplusplus
 }

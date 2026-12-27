@@ -2,38 +2,38 @@
 // test-adr: 071
 // E0879 in every context a function is placed in a callback slot: a global
 // initializer, a scope member initializer, a scope method and a top-level
-// function. The callback type `onWrite` declares its parameter `mut`, so a
+// function. The callback type `onWriteCallback` declares its parameter `mut`, so a
 // function whose parameter is read-only does not match it. CONTROL: each
-// placement of `writes`, which declares `mut`, is silent.
+// placement of `writesCallback`, which declares `mut`, is silent.
 
-void onWrite(mut u32 v) {}
+void onWriteCallback(mut u32 v) {}
 
-struct Slot {
-    onWrite handler;
+struct SlotCallback {
+    onWriteCallback handler;
 }
 
-void reads(u32 v) {}
+void readsCallback(u32 v) {}
 
-void writes(mut u32 v) {
+void writesCallback(mut u32 v) {
     v <- 1;
 }
 
-Slot gWrong <- { handler: reads };
-Slot gRight <- { handler: writes };
+SlotCallback gWrong <- { handler: readsCallback };
+SlotCallback gRight <- { handler: writesCallback };
 
-scope Board {
-    Slot wrong <- { handler: reads };
-    Slot right <- { handler: writes };
-    mut Slot wired;
+scope BoardCallback {
+    SlotCallback wrong <- { handler: readsCallback };
+    SlotCallback right <- { handler: writesCallback };
+    mut SlotCallback wired;
 
-    public void wire() {
-        this.wired.handler <- reads;
-        this.wired.handler <- writes;
+    public void wireCallback() {
+        this.wired.handler <- readsCallback;
+        this.wired.handler <- writesCallback;
     }
 }
 
-void wire() {
-    mut Slot s;
-    s.handler <- reads;
-    s.handler <- writes;
+void wireCallback() {
+    mut SlotCallback s;
+    s.handler <- readsCallback;
+    s.handler <- writesCallback;
 }

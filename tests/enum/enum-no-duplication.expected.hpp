@@ -15,17 +15,18 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Motor__State__IDLE = 0,
-    Motor__State__RUNNING = 1,
-    Motor__State__STOPPED = 2
-} Motor__State;
+    MotorDuplication__State__IDLE = 0,
+    MotorDuplication__State__RUNNING = 1,
+    MotorDuplication__State__STOPPED = 2
+} MotorDuplication__State;
 
 /* External variables */
-extern Motor__State Motor__current;
+extern MotorDuplication__State MotorDuplication__current;
 
 /* Function prototypes */
-uint8_t Motor__start(void);
-bool Motor__isRunning(void);
+uint8_t MotorDuplication__start(void);
+bool MotorDuplication__isRunning(void);
+uint32_t runDuplication(void);
 
 #ifdef __cplusplus
 }

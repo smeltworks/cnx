@@ -28,8 +28,8 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-no-warnings
 // #1904: a string written into one cell of a struct's string<N>[A][B] field is
 // a bounded copy into that cell, leaving the cells beside it alone.
-int main(void) {
-    Grid g = {};
+uint32_t runCell(void) {
+    GridCell g = {};
     cnx_string_copy(g.cells[0][0], "", 4U);
     cnx_string_copy(g.cells[0][1], "", 4U);
     cnx_string_copy(g.cells[0][2], "", 4U);

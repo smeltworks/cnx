@@ -3,15 +3,17 @@
  * A safer C for embedded systems
  */
 
+#include "sibling-declared-first.test.h"
+
 // test-execution
 // test-adr: 057
 // Issue #1724: a bare type name inside a reopened scope resolves against what
 // ITS OWN FILE can see -- its declarations and its include closure -- and not
 // against every file in the run.
 //
-// motor-uses-ext.cnx reopens `scope Motor` and names `Config` bare. The only
+// motor-uses-ext.cnx reopens `scope MotorConfig` and names `Config` bare. The only
 // `Config` it can see is the C typedef from ext_config.h. motor-config.cnx
-// declares a `Motor.Config` too, but motor-uses-ext.cnx never includes it:
+// declares a `MotorConfig.Config` too, but motor-uses-ext.cnx never includes it:
 // this entry is the only file that includes both.
 //
 // Before the fix the `.h` and the `.c` of motor-uses-ext both said
@@ -25,22 +27,22 @@
 // include order flipped), motor-uses-ext-alone.test.cnx (the sibling is not in
 // the run) and included-sibling-qualifies.test.cnx (the reopening file DOES
 // include the declaring one, so a bare `Config` must still qualify there).
-#include "ext_config.h"
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "motor-config.h"
 #include "motor-uses-ext.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runDeclared(void) {
     const Config theirs = { .a = 7, .b = 9 };
-    const int32_t fromTheirs = Motor__useTheirs(&theirs);
+    const int32_t fromTheirs = MotorConfig__useTheirs(&theirs);
     if (fromTheirs != 7) {
-        return 1;
+        return 1U;
     }
-    const Motor__Config mine = { .x = 5U };
-    const uint8_t fromMine = Motor__useMine(&mine);
+    const MotorConfig__Config mine = { .x = 5U };
+    const uint8_t fromMine = MotorConfig__useMine(&mine);
     if (fromMine != 5) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

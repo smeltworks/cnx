@@ -3,17 +3,17 @@
 
 #include "counter.cnx"
 
-u32 main() {
+u32 runModified() {
     mut u32 a <- 1;
-    bump(a);
+    bumpCounter(a);
     if (a != 2) {
         return 1;
     }
-    u32 doubled <- twice(a);
+    u32 doubled <- twiceCounter(a);
     if (doubled != 4) {
         return 2;
     }
-    Counter.add(a, 3);
+    CounterCounter.add(a, 3);
     if (a != 5) {
         return 3;
     }

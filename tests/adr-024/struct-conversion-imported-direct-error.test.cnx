@@ -7,27 +7,27 @@
 #include "struct-conversion-types.cnx"
 
 // NEGATIVE CONTROL -- a struct of its own type.
-Spot home <- { x: 0, y: 0 };
-Spot copy <- home;
+Spot homeStructDirect <- { x: 0, y: 0 };
+Spot copyStructDirect <- homeStructDirect;
 
 // ASSERTION -- global variable context.
-Spot origin <- 0;
+Spot originStructDirect <- 0;
 
-scope Board {
+scope BoardStructDirect {
     // ASSERTION -- scope member context.
     Spot corner <- 5;
 
     public u32 width() {
         // ASSERTION -- scope method context.
-        u32 w <- home;
+        u32 w <- homeStructDirect;
         return w;
     }
 }
 
-u32 main() {
+u32 entryStructDirect() {
     // ASSERTION -- top-level function context.
-    Place other <- home;
+    Place other <- homeStructDirect;
     // ASSERTION -- for header context.
-    for (u32 index <- home; index < 3; index +<- 1) {}
+    for (u32 index <- homeStructDirect; index < 3; index +<- 1) {}
     return 0;
 }

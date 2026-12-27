@@ -54,7 +54,7 @@ bool checkThreshold(const uint32_t value) {
 // `0 - input` gave -10 only because arithmetic on parameters wrapped and a
 // u32 return into an i32 is not yet checked (#1618). As u32 arithmetic it
 // saturates at 0; a signed input is what a negative result needs.
-int32_t getSignedValue(const int32_t input) {
+int32_t getSignedValueReturnTypes(const int32_t input) {
     return cnx_clamp_sub_i32(0, input);
 }
 
@@ -75,11 +75,11 @@ BoolReturner BoolReturner_init(void) {
 }
 
 I32Returner I32Returner_init(void) {
-    I32Returner value = { getSignedValue };
+    I32Returner value = { getSignedValueReturnTypes };
     return value;
 }
 
-int main(void) {
+uint32_t runReturnTypes(void) {
     U32Returner u32r = { getU32Value };
     u32r.handler = getU32Value;
     uint32_t result = u32r.handler(500U);
@@ -114,8 +114,8 @@ int main(void) {
     if (boolResult != true) {
         return 7U;
     }
-    I32Returner i32r = { getSignedValue };
-    i32r.handler = getSignedValue;
+    I32Returner i32r = { getSignedValueReturnTypes };
+    i32r.handler = getSignedValueReturnTypes;
     int32_t signedResult = i32r.handler(10);
     if (signedResult != -10) {
         return 8U;

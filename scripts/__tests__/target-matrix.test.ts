@@ -8,7 +8,8 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import TargetMatrix from "../TargetMatrix";
-import TestUtils from "../test-utils";
+import TranslationUnit from "../utils/TranslationUnit";
+import TargetXfails from "../TargetXfails";
 import MockFileSystem from "../../src/cli/__tests__/MockFileSystem";
 import TargetCatalogFile from "../../src/cli/TargetCatalogFile";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
@@ -250,10 +251,9 @@ describe.skipIf(!gccAvailable)("TargetMatrix.modelProbeSource", () => {
     try {
       const probe = join(dir, "model.c");
       writeFileSync(probe, source);
-      return TestUtils.compileTranslationUnit(
+      return TranslationUnit.compile(
         probe,
         dir,
-        process.cwd(),
         "c",
         TargetToolchain.BUILD_MACHINE,
         false,
@@ -282,10 +282,10 @@ describe.skipIf(!gccAvailable)("TargetMatrix.modelProbeSource", () => {
   });
 });
 
-describe("TestUtils.targetXfails", () => {
+describe("TargetXfails.of", () => {
   it("reads a marker's target, resolving an alias, and its issue", () => {
     expect(
-      TestUtils.targetXfails(
+      TargetXfails.of(
         "// test-execution\n// test-target-xfail: avr #1147\nu8 x <- 1;\n",
         matrix,
       ),
@@ -293,14 +293,14 @@ describe("TestUtils.targetXfails", () => {
   });
 
   it("reads nothing from a fixture with no marker", () => {
-    expect(
-      TestUtils.targetXfails("// test-execution\nu8 x <- 1;\n", matrix),
-    ).toEqual([]);
+    expect(TargetXfails.of("// test-execution\nu8 x <- 1;\n", matrix)).toEqual(
+      [],
+    );
   });
 
   it("reads several targets, one mode, and the issue", () => {
     expect(
-      TestUtils.targetXfails(
+      TargetXfails.of(
         "// test-target-xfail: host cortex-m4 cpp #1062\n",
         matrix,
       ),
@@ -316,9 +316,7 @@ describe("TestUtils.targetXfails", () => {
     ["avr c cpp #1147", "two modes"],
     ["cpp #1147", "a mode and no target"],
   ])("rejects `%s` (%s)", (argument) => {
-    expect(
-      TestUtils.targetXfails(`// test-target-xfail: ${argument}\n`, matrix),
-    ).toBe(
+    expect(TargetXfails.of(`// test-target-xfail: ${argument}\n`, matrix)).toBe(
       `\`// test-target-xfail: ${argument}\` must name targets, an optional mode, an issue and an optional quoted failure text, e.g. \`// test-target-xfail: avr cpp #1234 "shift count"\``,
     );
   });
@@ -326,7 +324,7 @@ describe("TestUtils.targetXfails", () => {
   // #1760 second review: a quoted text is the failure the cell must show
   it("reads a quoted failure text after the issue", () => {
     expect(
-      TestUtils.targetXfails(
+      TargetXfails.of(
         '// test-target-xfail: host cortex-m7 #1062 "integer constant is so large"\n',
         matrix,
       ),
@@ -347,15 +345,13 @@ describe("TestUtils.targetXfails", () => {
   });
 
   it("rejects a marker naming a target the catalog does not have", () => {
-    expect(
-      TestUtils.targetXfails("// test-target-xfail: z80 #1\n", matrix),
-    ).toBe(
+    expect(TargetXfails.of("// test-target-xfail: z80 #1\n", matrix)).toBe(
       "`// test-target-xfail: z80 #1` names 'z80', which is not a catalog target",
     );
   });
 });
 
-describe("TestUtils.settleCell", () => {
+describe("TargetXfails.settle", () => {
   const avr = [{ target: "atmega328p", issue: 1147 }];
 
   // #1760 second review: an expected failure absorbed ANY failure
@@ -364,7 +360,7 @@ describe("TestUtils.settleCell", () => {
       { target: "atmega328p", issue: 1147, expect: "SREG undeclared" },
     ];
     expect(
-      TestUtils.settleCell(
+      TargetXfails.settle(
         "atmega328p",
         "c",
         "error: SREG undeclared here",
@@ -374,7 +370,7 @@ describe("TestUtils.settleCell", () => {
       ).outcome,
     ).toBe("xfail");
     expect(
-      TestUtils.settleCell(
+      TargetXfails.settle(
         "atmega328p",
         "c",
         "transpile crashed",
@@ -393,13 +389,13 @@ describe("TestUtils.settleCell", () => {
 
   it("passes an unmarked cell that compiled", () => {
     expect(
-      TestUtils.settleCell("cortex-m4", "c", null, "compiled", avr, matrix),
+      TargetXfails.settle("cortex-m4", "c", null, "compiled", avr, matrix),
     ).toEqual({ target: "cortex-m4", mode: "c", outcome: "compiled" });
   });
 
   it("fails an unmarked cell that did not compile", () => {
     expect(
-      TestUtils.settleCell(
+      TargetXfails.settle(
         "cortex-m4",
         "c",
         "it broke",
@@ -417,7 +413,7 @@ describe("TestUtils.settleCell", () => {
 
   it("expects a marked cell to fail, naming its issue", () => {
     expect(
-      TestUtils.settleCell(
+      TargetXfails.settle(
         "atmega328p",
         "c",
         "SREG undeclared",
@@ -438,7 +434,7 @@ describe("TestUtils.settleCell", () => {
       { target: "atmega328p", mode: "cpp" as const, issue: 1710 },
     ];
     expect(
-      TestUtils.settleCell(
+      TargetXfails.settle(
         "atmega328p",
         "cpp",
         "narrowing",
@@ -448,7 +444,7 @@ describe("TestUtils.settleCell", () => {
       ).outcome,
     ).toBe("xfail");
     expect(
-      TestUtils.settleCell(
+      TargetXfails.settle(
         "atmega328p",
         "c",
         "narrowing",
@@ -461,27 +457,7 @@ describe("TestUtils.settleCell", () => {
 
   it("fails a marked cell that passed, so a marker cannot outlive its bug", () => {
     expect(
-      TestUtils.settleCell("atmega328p", "cpp", null, "compiled", avr, matrix),
+      TargetXfails.settle("atmega328p", "cpp", null, "compiled", avr, matrix),
     ).toMatchObject({ outcome: "failed" });
-  });
-});
-
-describe("TestUtils.targetProblem", () => {
-  const pinned = "#pragma target cortex-m7\nvoid main() {}\n";
-
-  it("reports a run named other than the fixture's pin, even its alias", () => {
-    // teensy41 is an alias of cortex-m7: comparing catalog rows called them
-    // one target, while the run printed a name the fixture never asked for
-    expect(
-      TestUtils.targetProblem(pinned, { name: "teensy41", source: "pragma" }),
-    ).toBe(
-      "ran for target 'teensy41' (pragma), but the fixture pins 'cortex-m7'",
-    );
-  });
-
-  it("accepts a run named as the fixture pins it", () => {
-    expect(
-      TestUtils.targetProblem(pinned, { name: "cortex-m7", source: "pragma" }),
-    ).toBeNull();
   });
 });

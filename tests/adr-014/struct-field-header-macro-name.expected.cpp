@@ -5,17 +5,19 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "struct-field-header-macro-name.test.hpp"
+
 // test-execution
 // test-adr: 014
 // A header struct's member named by a macro is named by its expansion:
 // `int32_t NAMED_VALUE;` under `#define NAMED_VALUE value` declares `value`,
 // and so through a macro the header includes. `{ value: 3, level: 4 }` and
 // `n.value` were E0963, against the unexpanded names (Devin, #2746).
-#include "lib/struct-field-header.h"
+#include "../../../../../tests/adr-014/lib/struct-field-header.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runName(void) {
     const HeaderNamed n = { .value = 3, .level = 4 };
     if (n.value != 3) {
         return 1U;

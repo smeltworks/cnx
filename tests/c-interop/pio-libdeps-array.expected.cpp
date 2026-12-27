@@ -9,7 +9,7 @@
 // Regression test for PlatformIO library dependency header parsing
 // Tests that array fields from external C++ struct headers are correctly detected
 // Simulate a minimal C++ struct with an array field (like CAN_message_t from FlexCAN_T4)
-#include "mock_can.h"
+#include "../../../../../tests/c-interop/mock_can.h"
 
 #include <stdint.h>
 

@@ -10,21 +10,21 @@
 // Issue #986: Array params transpile as const when passed to C APIs
 // ADR-006 says all params are pass-by-reference as mutable, but array params
 // that are not directly modified get auto-const, breaking C API compatibility.
-#include "fake_lib.h"
+#include "../../../../../../tests/bugs/issue-986-const-array-param/fake_lib.h"
 
 #include <stdint.h>
 
-/* Scope: Handler */
+/* Scope: HandlerConstArray */
 
-void Handler__process(uint8_t data[8]) {
+void HandlerConstArray__process(uint8_t data[8]) {
     process_data(data);
 }
 
-int main(void) {
+uint32_t runConstArray(void) {
     uint8_t buffer[8] = {};
     buffer[0] = 0U;
     buffer[1] = 0U;
-    Handler__process(buffer);
+    HandlerConstArray__process(buffer);
     if (buffer[0U] != 0xAA) {
         return 1U;
     }

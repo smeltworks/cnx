@@ -10,60 +10,60 @@
 
 // test-execution
 // ADR-045: Validate const string inference at runtime
-const char VERSION[6] = "1.0.0";
+const char VERSIONConstExec[6] = "1.0.0";
 
-const char APP_NAME[8] = "TestApp";
+const char APP_NAMEConstExec[8] = "TestApp";
 
 const char EMPTY_CONST[1] = "";
 
 const char LONG_CONST[45] = "This is a longer constant string for testing";
 
-int main(void) {
-    if ((uint32_t) strlen(VERSION) != 5) {
-        return 1;
+uint32_t runConstExec(void) {
+    if ((uint32_t) strlen(VERSIONConstExec) != 5) {
+        return 1U;
     }
-    if (strcmp(VERSION, "1.0.0") != 0) {
-        return 2;
+    if (strcmp(VERSIONConstExec, "1.0.0") != 0) {
+        return 2U;
     }
     if (5 != 5) {
-        return 3;
+        return 3U;
     }
-    if ((uint32_t) strlen(APP_NAME) != 7) {
-        return 4;
+    if ((uint32_t) strlen(APP_NAMEConstExec) != 7) {
+        return 4U;
     }
-    if (strcmp(APP_NAME, "TestApp") != 0) {
-        return 5;
+    if (strcmp(APP_NAMEConstExec, "TestApp") != 0) {
+        return 5U;
     }
     if (7 != 7) {
-        return 6;
+        return 6U;
     }
     if ((uint32_t) strlen(EMPTY_CONST) != 0) {
-        return 7;
+        return 7U;
     }
     if (strcmp(EMPTY_CONST, "") != 0) {
-        return 8;
+        return 8U;
     }
     if (0 != 0) {
-        return 9;
+        return 9U;
     }
     if ((uint32_t) strlen(LONG_CONST) != 44) {
-        return 10;
+        return 10U;
     }
     if (44 != 44) {
-        return 11;
+        return 11U;
     }
     if (45 != 45) {
-        return 12;
+        return 12U;
     }
     const char local[33] = "1.0.0";
-    if (strcmp(VERSION, local) != 0) {
-        return 13;
+    if (strcmp(VERSIONConstExec, local) != 0) {
+        return 13U;
     }
-    if (strcmp(local, VERSION) != 0) {
-        return 14;
+    if (strcmp(local, VERSIONConstExec) != 0) {
+        return 14U;
     }
-    if (strcmp(VERSION, APP_NAME) == 0) {
-        return 15;
+    if (strcmp(VERSIONConstExec, APP_NAMEConstExec) == 0) {
+        return 15U;
     }
-    return 0;
+    return 0U;
 }

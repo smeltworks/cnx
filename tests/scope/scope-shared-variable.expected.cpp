@@ -36,7 +36,7 @@ uint32_t SharedState__getCount(void) {
     return SharedState__counter;
 }
 
-int main(void) {
+uint32_t runSharedVariable(void) {
     const uint32_t result1 = SharedState__getCount();
     if (result1 != 0) {
         return 1U;

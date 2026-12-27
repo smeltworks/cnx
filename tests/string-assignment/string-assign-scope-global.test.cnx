@@ -1,32 +1,32 @@
 // test-execution
 // Issue #139: Test global.member string assignment inside scope (ADR-016)
-mut string<64> globalBuffer <- "";
+mut string<64> globalBufferAssignGlobal <- "";
 
-scope Handler {
+scope HandlerAssignGlobal {
     public void updateGlobal() {
-        global.globalBuffer <- "FromScope";
+        global.globalBufferAssignGlobal <- "FromScope";
     }
     public void clearGlobal() {
-        global.globalBuffer <- "";
+        global.globalBufferAssignGlobal <- "";
     }
     public void setLongMessage() {
-        global.globalBuffer <- "This is a longer message from scope";
+        global.globalBufferAssignGlobal <- "This is a longer message from scope";
     }
 }
 
-u32 main() {
-    Handler.updateGlobal();
-    if (globalBuffer.value_char_count != 9) {
+u32 runAssignGlobal() {
+    HandlerAssignGlobal.updateGlobal();
+    if (globalBufferAssignGlobal.value_char_count != 9) {
         return 1;
     }
 
-    Handler.clearGlobal();
-    if (globalBuffer.value_char_count != 0) {
+    HandlerAssignGlobal.clearGlobal();
+    if (globalBufferAssignGlobal.value_char_count != 0) {
         return 2;
     }
 
-    Handler.setLongMessage();
-    if (globalBuffer.value_char_count != 35) {
+    HandlerAssignGlobal.setLongMessage();
+    if (globalBufferAssignGlobal.value_char_count != 35) {
         return 3;
     }
 

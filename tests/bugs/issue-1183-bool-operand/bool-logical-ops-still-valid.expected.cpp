@@ -24,32 +24,32 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // The operators that remain valid on a bool must keep working: logical
 // combination, negation, equality comparison, plain assignment, and use as a
 // controlling expression (Issue #1183, sibling of #1145).
-bool a = !false;
+bool aLogical = !false;
 
-extern const bool b = !true;
+extern const bool bLogical = !true;
 
-uint8_t hits = 0U;
+uint8_t hitsLogical = 0U;
 
-int main(void) {
-    const bool both = a && b;
-    const bool either = a || b;
-    const bool negated = !a;
-    const bool same = (a == b);
-    const bool different = (a != b);
-    a = !a;
+void entryLogical(void) {
+    const bool both = aLogical && bLogical;
+    const bool either = aLogical || bLogical;
+    const bool negated = !aLogical;
+    const bool same = (aLogical == bLogical);
+    const bool different = (aLogical != bLogical);
+    aLogical = !aLogical;
     if (both == false) {
-        hits = cnx_clamp_add_u8(hits, 1U);
+        hitsLogical = cnx_clamp_add_u8(hitsLogical, 1U);
     }
     if (either == true) {
-        hits = cnx_clamp_add_u8(hits, 1U);
+        hitsLogical = cnx_clamp_add_u8(hitsLogical, 1U);
     }
     if (negated == false) {
-        hits = cnx_clamp_add_u8(hits, 1U);
+        hitsLogical = cnx_clamp_add_u8(hitsLogical, 1U);
     }
     if (same == false) {
-        hits = cnx_clamp_add_u8(hits, 1U);
+        hitsLogical = cnx_clamp_add_u8(hitsLogical, 1U);
     }
     if (different == true) {
-        hits = cnx_clamp_add_u8(hits, 1U);
+        hitsLogical = cnx_clamp_add_u8(hitsLogical, 1U);
     }
 }

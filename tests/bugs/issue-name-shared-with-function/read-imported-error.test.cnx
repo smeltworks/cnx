@@ -1,28 +1,28 @@
 // test-error
 // test-adr: 015
-// `read-error`, with the functions in included files: `next` one include away
-// and `step` two. Each read is a local's (ADR-057), and E0381 (ADR-015). The
+// `read-error`, with the functions in included files: `nextShared` one include away
+// and `stepBase` two. Each read is a local's (ADR-057), and E0381 (ADR-015). The
 // handovers in `main` are the controls.
 #include "shared-names.cnx"
 
-u32 take(next handler) {
+u32 takeReadImported(nextShared handler) {
     return handler();
 }
 
-u32 readLocal() {
-    u32 next;
-    return next;
+u32 readLocalReadImported() {
+    u32 nextShared;
+    return nextShared;
 }
 
 u32 readTransitiveLocal() {
-    u32 step;
-    return step;
+    u32 stepBase;
+    return stepBase;
 }
 
-u32 main() {
-    u32 handed <- take(next);
-    u32 transitive <- take(step);
-    u32 local <- readLocal();
+u32 entryReadImported() {
+    u32 handed <- takeReadImported(nextShared);
+    u32 transitive <- takeReadImported(stepBase);
+    u32 local <- readLocalReadImported();
     u32 last <- readTransitiveLocal();
     return handed + transitive + local + last;
 }

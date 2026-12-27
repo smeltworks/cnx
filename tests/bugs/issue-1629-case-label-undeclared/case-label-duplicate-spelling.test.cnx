@@ -1,32 +1,32 @@
 // test-error
 // test-adr: 025
 // #1629 review: a label is keyed on the declaration it binds, not on how it
-// is spelled. Inside `Panel`, `LIMIT` and `this.LIMIT` are one const, so the
-// second is E0713. `this.LIMIT` and `global.LIMIT` bind two consts and stay
-// silent, as do `State.IDLE` and `global.State.IDLE`; `this.State.RUN`
-// repeats `State.RUN`. A local `LIMIT` beside `global.LIMIT` is in the
+// is spelled. Inside `PanelDuplicate`, `LIMITDuplicate` and `this.LIMITDuplicate` are one const, so the
+// second is E0713. `this.LIMITDuplicate` and `global.LIMITDuplicate` bind two consts and stay
+// silent, as do `StateDuplicate.IDLE` and `global.StateDuplicate.IDLE`; `this.StateDuplicate.RUN`
+// repeats `StateDuplicate.RUN`. A local `LIMITDuplicate` beside `global.LIMITDuplicate` is in the
 // executing `case-label-local-shadow`.
-u8 LIMIT <- 1;
+u8 LIMITDuplicate <- 1;
 
-enum State {
+enum StateDuplicate {
     IDLE,
     RUN
 }
 
-scope Panel {
-    u8 LIMIT <- 3;
+scope PanelDuplicate {
+    u8 LIMITDuplicate <- 3;
 
-    enum State {
+    enum StateDuplicate {
         IDLE,
         RUN
     }
 
     public u32 consts(u8 s) {
         switch (s) {
-            case this.LIMIT || global.LIMIT {
+            case this.LIMITDuplicate || global.LIMITDuplicate {
                 return 1;
             }
-            case LIMIT {
+            case LIMITDuplicate {
                 return 2;
             }
             default {
@@ -35,12 +35,12 @@ scope Panel {
         }
     }
 
-    public u32 members(State st, global.State g) {
+    public u32 members(StateDuplicate st, global.StateDuplicate g) {
         switch (st) {
-            case State.IDLE {
+            case StateDuplicate.IDLE {
                 return 1;
             }
-            case State.RUN || this.State.RUN {
+            case StateDuplicate.RUN || this.StateDuplicate.RUN {
                 return 2;
             }
         }
@@ -48,7 +48,7 @@ scope Panel {
     }
 }
 
-u32 main() {
-    u32 a <- Panel.consts(1);
+u32 entryDuplicate() {
+    u32 a <- PanelDuplicate.consts(1);
     return a;
 }

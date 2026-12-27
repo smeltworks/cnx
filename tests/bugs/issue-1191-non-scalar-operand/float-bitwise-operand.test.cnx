@@ -2,7 +2,7 @@
 // #1798, #1772: a float is not an integer -- shift and bitwise operators take integers only,
 // and so do their compound assignments
 
-u32 f(f32 k) {
+u32 fBitwise(f32 k) {
     u32 a <- k << 1;
     u32 b <- k >> 2;
     u32 c <- k & 1;
@@ -13,7 +13,7 @@ u32 f(f32 k) {
     return a + b + c + d + e + g + h;
 }
 
-void compound() {
+void compoundBitwise() {
     mut f32 k <- 1.0;
     k <<<- 1;
     mut u32 u <- 1;

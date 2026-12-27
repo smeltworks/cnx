@@ -11,13 +11,13 @@
 // the one it takes ([over.over]), so a name is accepted where one of its
 // overloads is the place's own type. The first declared, `picked(char*)`, is
 // not, and it alone was compared before (#2776 review).
-#include "take-overloads.h"
+#include "../../../../../../tests/bugs/issue-2781-c-function-into-c-typedef/take-overloads.h"
 
-void passed(void) {
+void passedOverloads(void) {
     take_callback(picked);
 }
 
-void declared(void) {
+void declaredOverloads(void) {
     const Callback handler = picked;
     take_callback(handler);
 }

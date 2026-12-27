@@ -12,7 +12,7 @@
 // undefined out of range. That `!k` is a Boolean, not a float, is asserted
 // in PlanTyping's unit test: a Boolean cast to an integer is a MISRA C:2012
 // Rule 10.5 violation in the C, which validate:c enforces.
-#include "cs_float.h"
+#include "../../../../../../tests/bugs/issue-1668-int-float-clamp/cs_float.h"
 
 #include <stdint.h>
 #include <limits.h>
@@ -26,26 +26,26 @@ static inline uint8_t cnx_cast_sat_f32_u8(float value) {
     return ((value) >= ((float)UINT8_MAX) ? (uint8_t)UINT8_MAX : (value) < 0.0f ? (uint8_t)0 : (uint8_t)(value));
 }
 
-const float grid[2] = {300.0, 7.0};
+const float gridSources[2] = {300.0, 7.0};
 
-float half(void) {
+float halfSources(void) {
     return 300.5;
 }
 
-/* Scope: Gauge */
+/* Scope: GaugeSources */
 
-float Gauge__fn(void) {
+float GaugeSources__fn(void) {
     return 2.5;
 }
 
 const cs_float_t cS = { .v = -40.0 };
 
-int main(void) {
-    const uint8_t a = cnx_cast_sat_f32_u8(half());
+uint32_t runSources(void) {
+    const uint8_t a = cnx_cast_sat_f32_u8(halfSources());
     if (a != 255) {
         return 1U;
     }
-    const uint8_t b = cnx_cast_sat_f32_u8(Gauge__fn());
+    const uint8_t b = cnx_cast_sat_f32_u8(GaugeSources__fn());
     if (b != 2) {
         return 2U;
     }
@@ -53,7 +53,7 @@ int main(void) {
     if (c != 0) {
         return 3U;
     }
-    const uint8_t e = ((grid[0U]) >= ((float)UINT8_MAX) ? (uint8_t)UINT8_MAX : (grid[0U]) < 0.0f ? (uint8_t)0 : (uint8_t)(grid[0U]));
+    const uint8_t e = ((gridSources[0U]) >= ((float)UINT8_MAX) ? (uint8_t)UINT8_MAX : (gridSources[0U]) < 0.0f ? (uint8_t)0 : (uint8_t)(gridSources[0U]));
     if (e != 255) {
         return 4U;
     }

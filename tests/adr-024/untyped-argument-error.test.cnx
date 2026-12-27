@@ -5,9 +5,9 @@
 // fit it. Each error stands beside the form that is right.
 #include "untyped-argument.h"
 
-i32 one <- 1;
+i32 oneUntypedArgument <- 1;
 
-void show(bool flag, i32 low, u32 count, u8 small, i64 wide) {
+void showUntypedArgument(bool flag, i32 low, u32 count, u8 small, i64 wide) {
     // NEGATIVE CONTROLS: each number fits the type beside it, or has its own
     u32 fits <- read_word(1, (flag = true) ? 4000000000 : count);
     u32 named <- read_word(1, 4000000000u32);
@@ -30,14 +30,14 @@ void show(bool flag, i32 low, u32 count, u8 small, i64 wide) {
     // Beside a type that does not hold it
     u32 signed <- read_word(1, (flag = true) ? 4000000000 : low);
     u32 typed <- read_word(1, (flag = true) ? 4000000000 : (i32)1);
-    u32 constant <- read_word(1, (flag = true) ? 4000000000 : one);
+    u32 constant <- read_word(1, (flag = true) ? 4000000000 : oneUntypedArgument);
     u32 clamped <- read_word(1, low + 4000000000);
     u32 narrow <- read_word(1, small + 300);
     u32 below <- read_word(1, (flag = true) ? count : -1);
     u32 limited <- read_word(1, small + THOUSAND);
 }
 
-u32 main() {
-    show(true, 1, 2, 3, 4);
+u32 entryUntypedArgument() {
+    showUntypedArgument(true, 1, 2, 3, 4);
     return 0;
 }

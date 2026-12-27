@@ -14,21 +14,21 @@
 // dimensions now settle together, and the frames read the sized symbols.
 //
 // NEGATIVE CONTROL: `direct`, sized by a literal.
-extern const uint32_t N = 4U;
+extern const uint32_t NSettles = 4U;
 
-extern const uint8_t garr[4] = {};
+extern const uint8_t garrSettles[4] = {};
 
 extern const uint32_t FILE_K = 4U;
 
-uint8_t other[4] = {};
+uint8_t otherSettles[4] = {};
 
-int main(void) {
+uint32_t runSettles(void) {
     uint8_t loc[4] = {};
     uint8_t after[5] = {};
     uint8_t direct[2] = {};
     loc[0] = 1U;
     after[0] = 1U;
-    other[0] = 1U;
+    otherSettles[0] = 1U;
     direct[0] = 1U;
     if (5 != 5) {
         return 1U;

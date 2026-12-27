@@ -10,30 +10,30 @@
 // test-execution
 // test-adr: 057
 // Issue #1724, LEGITIMATE CONTROL: this file reopens scope Motor and DOES
-// include motor-config.cnx, so it can see both `Motor.Config` and the C
+// include motor-config.cnx, so it can see both `MotorConfig.Config` and the C
 // typedef `Config`. ADR-057 puts the scope tier before the global one, so the
 // bare `Config` in the scope below must still become `Motor__Config`. A fix
 // that stopped qualifying cross-file scope types altogether fails here.
-#include "ext_config.h"
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "motor-config.hpp"
 
 #include <stdint.h>
 
-/* Scope: Motor */
+/* Scope: MotorConfig */
 
-uint8_t Motor__useShadowed(const Motor__Config& c) {
+uint8_t MotorConfig__useShadowed(const MotorConfig__Config& c) {
     return c.x;
 }
 
-int main(void) {
-    const Motor__Config mine = { .x = 11U };
-    const uint8_t fromMine = Motor__useShadowed(mine);
+uint32_t runQualifies(void) {
+    const MotorConfig__Config mine = { .x = 11U };
+    const uint8_t fromMine = MotorConfig__useShadowed(mine);
     if (fromMine != 11) {
-        return 1;
+        return 1U;
     }
     const Config theirs = { .a = 2, .b = 3 };
     if (theirs.a != 2) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

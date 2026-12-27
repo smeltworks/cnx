@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -14,17 +15,18 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EGlobal__A = 0,
-    EGlobal__B = 1
-} EGlobal;
+    EGlobalGlobalFrom__A = 0,
+    EGlobalGlobalFrom__B = 1
+} EGlobalGlobalFrom;
 
 /* External variables */
-extern const EGlobal globalVar;
+extern const EGlobalGlobalFrom globalVarGlobalFrom;
 
 /* Function prototypes */
-EGlobal getGlobal(void);
-EGlobal Test__getGlobalEnum(void);
-bool Test__testGlobalFunction(void);
+EGlobalGlobalFrom getGlobal(void);
+EGlobalGlobalFrom TestGlobalFrom__getGlobalEnum(void);
+bool TestGlobalFrom__testGlobalFunction(void);
+uint32_t runGlobalFrom(void);
 
 #ifdef __cplusplus
 }

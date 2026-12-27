@@ -16,19 +16,19 @@ u32 stringTag(string<8> s) {
     return s.value_char_count;
 }
 
-void fill(mut u8 v) {
+void fillArgs(mut u8 v) {
     v <- 42;
 }
 
 u32 viaMutParam(mut CBox b) {
-    fill(b.val);
+    fillArgs(b.val);
     return b.val;
 }
 
-u32 main() {
+u32 runArgs() {
     global.set_scb(stringTag);
     global.set_bcb(firstByte);
-    global.set_fill(fill);
+    global.set_fill(fillArgs);
 
     // String literal to a `const char*` callback parameter
     u32 n <- stringTag("abc");

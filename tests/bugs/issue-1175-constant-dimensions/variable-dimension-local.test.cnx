@@ -6,11 +6,11 @@
 //
 // NEGATIVE CONTROL: `fixed` is sized by a literal and must stay silent.
 
-void fill(u32 n) {
+void fillVariableLocal(u32 n) {
     u8[n] arr;
     arr[0] <- 1;
     u8[4] fixed;
     fixed[0] <- 1;
 }
 
-void main() {}
+void entryVariableLocal() {}

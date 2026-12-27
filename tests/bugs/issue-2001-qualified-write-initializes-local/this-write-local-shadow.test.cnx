@@ -2,7 +2,7 @@
 // test-adr: 057
 // #2001: `this.count <- 5` writes the scope member, so the local `count`
 // that shadows it is still uninitialized when it is read
-scope S {
+scope SWrite {
     u32 count <- 1;
 
     public u32 f() {

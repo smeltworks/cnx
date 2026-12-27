@@ -10,7 +10,7 @@
 // Tests: Issue #308 - Unnecessary & added to struct member arrays
 // NOTE: Uses cpp mode because C++ has stricter type checking that catches this error
 // The .hpp include triggers C++ mode automatically
-#include "issue-308-unnecessary-address-of.hpp"
+#include "../../../../../tests/regression/issue-308-unnecessary-address-of.hpp"
 
 #include <stdint.h>
 
@@ -52,7 +52,7 @@ uint32_t sumFourBytes(const uint8_t b0, const uint8_t b1, const uint8_t b2, cons
 // Scenario 2: Struct member array (THE FIX)
 // Array should decay to pointer, NOT have & added
 // ============================================================
-uint8_t sumArray(const uint8_t arr[6], const uint8_t len) {
+uint8_t sumArrayUnnecessary(const uint8_t arr[6], const uint8_t len) {
     uint8_t sum = 0U;
     uint8_t i = 0U;
     while (i < len) {
@@ -62,7 +62,7 @@ uint8_t sumArray(const uint8_t arr[6], const uint8_t len) {
     return sum;
 }
 
-int main(void) {
+uint32_t runUnnecessary(void) {
     uint8_t data[8] = {};
     data[0] = 0x12U;
     data[1] = 0x34U;
@@ -81,7 +81,7 @@ int main(void) {
     result.data[4] = 50U;
     result.data[5] = 60U;
     result.dataLen = 6U;
-    const uint8_t total = sumArray(result.data, result.dataLen);
+    const uint8_t total = sumArrayUnnecessary(result.data, result.dataLen);
     if (total != 210) {
         return 2U;
     }

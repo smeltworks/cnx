@@ -18,9 +18,9 @@ const char greetings[3][11] = {"Hello", "Hello", "Hello"};
 // Fill with empty string (should use {""} which C handles)
 // cppcheck-suppress misra-c2012-9.3
 // cppcheck-suppress misra-c2012-9.4
-const char empty[2][9] = {""};
+const char emptyFill[2][9] = {""};
 
-int main(void) {
+uint32_t entryFill(void) {
     if (3 != 3) {
         return 1U;
     }
@@ -36,10 +36,10 @@ int main(void) {
     if (2 != 2) {
         return 5U;
     }
-    if ((uint32_t) strlen(empty[0U]) != 0) {
+    if ((uint32_t) strlen(emptyFill[0U]) != 0) {
         return 6U;
     }
-    if ((uint32_t) strlen(empty[1U]) != 0) {
+    if ((uint32_t) strlen(emptyFill[1U]) != 0) {
         return 7U;
     }
     return 0U;

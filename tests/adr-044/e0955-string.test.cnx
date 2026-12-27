@@ -6,15 +6,15 @@
 //
 // NEGATIVE CONTROLS stay silent: a string with no modifier, and a `u8`.
 
-mut wrap string<8> name <- "pump";
-string<8> label <- "tank";
+mut wrap string<8> nameE0955String <- "pump";
+string<8> labelE0955String <- "tank";
 
 struct Tag {
     clamp string<4> code;
     clamp u8 length;
 }
 
-void main() {
+void entryE0955String() {
     mut clamp string<16> message <- "ready";
     mut wrap u8 retries <- 0;
     message <- "done";

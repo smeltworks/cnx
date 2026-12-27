@@ -1,32 +1,32 @@
 // test-execution
 // test-adr: 006
 // ADR-006: a parenthesized field, element or callback chain read as a value
-// is the chain it wraps -- `(cfg.total)`, `(arr[1]) * 2`, `readIt((arr[2]))`,
+// is the chain it wraps -- `(cfg.total)`, `(arr[1]) * 2`, `readItParenthesized((arr[2]))`,
 // `(h.inner).cb(x)` and `this.bump((this.speed))` (#1203 review). An earlier
 // version of the fix lost the chain's ops at a bracket: an internal 2.2
 // error, and `(h.inner).cb(x)` passed `x` without its `&`.
 
-struct Config {
+struct ConfigParenthesized {
     u32 total;
 }
 
-void handlerType(mut u32 v) {
+void handlerTypeParenthesized(mut u32 v) {
     v +<- 1;
 }
 
-void target(mut u32 v) {
+void targetParenthesized(mut u32 v) {
     v +<- 2;
 }
 
-struct Inner {
-    handlerType cb;
+struct InnerParenthesized {
+    handlerTypeParenthesized cb;
 }
 
-struct Holder {
-    Inner inner;
+struct HolderParenthesized {
+    InnerParenthesized inner;
 }
 
-u32 readIt(u32 value) {
+u32 readItParenthesized(u32 value) {
     return value;
 }
 
@@ -34,7 +34,7 @@ void addTo(mut u32 sum, u32 amount) {
     sum +<- amount;
 }
 
-scope Motor {
+scope MotorParenthesized {
     u32 speed <- 5;
     mut u32 total <- 0;
 
@@ -47,8 +47,8 @@ scope Motor {
     }
 }
 
-u32 main() {
-    Config cfg <- { total: 3 };
+u32 runParenthesized() {
+    ConfigParenthesized cfg <- { total: 3 };
     u32 a <- (cfg.total);
     if (a != 3) {
         return 1;
@@ -58,12 +58,12 @@ u32 main() {
     if (doubled != 10) {
         return 2;
     }
-    u32 read <- readIt((arr[2]));
+    u32 read <- readItParenthesized((arr[2]));
     if (read != 6) {
         return 3;
     }
     mut u32 x <- 0;
-    Holder h <- { inner: { cb: target } };
+    HolderParenthesized h <- { inner: { cb: targetParenthesized } };
     h.inner.cb(x);
     if (x != 2) {
         return 4;
@@ -72,8 +72,8 @@ u32 main() {
     if (x != 4) {
         return 5;
     }
-    Motor.run();
-    u32 total <- Motor.totalNow();
+    MotorParenthesized.run();
+    u32 total <- MotorParenthesized.totalNow();
     if (total != 5) {
         return 6;
     }

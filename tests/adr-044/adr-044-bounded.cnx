@@ -2,41 +2,41 @@
 // include (#2602): a variable, a signed variable, an array's elements, a
 // struct's field, a function's result and a function's parameter, each with
 // bounds the including fixtures do not use.
-mut clamp(0, 100) u8 sharedLevel <- 0;
-mut wrap(-10, 5) i8 sharedSwing <- 0;
-mut wrap(10, 20) u8[2] sharedRing <- [10*];
+mut clamp(0, 100) u8 sharedLevelAdr <- 0;
+mut wrap(-10, 5) i8 sharedSwingAdr <- 0;
+mut wrap(10, 20) u8[2] sharedRingAdr <- [10*];
 
-struct Dial {
-    clamp(0, 100) u8 level;
+struct DialAdr {
+    clamp(0, 100) u8 levelNegations;
 }
 
 // Declared with no initializer, so an includer that reads one before writing
 // it is E0381 (bounded-define-before-use)
-mut wrap(10, 20) u8 sharedUnwritten;
-mut Dial sharedDial;
+mut wrap(10, 20) u8 sharedUnwrittenAdr;
+mut DialAdr sharedDialAdr;
 
-struct Panel {
+struct PanelAdr {
     clamp(1, 8) u8 width;
     u8 tag;
 }
 
 // Declared bare, so a read of either is E0381 until every field is written,
 // and tagging each leaves the bounded width unwritten
-mut Panel sharedPanel;
-mut Panel[2] sharedPanels;
+mut PanelAdr sharedPanelAdr;
+mut PanelAdr[2] sharedPanelsAdr;
 
-void tagPanels() {
-    sharedPanel.tag <- 3;
-    sharedPanels[0].tag <- 1;
-    sharedPanels[1].tag <- 2;
+void tagPanelsAdr() {
+    sharedPanelAdr.tag <- 3;
+    sharedPanelsAdr[0].tag <- 1;
+    sharedPanelsAdr[1].tag <- 2;
 }
 
 // Read-only and declared bare, so never written (a read-only struct cannot
 // be declared so: E0966); and a control that is given every field
-wrap(10, 20) u8 fixedLevel;
-Panel fullPanel <- { width: 2, tag: 4 };
+wrap(10, 20) u8 fixedLevelAdr;
+PanelAdr fullPanelAdr <- { width: 2, tag: 4 };
 
-scope Tank {
+scope TankAdr {
     public mut wrap(10, 20) u8 fill;
 
     void refill() {
@@ -44,10 +44,10 @@ scope Tank {
     }
 }
 
-clamp(0, 100) u8 percentOf(u8 raw) {
-    return raw;
+clamp(0, 100) u8 percentOfAdr(u8 rawArray) {
+    return rawArray;
 }
 
-void setShared(clamp(0, 100) u8 percent) {
-    sharedLevel <- percent;
+void setSharedAdr(clamp(0, 100) u8 percent) {
+    sharedLevelAdr <- percent;
 }

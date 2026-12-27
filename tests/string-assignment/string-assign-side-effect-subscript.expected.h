@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Item {
+typedef struct ItemSide {
     char name[9];
-} Item;
+} ItemSide;
 
 /* External variables */
-extern uint32_t calls;
+extern uint32_t callsSide;
 
 /* Function prototypes */
-uint32_t pick(void);
+uint32_t pickSide(void);
+uint32_t runSide(void);
 
 #ifdef __cplusplus
 }

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "char-contexts.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -27,7 +29,7 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // test-execution
 // Tests: Character literal usage in various contexts
 // Character literals work with u8 type (which maps to uint8_t in C)
-int main(void) {
+uint32_t runCharContexts(void) {
     const uint8_t letter = (uint8_t)'A';
     if (letter != 65) {
         return 1U;

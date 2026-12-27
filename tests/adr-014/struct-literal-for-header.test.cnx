@@ -5,7 +5,7 @@
 //
 // The members are UNSIGNED on purpose, and that is a limitation rather than a
 // preference. With `i32` members the emitted loop trips MISRA C:2012 Rule 14.2
-// -- `for (Point p = (Point){...}; p.x < 7; p.x += 1)` initializes the STRUCT in
+// -- `for (PointLiteral p = (PointLiteral){...}; p.x < 7; p.x += 1)` initializes the STRUCT in
 // its first clause while the counter is `p.x`, one of its members -- and 14.2 is
 // deliberately absent from `scripts/misra-baseline.ts`'s BASELINE, so a
 // compiling fixture in that shape would fail `validate:c` on an enforced rule
@@ -17,14 +17,14 @@
 // and #1539 covers the emitted loop's shape. Neither is a substitute for the
 // other, which is why both exist.
 
-struct Point {
+struct PointLiteral {
     u32 x;
     u32 y;
 }
 
-u32 main() {
+u32 entryLiteral() {
     mut u32 total <- 0;
-    for (mut Point p <- { x: 0, y: 3 }; p.x < 4; p.x +<- 1) {
+    for (mut PointLiteral p <- { x: 0, y: 3 }; p.x < 4; p.x +<- 1) {
         total <- total + p.y;
     }
     if (total != 12) {

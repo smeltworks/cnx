@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct H {
+typedef struct HArrayCopy {
     uint8_t buf[4];
-} H;
+} HArrayCopy;
 
 /* External variables */
-extern const uint8_t source[4];
+extern const uint8_t sourceArrayCopy[4];
 
 /* Function prototypes */
-void reversed(uint8_t cnx_return[4], const uint8_t p[4]);
+void reversedArrayCopy(uint8_t cnx_return[4], const uint8_t p[4]);
+uint32_t runArrayCopy(void);
 
 #ifdef __cplusplus
 }

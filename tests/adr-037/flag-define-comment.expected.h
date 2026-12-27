@@ -13,10 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t counter;
+extern const uint32_t counterFlag;
 
 /* Function prototypes */
-void setup(void);
+void setupFlag(void);
 
 #ifdef __cplusplus
 }

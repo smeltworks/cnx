@@ -4,18 +4,18 @@
 // include hop(s); the copy is bounded by the imported declaration's capacity.
 #include "string-relay.cnx"
 
-void fill() {
-    narrowShared <- "abc";
+void fillCopyTransitive() {
+    narrowSharedString <- "abc";
 }
 
-scope Writer {
+scope WriterCopyTransitive {
     public void go() {
-        global.narrowShared <- "xy";
+        global.narrowSharedString <- "xy";
     }
 }
 
-i32 main() {
-    fill();
-    Writer.go();
+u32 runCopyTransitive() {
+    fillCopyTransitive();
+    WriterCopyTransitive.go();
     return 0;
 }

@@ -11,14 +11,14 @@
 
 void onNames(cstring[2] names) {}
 
-void passed() {
+void passedPointer() {
     install(c_int);
     install(c_other);
     install(c_both);
     install(c_inner_only);
 }
 
-void declared() {
+void declaredPointer() {
     onNames fromBoth <- c_both;
     onNames fromOther <- c_other;
 }

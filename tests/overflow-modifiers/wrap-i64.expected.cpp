@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "wrap-i64.test.hpp"
+
 #include <stdint.h>
 #include <limits.h>
 
@@ -10,7 +12,7 @@
 // Tests: wrap modifier for i64 type (-9223372036854775808 to 9223372036854775807)
 // Validates: overflow wraps to min, underflow wraps to max
 // Issue #19: Add wrap modifier tests for all integer types
-int main(void) {
+uint32_t runWrapI64(void) {
     int64_t val = 9223372036854775807;
     val += 1;
     if (val != (int64_t)INT64_MIN) {

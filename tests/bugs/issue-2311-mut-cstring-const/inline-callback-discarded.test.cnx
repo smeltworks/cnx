@@ -4,7 +4,7 @@
 // is E0708.
 #include "lib/callback-checks.h"
 
-void main() {
+void entryDiscarded() {
     if (g_count = C_NULL || g_counts[0] = C_NULL || g_counts[1] = C_NULL || g_done = C_NULL) {
         return;
     }

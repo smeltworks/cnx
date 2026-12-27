@@ -31,37 +31,37 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // rejected with E0701 because the brackets made the operand look like a bare
 // value. All five productions that carry a controlling expression appear, so
 // a fix that reached only one of them leaves this fixture failing.
-uint8_t n = 3U;
+uint8_t nComparisons = 3U;
 
-extern const bool ready = !false;
+extern const bool readyComparisons = !false;
 
-uint8_t hits = 0U;
+uint8_t hitsComparisons = 0U;
 
-int main(void) {
-    if ((n < 5) && (n > 1)) {
-        hits = cnx_clamp_add_u8(hits, 1U);
+void entryComparisons(void) {
+    if ((nComparisons < 5) && (nComparisons > 1)) {
+        hitsComparisons = cnx_clamp_add_u8(hitsComparisons, 1U);
     }
-    if ((n == 0) || (n >= 32)) {
-        hits = cnx_clamp_add_u8(hits, 1U);
+    if ((nComparisons == 0) || (nComparisons >= 32)) {
+        hitsComparisons = cnx_clamp_add_u8(hitsComparisons, 1U);
     }
-    if ((n < 5)) {
-        hits = cnx_clamp_add_u8(hits, 1U);
+    if ((nComparisons < 5)) {
+        hitsComparisons = cnx_clamp_add_u8(hitsComparisons, 1U);
     }
-    if (((n < 5) && (n > 1))) {
-        hits = cnx_clamp_add_u8(hits, 1U);
+    if (((nComparisons < 5) && (nComparisons > 1))) {
+        hitsComparisons = cnx_clamp_add_u8(hitsComparisons, 1U);
     }
-    if ((ready == true) && (n != 0)) {
-        hits = cnx_clamp_add_u8(hits, 1U);
+    if ((readyComparisons == true) && (nComparisons != 0)) {
+        hitsComparisons = cnx_clamp_add_u8(hitsComparisons, 1U);
     }
-    while ((n > 0) && (hits < 10)) {
-        n = cnx_clamp_sub_u8(n, 1U);
+    while ((nComparisons > 0) && (hitsComparisons < 10)) {
+        nComparisons = cnx_clamp_sub_u8(nComparisons, 1U);
     }
     do {
-        n = cnx_clamp_add_u8(n, 1U);
-    } while ((n < 3));
+        nComparisons = cnx_clamp_add_u8(nComparisons, 1U);
+    } while ((nComparisons < 3));
     for (uint8_t i = 0U; (i < 3); i = cnx_clamp_add_u8(i, 1U)) {
-        hits = cnx_clamp_add_u8(hits, 1U);
+        hitsComparisons = cnx_clamp_add_u8(hitsComparisons, 1U);
     }
-    const uint8_t picked = ((n > 1)) ? 1U : 0U;
-    hits = cnx_clamp_add_u8(hits, picked);
+    const uint8_t picked = ((nComparisons > 1)) ? 1U : 0U;
+    hitsComparisons = cnx_clamp_add_u8(hitsComparisons, picked);
 }

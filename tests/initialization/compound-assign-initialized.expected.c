@@ -33,7 +33,7 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Test: Compound assignment on initialized variables should work
 // Issue #1012: Ensure we didn't break the happy path
-int main(void) {
+uint32_t runInitialized(void) {
     uint32_t sum = 0U;
     sum = cnx_clamp_add_u32(sum, 5U);
     if (sum != 5) {
@@ -84,7 +84,7 @@ int main(void) {
     if (v != 4) {
         return 10U;
     }
-    Point p = { .x = 10U, .y = 20U };
+    PointInitialized p = { .x = 10U, .y = 20U };
     p.x = cnx_clamp_add_u32(p.x, 5U);
     if (p.x != 15) {
         return 11U;

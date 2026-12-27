@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t x;
+extern uint32_t xWrapGlobal;
 
 /* Function prototypes */
-uint8_t f(void);
+uint8_t fWrapGlobal(void);
+uint32_t runWrapGlobal(void);
 
 #ifdef __cplusplus
 }

@@ -728,6 +728,7 @@
     "unprototyped",
     "unqual",
     "unrepresentable",
+    "unsequenced",
     "unspliced",
     "unstartable",
     "unstub",

@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 void calculateSum(const int32_t a, const int32_t b, int32_t* result);
+void entryOutputParameter(void);
 
 #ifdef __cplusplus
 }

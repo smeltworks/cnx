@@ -80,7 +80,7 @@ scope AtomicTest {
     }
 }
 
-void main() {
+void entryModifier() {
 
     // Test reading atomic values via this. accessor
     (void)AtomicTest.getCounterU8();

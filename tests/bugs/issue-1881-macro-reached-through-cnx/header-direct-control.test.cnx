@@ -3,7 +3,7 @@
 #include "lib/hw.h"
 #include "lib/hw-user.cnx"
 
-u32 main() {
+u32 entryControl() {
     hw_reset();
     i32 count <- hw_count;
     hw_dev_t dev <- { id: 1 };

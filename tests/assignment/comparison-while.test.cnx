@@ -11,7 +11,7 @@ u32 sumUntilLimit(u32 limit) {
     return sum;
 }
 
-u32 main() {
+u32 runComparison() {
     // Use variables to avoid cppcheck null pointer warning
     u32 five <- 5;
     u32 zero <- 0;

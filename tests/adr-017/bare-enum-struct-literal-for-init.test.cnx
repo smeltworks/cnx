@@ -1,19 +1,19 @@
 // test-execution
 // Tests: a struct literal declared in a for header resolves its fields' bare enum members (#1991 review)
-enum Color {
+enum ColorInit {
     RED,
     GREEN
 }
-struct Pt {
-    Color c;
+struct PtInit {
+    ColorInit c;
     u8 x;
 }
 
-u32 main() {
+u32 runInit() {
     mut u8 i <- 0;
     mut u8 seen <- 0;
-    for (Pt p <- { c: GREEN, x: 1 }; i < 2; i +<- 1) {
-        if (p.c = Color.GREEN) {
+    for (PtInit p <- { c: GREEN, x: 1 }; i < 2; i +<- 1) {
+        if (p.c = ColorInit.GREEN) {
             seen +<- p.x;
         }
     }

@@ -5,7 +5,7 @@
 
 #include "cross-file-public-const.test.h"
 
-#include <public-config.h>
+#include <bugs/issue-1190-cross-file-private-member/public-config.h>
 
 #include <stdint.h>
 

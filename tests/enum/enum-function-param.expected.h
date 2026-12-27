@@ -14,15 +14,16 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Status__OK = 0,
-    Status__WARNING = 1,
-    Status__ERROR = 2,
-    Status__CRITICAL = 3
-} Status;
+    StatusFunctionParam__OK = 0,
+    StatusFunctionParam__WARNING = 1,
+    StatusFunctionParam__ERROR = 2,
+    StatusFunctionParam__CRITICAL = 3
+} StatusFunctionParam;
 
 /* Function prototypes */
-uint32_t getStatusCode(const Status s);
-uint32_t getStatusPriority(const Status s);
+uint32_t getStatusCodeFunctionParam(const StatusFunctionParam s);
+uint32_t getStatusPriority(const StatusFunctionParam s);
+uint32_t runFunctionParam(void);
 
 #ifdef __cplusplus
 }

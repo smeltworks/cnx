@@ -5,14 +5,14 @@
 #include <chain-types-mid.cnx>
 
 scope Navigator {
-    mut Waypoint current <- { position: { x: 0, y: 0, z: 0 }, id: 0 };
-    mut Waypoint destination;
+    mut WaypointMid current <- { position: { x: 0, y: 0, z: 0 }, id: 0 };
+    mut WaypointMid destination;
 
-    public void setDestination(Waypoint wp) {
+    public void setDestination(WaypointMid wp) {
         this.destination <- wp;
     }
 
-    public Waypoint getDestination() {
+    public WaypointMid getDestination() {
         return this.destination;
     }
 
@@ -25,13 +25,13 @@ scope Navigator {
     }
 }
 
-u32 main() {
+u32 runForward() {
     ChainTypesBase.Coordinate dest <- { x: 100, y: 200, z: 50 };
-    Waypoint wp <- { position: dest, id: 42 };
+    WaypointMid wp <- { position: dest, id: 42 };
 
     Navigator.setDestination(wp);
 
-    Waypoint retrieved <- Navigator.getDestination();
+    WaypointMid retrieved <- Navigator.getDestination();
     if (retrieved.id != 42) {
         return 1;
     }

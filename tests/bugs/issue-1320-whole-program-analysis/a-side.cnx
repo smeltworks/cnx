@@ -12,7 +12,7 @@ u32 declaredHere() {
 // assertion below. It takes the function-body form because that is the
 // spelling that also compiles (ADR-029, and #1497/#1498 for the file-scope
 // form).
-u32 useLocal() {
+u32 useLocalSide() {
     declaredHere ownRef <- declaredHere;
     return ownRef();
 }

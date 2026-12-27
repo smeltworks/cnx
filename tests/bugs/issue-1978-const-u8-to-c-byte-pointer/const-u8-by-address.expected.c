@@ -7,34 +7,34 @@
 
 // test-execution
 // #1978: a `u8` passed to a C `const uint8_t*` is passed by its address. It
-// was `sum_u8(one, 1U)`, a pointer made from an integer, exit 0. Each call
+// was `sum_u8(oneConstU8, 1U)`, a pointer made from an integer, exit 0. Each call
 // also carries warning E0896: cnx cannot see how `sum_u8` uses it.
-#include "const-byte-sum.h"
+#include "../../../../../../tests/bugs/issue-1978-const-u8-to-c-byte-pointer/const-byte-sum.h"
 
 #include <stdint.h>
 
-const uint8_t one = 7U;
+const uint8_t oneConstU8 = 7U;
 
-const uint8_t table[3] = {1U, 2U, 3U};
+const uint8_t tableConstU8[3] = {1U, 2U, 3U};
 
-int main(void) {
-    const uint32_t all = sum_u8(table, 3);
+uint32_t runConstU8(void) {
+    const uint32_t all = sum_u8(tableConstU8, 3);
     if (all != 6) {
-        return 1;
+        return 1U;
     }
-    const uint32_t fromGlobal = sum_u8(&one, 1U);
+    const uint32_t fromGlobal = sum_u8(&oneConstU8, 1U);
     if (fromGlobal != 7) {
-        return 2;
+        return 2U;
     }
     const uint8_t local = 9U;
     const uint32_t own = sum_u8(&local, 1U);
     if (own != 9) {
-        return 3;
+        return 3U;
     }
     const uint8_t plain = 5U;
     const uint32_t fromPlain = sum_u8(&plain, 1U);
     if (fromPlain != 5) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

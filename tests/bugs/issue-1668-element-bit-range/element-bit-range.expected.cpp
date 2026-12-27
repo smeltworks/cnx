@@ -12,19 +12,19 @@
 // operand typer says and 2.1 already accepts. The assignment classifier asked
 // the ROOT's type instead, saw an array with a two-index subscript, and
 // called it a slice, so a valid program failed with an internal error at 1:0.
-uint8_t row[4] = {0U, 0U, 0U, 0U};
+uint8_t rowElementBit[4] = {0U, 0U, 0U, 0U};
 
-uint8_t matrix[3][3] = {{0U, 0U, 0U}, {0U, 0U, 0U}, {0U, 0U, 0U}};
+uint8_t matrixElementBit[3][3] = {{0U, 0U, 0U}, {0U, 0U, 0U}, {0U, 0U, 0U}};
 
-int main(void) {
-    row[2] = 0xF0U;
-    row[2] = (uint8_t)((row[2] & ~(0xFU << 0)) | (6U << 0));
-    const uint8_t r = row[2U];
+uint32_t runElementBit(void) {
+    rowElementBit[2] = 0xF0U;
+    rowElementBit[2] = (uint8_t)((rowElementBit[2] & ~(0xFU << 0)) | (6U << 0));
+    const uint8_t r = rowElementBit[2U];
     if (r != 0xF6) {
         return 1U;
     }
-    matrix[1][2] = (uint8_t)((matrix[1][2] & ~(0xFU << 4)) | (5U << 4));
-    const uint8_t m = matrix[1U][2U];
+    matrixElementBit[1][2] = (uint8_t)((matrixElementBit[1][2] & ~(0xFU << 4)) | (5U << 4));
+    const uint8_t m = matrixElementBit[1U][2U];
     if (m != 0x50) {
         return 2U;
     }
@@ -33,11 +33,11 @@ int main(void) {
     if (v != 9) {
         return 3U;
     }
-    const uint8_t n = row[1U];
+    const uint8_t n = rowElementBit[1U];
     if (n != 0) {
         return 4U;
     }
-    const uint8_t p = matrix[1U][1U];
+    const uint8_t p = matrixElementBit[1U][1U];
     if (p != 0) {
         return 5U;
     }

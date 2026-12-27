@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "volatile-local.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -32,7 +34,7 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // test-coverage: 30a-local-volatile
 // Tests: Local volatile variable in function scope
 // ADR-064: Volatile keyword for delay loops and optimization prevention
-int main(void) {
+uint32_t runVolatileLocal(void) {
     volatile uint32_t counter = 0U;
     if (counter != 0) {
         return 1U;

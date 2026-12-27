@@ -15,15 +15,15 @@
 /* Scope: EnumNestedRes */
 
 void setNestedStatus(EnumNestedRes__Config* cfg) {
-    cfg->nested.status = Status__RED;
+    cfg->nested.status = StatusResolution__RED;
 }
 
 void setNestedColor(EnumNestedRes__Config* cfg) {
-    cfg->nested.color = Color__GREEN;
+    cfg->nested.color = ColorResolution__GREEN;
 }
 
-int main(void) {
-    EnumNestedRes__Config cfg = { .nested = { .status = Status__GREEN, .color = Color__RED } };
+uint32_t runResolution(void) {
+    EnumNestedRes__Config cfg = { .nested = { .status = StatusResolution__GREEN, .color = ColorResolution__RED } };
     if ((uint32_t)cfg.nested.status != 20) {
         return 1U;
     }

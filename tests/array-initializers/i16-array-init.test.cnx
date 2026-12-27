@@ -1,7 +1,7 @@
 // test-execution
 // Tests: i16 as array element type
 // Coverage: Section 1.2 i16 array element type
-u32 main() {
+u32 runI16Array() {
     // Basic i16 array with initialization
     i16[5] values <- [-32768, -1000, 0, 1000, 32767];
 

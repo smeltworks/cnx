@@ -73,7 +73,7 @@ bool bothPositive(const int32_t a, const int32_t b) {
     return result;
 }
 
-int main(void) {
+uint32_t runConditions(void) {
     const uint32_t iterations = countDownWhile(5U);
     if (iterations != 5) {
         return 1U;

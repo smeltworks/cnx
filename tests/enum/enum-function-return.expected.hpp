@@ -14,11 +14,11 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Color__RED = 0,
-    Color__GREEN = 1,
-    Color__BLUE = 2,
-    Color__YELLOW = 3
-} Color;
+    ColorEnumReturn__RED = 0,
+    ColorEnumReturn__GREEN = 1,
+    ColorEnumReturn__BLUE = 2,
+    ColorEnumReturn__YELLOW = 3
+} ColorEnumReturn;
 typedef enum {
     TrafficLight__STOP = 0,
     TrafficLight__CAUTION = 1,
@@ -26,9 +26,10 @@ typedef enum {
 } TrafficLight;
 
 /* Function prototypes */
-Color getColorByIndex(const uint32_t index);
+ColorEnumReturn getColorByIndex(const uint32_t index);
 TrafficLight getNextLight(const TrafficLight current);
-TrafficLight colorToLight(const Color c);
+TrafficLight colorToLight(const ColorEnumReturn c);
+uint32_t runEnumReturn(void);
 
 #ifdef __cplusplus
 }

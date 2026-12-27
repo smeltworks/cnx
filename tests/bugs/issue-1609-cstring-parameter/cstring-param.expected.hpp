@@ -6,17 +6,20 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const char* lastSeen;
-extern const char* louder;
+extern const char* lastSeenCstring;
+extern const char* louderCstring;
 
 /* Function prototypes */
-void note(const char* label);
+void noteCstring(const char* label);
 void shout(const char* name);
+uint32_t runCstring(void);
 
 #ifdef __cplusplus
 }

@@ -14,24 +14,24 @@
 
 #include <stdint.h>
 
-const uint8_t ROWS = 2U;
+const uint8_t ROWSNestedFill = 2U;
 
 const uint32_t globalGrid[2][3] = {{1U, 1U, 1U}, {2U, 2U, 2U}};
 
 const uint8_t constRows[2][3] = {{4U, 4U, 4U}, {5U, 5U, 5U}};
 
-/* Scope: Lab */
-static const uint8_t Lab__cells[2][2] = {{6U, 6U}, {7U, 7U}};
+/* Scope: LabNestedFill */
+static const uint8_t LabNestedFill__cells[2][2] = {{6U, 6U}, {7U, 7U}};
 
-uint8_t Lab__cell(void) {
-    return Lab__cells[1U][1U];
+uint8_t LabNestedFill__cell(void) {
+    return LabNestedFill__cells[1U][1U];
 }
 
-uint8_t corner(const uint8_t g[2][4]) {
+uint8_t cornerNestedFill(const uint8_t g[2][4]) {
     return g[1U][3U];
 }
 
-int main(void) {
+uint32_t runNestedFill(void) {
     const uint32_t grid[2][3] = {{1U, 1U, 1U}, {2U, 2U, 2U}};
     const uint32_t row[3] = {2U, 2U, 2U};
     const uint32_t cube[2][2][2] = {{{1U, 1U}, {2U, 2U}}, {{3U, 3U}, {4U, 4U}}};
@@ -44,10 +44,10 @@ int main(void) {
             local[cnx_tmp1][cnx_tmp2] = cnx_tmp0[cnx_tmp1][cnx_tmp2];
         }
     }
-    const Frame f = { .buf = {7U, 7U, 7U, 7U}, .rows = {{8U, 8U, 8U}, {9U, 9U, 9U}} };
+    const FrameShapes f = { .buf = {7U, 7U, 7U, 7U}, .rows = {{8U, 8U, 8U}, {9U, 9U, 9U}} };
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
-    const uint8_t passed = corner((const uint8_t[2][4]){{3U, 3U, 3U, 3U}, {4U, 4U, 4U, 4U}});
-    const uint8_t scoped = Lab__cell();
+    const uint8_t passed = cornerNestedFill((const uint8_t[2][4]){{3U, 3U, 3U, 3U}, {4U, 4U, 4U, 4U}});
+    const uint8_t scoped = LabNestedFill__cell();
     if (globalGrid[1U][2U] != 2) {
         return 1U;
     }

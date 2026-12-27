@@ -9,19 +9,19 @@
 
 #include "register-declarations.cnx"
 
-void configure(u32 mode) {
+void configureRw(u32 mode) {
     HW.CTRL <- mode;
     HW.CTRL[3] <- true;
     HW.SET[0] <- true;
     HW.COMMAND <- 0x42;
 }
 
-u32 poll() {
+u32 pollRw() {
     return HW.STATUS + HW.CTRL;
 }
 
-void main() {
-    configure(1);
-    u32 status <- poll();
+void entryRw() {
+    configureRw(1);
+    u32 status <- pollRw();
     HW.CTRL <- status;
 }

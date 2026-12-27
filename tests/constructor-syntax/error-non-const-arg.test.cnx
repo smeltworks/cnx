@@ -4,6 +4,6 @@
 #include "constructor-stubs.h"
 
 mut u8 mutablePin <- 10;
-Adafruit_MAX31856 thermocouple(mutablePin);
+Adafruit_MAX31856 thermocoupleNonConst(mutablePin);
 
-void main() {}
+void entryNonConst() {}

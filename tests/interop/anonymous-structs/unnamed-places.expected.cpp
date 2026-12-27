@@ -16,7 +16,7 @@
 // must run once. A string for an array member is written in C++ as its
 // characters, each cast to the element's type (GCC before 11 takes no string
 // literal in a C++ designated initializer)
-#include "unnamed_places.h"
+#include "../../../../../../tests/interop/anonymous-structs/unnamed_places.h"
 
 #include <stdint.h>
 
@@ -33,14 +33,14 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-uint32_t calls = 0U;
+uint32_t callsPlaces = 0U;
 
-uint32_t pick(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
-    return calls % 2U;
+uint32_t pickPlaces(void) {
+    callsPlaces = cnx_clamp_add_u32(callsPlaces, 1U);
+    return callsPlaces % 2U;
 }
 
-void fill(Panel& panel, const uint32_t i, const uint8_t k) {
+void fillPlaces(Panel& panel, const uint32_t i, const uint8_t k) {
     /* ADR-014 / Issue #2602: the member's struct type has no name, so the value's type is named by decltype from the member it is written to. */
     typedef decltype(panel.timing) cnx_tmp0;
     panel.timing = cnx_tmp0{ .clock = 1000U, .width = 320U };
@@ -62,8 +62,8 @@ void fill(Panel& panel, const uint32_t i, const uint8_t k) {
     panel.either = cnx_tmp5{ .wide = 15U };
     /* ADR-014 / Issue #2602: the member's struct type has no name, so the value's type is named by decltype from the member it is written to. */
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
-    const decltype(panel.items[pick()].pairs) cnx_tmp6 = {{ .lo = 31U, .hi = 32U }, { .lo = 33U, .hi = 34U }};
-    auto *const cnx_tmp7 = &panel.items[pick()].pairs;
+    const decltype(panel.items[pickPlaces()].pairs) cnx_tmp6 = {{ .lo = 31U, .hi = 32U }, { .lo = 33U, .hi = 34U }};
+    auto *const cnx_tmp7 = &panel.items[pickPlaces()].pairs;
     for (uint32_t cnx_tmp8 = 0U; cnx_tmp8 < 2U; cnx_tmp8++) {
         (*cnx_tmp7)[cnx_tmp8] = cnx_tmp6[cnx_tmp8];
     }
@@ -72,73 +72,73 @@ void fill(Panel& panel, const uint32_t i, const uint8_t k) {
     panel.outer.deep = (k == 1) ? cnx_tmp9{ .a = 41U, .b = 42U } : cnx_tmp9{ .a = 43U, .b = 44U };
 }
 
-int main(void) {
+uint32_t runPlaces(void) {
     /* ADR-045 / Issue #2602: a string literal for an array member is written as its characters (GCC before 11 takes no string literal in a C++ designated initializer). */
     Panel panel = { .timing = { .clock = 0U, .width = 0U }, .outer = { .deep = { .a = 0U, .b = 0U }, .c = 0U }, .pairs = {{ .lo = 0U, .hi = 0U }, { .lo = 0U, .hi = 0U }, { .lo = 0U, .hi = 0U }}, .either = { .wide = 0U }, .items = {{ .pairs = {{ .lo = 21U, .hi = 22U }, { .lo = 23U, .hi = 24U }}, .n = 29U }, { .pairs = {{ .lo = 25U, .hi = 26U }, { .lo = 27U, .hi = 28U }}, .n = 30U }}, .label = { 'a', 'b', '\0' }, .raw = { (uint8_t)'\377', (uint8_t)'b', (uint8_t)'\0' } };
-    fill(panel, 1U, 1U);
+    fillPlaces(panel, 1U, 1U);
     if (panel.timing.clock != 1000) {
-        return 1;
+        return 1U;
     }
     if (panel.timing.width != 320) {
-        return 2;
+        return 2U;
     }
     if (panel.outer.deep.a != 41) {
-        return 3;
+        return 3U;
     }
     if (panel.outer.deep.b != 42) {
-        return 4;
+        return 4U;
     }
     if (panel.outer.c != 6) {
-        return 5;
+        return 5U;
     }
     if (panel.pairs[0U].lo != 7) {
-        return 6;
+        return 6U;
     }
     if (panel.pairs[1U].lo != 13) {
-        return 7;
+        return 7U;
     }
     if (panel.pairs[1U].hi != 14) {
-        return 8;
+        return 8U;
     }
     if (panel.pairs[2U].hi != 12) {
-        return 9;
+        return 9U;
     }
     if (panel.either.wide != 15) {
-        return 10;
+        return 10U;
     }
-    if (calls != 1) {
-        return 11;
+    if (callsPlaces != 1) {
+        return 11U;
     }
     if (panel.items[1U].pairs[0U].lo != 31) {
-        return 12;
+        return 12U;
     }
     if (panel.items[1U].pairs[1U].hi != 34) {
-        return 13;
+        return 13U;
     }
     if (panel.items[0U].pairs[0U].lo != 21) {
-        return 14;
+        return 14U;
     }
     if (panel.items[1U].n != 30) {
-        return 15;
+        return 15U;
     }
     if (panel.label[1U] != 'b') {
-        return 16;
+        return 16U;
     }
     if (panel.raw[0U] != 255) {
-        return 17;
+        return 17U;
     }
     if (panel.raw[2U] != 0) {
-        return 18;
+        return 18U;
     }
-    fill(panel, 0U, 2U);
+    fillPlaces(panel, 0U, 2U);
     if (panel.outer.deep.a != 43) {
-        return 19;
+        return 19U;
     }
     if (panel.pairs[0U].hi != 14) {
-        return 20;
+        return 20U;
     }
     if (panel.items[0U].pairs[0U].lo != 31) {
-        return 21;
+        return 21U;
     }
-    return 0;
+    return 0U;
 }

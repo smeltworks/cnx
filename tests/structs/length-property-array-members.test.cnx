@@ -13,7 +13,7 @@ struct Dataset {
     u8 count;
 }
 
-u32 main() {
+u32 runPropertyMembers() {
     mut Dataset data;
     data.id <- 12345;
     data.count <- 5;

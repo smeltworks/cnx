@@ -34,7 +34,7 @@ uint8_t Foo__useInExpression(void) {
     return result;
 }
 
-int main(void) {
+uint32_t runBareReference(void) {
     const uint32_t val = Foo__getConstant();
     if (val != 42) {
         return 1U;

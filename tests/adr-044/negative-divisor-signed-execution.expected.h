@@ -19,6 +19,7 @@ int32_t halfQuotient(const uint16_t value);
 int64_t countQuotient(const uint32_t value);
 int64_t countRest(const uint32_t value);
 int32_t inPlace(const uint8_t value);
+uint32_t runSigned(void);
 
 #ifdef __cplusplus
 }

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "use-c-enum-values.test.hpp"
+
 // test-execution
 // test-coverage: 30-use-c-enum-values
 // Tests: Using C enums with explicit values
@@ -11,7 +13,7 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runEnumValues(void) {
     const int32_t ok = STATUS_OK;
     const int32_t err = STATUS_ERROR;
     const int32_t pending = STATUS_PENDING;

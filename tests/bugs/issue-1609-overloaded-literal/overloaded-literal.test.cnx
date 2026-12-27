@@ -7,7 +7,7 @@
 // `int` and none an `unsigned int`, the literal is the `int` it is.
 #include "bus.hpp"
 
-i32 main() {
+u32 runOverloaded() {
     mut Bus bus;
 
     mut i32 got <- bus.begin(5);

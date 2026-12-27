@@ -13,9 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-int32_t sample(void);
-int32_t level(void);
-uint8_t run(void);
+int32_t sampleUnnamedTypedef(void);
+int32_t levelUnnamedTypedef(void);
+uint8_t runUnnamedTypedef(void);
 
 #ifdef __cplusplus
 }

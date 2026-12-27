@@ -30,32 +30,32 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // that element with the field's string<N> capacity, terminated like every
 // string write (#1731)
 // #1569: the field is declared char items[3][9], each element string<8>
-int main(void) {
-    Config cfg = {};
+uint32_t runElementWrite(void) {
+    ConfigElementWrite cfg = {};
     cfg.count = 3U;
     cnx_string_copy(cfg.items[0], "hi", 8U);
     cnx_string_copy(cfg.items[1], "seven c", 8U);
     cnx_string_copy(cfg.items[2], "", 8U);
     if (strcmp(cfg.items[0U], "hi") != 0) {
-        return 1;
+        return 1U;
     }
     if (strcmp(cfg.items[1U], "seven c") != 0) {
-        return 2;
+        return 2U;
     }
     if ((uint32_t) strlen(cfg.items[2U]) != 0) {
-        return 3;
+        return 3U;
     }
     if ((uint32_t) strlen(cfg.items[0U]) != 2) {
-        return 4;
+        return 4U;
     }
     if ((uint32_t) strlen(cfg.items[1U]) != 7) {
-        return 5;
+        return 5U;
     }
     if (cfg.count != 3) {
-        return 6;
+        return 6U;
     }
     if (3 != 3) {
-        return 7;
+        return 7U;
     }
-    return 0;
+    return 0U;
 }

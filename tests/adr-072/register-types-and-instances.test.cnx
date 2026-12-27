@@ -5,18 +5,18 @@
 // compile-time constants, so the macros hold plain numbers -- no runtime
 // arithmetic -- and each instance gets its own `NAME__MEMBER` macros.
 
-u32 GPIO_BASE <- 0x401B8000;
+u32 GPIO_BASEInstances <- 0x401B8000;
 u32 ISR_OFFSET <- 0x18;
 
-register GpioPort {
+register GpioPortInstances {
     0x00 rw u32 DR,
     0x08 ro u32 PSR,
     ISR_OFFSET w1c u32 ISR,
     0x84 wo u32 DR_SET,
 }
 
-GpioPort GPIO1(GPIO_BASE);
-GpioPort GPIO2(GPIO_BASE + 0x4000);
+GpioPortInstances GPIO1Instances(GPIO_BASEInstances);
+GpioPortInstances GPIO2Instances(GPIO_BASEInstances + 0x4000);
 
 // A vendor-style (CMSIS) type name is allowed, not required
 register UART_Type {
@@ -24,9 +24,9 @@ register UART_Type {
     0x04 ro u8 STATUS,
 }
 
-UART_Type UART0(0x4006A000);
+UART_Type UART0Instances(0x4006A000);
 
-scope Motor {
+scope MotorInstances {
     public register PwmChannel {
         0x00 rw u16 DUTY,
     }
@@ -38,13 +38,13 @@ scope Motor {
     }
 }
 
-void main() {
-    GPIO1.DR <- 1;
-    GPIO2.DR <- 2;
-    u32 pins <- GPIO1.PSR;
-    GPIO1.ISR <- 0x01;
-    GPIO2.DR_SET <- pins;
-    UART0.DATA <- 0x41;
-    u8 status <- UART0.STATUS;
-    Motor.stop();
+void entryInstances() {
+    GPIO1Instances.DR <- 1;
+    GPIO2Instances.DR <- 2;
+    u32 pins <- GPIO1Instances.PSR;
+    GPIO1Instances.ISR <- 0x01;
+    GPIO2Instances.DR_SET <- pins;
+    UART0Instances.DATA <- 0x41;
+    u8 status <- UART0Instances.STATUS;
+    MotorInstances.stop();
 }

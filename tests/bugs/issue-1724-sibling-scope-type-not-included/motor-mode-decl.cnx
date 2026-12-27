@@ -1,7 +1,7 @@
-// Helper for typer-sees-own-closure-error, the sibling: declares `Mode`
+// Helper for typer-sees-own-closure-error, the sibling: declares `ModeModes`
 // inside scope Motor. motor-mode-bad.cnx never includes it.
-scope Motor {
-    public enum Mode {
+scope MotorBad {
+    public enum ModeModes {
         IDLE,
         RUN
     }

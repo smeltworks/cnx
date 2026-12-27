@@ -33,26 +33,26 @@
 //
 // C++ mode is stronger still -- `const SensorReading&` is a reference, so it
 // is a hard `invalid conversion` error rather than a warning.
-#include <reading-handlers.hpp>
-#include "sensor_api.h"
+#include <bugs/issue-1544-cross-file-callback/reading-handlers.hpp>
+#include "../../../../../../tests/bugs/issue-1544-cross-file-callback/sensor_api.h"
 
 #include <stdint.h>
 
-// The cross-file wiring. `onEventCrossFile` is declared in reading-handlers.cnx
+// The cross-file wiring. `onEventCrossFileReading` is declared in reading-handlers.cnx
 // and named here, which is the single difference this fixture turns on.
 void wireAcrossFiles(void) {
-    register_reading_handler(onEventCrossFile);
+    register_reading_handler(onEventCrossFileReading);
 }
 
-int main(void) {
-    global_witness = 0U;
+uint32_t runFileCallback(void) {
+    global_witnessReading = 0U;
     wireAcrossFiles();
-    if (global_witness != 5) {
+    if (global_witnessReading != 5) {
         return 1U;
     }
-    global_witness = 0U;
-    wireLocally();
-    if (global_witness != 5) {
+    global_witnessReading = 0U;
+    wireLocallyReading();
+    if (global_witnessReading != 5) {
         return 2U;
     }
     return 0U;

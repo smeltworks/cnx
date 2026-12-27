@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "reddit-example.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // test-execution
 // Tests: bit indexing example for Reddit post
-int main(void) {
+uint32_t runRedditExample(void) {
     uint8_t header = 0U;
     header = (uint8_t)((header & ~(0xFU << 0)) | (5U << 0));
     header = (uint8_t)((header & ~(0x3U << 4)) | (2U << 4));

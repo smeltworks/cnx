@@ -3,25 +3,25 @@
 // as a TYPE is a property of where it is declared and what names it as a field
 // type, so both facts have to reach across the include for the rule to fire.
 
-struct Pixel {
+struct PixelDeclarations {
     u32 v;
 }
 
-void onDown(Pixel p) {}
+void onDownDeclarations(PixelDeclarations p) {}
 
-void onUp(Pixel p) {}
+void onUpDeclarations(PixelDeclarations p) {}
 
 // Not used as anyone's field type -- the imported negative control.
-void plain(Pixel p) {}
+void plainDeclarations(PixelDeclarations p) {}
 
 // Differs in return type -- the imported E0879 control.
-u32 mismatched(Pixel p) {
+u32 mismatchedDeclarations(PixelDeclarations p) {
     return 0;
 }
 
-struct Handler {
-    onDown down;
-    onUp up;
+struct HandlerDeclarations {
+    onDownDeclarations down;
+    onUpDeclarations up;
 }
 
-void takesDown(onDown cb) {}
+void takesDownDeclarations(onDownDeclarations cb) {}

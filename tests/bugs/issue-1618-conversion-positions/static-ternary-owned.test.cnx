@@ -4,8 +4,8 @@
 // E0910, reported by the first analyzer stage that can detect it: the
 // integer-conversion stage, which runs before the static-storage one.
 
-bool C <- true;
-u8 BASE <- 200;
-u8 X <- (C = true) ? BASE + BASE : 0;
+bool COwned <- true;
+u8 BASEOwned <- 200;
+u8 XOwned <- (COwned = true) ? BASEOwned + BASEOwned : 0;
 
-void main() {}
+void entryOwned() {}

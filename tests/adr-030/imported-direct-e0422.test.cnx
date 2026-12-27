@@ -4,41 +4,41 @@
 
 #include "adr-030-lib.cnx"
 
-u32 g <- laterGlobal();
+u32 gE0422 <- laterGlobalE0422();
 
-void top() {
+void topE0422() {
     u32 seen <- libValue();
-    u32 a <- laterTop();
-    for (u32 i <- laterFor(); i < 3; i +<- 1) {
+    u32 a <- laterTopE0422();
+    for (u32 i <- laterForE0422(); i < 3; i +<- 1) {
         u32 c <- i;
     }
 }
 
-scope S {
-    u32 m <- laterMember();
+scope SE0422 {
+    u32 m <- laterMemberE0422();
 
     public void go() {
         u32 seen <- libValue();
-        u32 b <- laterMethod();
+        u32 b <- laterMethodE0422();
     }
 }
 
-u32 laterGlobal() {
+u32 laterGlobalE0422() {
     return 1;
 }
 
-u32 laterTop() {
+u32 laterTopE0422() {
     return 1;
 }
 
-u32 laterFor() {
+u32 laterForE0422() {
     return 1;
 }
 
-u32 laterMember() {
+u32 laterMemberE0422() {
     return 1;
 }
 
-u32 laterMethod() {
+u32 laterMethodE0422() {
     return 1;
 }

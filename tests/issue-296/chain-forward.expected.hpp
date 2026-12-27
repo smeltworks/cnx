@@ -6,18 +6,20 @@
  * Header file for cross-language interoperability
  */
 
-#include <chain-types-mid.hpp>
-#include <chain-types-base.hpp>
+#include <stdint.h>
+#include <issue-296/chain-types-mid.hpp>
+#include <issue-296/chain-types-base.hpp>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void Navigator__setDestination(const Waypoint& wp);
-Waypoint Navigator__getDestination(void);
+void Navigator__setDestination(const WaypointMid& wp);
+WaypointMid Navigator__getDestination(void);
 void Navigator__moveTo(const ChainTypesBase__Coordinate& pos);
 ChainTypesBase__Coordinate Navigator__getCurrentPosition(void);
+uint32_t runForward(void);
 
 #ifdef __cplusplus
 }

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "u16-arithmetic.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -31,7 +33,7 @@ static inline uint16_t cnx_clamp_sub_u16(uint16_t a, uint32_t b) {
 // test-execution
 // Tests: u16 arithmetic operations (+, -, *, /, %)
 // Coverage: Section 4.1-4.5 for u16 type
-int main(void) {
+uint32_t runU16(void) {
     const uint16_t a = 30000U;
     const uint16_t b = 15000U;
     const uint16_t sum = cnx_clamp_add_u16(a, b);

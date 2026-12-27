@@ -1,2 +1,2 @@
-// The file-scope `N` both scope files include
-u32 N <- 8;
+// The file-scope `NN` both scope files include
+u32 NN <- 8;

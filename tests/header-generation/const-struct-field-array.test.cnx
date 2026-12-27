@@ -1,23 +1,23 @@
 // Tests: Struct fields with const-based array dimensions in headers
 
-u8 BUFFER_SIZE <- 8;
-u8 ROWS <- 4;
+u8 BUFFER_SIZEConstField <- 8;
+u8 ROWSConstField <- 4;
 u8 COLS <- 3;
-u8 HEX_SIZE <- 0x10;
-u8 BIN_SIZE <- 0b1010;
+u8 HEX_SIZEConstField <- 0x10;
+u8 BIN_SIZEConstField <- 0b1010;
 
 struct TData {
     // Single dimension with constant
-    u8[BUFFER_SIZE] buffer;
+    u8[BUFFER_SIZEConstField] buffer;
 
     // Multi-dimensional with constants
-    i16[ROWS] matrix[COLS];
+    i16[ROWSConstField] matrix[COLS];
 
     // Hex constant dimension
-    bool[HEX_SIZE] flags;
+    bool[HEX_SIZEConstField] flags;
 
     // Binary constant dimension
-    u16[BIN_SIZE] binary_arr;
+    u16[BIN_SIZEConstField] binary_arr;
 
     // Literal dimension (control case)
     u32[5] literal_arr;
@@ -26,8 +26,8 @@ struct TData {
     i32 value;
 }
 
-mut TData data;
+mut TData dataConstField;
 
-void main() {
-    data.buffer[0] <- 1;
+void entryConstField() {
+    dataConstField.buffer[0] <- 1;
 }

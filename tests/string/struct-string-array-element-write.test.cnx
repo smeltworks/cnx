@@ -4,13 +4,13 @@
 // that element with the field's string<N> capacity, terminated like every
 // string write (#1731)
 // #1569: the field is declared char items[3][9], each element string<8>
-struct Config {
+struct ConfigElementWrite {
     string<8>[3] items;
     u32 count;
 }
 
-i32 main() {
-    mut Config cfg;
+u32 runElementWrite() {
+    mut ConfigElementWrite cfg;
     cfg.count <- 3;
 
     cfg.items[0] <- "hi";

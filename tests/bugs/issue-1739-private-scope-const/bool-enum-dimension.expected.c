@@ -13,13 +13,13 @@
 // (owner ruling on #2014, 2026-10-12)
 const bool FLAG = !false;
 
-const EMode MODE = EMode__STOP;
+const EModeEnumDimension MODEEnumDimension = EModeEnumDimension__STOP;
 
 const uint8_t flagged[1] = {0};
 
 const uint8_t moded[2] = {0};
 
-int main(void) {
+uint32_t runEnumDimension(void) {
     const uint32_t a = 1;
     const uint32_t b = 2;
     if (a != 1) {

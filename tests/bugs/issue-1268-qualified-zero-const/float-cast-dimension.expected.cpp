@@ -15,11 +15,11 @@
 // E0909 "'2.5' is a floating-point value".
 //
 // CONTROL: `(u32)3.99` is 3 -- the cast truncates, it does not round.
-extern const uint8_t two[2] = {};
+extern const uint8_t twoCast[2] = {};
 
-extern const uint8_t three[3] = {};
+extern const uint8_t threeCast[3] = {};
 
-int main(void) {
+uint32_t runCast(void) {
     if (2 != 2) {
         return 1U;
     }

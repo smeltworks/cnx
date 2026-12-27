@@ -4,17 +4,17 @@
 // initializer in `for (bool e <- <here>; ...)`.
 // Matrix cells: for header -- same file.
 
-mut u32 q <- 0;
+mut u32 qFile <- 0;
 
-void helper() {}
+void helperFile() {}
 
-void topLevelFunction() {
+void topLevelFunctionFile() {
     // NEGATIVE CONTROL -- the correct shape.
-    for (bool ok <- safe_div(q, 10, 2, 0); ok = false; ) {}
+    for (bool ok <- safe_div(qFile, 10, 2, 0); ok = false; ) {}
 
     // ASSERTION 1 -- E0884: safe_div with three arguments.
-    for (bool e <- safe_div(q, 10, 2); e = false; ) {}
+    for (bool e <- safe_div(qFile, 10, 2); e = false; ) {}
 
     // ASSERTION 2 -- E0885: the output is a function, not a variable.
-    for (bool f <- safe_div(helper, 10, 2, 0); f = false; ) {}
+    for (bool f <- safe_div(helperFile, 10, 2, 0); f = false; ) {}
 }

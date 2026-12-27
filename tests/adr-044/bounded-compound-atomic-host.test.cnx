@@ -7,39 +7,39 @@
 // compare-exchange loop. A bit write stores the whole place again, so the
 // value it recomposes is narrowed there too.
 
-atomic wrap(0, 9) u8 ticks <- 5;
-atomic clamp(0, 100) u8 level <- 90;
-atomic wrap(10, 20) u8 circle <- 20;
+atomic wrap(0, 9) u8 ticksHost <- 5;
+atomic clamp(0, 100) u8 levelHost <- 90;
+atomic wrap(10, 20) u8 circleHost <- 20;
 // known only at run time: a constant step of 250 is E0868 (ADR-044)
-mut u8 big <- 250;
+mut u8 bigHost <- 250;
 mut bool on <- true;
 
-i32 main() {
+u32 runHost() {
     // operands sharing the bounds: 5 + 7 is 2, then 2 + 7 is 9
-    ticks +<- 7;
-    if (ticks != 2) {
+    ticksHost +<- 7;
+    if (ticksHost != 2) {
         return 1;
     }
-    ticks +<- 7;
-    if (ticks != 9) {
+    ticksHost +<- 7;
+    if (ticksHost != 9) {
         return 2;
     }
 
     // clamp: 90 + 50 is 100
-    level +<- 50;
-    if (level != 100) {
+    levelHost +<- 50;
+    if (levelHost != 100) {
         return 3;
     }
 
     // a mix saturates at the type: 20 + 250 is 255, wrapped into 10 to 20: 13
-    circle +<- big;
-    if (circle != 13) {
+    circleHost +<- bigHost;
+    if (circleHost != 13) {
         return 4;
     }
 
     // a bit write: 100 with bit 7 set is 228, narrowed to 100
-    level[7] <- on;
-    if (level != 100) {
+    levelHost[7] <- on;
+    if (levelHost != 100) {
         return 5;
     }
 

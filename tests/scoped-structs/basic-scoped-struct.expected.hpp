@@ -14,22 +14,23 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Motor__Config {
+typedef struct MotorBasicStruct__Config {
     uint8_t speed;
     uint8_t direction;
     bool enabled;
-} Motor__Config;
+} MotorBasicStruct__Config;
 
 /* External variables */
-extern Motor__Config Motor__current;
+extern MotorBasicStruct__Config MotorBasicStruct__current;
 
 /* Function prototypes */
-void Motor__setSpeed(const uint8_t s);
-uint8_t Motor__getSpeed(void);
-void Motor__setDirection(const uint8_t d);
-void Motor__enable(void);
-void Motor__disable(void);
-bool Motor__isEnabled(void);
+void MotorBasicStruct__setSpeed(const uint8_t s);
+uint8_t MotorBasicStruct__getSpeed(void);
+void MotorBasicStruct__setDirection(const uint8_t d);
+void MotorBasicStruct__enable(void);
+void MotorBasicStruct__disable(void);
+bool MotorBasicStruct__isEnabled(void);
+uint32_t runBasicStruct(void);
 
 #ifdef __cplusplus
 }

@@ -5,7 +5,7 @@ u64 MAX_FILE_SIZE <- 4294967296;
 
 u64 CHUNK_SIZE <- 1048576;
 
-u32 main() {
+u32 runU64Variable() {
 
     // Test 1: Read const into local variable
     u64 maxSize <- MAX_FILE_SIZE;

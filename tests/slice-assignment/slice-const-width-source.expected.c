@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "slice-const-width-source.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -27,7 +29,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // "Slice assignment length (3 bytes) exceeds the source value width (1 bytes)".
 // The const width now folds to a precomputed mask byte-identical to the literal
 // form b[0, 24] (was a runtime `1U << WIDTH` before the #1094 fix).
-int main(void) {
+uint32_t runConstWidth(void) {
     uint8_t buf[8] = {0};
     const uint8_t a = 0U;
     const uint32_t b = 0x12345678U;

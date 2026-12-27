@@ -8,18 +8,18 @@
 #include <stdint.h>
 
 // test-execution
-// #1760 review: the header declared `void put(uint8_t p[0]);` while the .c
+// #1760 review: the header declared `void putHexHeader(uint8_t p[0]);` while the .c
 // defined `p[16]`. The prototype came from a dimension read with parseInt,
 // which gives 0 for `0x10`.
-void put(uint8_t p[16]) {
+void putHexHeader(uint8_t p[16]) {
     p[5] = 1U;
 }
 
-int main(void) {
+uint32_t runHexHeader(void) {
     uint8_t a[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
-    put(a);
+    putHexHeader(a);
     if (a[5U] != 1) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

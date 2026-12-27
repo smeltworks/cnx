@@ -1,39 +1,39 @@
 // test-execution
 // test-adr: 016, 025
 // #2085 review: a const of an enum type is a case label written as its
-// member, at file scope (`M`, `global.M`) and in a scope (`this.M`, bare `M`).
+// member, at file scope (`MTyped`, `global.MTyped`) and in a scope (`this.MTyped`, bare `MTyped`).
 // Keying the label for E0713 must not stop on an internal invariant, and the
 // two members stay two cases.
-enum EMode {
+enum EModeTyped {
     IDLE,
     RUN
 }
 
-EMode M <- EMode.IDLE;
+EModeTyped MTyped <- EModeTyped.IDLE;
 
-u32 atFile(EMode s) {
+u32 atFile(EModeTyped s) {
     switch (s) {
-        case M {
+        case MTyped {
             return 1;
         }
-        case EMode.RUN {
+        case EModeTyped.RUN {
             return 2;
         }
     }
     return 0;
 }
 
-scope Panel {
+scope PanelTyped {
     public enum State {
         OFF,
         ON
     }
 
-    State M <- State.ON;
+    State MTyped <- State.ON;
 
     public u32 rooted(State s) {
         switch (s) {
-            case this.M {
+            case this.MTyped {
                 return 10;
             }
             case State.OFF {
@@ -45,7 +45,7 @@ scope Panel {
 
     public u32 bare(State s) {
         switch (s) {
-            case M {
+            case MTyped {
                 return 30;
             }
             case this.State.OFF {
@@ -56,20 +56,20 @@ scope Panel {
     }
 }
 
-u32 main() {
-    mut u32 got <- atFile(EMode.IDLE);
+u32 runTyped() {
+    mut u32 got <- atFile(EModeTyped.IDLE);
     if (got != 1) {
         return 1;
     }
-    got <- atFile(EMode.RUN);
+    got <- atFile(EModeTyped.RUN);
     if (got != 2) {
         return 2;
     }
-    got <- Panel.rooted(Panel.State.ON);
+    got <- PanelTyped.rooted(PanelTyped.State.ON);
     if (got != 10) {
         return 3;
     }
-    got <- Panel.bare(Panel.State.OFF);
+    got <- PanelTyped.bare(PanelTyped.State.OFF);
     if (got != 40) {
         return 4;
     }

@@ -6,23 +6,28 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    Priority__LOW = 1,
-    Priority__MEDIUM = 5,
-    Priority__HIGH = 10,
-    Priority__CRITICAL = 100
-} Priority;
+    PriorityInt__LOW = 1,
+    PriorityInt__MEDIUM = 5,
+    PriorityInt__HIGH = 10,
+    PriorityInt__CRITICAL = 100
+} PriorityInt;
 typedef enum {
-    Flags__NONE = 0,
-    Flags__READ = 1,
-    Flags__WRITE = 2,
-    Flags__EXECUTE = 4
-} Flags;
+    FlagsInt__NONE = 0,
+    FlagsInt__READ = 1,
+    FlagsInt__WRITE = 2,
+    FlagsInt__EXECUTE = 4
+} FlagsInt;
+
+/* Function prototypes */
+uint32_t runInt(void);
 
 #ifdef __cplusplus
 }

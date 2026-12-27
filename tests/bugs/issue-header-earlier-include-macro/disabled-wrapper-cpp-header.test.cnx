@@ -5,6 +5,6 @@
 #include "lib/off-wrap-config.h"
 #include "lib/off-wrap-outer.h"
 
-u32 main() {
+u32 runDisabled() {
     return 0;
 }

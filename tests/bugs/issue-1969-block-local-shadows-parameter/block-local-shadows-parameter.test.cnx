@@ -5,7 +5,7 @@
 // primitive parameter, `cfg->a` for a struct parameter -- neither compiles.
 // After the block, the name is the parameter again.
 
-struct Pair {
+struct PairBlockLocal {
     u8 a;
     u32 b;
 }
@@ -23,10 +23,10 @@ u32 shadowPrimitive(mut u32 x) {
     return x;
 }
 
-u32 shadowStruct(Pair cfg) {
+u32 shadowStruct(PairBlockLocal cfg) {
     u32 flag <- 1;
     if (flag = 1) {
-        Pair cfg <- { a: 7, b: 9 };
+        PairBlockLocal cfg <- { a: 7, b: 9 };
         u8 inner <- cfg.a;
         if (inner != 7) {
             return 8;
@@ -35,7 +35,7 @@ u32 shadowStruct(Pair cfg) {
     return cfg.b;
 }
 
-u32 main() {
+u32 runBlockLocal() {
     mut u32 v <- 3;
     u32 primitive <- shadowPrimitive(v);
     if (primitive = 9) {
@@ -44,7 +44,7 @@ u32 main() {
     if (primitive != 4) {
         return 2;
     }
-    Pair p <- { a: 1, b: 4 };
+    PairBlockLocal p <- { a: 1, b: 4 };
     u32 member <- shadowStruct(p);
     if (member = 8) {
         return 3;

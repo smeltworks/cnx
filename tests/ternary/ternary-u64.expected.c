@@ -11,32 +11,32 @@
 // test-execution
 // ADR-022: Ternary operator test for u64
 // Tests: ternary with u64 in conditions and branches
-uint64_t getMax(const uint64_t a, const uint64_t b) {
+uint64_t getMaxTernaryU64(const uint64_t a, const uint64_t b) {
     return (a > b) ? a : b;
 }
 
-uint64_t getMin(const uint64_t a, const uint64_t b) {
+uint64_t getMinTernaryU64(const uint64_t a, const uint64_t b) {
     return (a < b) ? a : b;
 }
 
-int main(void) {
+uint32_t runTernaryU64(void) {
     const uint64_t a = 1000ULL;
     const uint64_t b = 2000ULL;
     const uint64_t c = 3000ULL;
     const uint64_t d = 500ULL;
-    const uint64_t maxResult1 = getMax(a, b);
+    const uint64_t maxResult1 = getMaxTernaryU64(a, b);
     if (maxResult1 != 2000) {
         return 1U;
     }
-    const uint64_t maxResult2 = getMax(c, d);
+    const uint64_t maxResult2 = getMaxTernaryU64(c, d);
     if (maxResult2 != 3000) {
         return 2U;
     }
-    const uint64_t minResult1 = getMin(a, b);
+    const uint64_t minResult1 = getMinTernaryU64(a, b);
     if (minResult1 != 1000) {
         return 3U;
     }
-    const uint64_t minResult2 = getMin(c, d);
+    const uint64_t minResult2 = getMinTernaryU64(c, d);
     if (minResult2 != 500) {
         return 4U;
     }

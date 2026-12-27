@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "callback-header-reversed.test.h"
+
 // The same pair, discovered in the other order.
 // Issue #2474: two headers declare handler_t, one taking a const pointer and
 // one a plain pointer. Each file's callback is checked against the handler_t
@@ -10,7 +12,7 @@
 #include "lib/handler-b.h"
 #include "lib/handler-a.h"
 
-int main(void) {
-    useA();
-    useB();
+void entryCallbackReversed(void) {
+    useAHandler();
+    useBHandlerB();
 }

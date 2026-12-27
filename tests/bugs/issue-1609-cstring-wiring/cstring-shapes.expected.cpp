@@ -14,9 +14,9 @@
 // - a read-only `cstring[2]` is `const char* const*`, a `mut` one `const char**`;
 // - `const line_t`, a `char[16]` typedef, is `const char*` where a parameter;
 // - a returned `string<8>` is C's first parameter, so `text` is its second;
-// - `relabel`'s `mut` is about its own copy of the pointer, and its file and
+// - `relabelRelabel`'s `mut` is about its own copy of the pointer, and its file and
 //   this one each had a different answer about it.
-#include "cstring-shapes.h"
+#include "../../../../../../tests/bugs/issue-1609-cstring-wiring/cstring-shapes.h"
 #include "relabel-library.hpp"
 
 #include <stdint.h>
@@ -47,7 +47,7 @@ void onLine(const char* line) {
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void onLabel(char cnx_return[9], const char* text) {
+void onLabelCstringShapes(char cnx_return[9], const char* text) {
     if (strcmp(text, "label") == 0) {
         heard = 2U;
     }
@@ -56,7 +56,7 @@ void onLabel(char cnx_return[9], const char* text) {
     return;
 }
 
-void onTexts(const char* const texts[2]) {
+void onTextsCstringShapes(const char* const texts[2]) {
     if (strcmp(texts[1U], "second") == 0) {
         heard = 3U;
     }
@@ -65,49 +65,49 @@ void onTexts(const char* const texts[2]) {
     }
 }
 
-void onSlots(const char* slots[2]) {
+void onSlotsCstringShapes(const char* slots[2]) {
     slots[0] = slots[1U];
 }
 
-int main(void) {
+uint32_t runCstringShapes(void) {
     hear_line(onLine);
     if (heard != 1) {
-        return 1;
+        return 1U;
     }
-    const uint32_t labelled = hear_label(onLabel);
+    const uint32_t labelled = hear_label(onLabelCstringShapes);
     if (labelled != 1) {
-        return 2;
+        return 2U;
     }
     if (heard != 2) {
-        return 3;
+        return 3U;
     }
-    hear_texts(onTexts);
+    hear_texts(onTextsCstringShapes);
     if (heard != 3) {
-        return 4;
+        return 4U;
     }
-    const uint32_t moved = hear_slots(onSlots);
+    const uint32_t moved = hear_slots(onSlotsCstringShapes);
     if (moved != 1) {
-        return 5;
+        return 5U;
     }
-    const uint32_t renamed = hear_names(onSlots);
+    const uint32_t renamed = hear_names(onSlotsCstringShapes);
     if (renamed != 1) {
-        return 6;
+        return 6U;
     }
-    hear_held(onTexts);
+    hear_held(onTextsCstringShapes);
     if (heard != 4) {
-        return 9;
+        return 9U;
     }
     const uint32_t polled = hear_polled(poll_line);
     if (polled != 1) {
-        return 10;
+        return 10U;
     }
-    hear_text(relabel);
-    if (strcmp(heardText, "replaced") != 0) {
-        return 7;
+    hear_text(relabelRelabel);
+    if (strcmp(heardTextRelabel, "replaced") != 0) {
+        return 7U;
     }
     const char* unit = unit_table.names[1U];
     if (strcmp(unit, "amp") != 0) {
-        return 8;
+        return 8U;
     }
-    return 0;
+    return 0U;
 }

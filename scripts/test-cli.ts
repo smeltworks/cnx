@@ -1694,6 +1694,36 @@ test("a relative --include reaches headers that include each other", () => {
   }
 });
 
+console.log(chalk.cyan("Output to a slow reader:"));
+
+test("prints every error to a pipe that is read late", () => {
+  const tempDir = mkdtempSync(join(tmpdir(), "cnx-slow-reader-"));
+  try {
+    // More than a pipe holds, which is 64 KiB on Linux
+    const count = 1000;
+    const lines = Array.from(
+      { length: count },
+      (_, index) => `u8 tooLarge${index} <- 300;\n`,
+    );
+    writeFileSync(join(tempDir, "main.cnx"), lines.join(""));
+    const launch = [process.execPath, TranspilerLaunch.COMMAND, "main.cnx"]
+      .map((part) => `"${part}"`)
+      .join(" ");
+    const result = resultOf(
+      "cnx to a slow reader",
+      ToolProcess.run(
+        "sh",
+        ["-c", `${launch} --target host 2>&1 | (sleep 2; cat)`],
+        { cwd: tempDir, env: TranspilerEnvironment.variables() },
+      ),
+    );
+    const errors = result.output.match(/^Error: /gm)?.length ?? 0;
+    assert(errors === count, `expected ${count} errors, got ${errors}`);
+  } finally {
+    cleanupTempDir(tempDir);
+  }
+});
+
 // ============================================================================
 // Summary
 // ============================================================================

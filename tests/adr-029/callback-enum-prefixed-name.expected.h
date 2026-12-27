@@ -16,15 +16,16 @@ extern "C" {
 typedef uint32_t (*ETick_fp)(void);
 
 /* Struct definitions */
-typedef struct Clock {
+typedef struct ClockEnum {
     ETick_fp handler;
-} Clock;
+} ClockEnum;
 
 /* Function prototypes */
 uint32_t ETick(void);
-uint32_t run(ETick_fp cb);
+uint32_t runEnum(ETick_fp cb);
+uint32_t runTestEnum(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Clock Clock_init(void);
+ClockEnum ClockEnum_init(void);
 
 #ifdef __cplusplus
 }

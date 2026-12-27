@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "use-c-enum-typedef.test.h"
+
 // test-c-only
 // test-execution
 // test-coverage: 30-use-c-enum-typedef
@@ -12,7 +14,7 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runEnumTypedef(void) {
     const Priority low = PRIORITY_LOW;
     const Priority med = PRIORITY_MEDIUM;
     const Priority high = PRIORITY_HIGH;

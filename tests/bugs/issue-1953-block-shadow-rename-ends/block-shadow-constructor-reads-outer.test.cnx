@@ -9,7 +9,7 @@
 
 #include "Tally.hpp"
 
-u32 main() {
+u32 runReads() {
     u8 seed <- 3;
     mut u8 result <- 0;
     if (seed = 3) {

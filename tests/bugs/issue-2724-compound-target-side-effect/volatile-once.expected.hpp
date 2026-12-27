@@ -13,12 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint8_t v;
-extern const uint8_t plain;
-extern uint8_t table[4];
+extern volatile uint8_t vVolatile;
+extern const uint8_t plainVolatile;
+extern uint8_t tableVolatile[4];
 
 /* Function prototypes */
-void update(void);
+void updateVolatile(void);
 
 #ifdef __cplusplus
 }

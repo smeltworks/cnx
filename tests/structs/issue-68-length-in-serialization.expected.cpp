@@ -12,7 +12,7 @@
 // Verifies config.magic.type_bit_length correctly returns 32 (was returning 0)
 /* Scope: SerialLength */
 
-int main(void) {
+uint32_t runSerialization(void) {
     SerialLength__Config config = {};
     config.magic = 0x12345678U;
     config.version = 0x42U;

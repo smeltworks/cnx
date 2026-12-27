@@ -47,7 +47,7 @@ void setTransform(FuncCallChain.Transform t, u32 index) {
     transforms[index] <- t;
 }
 
-void main() {
+void entryFunctionCall() {
     transforms[0].position.x <- 1.0;
     transforms[0].position.y <- 2.0;
     transforms[0].position.z <- 3.0;

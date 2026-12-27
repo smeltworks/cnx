@@ -2,7 +2,7 @@
 // test-execution
 // Test i32 bitwise operations: AND, OR, XOR, NOT
 // Coverage: Section 5.1-5.4 for i32 type
-u32 main() {
+u32 runI32Bitwise() {
     // AND operations with positive values
     i32 a <- 0x7FFF0000; // 2147418112
     i32 b <- 0x55555555; // 1431655765

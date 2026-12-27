@@ -3,12 +3,12 @@
 // ADR-003/ADR-045: Static string buffer allocation
 // Tests: global string buffers with known sizes are valid
 // Issues #138 and #139 fixed: string assignment now works correctly
-mut string<64> messageBuffer <- "Initial";
+mut string<64> messageBufferStringBuffer <- "Initial";
 
 string<128> logBuffer <- "Log entry one";
 
 u32 getMessageLength() {
-    return messageBuffer.value_char_count;
+    return messageBufferStringBuffer.value_char_count;
 }
 
 u32 getLogLength() {
@@ -17,18 +17,18 @@ u32 getLogLength() {
 
 // Issue #138 fixed: assignment from const parameter now generates valid C
 void copyMessage(string<64> source) {
-    messageBuffer <- source;
+    messageBufferStringBuffer <- source;
 }
 
 // Issue #139 fixed: string literal assignment in function body now works
 void setDefaultMessage() {
-    messageBuffer <- "DefaultValue";
+    messageBufferStringBuffer <- "DefaultValue";
 }
 
-u32 main() {
+u32 runStringBuffer() {
 
     // Test 1: Global string buffers are initialized correctly
-    if (messageBuffer.value_char_count != 7) {
+    if (messageBufferStringBuffer.value_char_count != 7) {
         return 1; // "Initial"
     }
     if (logBuffer.value_char_count != 13) {
@@ -36,7 +36,7 @@ u32 main() {
     }
 
     // Test 2: Content comparison
-    if (messageBuffer != "Initial") {
+    if (messageBufferStringBuffer != "Initial") {
         return 3;
     }
     if (logBuffer != "Log entry one") {
@@ -44,7 +44,7 @@ u32 main() {
     }
 
     // Test 3: Capacity is correct
-    if (messageBuffer.capacity != 64) {
+    if (messageBufferStringBuffer.capacity != 64) {
         return 5;
     }
     if (logBuffer.capacity != 128) {
@@ -52,7 +52,7 @@ u32 main() {
     }
 
     // Test 4: Size is correct (capacity + 1)
-    if (messageBuffer.size != 65) {
+    if (messageBufferStringBuffer.size != 65) {
         return 7;
     }
     if (logBuffer.size != 129) {
@@ -70,30 +70,30 @@ u32 main() {
     }
 
     // Test 6: Modify global buffer directly (issue #139)
-    messageBuffer <- "Modified";
-    if (messageBuffer.value_char_count != 8) {
+    messageBufferStringBuffer <- "Modified";
+    if (messageBufferStringBuffer.value_char_count != 8) {
         return 11;
     }
-    if (messageBuffer != "Modified") {
+    if (messageBufferStringBuffer != "Modified") {
         return 12;
     }
 
     // Test 7: Copy from parameter (issue #138)
     string<64> source <- "FromParam";
     copyMessage(source);
-    if (messageBuffer.value_char_count != 9) {
+    if (messageBufferStringBuffer.value_char_count != 9) {
         return 13;
     }
-    if (messageBuffer != "FromParam") {
+    if (messageBufferStringBuffer != "FromParam") {
         return 14;
     }
 
     // Test 8: Set from literal in function (issue #139)
     setDefaultMessage();
-    if (messageBuffer.value_char_count != 12) {
+    if (messageBufferStringBuffer.value_char_count != 12) {
         return 15;
     }
-    if (messageBuffer != "DefaultValue") {
+    if (messageBufferStringBuffer != "DefaultValue") {
         return 16;
     }
 

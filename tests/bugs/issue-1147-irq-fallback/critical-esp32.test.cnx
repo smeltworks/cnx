@@ -6,10 +6,10 @@
 // to transpile.
 #pragma target esp32
 
-mut u32 count <- 0;
+mut u32 countEsp32 <- 0;
 
-void bump() {
+void bumpEsp32() {
     critical {
-        count <- count + 1;
+        countEsp32 <- countEsp32 + 1;
     }
 }

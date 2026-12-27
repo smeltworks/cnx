@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "ternary-types.test.hpp"
+
 #include <stdint.h>
 
 // test-no-warnings
@@ -10,7 +12,7 @@
 // Tests: Ternary expressions should not trigger type mismatch warnings
 // Validates: Ternary operator with consistent types is warning-free
 // Coverage: Integer ternary, comparison conditions
-int main(void) {
+uint32_t runTernaryTypes(void) {
     const uint32_t a = 10U;
     const uint32_t b = 20U;
     uint32_t flag = 1U;

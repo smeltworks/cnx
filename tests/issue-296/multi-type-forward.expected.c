@@ -10,49 +10,49 @@
 // test-execution
 // Tests forward declarations when multiple structs and enums are used
 // from the same external file.
-#include <multi-type-forward-types.h>
+#include <issue-296/multi-type-forward-types.h>
 
 #include <stdint.h>
 #include <stdbool.h>
 
 /* Scope: DeviceManager */
-static DeviceConfig DeviceManager__config = {0};
-static DeviceStatus DeviceManager__status = { .state = EDeviceState__STATE_OFF };
+static DeviceConfigMulti DeviceManager__config = {0};
+static DeviceStatusMulti DeviceManager__status = { .state = EDeviceStateMulti__STATE_OFF };
 
-void DeviceManager__configure(const DeviceConfig* newConfig) {
+void DeviceManager__configure(const DeviceConfigMulti* newConfig) {
     DeviceManager__config = (*newConfig);
 }
 
-DeviceConfig DeviceManager__getConfig(void) {
+DeviceConfigMulti DeviceManager__getConfig(void) {
     return DeviceManager__config;
 }
 
-void DeviceManager__setStatus(const DeviceStatus* newStatus) {
+void DeviceManager__setStatus(const DeviceStatusMulti* newStatus) {
     DeviceManager__status = (*newStatus);
 }
 
-DeviceStatus DeviceManager__getStatus(void) {
+DeviceStatusMulti DeviceManager__getStatus(void) {
     return DeviceManager__status;
 }
 
-EDeviceState DeviceManager__getState(void) {
+EDeviceStateMulti DeviceManager__getState(void) {
     return DeviceManager__status.state;
 }
 
-int main(void) {
-    const DeviceConfig cfg = { .baudRate = 115200U, .address = 0x42U };
+uint32_t runMultiType(void) {
+    const DeviceConfigMulti cfg = { .baudRate = 115200U, .address = 0x42U };
     DeviceManager__configure(&cfg);
-    const DeviceConfig retrievedCfg = DeviceManager__getConfig();
+    const DeviceConfigMulti retrievedCfg = DeviceManager__getConfig();
     if (retrievedCfg.baudRate != 115200) {
         return 1U;
     }
     if (retrievedCfg.address != 0x42) {
         return 2U;
     }
-    const DeviceStatus stat = { .state = EDeviceState__STATE_ACTIVE, .errorCount = 0U, .connected = !false };
+    const DeviceStatusMulti stat = { .state = EDeviceStateMulti__STATE_ACTIVE, .errorCount = 0U, .connected = !false };
     DeviceManager__setStatus(&stat);
-    const DeviceStatus retrievedStat = DeviceManager__getStatus();
-    if (retrievedStat.state != EDeviceState__STATE_ACTIVE) {
+    const DeviceStatusMulti retrievedStat = DeviceManager__getStatus();
+    if (retrievedStat.state != EDeviceStateMulti__STATE_ACTIVE) {
         return 3U;
     }
     if (retrievedStat.errorCount != 0) {
@@ -61,8 +61,8 @@ int main(void) {
     if (retrievedStat.connected != true) {
         return 5U;
     }
-    const EDeviceState state = DeviceManager__getState();
-    if (state != EDeviceState__STATE_ACTIVE) {
+    const EDeviceStateMulti state = DeviceManager__getState();
+    if (state != EDeviceStateMulti__STATE_ACTIVE) {
         return 6U;
     }
     return 0U;

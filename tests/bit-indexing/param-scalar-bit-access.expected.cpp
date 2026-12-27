@@ -46,7 +46,7 @@ uint16_t setLowByteOfParam(uint16_t& v) {
     return v;
 }
 
-int main(void) {
+uint32_t runParamScalar(void) {
     const uint32_t withBit4 = 16U;
     const bool bit4Set = bitOfParam(withBit4);
     if (bit4Set != true) {

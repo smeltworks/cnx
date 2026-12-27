@@ -2,7 +2,7 @@
 // test-coverage: 30a-volatile-for-loop
 // Tests: Volatile variable in for loop (iteration variable)
 // ADR-064: Prevent loop optimization in timing-critical code
-u32 main() {
+u32 runVolatileFor() {
 
     // Test 1: Volatile loop counter - basic pattern
     mut u32 sum <- 0;

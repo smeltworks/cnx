@@ -7,7 +7,7 @@
 // one that no `i32` holds has its type written (ADR-024, ADR-044).
 #include "old-style.h"
 
-u32 main() {
+u32 runOld() {
     u64 named <- area(1, 2);
     if (named != 12) {
         return 1;

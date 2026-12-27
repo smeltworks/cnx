@@ -11,8 +11,10 @@ import ServeCommand from "./serve/ServeCommand";
 /**
  * Main entry point for the CLI
  * Exported for testability
+ *
+ * @returns the exit code
  */
-async function main(): Promise<void> {
+async function main(): Promise<number> {
   const result = Cli.run();
 
   // Handle serve mode (JSON-RPC server)
@@ -22,17 +24,18 @@ async function main(): Promise<void> {
   }
 
   if (result.shouldRun && result.config) {
-    await Runner.execute(result.config);
+    return Runner.execute(result.config);
   }
 
-  process.exit(result.exitCode);
+  return result.exitCode;
 }
 
 // Only auto-execute when run directly (not when imported for testing)
 // Check for vitest environment variable set by the test runner
 if (!process.env.VITEST) {
   try {
-    await main();
+    // Not `process.exit`: what a pipe has not taken yet would be lost
+    process.exitCode = await main();
   } catch (err: unknown) {
     console.error("Unexpected error:", err);
     process.exit(1);

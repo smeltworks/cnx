@@ -1,7 +1,7 @@
 #include "guard.h"
 #include "widget.h"
 
-scope Demo {
+scope DemoMain {
     mut widget_t handle;
 
     void build() {

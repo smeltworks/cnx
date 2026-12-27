@@ -14,13 +14,14 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EPriority__LOW = 0,
-    EPriority__MEDIUM = 1,
-    EPriority__HIGH = 2
-} EPriority;
+    EPriorityGlobalParam__LOW = 0,
+    EPriorityGlobalParam__MEDIUM = 1,
+    EPriorityGlobalParam__HIGH = 2
+} EPriorityGlobalParam;
 
 /* Function prototypes */
-int32_t Processor__process(const EPriority priority);
+int32_t ProcessorGlobalParam__process(const EPriorityGlobalParam priority);
+uint32_t runGlobalParam(void);
 
 #ifdef __cplusplus
 }

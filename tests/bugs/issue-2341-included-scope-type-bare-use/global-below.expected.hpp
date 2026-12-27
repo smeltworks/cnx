@@ -14,15 +14,15 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct S__H {
-    S__T t;
-} S__H;
-typedef struct T {
+typedef struct STypes__H {
+    STypes__TGlobalAbove t;
+} STypes__H;
+typedef struct TGlobalAbove {
     uint32_t y;
-} T;
+} TGlobalAbove;
 
 /* Function prototypes */
-uint32_t S__go(void);
+uint32_t STypes__go(void);
 
 #ifdef __cplusplus
 }

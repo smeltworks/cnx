@@ -11,17 +11,17 @@
 // of its own (#2418), so `-x` over a bounded operand is an operation over
 // operands of the same bounds, and its exact value is reduced into them. The
 // values arrive as parameters, so they are known only at run time.
-// - `level` (`clamp(-10, 5)`) at -10: the exact 10 clamps to 5.
+// - `levelNegations` (`clamp(-10, 5)`) at -10: the exact 10 clamps to 5.
 // - `swing` (`wrap(-10, 5)`) at -10: the exact 10 wraps by the span of 16
 //   to -6.
-// - `edge` (`clamp(-128, 100)`) and `edgeRing` (`wrap(-128, 100)`) at
+// - `edgeNegations` (`clamp(-128, 100)`) and `edgeRing` (`wrap(-128, 100)`) at
 //   -128: the exact 128, past i8, clamps to 100 and wraps by the span of 229
 //   to -101.
 // - `wideRing` (`wrap(-100, 50)` at i64) at -100: the exact 100 wraps by the
 //   span of 151 to -51.
-// - `-level - 4` reads the reduced 5, so it is 1, where an unreduced 10
+// - `-levelNegations - 4` reads the reduced 5, so it is 1, where an unreduced 10
 //   would give 6 and clamp to 5.
-// - `sharedSwing` (`wrap(-10, 5)`, one include away) at -10 is -6 too.
+// - `sharedSwingAdr` (`wrap(-10, 5)`, one include away) at -10 is -6 too.
 // NEGATIVE CONTROL: `plain`, an i8 with no bounds, negates -10 to 10.
 #include "adr-044-bounded.hpp"
 
@@ -155,24 +155,24 @@ static inline int8_t cnx_wrap_bounds_sub_i8(int8_t a, int8_t b, int8_t low, int8
     return (int8_t)result;
 }
 
-int8_t level = 0;
+int8_t levelNegations = 0;
 
 int8_t swing = 0;
 
-int8_t edge = 0;
+int8_t edgeNegations = 0;
 
 int8_t edgeRing = 0;
 
 int64_t wideRing = 0;
 
-uint32_t negations(const int8_t v, const int8_t low, const int64_t wide) {
-    level = cnx_clamp_bounds_i8(v, (-10), 5);
+uint32_t negationsNegations(const int8_t v, const int8_t low, const int64_t wide) {
+    levelNegations = cnx_clamp_bounds_i8(v, (-10), 5);
     swing = cnx_wrap_bounds_i8(v, (-10), 5);
-    edge = cnx_clamp_bounds_i8(low, INT8_MIN, 100);
+    edgeNegations = cnx_clamp_bounds_i8(low, INT8_MIN, 100);
     edgeRing = cnx_wrap_bounds_i8(low, INT8_MIN, 100);
     wideRing = cnx_wrap_bounds_i64(wide, (-100), 50);
-    sharedSwing = cnx_wrap_bounds_i8(v, (-10), 5);
-    const int8_t clamped = cnx_clamp_bounds_i8(cnx_clamp_neg_i8(level), (-10), 5);
+    sharedSwingAdr = cnx_wrap_bounds_i8(v, (-10), 5);
+    const int8_t clamped = cnx_clamp_bounds_i8(cnx_clamp_neg_i8(levelNegations), (-10), 5);
     if (clamped != 5) {
         return 1U;
     }
@@ -180,7 +180,7 @@ uint32_t negations(const int8_t v, const int8_t low, const int64_t wide) {
     if (wrapped != -6) {
         return 2U;
     }
-    const int8_t clampedEdge = cnx_clamp_bounds_i8(cnx_clamp_neg_i8(edge), INT8_MIN, 100);
+    const int8_t clampedEdge = cnx_clamp_bounds_i8(cnx_clamp_neg_i8(edgeNegations), INT8_MIN, 100);
     if (clampedEdge != 100) {
         return 3U;
     }
@@ -192,11 +192,11 @@ uint32_t negations(const int8_t v, const int8_t low, const int64_t wide) {
     if (wrappedWide != -51) {
         return 5U;
     }
-    const int8_t chained = cnx_clamp_bounds_i8(cnx_clamp_sub_i8(cnx_clamp_bounds_i8(cnx_clamp_neg_i8(level), (-10), 5), 4), (-10), 5);
+    const int8_t chained = cnx_clamp_bounds_i8(cnx_clamp_sub_i8(cnx_clamp_bounds_i8(cnx_clamp_neg_i8(levelNegations), (-10), 5), 4), (-10), 5);
     if (chained != 1) {
         return 6U;
     }
-    const int8_t shared = cnx_wrap_bounds_sub_i8(0, sharedSwing, (-10), 5);
+    const int8_t shared = cnx_wrap_bounds_sub_i8(0, sharedSwingAdr, (-10), 5);
     if (shared != -6) {
         return 7U;
     }
@@ -207,6 +207,6 @@ uint32_t negations(const int8_t v, const int8_t low, const int64_t wide) {
     return 0U;
 }
 
-int main(void) {
-    return negations(-10, -128, -100);
+uint32_t runNegations(void) {
+    return negationsNegations(-10, -128, -100);
 }

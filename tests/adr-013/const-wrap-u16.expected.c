@@ -14,7 +14,7 @@ const uint16_t MAX_COUNTER = 65535U;
 
 const uint16_t START_VALUE = 1000U;
 
-int main(void) {
+uint32_t runWrap(void) {
     const uint16_t maxCnt = MAX_COUNTER;
     if (maxCnt != 65535) {
         return 1U;

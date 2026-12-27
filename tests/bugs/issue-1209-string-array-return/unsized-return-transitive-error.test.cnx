@@ -6,7 +6,7 @@
 
 // NEGATIVE CONTROLS -- returns that state their size and capacity.
 u8[3] kept() {
-    return source;
+    return sourceChain;
 }
 
 string<16> name() {
@@ -15,7 +15,7 @@ string<16> name() {
 
 // ASSERTION 1 -- an array return without a size.
 u8[] unsizedArray() {
-    return source;
+    return sourceChain;
 }
 
 // ASSERTION 2 -- a string return without a capacity.

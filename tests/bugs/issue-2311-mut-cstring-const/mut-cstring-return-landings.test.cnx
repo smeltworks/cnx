@@ -5,17 +5,17 @@
 // variable and an element of an array of them, each written inline.
 #include "lib/places.h"
 
-mut string<8> stored <- "abc";
+mut string<8> storedReturnLandings <- "abc";
 
-cstring label() {
-    cstring text <- stored;
+cstring labelReturnLandings() {
+    cstring text <- storedReturnLandings;
     return text;
 }
 
-u32 main() {
-    Getter g <- { get: label, id: 1 };
-    u32 n <- call_len(label);
-    g_make <- label;
-    g_makers[0] <- label;
+u32 entryReturnLandings() {
+    Getter g <- { get: labelReturnLandings, id: 1 };
+    u32 n <- call_len(labelReturnLandings);
+    g_make <- labelReturnLandings;
+    g_makers[0] <- labelReturnLandings;
     return n;
 }

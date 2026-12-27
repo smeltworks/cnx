@@ -14,7 +14,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t row[3];
+extern uint8_t rowDisputedRow[3];
+
+/* Function prototypes */
+uint32_t runDisputedRow(void);
 
 #ifdef __cplusplus
 }

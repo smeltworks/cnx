@@ -7,7 +7,7 @@
 
 #include "wide-cortex-m7.test.h"
 
-#include "wide-c-api.h"
+#include "../../../../../../tests/bugs/issue-1414-atomic-load-store/wide-c-api.h"
 
 // test-no-warnings
 // test-adr: 049
@@ -20,7 +20,7 @@
 // int here, are the controls: the word holds them, so they stay a plain
 // volatile access. An argument the
 // callee is handed the address of is the variable itself, not a value read
-// from it, so it is passed as `&wide`.
+// from it, so it is passed as `&wideM7`.
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -112,91 +112,91 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-volatile uint64_t wide = 0ULL;
+volatile uint64_t wideM7 = 0ULL;
 
 volatile int64_t signedWide = 0;
 
-volatile double real = 0.0;
+volatile double realM7 = 0.0;
 
 volatile uint32_t natural = 0U;
 
-volatile Mode mode = Mode__OFF;
+volatile ModeM7 modeM7 = ModeM7__OFF;
 
-uint64_t sink = 0ULL;
+uint64_t sinkM7 = 0ULL;
 
 uint32_t narrowSink = 0U;
 
-/* Scope: Clock */
-static volatile uint64_t Clock__ticks = 0ULL;
+/* Scope: ClockM7 */
+static volatile uint64_t ClockM7__ticks = 0ULL;
 
-uint64_t Clock__now(void) {
-    return cnx_atomic_load_uint64_t(&Clock__ticks);
+uint64_t ClockM7__now(void) {
+    return cnx_atomic_load_uint64_t(&ClockM7__ticks);
 }
 
-void Clock__reset(void) {
+void ClockM7__reset(void) {
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        Clock__ticks = 0ULL;
+        ClockM7__ticks = 0ULL;
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-void Clock__tick(void) {
+void ClockM7__tick(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        Clock__ticks = cnx_clamp_add_u64(Clock__ticks, 1ULL);
+        ClockM7__ticks = cnx_clamp_add_u64(ClockM7__ticks, 1ULL);
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-uint64_t passThrough(const uint64_t value) {
+uint64_t passThroughM7(const uint64_t value) {
     return value;
 }
 
-void reads(const bool flag) {
-    sink = cnx_clamp_add_u64(cnx_atomic_load_uint64_t(&wide), 1ULL);
-    sink = passThrough(cnx_atomic_load_uint64_t(&wide));
-    sink = (flag == true) ? cnx_atomic_load_uint64_t(&wide) : 0ULL;
-    if (cnx_atomic_load_uint64_t(&wide) > 5) {
-        sink = 1ULL;
+void readsM7(const bool flag) {
+    sinkM7 = cnx_clamp_add_u64(cnx_atomic_load_uint64_t(&wideM7), 1ULL);
+    sinkM7 = passThroughM7(cnx_atomic_load_uint64_t(&wideM7));
+    sinkM7 = (flag == true) ? cnx_atomic_load_uint64_t(&wideM7) : 0ULL;
+    if (cnx_atomic_load_uint64_t(&wideM7) > 5) {
+        sinkM7 = 1ULL;
     }
-    while (cnx_atomic_load_uint64_t(&wide) < 10) {
-        sink = cnx_clamp_add_u64(sink, 1ULL);
+    while (cnx_atomic_load_uint64_t(&wideM7) < 10) {
+        sinkM7 = cnx_clamp_add_u64(sinkM7, 1ULL);
     }
     uint8_t count = 0U;
-    for (const uint64_t start = cnx_atomic_load_uint64_t(&wide); count < 3; count = cnx_clamp_add_u8(count, 1U)) {
-        sink = start;
+    for (const uint64_t start = cnx_atomic_load_uint64_t(&wideM7); count < 3; count = cnx_clamp_add_u8(count, 1U)) {
+        sinkM7 = start;
     }
-    if (((cnx_atomic_load_uint64_t(&wide) >> 40U) & 0x1U) == true) {
-        sink = 2ULL;
+    if (((cnx_atomic_load_uint64_t(&wideM7) >> 40U) & 0x1U) == true) {
+        sinkM7 = 2ULL;
     }
-    sink = ((cnx_atomic_load_uint64_t(&wide) >> 30U) & 0xFU);
-    sink = cnx_atomic_load_uint64_t(&wide);
-    sink = Clock__now();
+    sinkM7 = ((cnx_atomic_load_uint64_t(&wideM7) >> 30U) & 0xFU);
+    sinkM7 = cnx_atomic_load_uint64_t(&wideM7);
+    sinkM7 = ClockM7__now();
     const int64_t negative = cnx_atomic_load_int64_t(&signedWide);
-    const double value = cnx_atomic_load_double(&real);
+    const double value = cnx_atomic_load_double(&realM7);
     if (negative < 0) {
-        sink = 3ULL;
+        sinkM7 = 3ULL;
     }
     if (value > 1.5) {
-        sink = 4ULL;
+        sinkM7 = 4ULL;
     }
     narrowSink = natural;
-    watchTicks(&wide);
-    if (mode == Mode__ON) {
+    watchTicks(&wideM7);
+    if (modeM7 == ModeM7__ON) {
         narrowSink = 1U;
     }
 }
 
-void stores(void) {
+void storesM7(void) {
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        wide = 42ULL;
+        wideM7 = 42ULL;
         __cnx_set_PRIMASK(__primask);
     }
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
@@ -210,17 +210,17 @@ void stores(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        real = 2.5;
+        realM7 = 2.5;
         __cnx_set_PRIMASK(__primask);
     }
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        wide = sink;
+        wideM7 = sinkM7;
         __cnx_set_PRIMASK(__primask);
     }
     natural = 9U;
-    mode = Mode__ON;
-    Clock__reset();
+    modeM7 = ModeM7__ON;
+    ClockM7__reset();
 }

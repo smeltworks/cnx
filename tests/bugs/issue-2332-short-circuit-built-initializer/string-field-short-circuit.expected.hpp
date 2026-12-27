@@ -13,17 +13,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Named {
+typedef struct NamedStringField {
     char s[9];
     uint32_t n;
-} Named;
+} NamedStringField;
 
 /* External variables */
-extern uint32_t calls;
+extern uint32_t callsStringField;
 
 /* Function prototypes */
-uint32_t w(const Named& x);
-uint32_t bump(void);
+uint32_t wStringField(const NamedStringField& x);
+uint32_t bumpStringField(void);
+uint32_t runStringField(void);
 
 #ifdef __cplusplus
 }

@@ -13,7 +13,7 @@
 // read-only `cstring[2]` parameter is `const char* const names[2]`, as the
 // list passed for it is, and a `char` array is the `char*` C passes, which
 // takes a string as it is (ADR-045).
-#include "c-readers.h"
+#include "../../../../../../tests/bugs/issue-2205-c-array-parameter-list/c-readers.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -31,15 +31,15 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-uint8_t third(const uint8_t buf[4]) {
+uint8_t thirdLis(const uint8_t buf[4]) {
     return buf[2U];
 }
 
-uint8_t corner(const uint8_t grid[2][2]) {
+uint8_t cornerLis(const uint8_t grid[2][2]) {
     return grid[1U][1U];
 }
 
-uint8_t initial(const uint8_t text[6]) {
+uint8_t initialLis(const uint8_t text[6]) {
     return text[0U];
 }
 
@@ -54,11 +54,11 @@ uint32_t names_found(const char* const names[2]) {
     return found;
 }
 
-uint32_t label_length(const char* name) {
+uint32_t label_lengthLis(const char* name) {
     return (uint32_t) strlen(name);
 }
 
-int main(void) {
+uint32_t runLis(void) {
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     typedef const uint8_t cnx_tmp0_t[4];
     const uint8_t fromC = c_third(static_cast<cnx_tmp0_t&>(cnx_tmp0_t{1U, 2U, 3U, 4U}));
@@ -67,7 +67,7 @@ int main(void) {
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     typedef const uint8_t cnx_tmp1_t[4];
-    const uint8_t fromCnx = third(static_cast<cnx_tmp1_t&>(cnx_tmp1_t{1U, 2U, 3U, 4U}));
+    const uint8_t fromCnx = thirdLis(static_cast<cnx_tmp1_t&>(cnx_tmp1_t{1U, 2U, 3U, 4U}));
     if (fromCnx != 3) {
         return 2U;
     }
@@ -85,7 +85,7 @@ int main(void) {
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     typedef const uint8_t cnx_tmp4_t[2][2];
-    const uint8_t cornerCnx = corner(static_cast<cnx_tmp4_t&>(cnx_tmp4_t{{1U, 2U}, {3U, 4U}}));
+    const uint8_t cornerCnx = cornerLis(static_cast<cnx_tmp4_t&>(cnx_tmp4_t{{1U, 2U}, {3U, 4U}}));
     if (cornerCnx != 4) {
         return 5U;
     }
@@ -97,7 +97,7 @@ int main(void) {
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     typedef const uint8_t cnx_tmp6_t[6];
-    const uint8_t textCnx = initial(static_cast<cnx_tmp6_t&>(cnx_tmp6_t{"Hello"}));
+    const uint8_t textCnx = initialLis(static_cast<cnx_tmp6_t&>(cnx_tmp6_t{"Hello"}));
     if (textCnx != 72) {
         return 7U;
     }
@@ -118,7 +118,7 @@ int main(void) {
     if (labelC != 5) {
         return 10U;
     }
-    const uint32_t labelCnx = label_length(label);
+    const uint32_t labelCnx = label_lengthLis(label);
     if (labelCnx != 5) {
         return 11U;
     }

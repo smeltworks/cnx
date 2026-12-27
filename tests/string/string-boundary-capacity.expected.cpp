@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-boundary-capacity.test.hpp"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -25,57 +27,57 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // ADR-045: Test string boundary conditions
 // Validates: exact capacity, minimum sizes, edge cases
-int main(void) {
+uint32_t runBoundary(void) {
     const char exact[6] = "Hello";
     if ((uint32_t) strlen(exact) != 5) {
-        return 1;
+        return 1U;
     }
     if (5 != 5) {
-        return 2;
+        return 2U;
     }
     if (strcmp(exact, "Hello") != 0) {
-        return 3;
+        return 3U;
     }
     const char single[2] = "X";
     if ((uint32_t) strlen(single) != 1) {
-        return 4;
+        return 4U;
     }
     if (1 != 1) {
-        return 5;
+        return 5U;
     }
     if (strcmp(single, "X") != 0) {
-        return 6;
+        return 6U;
     }
     const char emptyWithCap[11] = "";
     if ((uint32_t) strlen(emptyWithCap) != 0) {
-        return 7;
+        return 7U;
     }
     if (10 != 10) {
-        return 8;
+        return 8U;
     }
     if (strcmp(emptyWithCap, "") != 0) {
-        return 9;
+        return 9U;
     }
     const char largeBuffer[1025] = "Tiny";
     if ((uint32_t) strlen(largeBuffer) != 4) {
-        return 10;
+        return 10U;
     }
     if (1024 != 1024) {
-        return 11;
+        return 11U;
     }
     if (strcmp(largeBuffer, "Tiny") != 0) {
-        return 12;
+        return 12U;
     }
     const char source[11] = "0123456789";
     char firstHalf[6] = "";
     cnx_string_copy(firstHalf, source + 0, 5U);
     if (strcmp(firstHalf, "01234") != 0) {
-        return 13;
+        return 13U;
     }
     char lastHalf[6] = "";
     cnx_string_copy(lastHalf, source + 5, 5U);
     if (strcmp(lastHalf, "56789") != 0) {
-        return 14;
+        return 14U;
     }
     const char part1[4] = "ABC";
     const char part2[4] = "DEF";
@@ -86,22 +88,22 @@ int main(void) {
         cnx_string_copy(&combined[cnx_used], part2, 6U - cnx_used);
     }
     if ((uint32_t) strlen(combined) != 6) {
-        return 15;
+        return 15U;
     }
     if (strcmp(combined, "ABCDEF") != 0) {
-        return 16;
+        return 16U;
     }
     const char a[3] = "AB";
     const char b[3] = "CD";
     const char c[3] = "EF";
     if ((uint32_t) strlen(a) != 2) {
-        return 17;
+        return 17U;
     }
     if ((uint32_t) strlen(b) != 2) {
-        return 18;
+        return 18U;
     }
     if ((uint32_t) strlen(c) != 2) {
-        return 19;
+        return 19U;
     }
-    return 0;
+    return 0U;
 }

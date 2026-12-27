@@ -28,27 +28,27 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // Tests .type_bit_length property for strings (ADR-058)
 // type_bit_length = capacity x 8, no terminator (ADR-058); the buffer with its
 // terminator is the memory row: string<64> = 512 type bits, 520 memory bits
-extern const char globalStr[65] = "Hello";
+extern const char globalStrStringBit[65] = "Hello";
 
-int main(void) {
+uint32_t runStringBit(void) {
     if (((uint32_t)65U * 8U) != 520) {
-        return 10;
+        return 10U;
     }
     if (512 != 512) {
-        return 1;
+        return 1U;
     }
     const char localStr[33] = "World";
     if (256 != 256) {
-        return 2;
+        return 2U;
     }
     const char smallStr[17] = "";
     if (128 != 128) {
-        return 3;
+        return 3U;
     }
-    TestStruct ts = {};
+    TestStructStringBit ts = {};
     cnx_string_copy(ts.name, "Test", 32U);
     if (256 != 256) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

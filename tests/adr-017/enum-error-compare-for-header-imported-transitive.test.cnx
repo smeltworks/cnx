@@ -13,11 +13,11 @@ void main(u8 limit) {
     mut u8 i <- 0;
 
     // NEGATIVE CONTROL -- an enum compared to its own members.
-    for (bool ok <- (Shared.A = Shared.B); i < limit; i +<- 1) {}
+    for (bool ok <- (SharedEnum.A = SharedEnum.B); i < limit; i +<- 1) {}
 
     // ASSERTION 1 -- an enum compared to an integer.
-    for (bool b <- (Shared.A = 1); i < limit; i +<- 1) {}
+    for (bool b <- (SharedEnum.A = 1); i < limit; i +<- 1) {}
 
     // ASSERTION 2 -- an enum compared to a different enum.
-    for (bool d <- (Shared.B = ESpnCategory.SPN_CAT_PRESSURE); i < limit; i +<- 1) {}
+    for (bool d <- (SharedEnum.B = ESpnCategoryCross.SPN_CAT_PRESSURE); i < limit; i +<- 1) {}
 }

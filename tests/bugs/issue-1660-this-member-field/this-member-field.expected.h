@@ -14,15 +14,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Cfg {
+typedef struct CfgThis {
     uint8_t data[4];
     uint32_t flags;
-} Cfg;
+} CfgThis;
 
 /* Function prototypes */
-void S__run(void);
-bool S__flag(void);
-uint8_t S__element(void);
+void SThis__run(void);
+bool SThis__flag(void);
+uint8_t SThis__element(void);
+uint32_t runThis(void);
 
 #ifdef __cplusplus
 }

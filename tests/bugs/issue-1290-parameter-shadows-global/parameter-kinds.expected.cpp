@@ -38,84 +38,84 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // a by-reference scalar as `*p` / `T&` -- and each must use the parameter's
 // moved name when it shadows a file-scope name. Passing the parameter on to
 // another function is one more path.
-Point pt = { .x = 1, .y = 2 };
+PointKinds ptKinds = { .x = 1, .y = 2 };
 
-extern const Flags flags = 0;
+extern const FlagsKinds flagsKinds = 0;
 
-extern const char label[17] = "global-label";
+extern const char labelKinds[17] = "global-label";
 
-extern const uint32_t count = 3U;
+extern const uint32_t countKinds = 3U;
 
-int32_t sumPoint(const Point& p) {
+int32_t sumPoint(const PointKinds& p) {
     return cnx_clamp_add_i32(p.x, p.y);
 }
 
-uint32_t measure(const char* s) {
+uint32_t measureKinds(const char* s) {
     return (uint32_t) strlen(s);
 }
 
-void bump(uint32_t& v) {
+void bumpKinds(uint32_t& v) {
     v = cnx_clamp_add_u32(v, 10U);
 }
 
-/* Scope: S */
+/* Scope: SKinds */
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `pt` emitted as `S__structCase__pt` (a plain `pt` would hide the file-scope `pt` for the rest of its scope, so `global.pt` would reach the local). */
-int32_t S__structCase(Point& S__structCase__pt) {
-    S__structCase__pt.x = 30;
-    pt.y = 9;
-    return cnx_clamp_add_i32(S__structCase__pt.y, pt.x);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `ptKinds` emitted as `SKinds__structCase__ptKinds` (a plain `ptKinds` would hide the file-scope `ptKinds` for the rest of its scope, so `global.ptKinds` would reach the local). */
+int32_t SKinds__structCase(PointKinds& SKinds__structCase__ptKinds) {
+    SKinds__structCase__ptKinds.x = 30;
+    ptKinds.y = 9;
+    return cnx_clamp_add_i32(SKinds__structCase__ptKinds.y, ptKinds.x);
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `pt` emitted as `S__structCopy__pt` (a plain `pt` would hide the file-scope `pt` for the rest of its scope, so `global.pt` would reach the local). */
-int32_t S__structCopy(const Point& S__structCopy__pt) {
-    const Point copy = S__structCopy__pt;
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `ptKinds` emitted as `SKinds__structCopy__ptKinds` (a plain `ptKinds` would hide the file-scope `ptKinds` for the rest of its scope, so `global.ptKinds` would reach the local). */
+int32_t SKinds__structCopy(const PointKinds& SKinds__structCopy__ptKinds) {
+    const PointKinds copy = SKinds__structCopy__ptKinds;
     return copy.x;
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `pt` emitted as `S__structPass__pt` (a plain `pt` would hide the file-scope `pt` for the rest of its scope, so `global.pt` would reach the local). */
-int32_t S__structPass(const Point& S__structPass__pt) {
-    return sumPoint(S__structPass__pt);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `ptKinds` emitted as `SKinds__structPass__ptKinds` (a plain `ptKinds` would hide the file-scope `ptKinds` for the rest of its scope, so `global.ptKinds` would reach the local). */
+int32_t SKinds__structPass(const PointKinds& SKinds__structPass__ptKinds) {
+    return sumPoint(SKinds__structPass__ptKinds);
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `label` emitted as `stringPass__label` (a plain `label` would hide the file-scope `label` for the rest of its scope, so `global.label` would reach the local). */
-uint32_t stringPass(const char* stringPass__label) {
-    return measure(stringPass__label);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `labelKinds` emitted as `stringPass__labelKinds` (a plain `labelKinds` would hide the file-scope `labelKinds` for the rest of its scope, so `global.labelKinds` would reach the local). */
+uint32_t stringPass(const char* stringPass__labelKinds) {
+    return measureKinds(stringPass__labelKinds);
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `flags` emitted as `readFlag__flags` (a plain `flags` would hide the file-scope `flags` for the rest of its scope, so `global.flags` would reach the local). */
-bool readFlag(const Flags& readFlag__flags) {
-    const bool r = ((((readFlag__flags >> 2) & 0x1U)) != 0U);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `flagsKinds` emitted as `readFlagKinds__flagsKinds` (a plain `flagsKinds` would hide the file-scope `flagsKinds` for the rest of its scope, so `global.flagsKinds` would reach the local). */
+bool readFlagKinds(const FlagsKinds& readFlagKinds__flagsKinds) {
+    const bool r = ((((readFlagKinds__flagsKinds >> 2) & 0x1U)) != 0U);
     return r;
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `flags` emitted as `writeFlag__flags` (a plain `flags` would hide the file-scope `flags` for the rest of its scope, so `global.flags` would reach the local). */
-void writeFlag(Flags& writeFlag__flags) {
-    writeFlag__flags = (uint8_t)((writeFlag__flags & ~(1U << 3)) | (1U << 3));
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `flagsKinds` emitted as `writeFlag__flagsKinds` (a plain `flagsKinds` would hide the file-scope `flagsKinds` for the rest of its scope, so `global.flagsKinds` would reach the local). */
+void writeFlag(FlagsKinds& writeFlag__flagsKinds) {
+    writeFlag__flagsKinds = (uint8_t)((writeFlag__flagsKinds & ~(1U << 3)) | (1U << 3));
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `count` emitted as `passOn__count` (a plain `count` would hide the file-scope `count` for the rest of its scope, so `global.count` would reach the local). */
-void passOn(uint32_t& passOn__count) {
-    bump(passOn__count);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `countKinds` emitted as `passOn__countKinds` (a plain `countKinds` would hide the file-scope `countKinds` for the rest of its scope, so `global.countKinds` would reach the local). */
+void passOn(uint32_t& passOn__countKinds) {
+    bumpKinds(passOn__countKinds);
 }
 
-int main(void) {
-    Point a = { .x = 10, .y = 40 };
-    const int32_t r1 = S__structCase(a);
+uint32_t runKinds(void) {
+    PointKinds a = { .x = 10, .y = 40 };
+    const int32_t r1 = SKinds__structCase(a);
     if (r1 != 41) {
         return 1U;
     }
     if (a.x != 30) {
         return 2U;
     }
-    if (pt.x != 1) {
+    if (ptKinds.x != 1) {
         return 3U;
     }
-    const int32_t r2 = S__structCopy(a);
+    const int32_t r2 = SKinds__structCopy(a);
     if (r2 != 30) {
         return 4U;
     }
-    const int32_t r3 = S__structPass(a);
+    const int32_t r3 = SKinds__structPass(a);
     if (r3 != 70) {
         return 5U;
     }
@@ -123,9 +123,9 @@ int main(void) {
     if (n != 2) {
         return 6U;
     }
-    Flags fl = 0;
+    FlagsKinds fl = 0;
     fl = (uint8_t)((fl & ~(1U << 2)) | (1U << 2));
-    const bool got = readFlag(fl);
+    const bool got = readFlagKinds(fl);
     if (got != true) {
         return 7U;
     }
@@ -133,7 +133,7 @@ int main(void) {
     if (((fl >> 3) & 0x1U) != true) {
         return 8U;
     }
-    if (((flags >> 3) & 0x1U) != false) {
+    if (((flagsKinds >> 3) & 0x1U) != false) {
         return 9U;
     }
     uint32_t c = 1U;
@@ -141,10 +141,10 @@ int main(void) {
     if (c != 11) {
         return 10U;
     }
-    if (count != 3) {
+    if (countKinds != 3) {
         return 11U;
     }
-    if (pt.y != 9) {
+    if (ptKinds.y != 9) {
         return 12U;
     }
     return 0U;

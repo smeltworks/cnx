@@ -2,12 +2,12 @@
 // Issue #1195: a call inside a bracketed comparison is a call in a condition
 // (E0702, MISRA C:2012 Rule 13.5). The brackets used to hide it: the whole
 // operand read as a bare value and was reported as E0701, the wrong rule.
-bool isValid() {
+bool isValidParenthesized() {
     return true;
 }
 
-bool h() {
-    if ((isValid() = true)) {
+bool hParenthesized() {
+    if ((isValidParenthesized() = true)) {
         return true;
     }
     return false;
@@ -15,8 +15,8 @@ bool h() {
 
 // NEGATIVE CONTROL -- the call hoisted out, which is what E0702 asks for. The
 // bracketed comparison that remains must be silent.
-bool okHoisted() {
-    bool valid <- isValid();
+bool okHoistedParenthesized() {
+    bool valid <- isValidParenthesized();
     if ((valid = true)) {
         return true;
     }

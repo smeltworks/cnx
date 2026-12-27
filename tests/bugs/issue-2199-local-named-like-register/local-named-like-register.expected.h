@@ -13,20 +13,21 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Shadow {
+typedef struct ShadowLike {
     uint8_t FLAGS;
     uint8_t CONFIG;
-} Shadow;
+} ShadowLike;
 
 /* Registers (ADR-072) */
-/* Register: MOTOR @ 0x40002000U */
-#define MOTOR__FLAGS (*(volatile uint8_t*)(0x40002004U))
-#define MOTOR__CONFIG (*(volatile uint8_t*)(0x40002008U))
+/* Register: MOTORLike @ 0x40002000U */
+#define MOTORLike__FLAGS (*(volatile uint8_t*)(0x40002004U))
+#define MOTORLike__CONFIG (*(volatile uint8_t*)(0x40002008U))
 
 /* Function prototypes */
-uint8_t viaLocal(void);
-void viaParam(Shadow* viaParam__MOTOR);
+uint8_t viaLocalLike(void);
+void viaParamLike(ShadowLike* viaParamLike__MOTORLike);
 void viaRegister(void);
+uint32_t runLike(void);
 
 #ifdef __cplusplus
 }

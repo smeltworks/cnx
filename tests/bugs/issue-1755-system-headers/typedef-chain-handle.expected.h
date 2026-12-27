@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void run(void);
+void runTypedefHandle(void);
 
 #ifdef __cplusplus
 }

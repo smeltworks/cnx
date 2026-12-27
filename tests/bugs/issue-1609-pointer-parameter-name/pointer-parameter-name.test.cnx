@@ -9,7 +9,7 @@
 #include "pointer-parameters.h"
 
 mut u32 moved <- 0;
-mut u32 kept <- 0;
+mut u32 keptPointerParameter <- 0;
 
 void onFlush(area_t area) {
     u32 plain <- width_of(area);
@@ -20,16 +20,16 @@ void onFlush(area_t area) {
 void onFlushKept(area_t region) {
     u32 plain <- width_of(region);
     u32 grouped <- width_of((region));
-    kept <- plain + grouped;
+    keptPointerParameter <- plain + grouped;
 }
 
-i32 main() {
+u32 runPointerParameter() {
     flush(onFlush);
     if (moved != 1280) {
         return 1;
     }
     flush(onFlushKept);
-    if (kept != 1280) {
+    if (keptPointerParameter != 1280) {
         return 2;
     }
     return 0;

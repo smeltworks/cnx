@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "literal-equality-control.test.hpp"
+
 // test-execution
 // test-adr: 045
 // #1956 control: a string literal beside '=' is still compared by content
@@ -11,15 +13,15 @@
 #include <stdbool.h>
 #include <string.h>
 
-int main(void) {
+uint32_t runEqualityControl(void) {
     const char s[5] = "a";
     const bool same = strcmp(s, "a") == 0;
     if (same != true) {
-        return 1;
+        return 1U;
     }
     const bool differ = (strcmp("a", s) == 0) == false;
     if (differ != false) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

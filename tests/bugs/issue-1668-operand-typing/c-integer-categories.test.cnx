@@ -6,7 +6,7 @@
 // unsigned with signed silently.
 #include "c_ints.h"
 
-void main() {
+void entryCInteger() {
     u32 a <- 1;
 
     // NEGATIVE CONTROLS -- unsigned, and MISRA's character exception.

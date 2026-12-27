@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "public-declaration-control.test.h"
+
 // test-execution
 // Issue #1881 control: lib/mid-public.cnx names BUF_SIZE in a public
 // declaration, which its own include makes visible there. main uses that
@@ -11,9 +13,9 @@
 
 #include <stdint.h>
 
-int main(void) {
-    staging[0] = 3U;
-    if (staging[0U] != 3) {
+uint32_t runPublic(void) {
+    stagingPublic[0] = 3U;
+    if (stagingPublic[0U] != 3) {
         return 1U;
     }
     return 0U;

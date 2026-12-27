@@ -15,7 +15,7 @@
 // array of handles is an array of pointers for a scope member. A PARAMETER of
 // that type did not share the decision: `Dev[2] arr` emitted `Dev arr[2]`, an
 // array of an incomplete type, and each use of it compounded the error --
-// `dev_poke(&arr[0U])` took the address of an element that is already the
+// `device_poke(&arr[0U])` took the address of an element that is already the
 // handle, and forwarding the whole array emitted `pokeAll((*arr))`.
 //
 // Each element is the handle itself, whether the array is a parameter or a
@@ -25,30 +25,30 @@
 // taking its address, keeps its `&` -- that element is a value, not a
 // pointer, so the fix is keyed on the opaque-handle decision rather than on
 // the array.
-#include "dev.h"
-#include "full.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/full.h"
 
 #include <stdint.h>
 
-void aPoke(Dev* d) {
-    dev_poke(d);
+void aPokeArrayParam(Dev* d) {
+    device_poke(d);
 }
 
-// The defect: `Dev arr[2]` and `dev_poke(&arr[0U])`.
+// The defect: `Dev arr[2]` and `device_poke(&arr[0U])`.
 void pokeAll(Dev* arr[2]) {
-    dev_poke(arr[0U]);
-    aPoke(arr[1U]);
+    device_poke(arr[0U]);
+    aPokeArrayParam(arr[1U]);
 }
 
 // The whole array, forwarded: `pokeAll((*arr))` before the fix.
-void forward(Dev* arr[2]) {
+void forwardArrayParam(Dev* arr[2]) {
     pokeAll(arr);
 }
 
 // A whole-value use of one element.
 int32_t firstPokes(Dev* arr[2]) {
     Dev* first = arr[0U];
-    const int32_t n = dev_pokes(first);
+    const int32_t n = device_pokes(first);
     return n;
 }
 
@@ -57,30 +57,30 @@ void bumpFirst(Full fulls[2]) {
     full_bump(&fulls[0U]);
 }
 
-int main(void) {
+uint32_t runArrayParam(void) {
     Dev* ds[2] = {};
-    ds[0] = dev_create();
-    ds[1] = dev_create();
-    forward(ds);
-    const int32_t zero = dev_pokes(ds[0U]);
+    ds[0] = device_create();
+    ds[1] = device_create();
+    forwardArrayParam(ds);
+    const int32_t zero = device_pokes(ds[0U]);
     if (zero != 1) {
-        return 1;
+        return 1U;
     }
-    const int32_t one = dev_pokes(ds[1U]);
+    const int32_t one = device_pokes(ds[1U]);
     if (one != 1) {
-        return 2;
+        return 2U;
     }
     const int32_t viaElement = firstPokes(ds);
     if (viaElement != 1) {
-        return 3;
+        return 3U;
     }
     Full fulls[2] = {{ .pokes = 0U }, { .pokes = 0U }};
     bumpFirst(fulls);
     if (fulls[0U].pokes != 1) {
-        return 4;
+        return 4U;
     }
     if (fulls[1U].pokes != 0) {
-        return 5;
+        return 5U;
     }
-    return 0;
+    return 0U;
 }

@@ -12,8 +12,8 @@
 // The cross-file form of `callback-call-args`: the functions that are the
 // callback types are declared in an included `.cnx`. A call through a field of
 // either type still passes a struct argument by address, as a direct call to
-// the function does. It passed the struct by value into a `const Sample*` and
-// a `Sample*` slot.
+// the function does. It passed the struct by value into a `const SampleRemote*` and
+// a `SampleRemote*` slot.
 //
 // Control: the direct calls to the same functions.
 #include "remote.hpp"
@@ -21,30 +21,30 @@
 #include <stdint.h>
 
 Readers Readers_init(void) {
-    Readers value = { readSample, bumpSample };
+    Readers value = { readSampleRemote, bumpSampleRemote };
     return value;
 }
 
-int main(void) {
-    Readers r = { readSample, bumpSample };
-    r.onRead = readSample;
-    r.onBump = bumpSample;
-    Sample s = { .value = 4U };
+uint32_t runCr(void) {
+    Readers r = { readSampleRemote, bumpSampleRemote };
+    r.onRead = readSampleRemote;
+    r.onBump = bumpSampleRemote;
+    SampleRemote s = { .value = 4U };
     const uint32_t viaField = r.onRead(s);
     if (viaField != 4) {
-        return 1;
+        return 1U;
     }
     r.onBump(s);
     if (s.value != 7) {
-        return 2;
+        return 2U;
     }
-    const uint32_t direct = readSample(s);
+    const uint32_t direct = readSampleRemote(s);
     if (direct != 7) {
-        return 3;
+        return 3U;
     }
-    bumpSample(s);
+    bumpSampleRemote(s);
     if (s.value != 10) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

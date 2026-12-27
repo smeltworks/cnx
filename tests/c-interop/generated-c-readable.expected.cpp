@@ -26,19 +26,19 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 // Tests: generated C is idiomatic and maintainable
 // This test verifies the generated C is clean and readable
 // The expected.c file should be human-readable C code
-Point addPoints(const Point& a, const Point& b) {
-    Point result = {};
+PointGenerated addPoints(const PointGenerated& a, const PointGenerated& b) {
+    PointGenerated result = {};
     result.x = cnx_clamp_add_i32(a.x, b.x);
     result.y = cnx_clamp_add_i32(a.y, b.y);
     return result;
 }
 
-int main(void) {
-    Point p1 = {};
+void entryGenerated(void) {
+    PointGenerated p1 = {};
     p1.x = 10;
     p1.y = 20;
-    Point p2 = {};
+    PointGenerated p2 = {};
     p2.x = 5;
     p2.y = 15;
-    const Point sum = addPoints(p1, p2);
+    const PointGenerated sum = addPoints(p1, p2);
 }

@@ -11,21 +11,21 @@
 
 // #1200: a function-as-type field inside a scope-nested struct must emit the
 // same _fp typedef a top-level struct field already emits.
-uint32_t tickSource(void) {
+uint32_t tickSourceScope(void) {
     return 0U;
 }
 
-uint32_t platformClock(void) {
+uint32_t platformClockScope(void) {
     return 12345U;
 }
 
-/* Scope: Timing */
+/* Scope: TimingScope */
 
-uint32_t Timing__read(const Timing__Config& timer) {
+uint32_t TimingScope__read(const TimingScope__Config& timer) {
     return timer.tick();
 }
 
-void demo(void) {
-    const Timing__Config timer = { .base = 0U, .tick = platformClock };
-    const uint32_t value = Timing__read(timer);
+void demoScope(void) {
+    const TimingScope__Config timer = { .base = 0U, .tick = platformClockScope };
+    const uint32_t value = TimingScope__read(timer);
 }

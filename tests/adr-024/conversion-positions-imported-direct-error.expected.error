@@ -1,16 +1,16 @@
-27:23 error[E0869]: Cannot assign u32 to u8 (narrowing)
+27:35 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
-28:21 error[E0869]: Cannot assign u32 to u8 (narrowing)
+28:27 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
-29:33 error[E0869]: Cannot assign u32 to u8 (narrowing)
+29:45 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
-33:21 error[E0869]: Cannot assign u32 to u8 (narrowing)
+33:27 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
 34:19 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
 38:15 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
-43:14 error[E0869]: Cannot assign u32 to u8 (narrowing)
+43:20 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
 44:8 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
@@ -18,17 +18,17 @@
        help: Use bit indexing to say which bits you mean: value[0, 8]
 57:4 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
-58:10 error[E0869]: Cannot assign u32 to u8 (narrowing)
+58:16 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
 59:19 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
 60:21 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
-61:17 error[E0869]: Cannot assign u32 to u8 (narrowing)
+61:23 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
-62:32 error[E0869]: Cannot assign u32 to u8 (narrowing)
+62:38 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
-73:23 error[E0869]: Cannot assign u32 to u8 (narrowing)
+73:29 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]
-74:33 error[E0869]: Cannot assign u32 to u8 (narrowing)
+74:39 error[E0869]: Cannot assign u32 to u8 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 8]

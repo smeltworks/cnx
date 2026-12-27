@@ -13,16 +13,17 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Byte
+/* Bitmap: ByteDestination
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Byte;
+typedef uint8_t ByteDestination;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
-uint32_t wideAtRunTime(const uint32_t value);
-uint32_t scaled(const Byte* value);
+uint8_t atRunTimeDestination(const uint8_t value);
+uint32_t wideAtRunTimeDestination(const uint32_t value);
+uint32_t scaledDestination(const ByteDestination* value);
+uint32_t runDestination(void);
 
 #ifdef __cplusplus
 }

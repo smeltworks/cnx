@@ -18,6 +18,7 @@ uint8_t addTenClamped(const uint8_t value);
 uint8_t addTenDefault(const uint8_t value);
 uint8_t stepWrapped(uint8_t* value);
 uint8_t stepDefault(uint8_t* value);
+uint32_t runModifier(void);
 
 #ifdef __cplusplus
 }

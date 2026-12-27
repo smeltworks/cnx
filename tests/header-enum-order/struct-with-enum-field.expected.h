@@ -14,29 +14,30 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EPressureType__PRESSURE_TYPE_PSIA = 0,
-    EPressureType__PRESSURE_TYPE_PSIG = 1
-} EPressureType;
+    EPressureTypeStructWith__PRESSURE_TYPE_PSIA = 0,
+    EPressureTypeStructWith__PRESSURE_TYPE_PSIG = 1
+} EPressureTypeStructWith;
 typedef enum {
-    EDeviceState__STATE_IDLE = 0,
-    EDeviceState__STATE_RUNNING = 1,
-    EDeviceState__STATE_ERROR = 2
-} EDeviceState;
+    EDeviceStateStructWith__STATE_IDLE = 0,
+    EDeviceStateStructWith__STATE_RUNNING = 1,
+    EDeviceStateStructWith__STATE_ERROR = 2
+} EDeviceStateStructWith;
 
 /* Struct definitions */
-typedef struct TPressureInputConfig {
+typedef struct TPressureInputConfigStructWith {
     uint16_t assignedSpn;
-    EPressureType pressureType;
-} TPressureInputConfig;
+    EPressureTypeStructWith pressureType;
+} TPressureInputConfigStructWith;
 typedef struct TDeviceStatus {
     uint32_t deviceId;
-    EDeviceState state;
+    EDeviceStateStructWith state;
     uint8_t errorCode;
 } TDeviceStatus;
 
 /* Function prototypes */
+void entryStructWith(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-TPressureInputConfig TPressureInputConfig_init(void);
+TPressureInputConfigStructWith TPressureInputConfigStructWith_init(void);
 TDeviceStatus TDeviceStatus_init(void);
 
 #ifdef __cplusplus

@@ -6,7 +6,7 @@
 #include "c-pointer-ternary-width.test.hpp"
 
 #include <string.h>
-#include "lib/text-measure.h"
+#include "../../../../../../tests/bugs/issue-2348-cstring-operand/lib/text-measure.h"
 
 // test-execution
 // #2348 review: a ternary built in branches, because one arm passes a built
@@ -33,25 +33,25 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-extern const char s[9] = "abc";
+extern const char sTernaryWidth[9] = "abc";
 
-extern const int64_t big = 5000000000;
+extern const int64_t bigTernaryWidth = 5000000000;
 
-int main(void) {
+uint32_t runTernaryWidth(void) {
     const uint32_t pick = 0U;
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
     int64_t cnx_tmp1;
     if (pick == 1) {
         /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
         char cnx_tmp0[10] = "";
-        cnx_string_copy(cnx_tmp0, s, 9U);
+        cnx_string_copy(cnx_tmp0, sTernaryWidth, 9U);
         {
             const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp0);
             cnx_string_copy(&cnx_tmp0[cnx_used], "!", 9U - cnx_used);
         }
         cnx_tmp1 = strcmp(cnx_tmp0, "x");
     } else {
-        cnx_tmp1 = big;
+        cnx_tmp1 = bigTernaryWidth;
     }
     const bool wide = (cnx_tmp1) > 4000000000;
     if (wide != true) {
@@ -62,14 +62,14 @@ int main(void) {
     if (pick == 0) {
         /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
         char cnx_tmp2[10] = "";
-        cnx_string_copy(cnx_tmp2, s, 9U);
+        cnx_string_copy(cnx_tmp2, sTernaryWidth, 9U);
         {
             const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp2);
             cnx_string_copy(&cnx_tmp2[cnx_used], "!", 9U - cnx_used);
         }
         cnx_tmp3 = strcmp(cnx_tmp2, "abc!");
     } else {
-        cnx_tmp3 = big;
+        cnx_tmp3 = bigTernaryWidth;
     }
     const bool built = (cnx_tmp3) == 0;
     if (built != true) {
@@ -83,7 +83,7 @@ int main(void) {
     } else {
         /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
         char cnx_tmp4[11] = "";
-        cnx_string_copy(cnx_tmp4, s, 10U);
+        cnx_string_copy(cnx_tmp4, sTernaryWidth, 10U);
         {
             const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp4);
             cnx_string_copy(&cnx_tmp4[cnx_used], "!!", 10U - cnx_used);

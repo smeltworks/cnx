@@ -11,36 +11,36 @@
 // NEGATIVE CONTROL: a conditional whose arms are no operations is written
 // as it stands, and the same arm in a function saturates through the helper.
 
-bitmap8 Plain {
+bitmap8 PlainArm {
     LOW[4],
     HIGH[4]
 }
 
-bitmap32 Wide {
+bitmap32 WideArm {
     LOW[16],
     HIGH[16]
 }
 
-struct Holder {
-    Plain held;
+struct HolderArm {
+    PlainArm held;
 }
 
-Plain ARM <- (1 = 1) ? 1 + 2 : 0;
-Plain OTHER_ARM <- (1 = 0) ? 1 + 2 : 3 * 4;
-Plain GROUPED <- (1 = 1) ? (0xF0 | 1) : 0;
-Wide TOP_BIT <- (1 = 1) ? 0x80000000 | 1 : 0;
-Wide TOP_SUM <- (1 = 1) ? 0x80000000 + 1 : 0;
-Holder HELD <- { held: (1 = 1) ? 0x10 + 1 : 0 };
-Plain[2] LISTED <- [(1 = 1) ? 1 + 2 : 0, 0x10 + 1];
+PlainArm ARMArm <- (1 = 1) ? 1 + 2 : 0;
+PlainArm OTHER_ARM <- (1 = 0) ? 1 + 2 : 3 * 4;
+PlainArm GROUPED <- (1 = 1) ? (0xF0 | 1) : 0;
+WideArm TOP_BIT <- (1 = 1) ? 0x80000000 | 1 : 0;
+WideArm TOP_SUM <- (1 = 1) ? 0x80000000 + 1 : 0;
+HolderArm HELDArm <- { held: (1 = 1) ? 0x10 + 1 : 0 };
+PlainArm[2] LISTEDArm <- [(1 = 1) ? 1 + 2 : 0, 0x10 + 1];
 // NEGATIVE CONTROL: no arm is an operation
-Plain PLAIN_ARMS <- (1 = 1) ? 5 : 6;
+PlainArm PLAIN_ARMS <- (1 = 1) ? 5 : 6;
 
-u8 atRunTime(u8 value) {
+u8 atRunTimeArm(u8 value) {
     return value;
 }
 
-u32 main() {
-    if (ARM != 3) {
+u32 runArm() {
+    if (ARMArm != 3) {
         return 1;
     }
     if (OTHER_ARM != 12) {
@@ -55,21 +55,21 @@ u32 main() {
     if (TOP_SUM != 0x80000001) {
         return 5;
     }
-    if (HELD.held != 0x11) {
+    if (HELDArm.held != 0x11) {
         return 6;
     }
-    if (LISTED[0] != 3) {
+    if (LISTEDArm[0] != 3) {
         return 7;
     }
-    if (LISTED[1] != 0x11) {
+    if (LISTEDArm[1] != 0x11) {
         return 8;
     }
     if (PLAIN_ARMS != 5) {
         return 9;
     }
     // NEGATIVE CONTROL: in a function the arm saturates at run time
-    u8 x <- atRunTime(0xF0);
-    Plain local <- (x > 1) ? x + 0x20 : 0;
+    u8 x <- atRunTimeArm(0xF0);
+    PlainArm local <- (x > 1) ? x + 0x20 : 0;
     if (local != 0xFF) {
         return 10;
     }

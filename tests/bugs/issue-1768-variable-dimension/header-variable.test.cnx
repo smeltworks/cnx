@@ -10,9 +10,9 @@
 #include "vars.h"
 
 u8[runtime_count] g1;
-u8[const_count] g2;
+u8[const_count] g2HeaderVariable;
 u8[get_count] g3;
 u8[VARS_N] macroSized;
 u8[COLOR_COUNT] enumSized;
 
-void main() {}
+void entryHeaderVariable() {}

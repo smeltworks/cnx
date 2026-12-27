@@ -10,15 +10,15 @@
 // #1212 placement guard: a callback typedef inherits its parameters' type
 // dependencies, so the hoisted block must land AFTER the structs it references
 // and before the first function -- not in the file prelude.
-void onReceive(const Message* msg) {
+void onReceiveAfter(const MessageAfter* msg) {
 }
 
-Controller Controller_init(void) {
-    Controller value = { .handler = onReceive };
+ControllerAfter ControllerAfter_init(void) {
+    ControllerAfter value = { .handler = onReceiveAfter };
     return value;
 }
 
-void demo(void) {
-    Controller controller = { .handler = onReceive };
-    controller.handler = onReceive;
+void demoAfter(void) {
+    ControllerAfter controller = { .handler = onReceiveAfter };
+    controller.handler = onReceiveAfter;
 }

@@ -10,137 +10,137 @@
 // one field into the next included; `<<` loses the bits it moves past the
 // top, as a u8's does.
 
-bitmap8 Byte {
+bitmap8 ByteBitmapSaturate {
     LOW[4],
     HIGH[4]
 }
 
-bitmap16 Half {
+bitmap16 HalfBitmapSaturate {
     LOW[8],
     HIGH[8]
 }
 
-bitmap24 Wide {
+bitmap24 WideBitmapSaturate {
     LOW[12],
     HIGH[12]
 }
 
-bitmap32 Word {
+bitmap32 WordBitmapSaturate {
     LOW[16],
     HIGH[16]
 }
 
 u32 byteAdd(u8 start, u8 step) {
-    mut Byte b <- start;
+    mut ByteBitmapSaturate b <- start;
     b +<- step;
     return b;
 }
 
 u32 byteAddWhole(u8 start, u8 step) {
-    Byte b <- start;
-    Byte sum <- b + step;
+    ByteBitmapSaturate b <- start;
+    ByteBitmapSaturate sum <- b + step;
     return sum;
 }
 
 u32 byteSubtract(u8 start, u8 step) {
-    mut Byte b <- start;
+    mut ByteBitmapSaturate b <- start;
     b -<- step;
     return b;
 }
 
 u32 byteMultiply(u8 start, u8 step) {
-    mut Byte b <- start;
+    mut ByteBitmapSaturate b <- start;
     b *<- step;
     return b;
 }
 
 u32 byteChain(u8 start, u8 step) {
-    Byte b <- start;
-    Byte result <- b + step - step;
+    ByteBitmapSaturate b <- start;
+    ByteBitmapSaturate result <- b + step - step;
     return result;
 }
 
 u32 byteProductShifted(u8 start) {
-    Byte b <- start;
-    Byte result <- (b * 4) >> 2;
+    ByteBitmapSaturate b <- start;
+    ByteBitmapSaturate result <- (b * 4) >> 2;
     return result;
 }
 
 u32 byteShift(u8 start) {
-    mut Byte b <- start;
+    mut ByteBitmapSaturate b <- start;
     b <<<- 1;
     return b;
 }
 
 u32 halfAdd(u16 start, u16 step) {
-    mut Half h <- start;
+    mut HalfBitmapSaturate h <- start;
     h +<- step;
     return h;
 }
 
 u32 halfSubtract(u16 start, u16 step) {
-    mut Half h <- start;
+    mut HalfBitmapSaturate h <- start;
     h -<- step;
     return h;
 }
 
 u32 halfSquare(u16 start) {
-    Half h <- start;
-    Half square <- h * h;
+    HalfBitmapSaturate h <- start;
+    HalfBitmapSaturate square <- h * h;
     return square;
 }
 
-u32 wideAdd(u16 high, u16 step) {
-    mut Wide w <- 0xFFFF00;
+u32 wideAddBitmapSaturate(u16 high, u16 step) {
+    mut WideBitmapSaturate w <- 0xFFFF00;
     w +<- high;
     w +<- step;
     return w;
 }
 
 u32 wideAddWhole(u16 high, u16 step) {
-    mut Wide w <- 0xFFFF00;
+    mut WideBitmapSaturate w <- 0xFFFF00;
     w +<- high;
-    Wide sum <- w + step;
+    WideBitmapSaturate sum <- w + step;
     return sum;
 }
 
 u32 wideSubtract(u16 start, u16 step) {
-    mut Wide w <- start;
+    mut WideBitmapSaturate w <- start;
     w -<- step;
     return w;
 }
 
 u32 wideMultiply(u16 start, u16 step) {
-    mut Wide w <- start;
+    mut WideBitmapSaturate w <- start;
     w *<- step;
     return w;
 }
 
 u32 wordAdd(u32 start, u32 step) {
-    mut Word d <- start;
+    mut WordBitmapSaturate d <- start;
     d +<- step;
     return d;
 }
 
 u32 wordAddWhole(u32 start, u32 step) {
-    Word d <- start;
-    Word sum <- d + step;
+    WordBitmapSaturate d <- start;
+    WordBitmapSaturate sum <- d + step;
     return sum;
 }
 
 u32 wordSubtract(u32 start, u32 step) {
-    mut Word d <- start;
+    mut WordBitmapSaturate d <- start;
     d -<- step;
     return d;
 }
 
 u32 wordMultiply(u32 start, u32 step) {
-    mut Word d <- start;
+    mut WordBitmapSaturate d <- start;
     d *<- step;
     return d;
 }
 
-i32 main() {
+u32 runBitmapSaturate() {
     // bitmap8: 0xF0 + 0x20 is 0x110, which saturates at 0xFF, either form
     u32 byteOver <- byteAdd(0xF0, 0x20);
     if (byteOver != 0xFF) {
@@ -213,7 +213,7 @@ i32 main() {
 
     // bitmap24 saturates at its own width, not at its uint32_t's:
     // 0xFFFFF0 + 0x20 is 0x1000010
-    u32 wideOver <- wideAdd(0x00F0, 0x0020);
+    u32 wideOver <- wideAddBitmapSaturate(0x00F0, 0x0020);
     if (wideOver != 0xFFFFFF) {
         return 16;
     }
@@ -230,7 +230,7 @@ i32 main() {
     if (wideProduct != 0xFFFFFF) {
         return 19;
     }
-    u32 wideFits <- wideAdd(0x00E0, 0x000F);
+    u32 wideFits <- wideAddBitmapSaturate(0x00E0, 0x000F);
     if (wideFits != 0xFFFFEF) {
         return 20;
     }

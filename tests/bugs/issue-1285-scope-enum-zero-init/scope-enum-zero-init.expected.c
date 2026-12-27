@@ -7,7 +7,7 @@
 
 // Issue #1285 (PR4): getZeroInitializer resolved a bare `userType()` WITHOUT
 // ADR-057 scope qualification, so `knownEnums.has("Mode")` missed the
-// scope-local `S.Mode` and fell back to the aggregate zero brace. The
+// scope-local `SEnum.Mode` and fell back to the aggregate zero brace. The
 // DECLARATION `S__Mode ...` was qualified correctly by a different derivation
 // of the same name -- two derivations of one name, one of them wrong, which is
 // #1285 itself.
@@ -28,21 +28,21 @@
 // regress this line to the aggregate brace.
 GlobalMode globalControl = GlobalMode__GLOBAL_FIRST;
 
-/* Scope: S */
+/* Scope: SEnum */
 
 typedef enum {
-    S__Mode__ALPHA = 5,
-    S__Mode__BETA = 6
-} S__Mode;
+    SEnum__Mode__ALPHA = 5,
+    SEnum__Mode__BETA = 6
+} SEnum__Mode;
 typedef enum {
-    S__Zeroed__ZERO = 0,
-    S__Zeroed__HIGH = 9
-} S__Zeroed;
-static S__Mode S__firstMemberWins = S__Mode__ALPHA;
-static S__Zeroed S__zeroMemberWins = S__Zeroed__ZERO;
+    SEnum__Zeroed__ZERO = 0,
+    SEnum__Zeroed__HIGH = 9
+} SEnum__Zeroed;
+static SEnum__Mode SEnum__firstMemberWins = SEnum__Mode__ALPHA;
+static SEnum__Zeroed SEnum__zeroMemberWins = SEnum__Zeroed__ZERO;
 
-void S__set(void) {
-    S__firstMemberWins = S__Mode__BETA;
-    S__zeroMemberWins = S__Zeroed__HIGH;
+void SEnum__set(void) {
+    SEnum__firstMemberWins = SEnum__Mode__BETA;
+    SEnum__zeroMemberWins = SEnum__Zeroed__HIGH;
     globalControl = GlobalMode__GLOBAL_SECOND;
 }

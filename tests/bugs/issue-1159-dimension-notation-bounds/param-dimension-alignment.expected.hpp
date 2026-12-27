@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t SIZE;
+extern const uint8_t SIZEAlignment;
 
 /* Function prototypes */
-void fill(uint8_t grid[6][4]);
+void fillAlignment(uint8_t grid[6][4]);
+uint32_t runAlignment(void);
 
 #ifdef __cplusplus
 }

@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void S__init(void);
-uint32_t S__len(void);
+void SZero__init(void);
+uint32_t SZero__len(void);
+uint32_t runZero(void);
 
 #ifdef __cplusplus
 }

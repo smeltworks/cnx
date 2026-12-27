@@ -13,16 +13,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointParameter {
     uint32_t x;
     uint32_t y;
-} Point;
+} PointParameter;
 
 /* External variables */
-extern uint32_t sink;
+extern uint32_t sinkParameter;
 
 /* Function prototypes */
-void spin(Point* p);
+void spinParameter(PointParameter* p);
 void spinScalar(uint32_t* n);
 
 #ifdef __cplusplus

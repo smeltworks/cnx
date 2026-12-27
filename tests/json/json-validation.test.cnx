@@ -13,7 +13,7 @@
 
 #include "json.cnx"
 
-i32 main() {
+u32 runValidation() {
     mut string<1024> candidate;
     mut bool accepted;
 

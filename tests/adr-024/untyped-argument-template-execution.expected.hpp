@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t total;
+extern const uint32_t totalTemplate;
+
+/* Function prototypes */
+uint32_t runTemplate(void);
 
 #ifdef __cplusplus
 }

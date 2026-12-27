@@ -7,20 +7,20 @@
 
 // Issue #895 Bug C: Callback functions INSIDE a scope
 // Verifies that scope-based callbacks also generate correct pointer signatures
-#include "widget.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/widget.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-/* Scope: Renderer */
+/* Scope: RendererScope */
 
-void Renderer__my_flush(widget_t* w, const rect_t* area, uint8_t* buf) {
+void RendererScope__my_flush(widget_t* w, const rect_t* area, uint8_t* buf) {
     widget_flush_was_called = !false;
     widget_flush_area_x = area->x;
     widget_flush_buf_first_byte = (*buf);
 }
 
-void Renderer__init(void) {
+void RendererScope__init(void) {
     widget_t* w = widget_create();
-    widget_set_flush_cb(w, Renderer__my_flush);
+    widget_set_flush_cb(w, RendererScope__my_flush);
 }

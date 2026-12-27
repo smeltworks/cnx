@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: UART0 @ 0x40001000U */
-#define UART0__RBR (*(volatile uint8_t const *)(0x40001000U))
-#define UART0__THR (*(volatile uint8_t*)(0x40001000U))
-#define UART0__DLL (*(volatile uint8_t*)(0x40001000U))
-#define UART0__LSR (*(volatile uint8_t const *)(0x40001005U))
+/* Register: UART0Group @ 0x40001000U */
+#define UART0Group__RBR (*(volatile uint8_t const *)(0x40001000U))
+#define UART0Group__THR (*(volatile uint8_t*)(0x40001000U))
+#define UART0Group__DLL (*(volatile uint8_t*)(0x40001000U))
+#define UART0Group__LSR (*(volatile uint8_t const *)(0x40001005U))
 
 /* Function prototypes */
-void send(const uint8_t b);
+void sendGroup(const uint8_t b);
 uint8_t receive(void);
+uint32_t runGroup(void);
 
 #ifdef __cplusplus
 }

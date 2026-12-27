@@ -6,13 +6,13 @@
 #include "repro.test.h"
 
 // Minimal reproduction: assign struct enum field to local enum variable
-TInput TInput_init(void) {
-    TInput value = { .assignedValue = EValueId__VALUE_A };
+TInputRepro TInputRepro_init(void) {
+    TInputRepro value = { .assignedValue = EValueIdRepro__VALUE_A };
     return value;
 }
 
-const TInput input = { .assignedValue = EValueId__VALUE_A };
+const TInputRepro inputRepro = { .assignedValue = EValueIdRepro__VALUE_A };
 
-int main(void) {
-    const EValueId val = input.assignedValue;
+void entryRepro(void) {
+    const EValueIdRepro val = inputRepro.assignedValue;
 }

@@ -7,20 +7,20 @@
  */
 
 #include <stdint.h>
-#include "sensor_api.h"
+#include "../../../../../../tests/bugs/issue-1544-cross-file-callback/sensor_api.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern uint16_t global_witness;
+extern uint16_t global_witnessReading;
 
 /* Function prototypes */
-void onEventCrossFile(SensorReading* reading);
-void onEventSameFile(SensorReading* reading);
-void neverWired(const SensorReading* reading);
-void wireLocally(void);
+void onEventCrossFileReading(SensorReading* reading);
+void onEventSameFileReading(SensorReading* reading);
+void neverWiredReading(const SensorReading* reading);
+void wireLocallyReading(void);
 
 #ifdef __cplusplus
 }

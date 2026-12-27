@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void grid(uint8_t cnx_return[2][3]);
+void gridGrid(uint8_t cnx_return[2][3]);
+uint32_t entryGrid(void);
 
 #ifdef __cplusplus
 }

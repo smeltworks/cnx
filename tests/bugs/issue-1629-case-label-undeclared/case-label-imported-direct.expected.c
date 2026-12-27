@@ -12,13 +12,13 @@
 // fixture's only one, so it occupies ADR-025's `scope method / imported
 // direct` cell; `case-label-rooted-resolves` reaches two hops for the
 // transitive one.
-#include <case-label-farther.h>
+#include <bugs/issue-1629-case-label-undeclared/case-label-farther.h>
 
 #include <stdint.h>
 
-/* Scope: Gauge */
+/* Scope: GaugeImportedDirect */
 
-uint32_t Gauge__read(const uint8_t s) {
+uint32_t GaugeImportedDirect__read(const uint8_t s) {
     switch (s) {
         case 11U: {
             return 1U;
@@ -35,7 +35,7 @@ uint32_t Gauge__read(const uint8_t s) {
     }
 }
 
-uint32_t bare(const uint8_t s) {
+uint32_t bareImportedDirect(const uint8_t s) {
     switch (s) {
         case 11U: {
             return 3U;
@@ -48,17 +48,17 @@ uint32_t bare(const uint8_t s) {
     }
 }
 
-int main(void) {
+uint32_t runImportedDirect(void) {
     uint32_t got = 0U;
-    got = Gauge__read(11U);
+    got = GaugeImportedDirect__read(11U);
     if (got != 1) {
         return 1U;
     }
-    got = Gauge__read(4U);
+    got = GaugeImportedDirect__read(4U);
     if (got != 2) {
         return 2U;
     }
-    got = bare(11U);
+    got = bareImportedDirect(11U);
     if (got != 3) {
         return 3U;
     }

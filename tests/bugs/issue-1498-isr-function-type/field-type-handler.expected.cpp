@@ -24,31 +24,31 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // test-execution
 // ADR-040: any `void()` function is an ISR by its signature alone (#1498
-// review). `tick` is also the type of a struct's field, which makes it a
+// review). `tickHandler` is also the type of a struct's field, which makes it a
 // callback type of its own (ADR-029); it stays an ISR all the same.
-uint32_t ticks = 0U;
+uint32_t ticksHandler = 0U;
 
-void tick(void) {
-    ticks = cnx_clamp_add_u32(ticks, 1U);
+void tickHandler(void) {
+    ticksHandler = cnx_clamp_add_u32(ticksHandler, 1U);
 }
 
-Timer Timer_init(void) {
-    Timer value = { tick };
+TimerHandler TimerHandler_init(void) {
+    TimerHandler value = { tickHandler };
     return value;
 }
 
-void install(ISR handler) {
+void installHandler(ISR handler) {
     handler();
 }
 
-int main(void) {
-    const Timer timer = { .onTick = tick };
+uint32_t runHandler(void) {
+    const TimerHandler timer = { .onTick = tickHandler };
     timer.onTick();
-    const ISR handler = tick;
+    const ISR handler = tickHandler;
     handler();
-    install(tick);
-    if (ticks != 3) {
-        return 1;
+    installHandler(tickHandler);
+    if (ticksHandler != 3) {
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

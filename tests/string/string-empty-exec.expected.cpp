@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-empty-exec.test.hpp"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -24,30 +26,30 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // test-execution
 // ADR-045: Validate empty string behavior at runtime
-int main(void) {
+uint32_t runEmptyExec(void) {
     const char empty[65] = "";
     if ((uint32_t) strlen(empty) != 0) {
-        return 1;
+        return 1U;
     }
     if (64 != 64) {
-        return 2;
+        return 2U;
     }
     if (65 != 65) {
-        return 3;
+        return 3U;
     }
     if (strcmp(empty, "") != 0) {
-        return 4;
+        return 4U;
     }
     const char alsoEmpty[33] = "";
     if (strcmp(empty, alsoEmpty) != 0) {
-        return 5;
+        return 5U;
     }
     const char explicitEmpty[33] = "";
     if ((uint32_t) strlen(explicitEmpty) != 0) {
-        return 6;
+        return 6U;
     }
     if (strcmp(explicitEmpty, "") != 0) {
-        return 7;
+        return 7U;
     }
     const char text[33] = "Hello";
     char concatEmpty[97] = "";
@@ -57,10 +59,10 @@ int main(void) {
         cnx_string_copy(&concatEmpty[cnx_used], empty, 96U - cnx_used);
     }
     if ((uint32_t) strlen(concatEmpty) != 5) {
-        return 8;
+        return 8U;
     }
     if (strcmp(concatEmpty, "Hello") != 0) {
-        return 9;
+        return 9U;
     }
     char emptyPlusText[97] = "";
     cnx_string_copy(emptyPlusText, empty, 96U);
@@ -69,18 +71,18 @@ int main(void) {
         cnx_string_copy(&emptyPlusText[cnx_used], text, 96U - cnx_used);
     }
     if ((uint32_t) strlen(emptyPlusText) != 5) {
-        return 10;
+        return 10U;
     }
     if (strcmp(emptyPlusText, "Hello") != 0) {
-        return 11;
+        return 11U;
     }
     const char smallEmpty[17] = "";
     const char bigEmpty[129] = "";
     if (strcmp(smallEmpty, bigEmpty) != 0) {
-        return 12;
+        return 12U;
     }
     if (strcmp(smallEmpty, "") != 0) {
-        return 13;
+        return 13U;
     }
-    return 0;
+    return 0U;
 }

@@ -14,33 +14,33 @@
 // value (ADR-064). A private scope member's reads, a bit write's value and a
 // switch label never inline its initializer, so each reads it at run time.
 // The plain private const is the control: it still inlines.
-/* Scope: Ctl */
-static volatile const bool Ctl__OFF = !true;
-static volatile const uint8_t Ctl__STATUS = 2U;
+/* Scope: CtlReadNot */
+static volatile const bool CtlReadNot__OFF = !true;
+static volatile const uint8_t CtlReadNot__STATUS = 2U;
 
-uint8_t Ctl__status(void) {
-    return Ctl__STATUS;
+uint8_t CtlReadNot__status(void) {
+    return CtlReadNot__STATUS;
 }
 
-uint8_t Ctl__limit(void) {
+uint8_t CtlReadNot__limit(void) {
     return 3U;
 }
 
-bool Ctl__off(void) {
-    return Ctl__OFF;
+bool CtlReadNot__off(void) {
+    return CtlReadNot__OFF;
 }
 
-int main(void) {
+uint32_t runReadNot(void) {
     uint8_t word = 0U;
-    word = (uint8_t)((word & ~(1U << 3)) | ((Ctl__off() ? 1U : 0U) << 3));
+    word = (uint8_t)((word & ~(1U << 3)) | ((CtlReadNot__off() ? 1U : 0U) << 3));
     if (word != 0) {
         return 1U;
     }
-    const uint8_t status = Ctl__status();
+    const uint8_t status = CtlReadNot__status();
     if (status != 2) {
         return 2U;
     }
-    const uint8_t limit = Ctl__limit();
+    const uint8_t limit = CtlReadNot__limit();
     if (limit != 3) {
         return 3U;
     }

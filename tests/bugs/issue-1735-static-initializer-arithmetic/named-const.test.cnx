@@ -4,51 +4,51 @@
 // value for, and C does -- a char literal, a header macro -- is written as
 // that const is where it is used: the literal or the macro, never the const
 // object, which is not a C constant expression. A const a scope declares
-// (`S.CH`), in this file or across the include, is the same.
+// (`SNamedConst.CHNamedConst`), in this file or across the include, is the same.
 //
 // A value that mixes a header's name with a cnx const is C's to evaluate,
 // as a dimension is: the const is written as its value, never read.
 #include "static-limit.h"
 #include "static-provider.cnx"
 
-enum EColor {
+enum EColorNamedConst {
     RED,
     GREEN
 }
-struct P {
+struct PNamedConst {
     u32 x;
     u8 y;
 }
 
-u8 CH <- (u8)'A';
-u8 first <- CH;
+u8 CHNamedConst <- (u8)'A';
+u8 firstNamedConst <- CHNamedConst;
 u32 FROM_MACRO <- STATIC_LIMIT;
-u32 fromMacro <- FROM_MACRO;
+u32 fromMacroNamedConst <- FROM_MACRO;
 
-scope S {
-    public u8 CH <- (u8)'B';
+scope SNamedConst {
+    public u8 CHNamedConst <- (u8)'B';
     public u32 LIMIT <- STATIC_LIMIT;
     public u32 COUNT <- 3;
-    public EColor COLOR <- EColor.GREEN;
+    public EColorNamedConst COLOR <- EColorNamedConst.GREEN;
 }
-u8 scoped <- S.CH;
-u32 scopedMacro <- S.LIMIT;
-u32 scopedSum <- S.COUNT + 1;
-u8 provided <- Provider.CH;
+u8 scoped <- SNamedConst.CHNamedConst;
+u32 scopedMacro <- SNamedConst.LIMIT;
+u32 scopedSum <- SNamedConst.COUNT + 1;
+u8 provided <- ProviderProvider.CHNamedConst;
 
-u32 A <- 4;
-u32 mixed <- STATIC_LIMIT + A;
-u32 sized <- P.memory_byte_length + A;
+u32 ANamedConst <- 4;
+u32 mixedNamedConst <- STATIC_LIMIT + ANamedConst;
+u32 sizedNamedConst <- PNamedConst.memory_byte_length + ANamedConst;
 
-EColor K <- EColor.GREEN;
-EColor color <- K;
-EColor scopedColor <- S.COLOR;
+EColorNamedConst KNamedConst <- EColorNamedConst.GREEN;
+EColorNamedConst colorNamedConst <- KNamedConst;
+EColorNamedConst scopedColor <- SNamedConst.COLOR;
 
-u32 main() {
-    if (first != 65) {
+u32 runNamedConst() {
+    if (firstNamedConst != 65) {
         return 1;
     }
-    if (fromMacro != 10) {
+    if (fromMacroNamedConst != 10) {
         return 2;
     }
     if (scoped != 66) {
@@ -63,16 +63,16 @@ u32 main() {
     if (provided != 67) {
         return 6;
     }
-    if (mixed != 14) {
+    if (mixedNamedConst != 14) {
         return 7;
     }
-    if (sized != P.memory_byte_length + 4) {
+    if (sizedNamedConst != PNamedConst.memory_byte_length + 4) {
         return 8;
     }
-    if (color != EColor.GREEN) {
+    if (colorNamedConst != EColorNamedConst.GREEN) {
         return 9;
     }
-    if (scopedColor != EColor.GREEN) {
+    if (scopedColor != EColorNamedConst.GREEN) {
         return 10;
     }
     return 0;

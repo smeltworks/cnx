@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Test__helper(const uint32_t x);
-uint32_t Test__process(uint32_t& val);
+uint32_t TestRef__helper(const uint32_t x);
+uint32_t TestRef__process(uint32_t& val);
+uint32_t entryRef(void);
 
 #ifdef __cplusplus
 }

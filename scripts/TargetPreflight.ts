@@ -1,8 +1,8 @@
 import { dirname } from "node:path";
 
 import TargetMatrix from "./TargetMatrix";
-import TestUtils from "./test-utils";
 import SourceModule from "./utils/SourceModule";
+import TranslationUnit from "./utils/TranslationUnit";
 
 /** Whether this machine can compile for the targets the fixtures are for. */
 class TargetPreflight {
@@ -12,22 +12,14 @@ class TargetPreflight {
    * that a missing one stops it once and does not pass for a result.
    */
   static problem(matrix: TargetMatrix): string | null {
-    const rootDir = SourceModule.rootDir;
     const problems = matrix.preflight((unit, mode, toolchain) =>
-      TestUtils.compileTranslationUnit(
-        unit,
-        dirname(unit),
-        rootDir,
-        mode,
-        toolchain,
-        false,
-      ),
+      TranslationUnit.compile(unit, dirname(unit), mode, toolchain, false),
     );
     if (problems.length === 0) return null;
     return [
       "the target matrix cannot compile for every target:",
       ...problems.map((problem) => `  ${problem}`),
-      `Install the cross toolchains: ${TargetMatrix.installCommand(rootDir)}`,
+      `Install the cross toolchains: ${TargetMatrix.installCommand(SourceModule.rootDir)}`,
     ].join("\n");
   }
 }

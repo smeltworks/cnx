@@ -46,7 +46,7 @@ const int32_t EXPLICIT[2] = {100, 200};
 
 const uint8_t ITEM_COUNT = 3U;
 
-int main(void) {
+void entryInferred(void) {
     uint32_t total = 0U;
     for (uint8_t i = 0U; i < ITEM_COUNT; i = cnx_clamp_add_u8(i, 1U)) {
         const ConstInferred__TItem item = ITEMS[i];

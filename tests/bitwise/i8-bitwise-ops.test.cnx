@@ -2,7 +2,7 @@
 // test-execution
 // Test i8 bitwise operations: AND, OR, XOR, NOT
 // Coverage: Section 5.1-5.4 for i8 type (with sign extension)
-u32 main() {
+u32 runI8Bitwise() {
     // AND operations with positive values
     i8 a <- 0b01111000; // 120
     i8 b <- 0b01010101; // 85

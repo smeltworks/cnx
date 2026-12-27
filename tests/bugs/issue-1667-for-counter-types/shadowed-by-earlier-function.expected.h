@@ -13,9 +13,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void first(void);
-uint32_t probe(void);
-uint32_t passes(void);
+void firstEarlier(void);
+uint32_t probeEarlier(void);
+uint32_t passesEarlier(void);
+uint32_t runEarlier(void);
 
 #ifdef __cplusplus
 }

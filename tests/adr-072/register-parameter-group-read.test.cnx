@@ -4,7 +4,7 @@
 // ADR-072: a grouped member read through a register parameter is reached
 // through its offset group's union, the same path its write takes.
 
-register Uart {
+register UartGroupRead {
     0x00 {
         ro u8 RBR,
         wo u8 THR,
@@ -13,45 +13,46 @@ register Uart {
     0x05 ro u8 LSR,
 }
 
-bitmap8 Ctrl {
+bitmap8 CtrlGroupRead {
     EN,
     Reserved[7]
 }
 
-register Dev {
+register DevGroupRead {
     0x00 {
-        rw Ctrl CTRL,
+        rw CtrlGroupRead CTRL,
         ro u8 STATUS,
     },
 }
 
-Uart UART0(0x40001000);
-Dev DEV0(0x40002000);
+UartGroupRead UART0GroupRead(0x40001000);
+DevGroupRead DEV0(0x40002000);
 
-u8 recv(Uart u) {
+u8 recv(UartGroupRead u) {
     return u.RBR;
 }
 
-u8 divisor(Uart u) {
+u8 divisor(UartGroupRead u) {
     u.DLL <- 3;
     u8 d <- u.DLL;
     return d;
 }
 
-bool enabled(Dev d) {
+bool enabledGroupRead(DevGroupRead d) {
     d.CTRL.EN <- true;
     bool e <- d.CTRL.EN;
     return e;
 }
 
-u8 status(Dev d) {
+u8 statusGroupRead(DevGroupRead d) {
     u8 s <- d.STATUS;
     return s;
 }
 
-void main() {
-    u8 r <- recv(UART0);
-    u8 v <- divisor(UART0);
-    bool e <- enabled(DEV0);
-    u8 s <- status(DEV0);
+u32 runGroupRead() {
+    u8 r <- recv(UART0GroupRead);
+    u8 v <- divisor(UART0GroupRead);
+    bool e <- enabledGroupRead(DEV0);
+    u8 s <- statusGroupRead(DEV0);
+    return 0;
 }

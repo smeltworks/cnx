@@ -4,7 +4,7 @@ void calculateSum(i32 a, i32 b, mut i32 result) {
     result <- a + b;
 }
 
-void main() {
+void entryOutputParameter() {
     i32 x <- 10;
     i32 y <- 20;
     mut i32 sum <- 0;

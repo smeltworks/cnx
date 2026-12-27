@@ -13,13 +13,13 @@
 // This is the "million dollar feature" - using bitmaps for type-safe hardware registers
 // Define a bitmap for motor control register
 // Use bitmap type inside a register definition
-int main(void) {
-    MOTOR__CTRL = (uint8_t)((MOTOR__CTRL & ~(1U << 0)) | (1U << 0));
-    MOTOR__CTRL = (uint8_t)((MOTOR__CTRL & ~(1U << 1)) | (0U << 1));
-    MOTOR__CTRL = (uint8_t)((MOTOR__CTRL & ~(0x7U << 3)) | (5U << 3));
-    const bool isRunning = ((((MOTOR__CTRL >> 0) & 0x1U)) != 0U);
-    const uint8_t mode = static_cast<uint8_t>(((MOTOR__CTRL >> 3) & 0x7U));
-    if (((MOTOR__CTRL >> 2) & 0x1U) == true) {
-        MOTOR__CTRL = (uint8_t)((MOTOR__CTRL & ~(0x7U << 3)) | (0U << 3));
+void entryBitmapRegister(void) {
+    MOTORBitmapRegister__CTRL = (uint8_t)((MOTORBitmapRegister__CTRL & ~(1U << 0)) | (1U << 0));
+    MOTORBitmapRegister__CTRL = (uint8_t)((MOTORBitmapRegister__CTRL & ~(1U << 1)) | (0U << 1));
+    MOTORBitmapRegister__CTRL = (uint8_t)((MOTORBitmapRegister__CTRL & ~(0x7U << 3)) | (5U << 3));
+    const bool isRunning = ((((MOTORBitmapRegister__CTRL >> 0) & 0x1U)) != 0U);
+    const uint8_t mode = static_cast<uint8_t>(((MOTORBitmapRegister__CTRL >> 3) & 0x7U));
+    if (((MOTORBitmapRegister__CTRL >> 2) & 0x1U) == true) {
+        MOTORBitmapRegister__CTRL = (uint8_t)((MOTORBitmapRegister__CTRL & ~(0x7U << 3)) | (0U << 3));
     }
 }

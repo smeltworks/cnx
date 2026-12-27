@@ -55,6 +55,6 @@ u32 nestedBody(bool c) {
     return r;
 }
 
-u32 main() {
+u32 entryBodies() {
     return 0;
 }

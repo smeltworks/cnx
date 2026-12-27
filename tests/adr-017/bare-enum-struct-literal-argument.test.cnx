@@ -2,27 +2,27 @@
 // test-adr: 017
 // Tests: a struct literal passed as a call argument resolves its fields' bare
 // enum members from the parameter's type (#2020), and reaches the function by
-// reference (#1530): in C as `&(Tagged){ .c = Color__GREEN, ... }`.
+// reference (#1530): in C as `&(TaggedLiteral){ .c = Color__GREEN, ... }`.
 
-enum Color {
+enum ColorLiteral {
     RED,
     GREEN
 }
 
-struct Tagged {
-    Color c;
+struct TaggedLiteral {
+    ColorLiteral c;
     u32 n;
 }
 
-bool isGreen(Tagged t) {
-    return t.c = Color.GREEN;
+bool isGreen(TaggedLiteral t) {
+    return t.c = ColorLiteral.GREEN;
 }
 
-u32 weight(Tagged t) {
+u32 weightLiteral(TaggedLiteral t) {
     return t.n;
 }
 
-u32 main() {
+u32 runLiteral() {
     // A bare enum member in a literal argument
     bool g <- isGreen({ c: GREEN, n: 5 });
     if (g = false) {
@@ -30,13 +30,13 @@ u32 main() {
     }
 
     // A qualified enum member in a literal argument
-    bool r <- isGreen({ c: Color.RED, n: 6 });
+    bool r <- isGreen({ c: ColorLiteral.RED, n: 6 });
     if (r = true) {
         return 2;
     }
 
     // The literal's other field arrives too
-    u32 n <- weight({ c: GREEN, n: 9 });
+    u32 n <- weightLiteral({ c: GREEN, n: 9 });
     if (n != 9) {
         return 3;
     }

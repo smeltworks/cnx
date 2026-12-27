@@ -12,24 +12,24 @@
 // #2052: inside its scope, `State.STOPPED` names the scope's own enum, as it
 // does in any other value position, so the label is `Motor__State__STOPPED`;
 // it used to be `State__STOPPED`, which nothing declares. `this.State.RUNNING`
-// and `global.EMode.IDLE` (#147) take the same qualification, and the bare
-// `EMode.RUN` beside them is the file-scope control.
-/* Scope: Motor */
+// and `global.EModeScopeEnum.IDLE` (#147) take the same qualification, and the bare
+// `EModeScopeEnum.RUN` beside them is the file-scope control.
+/* Scope: MotorScopeEnum */
 
 typedef enum {
-    Motor__State__STOPPED = 0,
-    Motor__State__RUNNING = 1
-} Motor__State;
-static Motor__State Motor__current = Motor__State__STOPPED;
+    MotorScopeEnum__State__STOPPED = 0,
+    MotorScopeEnum__State__RUNNING = 1
+} MotorScopeEnum__State;
+static MotorScopeEnum__State MotorScopeEnum__current = MotorScopeEnum__State__STOPPED;
 
-uint32_t Motor__step(void) {
-    switch (Motor__current) {
-        case Motor__State__STOPPED: {
-            Motor__current = Motor__State__RUNNING;
+uint32_t MotorScopeEnum__step(void) {
+    switch (MotorScopeEnum__current) {
+        case MotorScopeEnum__State__STOPPED: {
+            MotorScopeEnum__current = MotorScopeEnum__State__RUNNING;
             return 1U;
             break;
         }
-        case Motor__State__RUNNING: {
+        case MotorScopeEnum__State__RUNNING: {
             return 2U;
             break;
         }
@@ -40,13 +40,13 @@ uint32_t Motor__step(void) {
     return 0U;
 }
 
-uint32_t Motor__mode(const EMode m) {
+uint32_t MotorScopeEnum__mode(const EModeScopeEnum m) {
     switch (m) {
-        case EMode__IDLE: {
+        case EModeScopeEnum__IDLE: {
             return 10U;
             break;
         }
-        case EMode__RUN: {
+        case EModeScopeEnum__RUN: {
             return 20U;
             break;
         }
@@ -57,21 +57,21 @@ uint32_t Motor__mode(const EMode m) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runScopeEnum(void) {
     uint32_t got = 0U;
-    got = Motor__step();
+    got = MotorScopeEnum__step();
     if (got != 1) {
         return 1U;
     }
-    got = Motor__step();
+    got = MotorScopeEnum__step();
     if (got != 2) {
         return 2U;
     }
-    got = Motor__mode(EMode__IDLE);
+    got = MotorScopeEnum__mode(EModeScopeEnum__IDLE);
     if (got != 10) {
         return 3U;
     }
-    got = Motor__mode(EMode__RUN);
+    got = MotorScopeEnum__mode(EModeScopeEnum__RUN);
     if (got != 20) {
         return 4U;
     }

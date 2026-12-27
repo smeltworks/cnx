@@ -7,7 +7,7 @@
 // holding it is defined once its other field is written (no E0381).
 #include "lib/aggregates.hpp"
 
-u32 main() {
+u32 runMember() {
     Holder given <- { either: { wide: 7 }, n: 1 };
     mut Holder written;
     written.either.narrow <- 3;

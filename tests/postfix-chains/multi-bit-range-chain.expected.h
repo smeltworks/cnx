@@ -13,17 +13,20 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Device {
+typedef struct DeviceMultiRange {
     uint8_t control;
     uint16_t status;
     uint32_t config;
-} Device;
+} DeviceMultiRange;
 
 /* External variables */
-extern Device devices[4];
-extern uint8_t flags;
-extern uint16_t settings;
-extern uint32_t registers;
+extern DeviceMultiRange devicesMultiRange[4];
+extern uint8_t flagsMultiRange;
+extern uint16_t settingsMultiRange;
+extern uint32_t registersMultiRange;
+
+/* Function prototypes */
+void entryMultiRange(void);
 
 #ifdef __cplusplus
 }

@@ -4,6 +4,6 @@
 // it.
 #include "other-crates.h"
 
-u32 crateReaderBits() {
+u32 crateReaderBitsCrate() {
     return Crate.type_bit_length;
 }

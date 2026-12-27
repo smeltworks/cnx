@@ -3,11 +3,11 @@
 // Tests: const f64 declaration and read access
 f64 PI_PRECISE <- 3.14159265358979;
 
-f64 E <- 2.71828182845905;
+f64 EF64Variable <- 2.71828182845905;
 
-f64 ZERO <- 0.0;
+f64 ZEROF64Variable <- 0.0;
 
-u32 main() {
+u32 runF64Variable() {
 
     // Test 1: Read const into local variable
     f64 pi <- PI_PRECISE;
@@ -19,7 +19,7 @@ u32 main() {
     }
 
     // Test 2: Read second const
-    f64 e <- E;
+    f64 e <- EF64Variable;
     if (e < 2.718281) {
         return 3;
     }
@@ -28,7 +28,7 @@ u32 main() {
     }
 
     // Test 3: Read zero const
-    f64 zero <- ZERO;
+    f64 zero <- ZEROF64Variable;
     if (zero != 0.0) {
         return 5;
     }
@@ -43,7 +43,7 @@ u32 main() {
     }
 
     // Test 5: Use const in comparison
-    if (E >= PI_PRECISE) {
+    if (EF64Variable >= PI_PRECISE) {
         return 8;
     }
 

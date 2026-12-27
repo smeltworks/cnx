@@ -15,27 +15,28 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*tickSource_fp)(void);
-typedef tickSource_fp (*pick_fp)(const bool);
-typedef uint32_t (*remoteSource_fp)(void);
-typedef uint32_t (*Clock__slow_fp)(void);
+typedef uint32_t (*tickSourceReturn_fp)(void);
+typedef tickSourceReturn_fp (*pickReturn_fp)(const bool);
+typedef uint32_t (*remoteSourceRemote_fp)(void);
+typedef uint32_t (*ClockReturn__slow_fp)(void);
 typedef uint32_t (*laterSource_fp)(void);
 typedef laterSource_fp (*chooseLater_fp)(void);
 
 /* Function prototypes */
-uint32_t tickSource(void);
+uint32_t tickSourceReturn(void);
 uint32_t otherSource(void);
-tickSource_fp pick(const bool other);
-tickSource_fp passThrough(tickSource_fp given);
-tickSource_fp fromC(void);
-remoteSource_fp pickRemote(void);
-uint32_t Clock__slow(void);
-Clock__slow_fp Clock__choose(void);
-tickSource_fp Clock__asTick(void);
-uint32_t callChooser(pick_fp chooser);
+tickSourceReturn_fp pickReturn(const bool other);
+tickSourceReturn_fp passThroughReturn(tickSourceReturn_fp given);
+tickSourceReturn_fp fromC(void);
+remoteSourceRemote_fp pickRemote(void);
+uint32_t ClockReturn__slow(void);
+ClockReturn__slow_fp ClockReturn__choose(void);
+tickSourceReturn_fp ClockReturn__asTick(void);
+uint32_t callChooser(pickReturn_fp chooser);
 laterSource_fp chooseLater(void);
 uint32_t laterSource(void);
 uint32_t callLater(chooseLater_fp chooser);
+uint32_t runReturn(void);
 
 #ifdef __cplusplus
 }

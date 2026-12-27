@@ -25,7 +25,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import Transpiler from "../../src/cli/Transpiler";
-import TestUtils from "../test-utils";
+import TestMarkers from "../TestMarkers";
+import ProgramTarget from "../ProgramTarget";
 import type ToolchainProbes from "../../src/cli/ToolchainProbes";
 import TranspilerEnvironment from "../utils/TranspilerEnvironment";
 import IncludeHops from "./IncludeHops";
@@ -60,15 +61,22 @@ async function of(
         input: fixture,
         outDir,
         includeDirs: [...includeDirs],
-        target: TestUtils.harnessTarget(source),
+        target: ProgramTarget.givenTo(source),
         // #1844 review: the mode of the harness's first run of this fixture,
         // so provenance comes from a run the harness performs
-        cppRequired: !TestUtils.getTestModes(source).includes("c"),
+        cppRequired: !TestMarkers.modesOf(source).includes("c"),
       },
       NodeFileSystem.instance,
       probes,
     );
     const result = await transpiler.transpile({ kind: "files" });
+    // cnx writes a file that the fixture includes from another folder beside
+    // that file's source, whatever the output folder is. No generated file
+    // stays under `tests/`.
+    for (const written of result.outputFiles) {
+      if (!resolve(written).startsWith(outDir))
+        rmSync(written, { force: true });
+    }
     return {
       sites: result.adrSites ?? [],
       errors: result.errors,

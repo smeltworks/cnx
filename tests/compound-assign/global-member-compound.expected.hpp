@@ -17,15 +17,16 @@ extern int32_t gValue;
 extern uint32_t gBits;
 
 /* Function prototypes */
-int32_t Worker__testSubtraction(void);
-int32_t Worker__testMultiplication(void);
-int32_t Worker__testDivision(void);
-int32_t Worker__testModulo(void);
-int32_t Worker__testBitwiseAnd(void);
-int32_t Worker__testBitwiseOr(void);
-int32_t Worker__testBitwiseXor(void);
-int32_t Worker__testLeftShift(void);
-int32_t Worker__testRightShift(void);
+uint32_t WorkerGlob__testSubtraction(void);
+uint32_t WorkerGlob__testMultiplication(void);
+uint32_t WorkerGlob__testDivision(void);
+uint32_t WorkerGlob__testModulo(void);
+uint32_t WorkerGlob__testBitwiseAnd(void);
+uint32_t WorkerGlob__testBitwiseOr(void);
+uint32_t WorkerGlob__testBitwiseXor(void);
+uint32_t WorkerGlob__testLeftShift(void);
+uint32_t WorkerGlob__testRightShift(void);
+uint32_t runGlob(void);
 
 #ifdef __cplusplus
 }

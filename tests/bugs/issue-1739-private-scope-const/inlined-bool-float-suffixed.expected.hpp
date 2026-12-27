@@ -14,9 +14,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-bool S__ready(void);
-float S__half(void);
-uint8_t S__nine(void);
+bool SInlined__ready(void);
+float SInlined__half(void);
+uint8_t SInlined__nine(void);
+uint32_t runInlined(void);
 
 #ifdef __cplusplus
 }

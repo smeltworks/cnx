@@ -6,7 +6,7 @@
 // scope member initializer and from a scope method alike. Its file-scope
 // control is length-property-top-level-struct-field-error.
 
-scope S {
+scope SScopeField {
     struct Cfg {
         u8[4] data;
     }

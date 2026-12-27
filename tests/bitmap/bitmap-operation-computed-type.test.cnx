@@ -18,12 +18,12 @@
 // count nor a u64 one moves a bitmap8 shift out of 32 bits. A shift gives
 // the same value in 32 and 64 bits, so only the snapshot guards that.
 
-bitmap32 Word {
+bitmap32 WordComputed {
     LOW[16],
     HIGH[16]
 }
 
-bitmap8 Byte {
+bitmap8 ByteComputed {
     LOW[4],
     HIGH[4]
 }
@@ -35,84 +35,84 @@ u16 halfAtRunTime(u16 value) {
     return value;
 }
 
-u8 atRunTime(u8 value) {
+u8 atRunTimeComputed(u8 value) {
     return value;
 }
 
-i64 wideAtRunTime(i64 value) {
+i64 wideAtRunTimeComputed(i64 value) {
     return value;
 }
 
-u32 main() {
+u32 runComputed() {
     // A bitmap32 of u16 operands
-    Word literal <- 0xFFFF * 0xFFFF;
+    WordComputed literal <- 0xFFFF * 0xFFFF;
     if (literal != 0xFFFE0001) {
         return 1;
     }
-    Word named <- HALF_A * HALF_B;
+    WordComputed named <- HALF_A * HALF_B;
     if (named != 0xFFFE0001) {
         return 2;
     }
     u16 a <- halfAtRunTime(0xFFFF);
     u16 b <- halfAtRunTime(0xFFFF);
-    Word product <- a * b;
+    WordComputed product <- a * b;
     if (product != 0xFFFE0001) {
         return 3;
     }
     // A bitmap8 of an i64 operand: computed in 64 bits, unsigned
-    Byte p <- atRunTime(0xFF);
-    i64 negative <- wideAtRunTime(-1);
-    Byte quotient <- p / negative;
+    ByteComputed p <- atRunTimeComputed(0xFF);
+    i64 negative <- wideAtRunTimeComputed(-1);
+    ByteComputed quotient <- p / negative;
     if (quotient != 0x00) {
         return 4;
     }
-    mut Byte compound <- atRunTime(0xFF);
+    mut ByteComputed compound <- atRunTimeComputed(0xFF);
     compound /<- negative;
     if (compound != 0x00) {
         return 5;
     }
-    Byte called <- p / wideAtRunTime(-1);
+    ByteComputed called <- p / wideAtRunTimeComputed(-1);
     if (called != 0x00) {
         return 6;
     }
     // 0x100000001 cut to 32 bits would be 1, and `p / 1` 0xFF
-    i64 above <- wideAtRunTime(0x100000001);
-    Byte uncut <- p / above;
+    i64 above <- wideAtRunTimeComputed(0x100000001);
+    ByteComputed uncut <- p / above;
     if (uncut != 0x00) {
         return 8;
     }
     // An integer literal is as wide as its value
-    Byte literalQuotient <- p / 0x100000001;
+    ByteComputed literalQuotient <- p / 0x100000001;
     if (literalQuotient != 0x00) {
         return 10;
     }
-    Byte literalRemainder <- p % 0x100000000;
+    ByteComputed literalRemainder <- p % 0x100000000;
     if (literalRemainder != 0xFF) {
         return 11;
     }
-    mut Byte literalCompound <- atRunTime(0xFF);
+    mut ByteComputed literalCompound <- atRunTimeComputed(0xFF);
     literalCompound /<- 0x100000001;
     if (literalCompound != 0x00) {
         return 12;
     }
     // A macro of unknown type is an integer of unknown width: computed in
     // `uint64_t`
-    Byte viaMacro <- p / WIDE_DIVISOR;
+    ByteComputed viaMacro <- p / WIDE_DIVISOR;
     if (viaMacro != 0x00) {
         return 13;
     }
     // NEGATIVE CONTROL
-    u8 count <- atRunTime(4);
-    Byte shifted <- p << count;
+    u8 count <- atRunTimeComputed(4);
+    ByteComputed shifted <- p << count;
     if (shifted != 0xF0) {
         return 7;
     }
     u64 wideCount <- 4;
-    Byte wideShifted <- p << wideCount;
+    ByteComputed wideShifted <- p << wideCount;
     if (wideShifted != 0xF0) {
         return 14;
     }
-    mut Byte compoundShifted <- atRunTime(0xFF);
+    mut ByteComputed compoundShifted <- atRunTimeComputed(0xFF);
     compoundShifted >><- wideCount;
     if (compoundShifted != 0x0F) {
         return 9;

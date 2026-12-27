@@ -224,7 +224,7 @@ void AtomicTest__incrementAll(void) {
     }
 }
 
-int main(void) {
+void entryModifier(void) {
     (void)AtomicTest__getCounterU8();
     (void)AtomicTest__getCounterU16();
     (void)AtomicTest__getCounterU32();

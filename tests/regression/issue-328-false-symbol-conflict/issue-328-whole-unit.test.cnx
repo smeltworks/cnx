@@ -12,17 +12,17 @@
 #include "SomeModule.hpp"
 #include <Display/AppData.cnx>
 
-mut AppData sensorData;
+mut AppData sensorDataWholeUnit;
 
-u32 main() {
-    sensorData.humidity <- 65.5;
-    sensorData.temperature <- 22.3;
+u32 runWholeUnit() {
+    sensorDataWholeUnit.humidity <- 65.5;
+    sensorDataWholeUnit.temperature <- 22.3;
 
-    i32 valid <- global.SomeModule.validateHumidity(sensorData.humidity);
+    i32 valid <- global.SomeModule.validateHumidity(sensorDataWholeUnit.humidity);
     if (valid != 1) {
         return 1;
     }
-    if (sensorData.temperature < 22.0) {
+    if (sensorDataWholeUnit.temperature < 22.0) {
         return 2;
     }
 

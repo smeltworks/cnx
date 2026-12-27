@@ -15,10 +15,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern DeepReading gDeep;
+extern DeepReadingLib gDeep;
 
 /* Function prototypes */
 uint32_t DeepConsumer__read(void);
+uint32_t runDeep(void);
 
 #ifdef __cplusplus
 }

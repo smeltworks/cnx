@@ -4,18 +4,18 @@
 // literal and a header macro included
 #include "limit.h"
 
-enum EMode {
+enum EModeStaticInitializer {
     IDLE,
     RUN
 }
 
-scope S {
+scope SStaticInitializer {
     bool EN <- true;
     bool flag <- EN;
     f32 HALF <- 1.0 / 2.0;
     f32 twice <- HALF * 2.0;
-    EMode D <- EMode.RUN;
-    EMode mode <- D;
+    EModeStaticInitializer D <- EModeStaticInitializer.RUN;
+    EModeStaticInitializer mode <- D;
     bool A <- true;
     bool B <- A;
     bool copied <- B;
@@ -31,7 +31,7 @@ scope S {
         if (twice != 1.0) {
             return 2;
         }
-        if (mode != EMode.RUN) {
+        if (mode != EModeStaticInitializer.RUN) {
             return 3;
         }
         if (copied != true) {
@@ -47,7 +47,7 @@ scope S {
     }
 }
 
-u32 main() {
-    u32 r <- S.check();
+u32 runStaticInitializer() {
+    u32 r <- SStaticInitializer.check();
     return r;
 }

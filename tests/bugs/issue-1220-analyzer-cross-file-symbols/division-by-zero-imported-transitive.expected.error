@@ -1,6 +1,6 @@
-7:25 error[E0800]: Division by zero
+7:29 error[E0800]: Division by zero
        help: A divisor known at compile time must not be zero
-8:25 error[E0802]: Modulo by zero
+8:29 error[E0802]: Modulo by zero
        help: A divisor known at compile time must not be zero
 11:24 error[E0800]: Division by zero
        help: A divisor known at compile time must not be zero

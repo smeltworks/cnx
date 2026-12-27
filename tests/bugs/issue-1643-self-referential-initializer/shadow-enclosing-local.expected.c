@@ -27,24 +27,24 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // declaration shadows reads that one (ADR-030). C scopes the new local from
 // its declarator, before the initializer, so the new one gets its own C name
 // (ADR-057). Each case returns a distinct code if the C reads the new local.
-uint32_t point(const uint32_t p) {
+uint32_t pointEnclosing(const uint32_t p) {
     if (p == 1) {
-        const Point p = { .p = 5U, .y = 6U };
+        const PointEnclosing p = { .p = 5U, .y = 6U };
         return p.p;
     }
     return 0U;
 }
 
-uint32_t bump(const uint32_t p) {
+uint32_t bumpEnclosing(const uint32_t p) {
     if (p == 1) {
-        /* C11 6.2.1p7, C++ [basic.scope.pdecl]: `p` emitted as `bump__p` (a plain `p` is in scope from its declarator, so its initializer would read the new, uninitialized `p` instead of the enclosing one). */
-        const uint32_t bump__p = cnx_clamp_add_u32(p, 1U);
-        return bump__p;
+        /* C11 6.2.1p7, C++ [basic.scope.pdecl]: `p` emitted as `bumpEnclosing__p` (a plain `p` is in scope from its declarator, so its initializer would read the new, uninitialized `p` instead of the enclosing one). */
+        const uint32_t bumpEnclosing__p = cnx_clamp_add_u32(p, 1U);
+        return bumpEnclosing__p;
     }
     return 0U;
 }
 
-uint32_t replace(const uint32_t q) {
+uint32_t replaceEnclosing(const uint32_t q) {
     if (q == 1) {
         const uint32_t q = 7U;
         return q;
@@ -52,33 +52,33 @@ uint32_t replace(const uint32_t q) {
     return 0U;
 }
 
-int main(void) {
-    const uint32_t bumped = bump(1U);
+uint32_t runEnclosing(void) {
+    const uint32_t bumped = bumpEnclosing(1U);
     if (bumped != 2) {
         return 1U;
     }
-    const uint32_t replaced = replace(1U);
+    const uint32_t replaced = replaceEnclosing(1U);
     if (replaced != 7) {
         return 2U;
     }
     const uint32_t N = 2U;
     if (N == 2) {
-        /* C11 6.2.1p7, C++ [basic.scope.pdecl]: `N` emitted as `main__N` (a plain `N` is in scope from its declarator, so its initializer would read the new, uninitialized `N` instead of the enclosing one). */
-        const uint32_t main__N = cnx_clamp_add_u32(N, 1U);
+        /* C11 6.2.1p7, C++ [basic.scope.pdecl]: `N` emitted as `runEnclosing__N` (a plain `N` is in scope from its declarator, so its initializer would read the new, uninitialized `N` instead of the enclosing one). */
+        const uint32_t runEnclosing__N = cnx_clamp_add_u32(N, 1U);
         const uint8_t buf[3] = {7U, 7U, 7U};
         if (3 != 3) {
             return 3U;
         }
-        if (main__N != 3) {
+        if (runEnclosing__N != 3) {
             return 4U;
         }
     }
     const uint32_t k = 1U;
     if (k == 1) {
-        /* C11 6.2.1p7, C++ [basic.scope.pdecl]: `k` emitted as `main__k` (a plain `k` is in scope from its declarator, so its initializer would read the new, uninitialized `k` instead of the enclosing one). */
-        const uint32_t main__k = cnx_clamp_add_u32(k, 1U);
-        if (main__k == 2) {
-            const uint32_t k = cnx_clamp_add_u32(main__k, 1U);
+        /* C11 6.2.1p7, C++ [basic.scope.pdecl]: `k` emitted as `runEnclosing__k` (a plain `k` is in scope from its declarator, so its initializer would read the new, uninitialized `k` instead of the enclosing one). */
+        const uint32_t runEnclosing__k = cnx_clamp_add_u32(k, 1U);
+        if (runEnclosing__k == 2) {
+            const uint32_t k = cnx_clamp_add_u32(runEnclosing__k, 1U);
             if (k != 3) {
                 return 5U;
             }
@@ -90,9 +90,9 @@ int main(void) {
     const uint32_t i = 3U;
     uint32_t total = 0U;
     if (i == 3) {
-        /* C11 6.2.1p7, C++ [basic.scope.pdecl]: `i` emitted as `main__i` (a plain `i` is in scope from its declarator, so its initializer would read the new, uninitialized `i` instead of the enclosing one). */
-        for (uint32_t main__i = i; main__i < 5; main__i = cnx_clamp_add_u32(main__i, 1U)) {
-            total = cnx_clamp_add_u32(total, main__i);
+        /* C11 6.2.1p7, C++ [basic.scope.pdecl]: `i` emitted as `runEnclosing__i` (a plain `i` is in scope from its declarator, so its initializer would read the new, uninitialized `i` instead of the enclosing one). */
+        for (uint32_t runEnclosing__i = i; runEnclosing__i < 5; runEnclosing__i = cnx_clamp_add_u32(runEnclosing__i, 1U)) {
+            total = cnx_clamp_add_u32(total, runEnclosing__i);
         }
     }
     if (total != 7) {
@@ -107,7 +107,7 @@ int main(void) {
     if (count != 2) {
         return 8U;
     }
-    const uint32_t field = point(1U);
+    const uint32_t field = pointEnclosing(1U);
     if (field != 5) {
         return 9U;
     }

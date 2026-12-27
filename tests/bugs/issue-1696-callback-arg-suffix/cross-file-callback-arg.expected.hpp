@@ -14,10 +14,11 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*remoteSink_fp)(const uint32_t);
+typedef uint32_t (*remoteSinkRemote_fp)(const uint32_t);
 
 /* Function prototypes */
-uint64_t Bus__fire(void);
+uint64_t BusArg__fire(void);
+uint32_t runArg(void);
 
 #ifdef __cplusplus
 }

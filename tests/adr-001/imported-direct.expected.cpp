@@ -43,22 +43,22 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // in C, so a file-scope initializer built from it does not compile (#1218).
 // That is orthogonal to ADR-001, and the imported consts are still exercised by
 // the same `=` decision inside the function bodies, where C allows it.
-extern const uint8_t LOCAL_FIVE = 5U;
+extern const uint8_t LOCAL_FIVEDirect = 5U;
 
-extern const uint8_t LOCAL_ALSO_FIVE = 5U;
+extern const uint8_t LOCAL_ALSO_FIVEDirect = 5U;
 
 // global-variable context.
-extern const bool gEqual = !false;
+extern const bool gEqualDirect = !false;
 
-/* Scope: Cfg */
-const bool Cfg__mEqual = !false;
+/* Scope: CfgDirect */
+const bool CfgDirect__mEqual = !false;
 
-uint32_t Cfg__check(void) {
+uint32_t CfgDirect__check(void) {
     uint8_t seen = 0U;
-    seen = FIVE;
+    seen = FIVEConsts;
     uint32_t i = 0U;
     for (i = 0U; i < 1; i = cnx_clamp_add_u32(i, 1U)) {
-        seen = cnx_clamp_add_u8(seen, FIVE);
+        seen = cnx_clamp_add_u8(seen, FIVEConsts);
     }
     if (seen == 6) {
         return 8U;
@@ -66,24 +66,24 @@ uint32_t Cfg__check(void) {
     if (seen != 10) {
         return 9U;
     }
-    if (strcmp(GREETING, "world") == 0) {
+    if (strcmp(GREETINGConsts, "world") == 0) {
         return 10U;
     }
-    if (strcmp(GREETING, "hello") != 0) {
+    if (strcmp(GREETINGConsts, "hello") != 0) {
         return 11U;
     }
     return 0U;
 }
 
 // top-level-function context, comparing a value that crossed the boundary.
-int main(void) {
+uint32_t runDirect(void) {
     uint8_t count = 0U;
-    count = ALSO_FIVE;
-    count = cnx_clamp_add_u8(count, ALSO_FIVE);
-    if (gEqual != true) {
+    count = ALSO_FIVEConsts;
+    count = cnx_clamp_add_u8(count, ALSO_FIVEConsts);
+    if (gEqualDirect != true) {
         return 1U;
     }
-    if (Cfg__mEqual != true) {
+    if (CfgDirect__mEqual != true) {
         return 2U;
     }
     if (count == 6) {
@@ -92,13 +92,13 @@ int main(void) {
     if (count != 10) {
         return 4U;
     }
-    if (strcmp(GREETING, "world") == 0) {
+    if (strcmp(GREETINGConsts, "world") == 0) {
         return 6U;
     }
-    if (strcmp(GREETING, "hello") != 0) {
+    if (strcmp(GREETINGConsts, "hello") != 0) {
         return 7U;
     }
-    const uint32_t checked = Cfg__check();
+    const uint32_t checked = CfgDirect__check();
     if (checked != 0) {
         return 5U;
     }

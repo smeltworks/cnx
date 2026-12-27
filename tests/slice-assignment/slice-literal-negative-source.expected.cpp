@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "slice-literal-negative-source.test.hpp"
+
 #include <stdint.h>
 
 // test-execution
 // Issue #1085 review: a negative integer literal is a valid in-range slice source,
 // contextually typed to the slice byte-width (ADR-052) and serialized as
 // two's-complement little-endian bytes. buf[0,4] <- -1 writes 0xFF in all 4 bytes.
-int main(void) {
+uint32_t runNegative(void) {
     uint8_t buf[8] = {};
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */
     const uint32_t cnx_tmp0 = (uint32_t)(-1);

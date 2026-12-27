@@ -14,14 +14,17 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Reading {
+typedef struct ReadingStructField {
     uint8_t level;
     uint8_t explicitLevel;
     uint8_t checksum;
-} Reading;
+} ReadingStructField;
 typedef struct Station {
-    Reading inner;
+    ReadingStructField inner;
 } Station;
+
+/* Function prototypes */
+uint32_t runStructField(void);
 
 #ifdef __cplusplus
 }

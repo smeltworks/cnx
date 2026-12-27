@@ -36,22 +36,22 @@ double floatAtRunTime(const double value) {
     return value;
 }
 
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeOperation(const uint8_t value) {
     return value;
 }
 
-int main(void) {
-    const Byte p = atRunTime(0x10U);
+uint32_t runOperation(void) {
+    const ByteOperation p = atRunTimeOperation(0x10U);
     const double k = floatAtRunTime(2.5);
-    const Byte right = (uint8_t)((uint32_t)p * k);
+    const ByteOperation right = (uint8_t)((uint32_t)p * k);
     if (right != 0x28) {
         return 1U;
     }
-    const Byte left = (uint8_t)(k * (uint32_t)p);
+    const ByteOperation left = (uint8_t)(k * (uint32_t)p);
     if (left != 0x28) {
         return 2U;
     }
-    const Byte integer = cnx_clamp_mul_u8(p, 2);
+    const ByteOperation integer = cnx_clamp_mul_u8(p, 2);
     if (integer != 0x20) {
         return 3U;
     }

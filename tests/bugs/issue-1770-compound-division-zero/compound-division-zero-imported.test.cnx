@@ -6,7 +6,7 @@
 // NEGATIVE CONTROLS: IMPORTED_ONE and Limits.ONE are nonzero and stay silent.
 #include "compound-zero-limits.cnx"
 
-u32 bare(u32 n) {
+u32 bareImported(u32 n) {
     u32 x <- n;
     x /<- IMPORTED_ZERO;
     x %<- IMPORTED_ZERO;
@@ -14,20 +14,20 @@ u32 bare(u32 n) {
     return x;
 }
 
-u32 viaScopeName(u32 n) {
+u32 viaScopeNameImported(u32 n) {
     u32 x <- n;
-    x /<- Limits.ZERO;
-    x %<- Limits.ZERO;
-    x %<- Limits.ONE;
+    x /<- LimitsCompound.ZERO;
+    x %<- LimitsCompound.ZERO;
+    x %<- LimitsCompound.ONE;
     return x;
 }
 
-scope Reader {
+scope ReaderImported {
     public u32 viaGlobal(u32 n) {
         u32 x <- n;
         x /<- global.IMPORTED_ZERO;
-        x %<- global.Limits.ZERO;
-        x /<- global.Limits.ONE;
+        x %<- global.LimitsCompound.ZERO;
+        x /<- global.LimitsCompound.ONE;
         return x;
     }
 }

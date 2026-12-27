@@ -13,29 +13,29 @@
 // test-no-warnings
 // A const derived from another const sizes an array like a literal one does.
 // 1.3 and 1.4 folded integer literals only, and render re-folded the rest
-// itself. So `u8[B] table` was `table[4]` in the .c and `table[B]` in the .h,
-// a struct field was `data[B]`, and a scope member was
+// itself. So `u8[BDerived] tableDerived` was `tableDerived[4]` in the .c and `tableDerived[BDerived]` in the .h,
+// a struct field was `data[BDerived]`, and a scope member was
 // `Buffer__bytes[Buffer__C]`: variably modified at file scope, which C rejects
 // and MISRA C:2012 Rule 18.8 forbids. The consts are aliases, not arithmetic:
 // arithmetic in a file-scope const initializer is #1735.
-extern const uint32_t A = 4U;
+extern const uint32_t ADerived = 4U;
 
-extern const uint32_t B = 4U;
+extern const uint32_t BDerived = 4U;
 
-extern const uint8_t table[4] = {};
+extern const uint8_t tableDerived[4] = {};
 
-extern const Packet packet = { .data = {0U, 0U, 0U, 0U} };
+extern const PacketDerived packetDerived = { .data = {0U, 0U, 0U, 0U} };
 
-/* Scope: Buffer */
-const uint32_t Buffer__C = 4U;
-const uint8_t Buffer__bytes[4] = {};
+/* Scope: BufferDerived */
+const uint32_t BufferDerived__C = 4U;
+const uint8_t BufferDerived__bytes[4] = {};
 
 // NEGATIVE CONTROL: a literal const sized arrays before this change too
-extern const uint32_t L = 3U;
+extern const uint32_t LDerived = 3U;
 
-extern const uint8_t literal[3] = {};
+extern const uint8_t literalDerived[3] = {};
 
-int main(void) {
+uint32_t runDerived(void) {
     const uint32_t t = 4;
     if (t != 4) {
         return 1U;

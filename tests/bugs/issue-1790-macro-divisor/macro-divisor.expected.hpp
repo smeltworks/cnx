@@ -26,6 +26,7 @@ int8_t quotientNegative8(const int8_t a);
 int8_t remainderNegative8(const int8_t a);
 int32_t quotientNegative32(const int32_t a);
 int32_t quotientMinusOne(const int32_t a);
+uint32_t runDivisor(void);
 
 #ifdef __cplusplus
 }

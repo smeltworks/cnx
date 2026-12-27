@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern char Lab__tags[2][9];
-extern char Lab__label[9];
+extern char LabScopeElement__tags[2][9];
+extern char LabScopeElement__label[9];
 
 /* Function prototypes */
-void Lab__set(void);
-uint32_t Lab__firstLength(void);
+void LabScopeElement__set(void);
+uint32_t LabScopeElement__firstLength(void);
+uint32_t runScopeElement(void);
 
 #ifdef __cplusplus
 }

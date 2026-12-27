@@ -21,32 +21,32 @@
 // Before the fix the header emitted `State__COUNT` while the .c emitted
 // `Motor__State__COUNT`, and the header did not compile. The `this.` spelling
 // was worse: `this__State__COUNT`, with `this` joined in as a name component.
-/* Scope: Motor */
+/* Scope: MotorDimensionHeader */
 
 typedef enum {
-    Motor__State__IDLE = 0,
-    Motor__State__RUN = 1,
-    Motor__State__COUNT = 2
-} Motor__State;
-uint8_t Motor__fromScope[2] = {0};
-uint8_t Motor__fromGlobal[2] = {0};
-uint8_t Motor__viaThis[2] = {0};
+    MotorDimensionHeader__State__IDLE = 0,
+    MotorDimensionHeader__State__RUN = 1,
+    MotorDimensionHeader__State__COUNT = 2
+} MotorDimensionHeader__State;
+uint8_t MotorDimensionHeader__fromScope[2] = {0};
+uint8_t MotorDimensionHeader__fromGlobal[2] = {0};
+uint8_t MotorDimensionHeader__viaThis[2] = {0};
 
-int main(void) {
-    Motor__fromScope[0] = 11U;
-    Motor__fromGlobal[0] = 22U;
-    Motor__viaThis[0] = 33U;
-    if (Motor__fromScope[0U] != 11) {
+uint32_t runDimensionHeader(void) {
+    MotorDimensionHeader__fromScope[0] = 11U;
+    MotorDimensionHeader__fromGlobal[0] = 22U;
+    MotorDimensionHeader__viaThis[0] = 33U;
+    if (MotorDimensionHeader__fromScope[0U] != 11) {
         return 1U;
     }
-    if (Motor__fromGlobal[0U] != 22) {
+    if (MotorDimensionHeader__fromGlobal[0U] != 22) {
         return 2U;
     }
-    if (Motor__viaThis[0U] != 33) {
+    if (MotorDimensionHeader__viaThis[0U] != 33) {
         return 3U;
     }
-    Motor__fromScope[1] = 44U;
-    if (Motor__fromScope[1U] != 44) {
+    MotorDimensionHeader__fromScope[1] = 44U;
+    if (MotorDimensionHeader__fromScope[1U] != 44) {
         return 4U;
     }
     return 0U;

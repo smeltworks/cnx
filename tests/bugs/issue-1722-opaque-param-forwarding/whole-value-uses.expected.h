@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "dev.h"
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,6 +18,7 @@ extern "C" {
 int32_t viaInitializer(Dev* d);
 int32_t viaAssignment(Dev* d);
 bool sameHandle(const Dev* a, const Dev* b);
+uint32_t runWholeUses(void);
 
 #ifdef __cplusplus
 }

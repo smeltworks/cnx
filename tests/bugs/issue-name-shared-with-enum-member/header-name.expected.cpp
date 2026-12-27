@@ -3,16 +3,18 @@
  * A safer C for embedded systems
  */
 
+#include "header-name.test.hpp"
+
 // test-execution
 // test-no-warnings
 // A header's variable and function that share their names with an enum's
 // member are the header's
-#include "kinds.h"
+#include "../../../../../../tests/bugs/issue-name-shared-with-enum-member/kinds.h"
 #include "shared-kinds.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runHeaderName(void) {
     header_level = 5U;
     const uint32_t level = header_level;
     if (level != 5) {
@@ -22,18 +24,18 @@ int main(void) {
     if (value != 5) {
         return 2U;
     }
-    if (kept != 2) {
+    if (keptShared != 2) {
         return 3U;
     }
-    const uint32_t doubled = twice(kept);
+    const uint32_t doubled = twiceShared(keptShared);
     if (doubled != 4) {
         return 4U;
     }
-    if (Holder__held != 9) {
+    if (HolderBase__held != 9) {
         return 5U;
     }
-    const HeaderKind kind = HeaderKind__header_level;
-    if (kind != HeaderKind__header_level) {
+    const HeaderKindShared kind = HeaderKindShared__header_level;
+    if (kind != HeaderKindShared__header_level) {
         return 6U;
     }
     return 0U;

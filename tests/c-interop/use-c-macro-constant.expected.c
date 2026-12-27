@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "use-c-macro-constant.test.h"
+
 // test-execution
 // test-coverage: 30-use-c-macro-constant
 // Tests: Using C macro constants (#define)
@@ -11,7 +13,7 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runMacroConstant(void) {
     const uint32_t max = MAX_SIZE;
     if (max != 256) {
         return 1U;

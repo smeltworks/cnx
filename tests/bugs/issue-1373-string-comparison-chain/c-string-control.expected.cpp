@@ -3,35 +3,37 @@
  * A safer C for embedded systems
  */
 
+#include "c-string-control.test.hpp"
+
 // test-execution
 // test-adr: 045
 // #1373 control: a string compares with a C char array and a cstring, and two C char arrays compare by content, not address
 // cppcheck-suppress misra-c2012-21.6
 #include <stdio.h>
-#include "c-strings.h"
+#include "../../../../../../tests/bugs/issue-1373-string-comparison-chain/c-strings.h"
 
 
 #include <stdint.h>
 #include <string.h>
 
-int main(void) {
+uint32_t runCControl(void) {
     const char a[9] = "x";
     const char b[9] = "y";
     char buffer[17] = "";
     if (strcmp(a, name) != 0) {
-        return 1;
+        return 1U;
     }
     if (strcmp(b, name) == 0) {
-        return 2;
+        return 2U;
     }
     if (strcmp(name, other) != 0) {
-        return 4;
+        return 4U;
     }
     const char* c_line = fgets(buffer, 17, stdin);
     if (c_line != nullptr) {
         if (strcmp(a, c_line) == 0) {
-            return 3;
+            return 3U;
         }
     }
-    return 0;
+    return 0U;
 }

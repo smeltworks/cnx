@@ -23,21 +23,21 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Issue #403: Function declarations header generation test
 // Tests that top-level functions generate prototypes in the header.
 // Note: In cnx, 'public' is only used inside scopes.
-uint32_t globalCounter = 0U;
+uint32_t globalCounterDeclarations = 0U;
 
-void incrementCounter(void) {
-    globalCounter = cnx_clamp_add_u32(globalCounter, 1U);
+void incrementCounterDeclarations(void) {
+    globalCounterDeclarations = cnx_clamp_add_u32(globalCounterDeclarations, 1U);
 }
 
 uint32_t getCounter(void) {
-    return globalCounter;
+    return globalCounterDeclarations;
 }
 
 void resetCounter(void) {
-    globalCounter = 0U;
+    globalCounterDeclarations = 0U;
 }
 
-int main(void) {
-    incrementCounter();
-    incrementCounter();
+void entryDeclarations(void) {
+    incrementCounterDeclarations();
+    incrementCounterDeclarations();
 }

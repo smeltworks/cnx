@@ -3,7 +3,7 @@
 // Slice assignment writes bytes least-significant-first (little-endian) by
 // construction on every target — the unrolled shifts make this deterministic.
 
-u32 main() {
+u32 runEndianness() {
     mut u8[128] buffer;
 
     // Test 1: u32 endianness - 0x12345678

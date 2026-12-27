@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "for-i32-counter.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -35,7 +37,7 @@ static inline int32_t cnx_clamp_sub_i32(int32_t a, int64_t b) {
 // test-execution
 // Tests: i32 as loop counter
 // Coverage: Section 1.2 i32 as loop counter
-int main(void) {
+uint32_t runI32Counter(void) {
     uint32_t sum = 0U;
     for (int32_t i = 0; i < 10; i = cnx_clamp_add_i32(i, 1)) {
         sum = cnx_clamp_add_u32(sum, 1U);

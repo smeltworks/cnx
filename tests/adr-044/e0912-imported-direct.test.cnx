@@ -13,7 +13,7 @@ u8 FileValue <- 010;
 u8 FileFine <- 10;
 
 u32 run() {
-    mut u32 sum <- BASE;
+    mut u32 sum <- BASEValues;
     u32 local <- 07 + 0;
     for (mut u32 i <- 05; i < 10; i +<- 1) {
         sum <- sum + i + local;

@@ -15,15 +15,15 @@
 // way it is anywhere else, being inside a struct changes nothing". Its value is
 // its backing integer, then its fields are set one by one, standalone or as a
 // struct's field.
-int main(void) {
-    const Flags standalone = 3;
+uint32_t runBitmapInteger(void) {
+    const FlagsBitmapInteger standalone = 3;
     if (((standalone >> 0) & 0x1U) != true) {
         return 1U;
     }
     if (((standalone >> 1) & 0x1U) != true) {
         return 2U;
     }
-    Cfg c = { .word = 7U, .f = 3 };
+    CfgBitmapInteger c = { .word = 7U, .f = 3 };
     if (((c.f >> 0) & 0x1U) != true) {
         return 3U;
     }

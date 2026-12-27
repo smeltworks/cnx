@@ -5,7 +5,7 @@
 // c_ops.get()` went to cnx_clamp_mul_u32.
 #include "fo.h"
 
-void f(u32 i) {
+void fFunction(u32 i) {
     if (c_ops.get = C_NULL) {
         return;
     }

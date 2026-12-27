@@ -5,28 +5,30 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "sibling-declared-second.test.hpp"
+
 // test-execution
 // test-adr: 057
 // Issue #1724, the same program as sibling-declared-first.test.cnx with the
 // include order flipped: the reopening file comes BEFORE the file that declares
-// `Motor.Config`. Which scope types a file can see is a fact about its own
+// `MotorConfig.Config`. Which scope types a file can see is a fact about its own
 // include closure, so the order its siblings arrive in must not move it.
-#include "ext_config.h"
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "motor-uses-ext.hpp"
 #include "motor-config.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runSecond(void) {
     const Config theirs = { .a = 7, .b = 9 };
-    const int32_t fromTheirs = Motor__useTheirs(theirs);
+    const int32_t fromTheirs = MotorConfig__useTheirs(theirs);
     if (fromTheirs != 7) {
-        return 1;
+        return 1U;
     }
-    const Motor__Config mine = { .x = 5U };
-    const uint8_t fromMine = Motor__useMine(mine);
+    const MotorConfig__Config mine = { .x = 5U };
+    const uint8_t fromMine = MotorConfig__useMine(mine);
     if (fromMine != 5) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

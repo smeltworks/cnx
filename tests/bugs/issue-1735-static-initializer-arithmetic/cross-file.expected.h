@@ -14,10 +14,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t copied;
-extern const uint32_t sum;
+extern const uint32_t copiedFil;
+extern const uint32_t sumFil;
 extern const uint8_t smalls[2];
-extern const uint32_t Holder__doubled;
+extern const uint32_t HolderFil__doubled;
+
+/* Function prototypes */
+uint32_t runFil(void);
 
 #ifdef __cplusplus
 }

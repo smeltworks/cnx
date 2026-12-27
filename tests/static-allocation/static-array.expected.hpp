@@ -17,7 +17,8 @@ extern uint8_t rxBuffer[256];
 extern const uint8_t txBuffer[128];
 
 /* Function prototypes */
-void fillBuffer(void);
+void fillBufferStaticArray(void);
+uint32_t runStaticArray(void);
 
 #ifdef __cplusplus
 }

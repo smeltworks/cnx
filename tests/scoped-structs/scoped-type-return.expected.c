@@ -25,69 +25,69 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 // test-execution
 // Tests: this.Type and Scope.Type as function return types
 // Coverage: Section 13.2 this.Type as return, 13.3 Scope.Type as return/parameter
-/* Scope: Geometry */
+/* Scope: GeometryTypeReturn */
 
-Geometry__Point Geometry__makePoint(const int32_t x, const int32_t y) {
-    const Geometry__Point p = { .x = x, .y = y };
+GeometryTypeReturn__Point GeometryTypeReturn__makePoint(const int32_t x, const int32_t y) {
+    const GeometryTypeReturn__Point p = { .x = x, .y = y };
     return p;
 }
 
-Geometry__Point Geometry__origin(void) {
-    const Geometry__Point p = { .x = 0, .y = 0 };
+GeometryTypeReturn__Point GeometryTypeReturn__origin(void) {
+    const GeometryTypeReturn__Point p = { .x = 0, .y = 0 };
     return p;
 }
 
-Geometry__Point Geometry__midpoint(const Geometry__Point* a, const Geometry__Point* b) {
+GeometryTypeReturn__Point GeometryTypeReturn__midpoint(const GeometryTypeReturn__Point* a, const GeometryTypeReturn__Point* b) {
     const int32_t mx = (cnx_clamp_add_i32(a->x, b->x)) / 2;
     const int32_t my = (cnx_clamp_add_i32(a->y, b->y)) / 2;
-    const Geometry__Point m = { .x = mx, .y = my };
+    const GeometryTypeReturn__Point m = { .x = mx, .y = my };
     return m;
 }
 
 // Function outside scope taking Scope.Type as parameter
-void movePoint(Geometry__Point* p, const int32_t dx, const int32_t dy) {
+void movePointTypeReturn(GeometryTypeReturn__Point* p, const int32_t dx, const int32_t dy) {
     p->x = cnx_clamp_add_i32(p->x, dx);
     p->y = cnx_clamp_add_i32(p->y, dy);
 }
 
 // Function outside scope returning Scope.Type
-Geometry__Point createPoint(const int32_t x, const int32_t y) {
-    const Geometry__Point result = { .x = x, .y = y };
+GeometryTypeReturn__Point createPoint(const int32_t x, const int32_t y) {
+    const GeometryTypeReturn__Point result = { .x = x, .y = y };
     return result;
 }
 
-int main(void) {
-    const Geometry__Point p1 = Geometry__makePoint(10, 20);
+uint32_t runTypeReturn(void) {
+    const GeometryTypeReturn__Point p1 = GeometryTypeReturn__makePoint(10, 20);
     if (p1.x != 10) {
         return 1U;
     }
     if (p1.y != 20) {
         return 2U;
     }
-    const Geometry__Point o = Geometry__origin();
+    const GeometryTypeReturn__Point o = GeometryTypeReturn__origin();
     if (o.x != 0) {
         return 3U;
     }
     if (o.y != 0) {
         return 4U;
     }
-    const Geometry__Point p2 = Geometry__makePoint(20, 40);
-    const Geometry__Point mid = Geometry__midpoint(&p1, &p2);
+    const GeometryTypeReturn__Point p2 = GeometryTypeReturn__makePoint(20, 40);
+    const GeometryTypeReturn__Point mid = GeometryTypeReturn__midpoint(&p1, &p2);
     if (mid.x != 15) {
         return 5U;
     }
     if (mid.y != 30) {
         return 6U;
     }
-    Geometry__Point p3 = Geometry__makePoint(5, 5);
-    movePoint(&p3, 10, 20);
+    GeometryTypeReturn__Point p3 = GeometryTypeReturn__makePoint(5, 5);
+    movePointTypeReturn(&p3, 10, 20);
     if (p3.x != 15) {
         return 7U;
     }
     if (p3.y != 25) {
         return 8U;
     }
-    const Geometry__Point p4 = createPoint(100, 200);
+    const GeometryTypeReturn__Point p4 = createPoint(100, 200);
     if (p4.x != 100) {
         return 9U;
     }

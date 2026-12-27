@@ -3,20 +3,20 @@
 // test-adr: 022
 // MISRA C:2012 Rule 13.5 - Short-circuit evaluation may skip function calls
 
-u32 getValue() {
+u32 getValueIf() {
     return 42;
 }
 
 // NEGATIVE CONTROL -- the same call, hoisted out of the condition. Note the
 // condition below IS a comparison, so E0701 is satisfied; what it violates is
 // the no-call rule, and the two must stay distinguishable.
-void okHoisted() {
-    u32 v <- getValue();
+void okHoistedIf() {
+    u32 v <- getValueIf();
     if (v > 0) {}
 }
 
-void test() {
-    if (getValue() > 0) {
+void testIf() {
+    if (getValueIf() > 0) {
         // body
     }
 }

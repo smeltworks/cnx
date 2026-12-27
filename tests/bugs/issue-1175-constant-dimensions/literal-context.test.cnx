@@ -4,16 +4,16 @@
 // `i64 big <- 2147483647 + 1` was written as `2147483647 + 1` -- int overflow
 // in C, exit 1 -- once render's fold moved onto the evaluator, which typed
 // the literals i32; main wrote 2147483648. A const settles at its declared
-// type, so `3000000000 + 1` in a u32 has a value (main sized `b` 3, the PR
+// type, so `3000000000 + 1` in a u32 has a value (main sized `bContext` 3, the PR
 // rejected it), and a u64 const keeps its value past 2^53.
 //
 // NEGATIVE CONTROL: `small`, whose literals fit i32 anyway.
 
-u32 BIG <- 3000000000 + 1;
-mut u8[BIG / 1000000000] b;
+u32 BIGContext <- 3000000000 + 1;
+mut u8[BIGContext / 1000000000] bContext;
 u64 MASK <- 0xFFFFFFFFFFFFFFFF;
 
-u32 main() {
+u32 runContext() {
     // A local const: at file scope C rejects `TOP = MASK >> 60` (#1735)
     u64 TOP <- MASK >> 60;
     mut u8[TOP] fifteen;
@@ -29,8 +29,8 @@ u32 main() {
     if (small != 5) {
         return 3;
     }
-    b[0] <- 1;
-    if (b.type_element_count != 3) {
+    bContext[0] <- 1;
+    if (bContext.type_element_count != 3) {
         return 4;
     }
     fifteen[0] <- 1;

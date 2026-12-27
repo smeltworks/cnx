@@ -1,6 +1,6 @@
 // ADR-025: Exhaustive Enum Switch Test
 // Tests switch with all enum variants covered
-enum EState {
+enum EStateExhaustive {
     IDLE,
     RUNNING,
     STOPPED
@@ -12,15 +12,15 @@ void onActive() {}
 
 void onStopped() {}
 
-void handleState(EState state) {
+void handleStateExhaustive(EStateExhaustive state) {
     switch (state) {
-        case EState.IDLE {
+        case EStateExhaustive.IDLE {
             onIdle();
         }
-        case EState.RUNNING {
+        case EStateExhaustive.RUNNING {
             onActive();
         }
-        case EState.STOPPED {
+        case EStateExhaustive.STOPPED {
             onStopped();
         }
     }

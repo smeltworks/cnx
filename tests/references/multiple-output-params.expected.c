@@ -55,7 +55,7 @@ void rotate3(uint32_t* a, uint32_t* b, uint32_t* c) {
     (*c) = temp;
 }
 
-int main(void) {
+uint32_t runMultiple(void) {
     uint32_t q = 0U;
     uint32_t r = 0U;
     divmod(17U, 5U, &q, &r);

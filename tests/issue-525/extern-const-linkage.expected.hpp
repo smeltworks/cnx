@@ -14,8 +14,11 @@ extern "C" {
 
 /* External variables */
 extern const uint8_t MAX_COUNT;
-extern const uint16_t BUFFER_SIZE;
+extern const uint16_t BUFFER_SIZELinkage;
 extern uint8_t mutableGlobal;
+
+/* Function prototypes */
+uint32_t runLinkage(void);
 
 #ifdef __cplusplus
 }

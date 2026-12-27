@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "cross-file-callback-const.test.h"
+
 // test-execution
 // test-no-warnings
 // test-adr: 013
@@ -14,20 +16,20 @@
 // It is a separate fixture rather than a case in the same-file one because the
 // axis being varied is the file relationship, and a fixture cannot vary that
 // within itself.
-#include "log_api.h"
+#include "../../../../../../tests/bugs/issue-1545-auto-const-one-rule/log_api.h"
 #include "cross-file-handlers.h"
 
 #include <stdint.h>
 
-int main(void) {
-    xwitness = 0U;
-    register_log_handler(xOnLog);
-    if (xwitness != 104) {
+uint32_t runCrossConst(void) {
+    xwitnessHandlers = 0U;
+    register_log_handler(xOnLogHandlers);
+    if (xwitnessHandlers != 104) {
         return 1U;
     }
-    xwitness = 0U;
-    xPlainRead("hi");
-    if (xwitness != 104) {
+    xwitnessHandlers = 0U;
+    xPlainReadHandlers("hi");
+    if (xwitnessHandlers != 104) {
         return 2U;
     }
     return 0U;

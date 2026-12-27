@@ -9,15 +9,15 @@
 
 // test-execution
 // Tests: Function returning enum - the suspected bug
-/* Scope: Motor */
+/* Scope: MotorFunctionReturn */
 
-Motor__EMode Motor__getMode(void) {
-    return Motor__EMode__OFF;
+MotorFunctionReturn__EMode MotorFunctionReturn__getMode(void) {
+    return MotorFunctionReturn__EMode__OFF;
 }
 
-int main(void) {
-    const Motor__EMode motorMode = Motor__getMode();
-    if (motorMode != Motor__EMode__OFF) {
+uint32_t runFunctionReturn(void) {
+    const MotorFunctionReturn__EMode motorMode = MotorFunctionReturn__getMode();
+    if (motorMode != MotorFunctionReturn__EMode__OFF) {
         return 1U;
     }
     return 0U;

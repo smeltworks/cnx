@@ -4,7 +4,7 @@
 // - Modified scalars: passed as pointer (no const) for mutation
 // - Unmodified scalars: passed by value (optimization over const pointer)
 
-scope TestScope {
+scope TestScopeScopeModified {
     public void increment(mut u32 x) {
         x <- x + 1; // x is modified, should NOT have const
     }
@@ -47,17 +47,17 @@ scope TestScope {
     }
 }
 
-u32 main() {
+u32 runScopeModified() {
     // Test basic increment in scope
     mut u32 counter <- 10;
-    TestScope.increment(counter);
+    TestScopeScopeModified.increment(counter);
     if (counter != 11) {
         return 1;
     }
 
     // Test accumulate - sum is modified, value is not
     mut u32 total <- 100;
-    u32 result <- TestScope.accumulate(total, 50);
+    u32 result <- TestScopeScopeModified.accumulate(total, 50);
     if (total != 150) {
         return 2;
     }
@@ -67,35 +67,35 @@ u32 main() {
 
     // Test double increment
     mut u32 doubled <- 5;
-    TestScope.doubleIncrement(doubled);
+    TestScopeScopeModified.doubleIncrement(doubled);
     if (doubled != 7) {
         return 4;
     }
 
     // Test modification in switch (mode 1)
     mut u32 switchVal <- 100;
-    TestScope.switchIncrement(switchVal, 1);
+    TestScopeScopeModified.switchIncrement(switchVal, 1);
     if (switchVal != 110) {
         return 5;
     }
 
     // Test modification in switch (mode 2)
     switchVal <- 100;
-    TestScope.switchIncrement(switchVal, 2);
+    TestScopeScopeModified.switchIncrement(switchVal, 2);
     if (switchVal != 120) {
         return 6;
     }
 
     // Test modification in switch (default)
     switchVal <- 100;
-    TestScope.switchIncrement(switchVal, 99);
+    TestScopeScopeModified.switchIncrement(switchVal, 99);
     if (switchVal != 101) {
         return 7;
     }
 
     // Negative test: readOnly should NOT modify input (const param)
     u32 readVal <- 25;
-    u32 readResult <- TestScope.readOnly(readVal);
+    u32 readResult <- TestScopeScopeModified.readOnly(readVal);
     if (readVal != 25) {
         return 8; // Should be unchanged
     }
@@ -106,7 +106,7 @@ u32 main() {
     // Mixed params: counter modified, multiplier const
     mut u32 mixedCounter <- 10;
     u32 mixedMult <- 3;
-    u32 mixedResult <- TestScope.mixedParams(mixedCounter, mixedMult);
+    u32 mixedResult <- TestScopeScopeModified.mixedParams(mixedCounter, mixedMult);
     if (mixedCounter != 11) {
         return 10; // counter was modified
     }

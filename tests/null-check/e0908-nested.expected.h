@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern char buffer[257];
+extern char bufferNested[257];
 
 /* Function prototypes */
 void testNested(void);

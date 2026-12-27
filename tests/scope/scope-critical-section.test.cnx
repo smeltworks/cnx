@@ -10,7 +10,7 @@ mut u32 globalWriteIndex <- 0;
 mut u32 globalReadIndex <- 0;
 mut bool globalBufferLock <- false;
 
-scope CriticalTest {
+scope CriticalTestCrit {
     // Scope-level variables accessed via this. inside critical sections
     mut u8[32] buffer <- [0*];
     mut u32 writeIndex <- 0;
@@ -204,33 +204,33 @@ scope CriticalTest {
     }
 }
 
-void main() {
+void entryCrit() {
 
     // Test public methods with critical sections - basic this. operations
-    CriticalTest.enqueue(42);
-    CriticalTest.enqueue(84);
-    (void)CriticalTest.dequeue();
+    CriticalTestCrit.enqueue(42);
+    CriticalTestCrit.enqueue(84);
+    (void)CriticalTestCrit.dequeue();
 
     // Test public methods with critical sections - global. operations
-    CriticalTest.updateGlobalIndex();
-    CriticalTest.transferToGlobal();
+    CriticalTestCrit.updateGlobalIndex();
+    CriticalTestCrit.transferToGlobal();
 
     // Test thread-safe reads
-    (void)CriticalTest.getCount();
-    (void)CriticalTest.isLocked();
+    (void)CriticalTestCrit.getCount();
+    (void)CriticalTestCrit.isLocked();
 
     // Test lock/unlock pattern
-    (void)CriticalTest.tryLock();
-    CriticalTest.unlock();
+    (void)CriticalTestCrit.tryLock();
+    CriticalTestCrit.unlock();
 
     // Test reset
-    CriticalTest.resetAll();
+    CriticalTestCrit.resetAll();
 
     // Test sync check
-    (void)CriticalTest.isInSync();
+    (void)CriticalTestCrit.isInSync();
 
     // Test wrappers calling internal critical methods
-    CriticalTest.safeEnqueue(10);
-    (void)CriticalTest.safeDequeue();
-    CriticalTest.lockedEnqueue(20);
+    CriticalTestCrit.safeEnqueue(10);
+    (void)CriticalTestCrit.safeDequeue();
+    CriticalTestCrit.lockedEnqueue(20);
 }

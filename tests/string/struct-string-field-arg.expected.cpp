@@ -30,7 +30,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // #1737: a struct's string<N> field passed to a string<N> parameter goes out
 // as the buffer itself -- a string is a C array and decays -- never &p.name,
 // which C rejects as an incompatible pointer type
-uint32_t lengthOf(const char* s) {
+uint32_t lengthOfFieldArg(const char* s) {
     return (uint32_t) strlen(s);
 }
 
@@ -38,20 +38,20 @@ bool isBob(const char* s) {
     return strcmp(s, "bob") == 0;
 }
 
-int main(void) {
-    Person p = {};
+uint32_t runFieldArg(void) {
+    PersonFieldArg p = {};
     cnx_string_copy(p.name, "bob", 8U);
     p.age = 7U;
-    const uint32_t length = lengthOf(p.name);
+    const uint32_t length = lengthOfFieldArg(p.name);
     const bool bob = isBob(p.name);
     if (length != 3) {
-        return 1;
+        return 1U;
     }
     if (bob == false) {
-        return 2;
+        return 2U;
     }
     if (p.age != 7) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

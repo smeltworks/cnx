@@ -9,18 +9,18 @@
 #include <stdbool.h>
 
 // Tests: Struct fields with const-based array dimensions in headers
-const uint8_t BUFFER_SIZE = 8U;
+const uint8_t BUFFER_SIZEConstField = 8U;
 
-const uint8_t ROWS = 4U;
+const uint8_t ROWSConstField = 4U;
 
 const uint8_t COLS = 3U;
 
-const uint8_t HEX_SIZE = 0x10U;
+const uint8_t HEX_SIZEConstField = 0x10U;
 
-const uint8_t BIN_SIZE = 0b1010U;
+const uint8_t BIN_SIZEConstField = 0b1010U;
 
-TData data = {0};
+TData dataConstField = {0};
 
-int main(void) {
-    data.buffer[0] = 1U;
+void entryConstField(void) {
+    dataConstField.buffer[0] = 1U;
 }

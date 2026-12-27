@@ -6,10 +6,10 @@
 #include "lib/c-only-api-config.h"
 #include "lib/cpp-api-in-cpp.h"
 
-mut u8 seen <- 1;
+mut u8 seenConfigHides <- 1;
 
-u32 main() {
-    if (seen != 1) {
+u32 runConfigHides() {
+    if (seenConfigHides != 1) {
         return 1;
     }
     return 0;

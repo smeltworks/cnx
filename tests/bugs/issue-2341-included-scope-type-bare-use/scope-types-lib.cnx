@@ -1,5 +1,5 @@
-scope S {
-    public struct T {
+scope STypes {
+    public struct TGlobalAbove {
         u32 x;
     }
 }

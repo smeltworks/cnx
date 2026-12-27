@@ -1,52 +1,52 @@
 // test-coverage: 12-bit-range-access
 #pragma target cortex-m7
 // Tests: Bit range access on register members using [start, width] syntax
-register Timer {
+register TimerBitRange {
     0x00 rw u32 CTRL,
     0x04 rw u32 PRESCALE,
     0x08 ro u32 VALUE,
 }
 
-Timer TIMER(0x40010000);
+TimerBitRange TIMERBitRange(0x40010000);
 
 register ConfigBlock {
     0x00 rw u32 MODE,
     0x04 rw u32 OPTIONS,
 }
 
-ConfigBlock CONFIG(0x40020000);
+ConfigBlock CONFIGBitRange(0x40020000);
 
 void setTimerPrescaler(u8 prescaler) {
     // Write 8-bit prescaler to bits 0-7
-    TIMER.PRESCALE[0, 8] <- prescaler;
+    TIMERBitRange.PRESCALE[0, 8] <- prescaler;
 }
 
 void setTimerMode(u8 mode) {
     // Write 4-bit mode to bits 0-3 of CTRL
-    TIMER.CTRL[0, 4] <- mode;
+    TIMERBitRange.CTRL[0, 4] <- mode;
 }
 
 void setTimerFlags(u8 flags) {
     // Write 4-bit flags to bits 4-7 of CTRL
-    TIMER.CTRL[4, 4] <- flags;
+    TIMERBitRange.CTRL[4, 4] <- flags;
 }
 
 void configureOptions(u16 opts) {
     // Write 16-bit options to bits 0-15
-    CONFIG.OPTIONS[0, 16] <- opts;
+    CONFIGBitRange.OPTIONS[0, 16] <- opts;
 }
 
 u8 readTimerMode() {
     // Read 4-bit mode from bits 0-3
-    return TIMER.CTRL[0, 4];
+    return TIMERBitRange.CTRL[0, 4];
 }
 
 u8 readTimerFlags() {
     // Read 4-bit flags from bits 4-7
-    return TIMER.CTRL[4, 4];
+    return TIMERBitRange.CTRL[4, 4];
 }
 
-void main() {
+void entryBitRange() {
     // Set prescaler value
     setTimerPrescaler(100);
 

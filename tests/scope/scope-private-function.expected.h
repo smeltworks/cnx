@@ -13,9 +13,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Calculator__computeSquare(const uint32_t n);
-uint32_t Calculator__computeCube(const uint32_t n);
-uint32_t Calculator__sumOfSquareAndCube(const uint32_t n);
+uint32_t CalculatorPriv__computeSquare(const uint32_t n);
+uint32_t CalculatorPriv__computeCube(const uint32_t n);
+uint32_t CalculatorPriv__sumOfSquareAndCube(const uint32_t n);
+uint32_t runPriv(void);
 
 #ifdef __cplusplus
 }

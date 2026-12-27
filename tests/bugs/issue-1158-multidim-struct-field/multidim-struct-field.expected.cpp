@@ -26,29 +26,29 @@
 // `(g.cells[1] >> 2) & 1`, treating the second subscript as a bit index; it
 // reads the element now, and #1114 made this fixture execute so a
 // regression in either direction fails here rather than only in a snapshot.
-uint8_t topLevel[2][3] = {};
+uint8_t topLevelMultidim[2][3] = {};
 
-int main(void) {
-    Grid g = { .cells = {{0U, 0U, 0U}, {0U, 0U, 0U}} };
+uint32_t runMultidim(void) {
+    GridMultidim g = { .cells = {{0U, 0U, 0U}, {0U, 0U, 0U}} };
     g.cells[1][2] = 42U;
     g.cells[0][0] = 7U;
-    topLevel[1][2] = 42U;
+    topLevelMultidim[1][2] = 42U;
     if (g.cells[1U][2U] != 42) {
-        return 1;
+        return 1U;
     }
     if (g.cells[0U][0U] != 7) {
-        return 2;
+        return 2U;
     }
-    if (topLevel[1U][2U] != 42) {
-        return 3;
+    if (topLevelMultidim[1U][2U] != 42) {
+        return 3U;
     }
     const uint8_t element = g.cells[1U][2U];
     if (element != 42) {
-        return 4;
+        return 4U;
     }
     const bool bit = ((((g.cells[1U][2U] >> 3U) & 0x1U)) != 0U);
     if (bit != true) {
-        return 5;
+        return 5U;
     }
-    return 0;
+    return 0U;
 }

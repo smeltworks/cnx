@@ -16,6 +16,9 @@ extern "C" {
 #define Teensy4__GPIO7__DR_SET (*(volatile uint32_t*)(0x42004084U))
 #define Teensy4__GPIO7__DR_TOGGLE (*(volatile uint32_t*)(0x4200408CU))
 
+/* Function prototypes */
+void entryScopedBasic(void);
+
 #ifdef __cplusplus
 }
 #endif

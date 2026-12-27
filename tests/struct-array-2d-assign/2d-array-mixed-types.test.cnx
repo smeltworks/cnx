@@ -12,75 +12,75 @@ struct MixedData {
     bool flag;
 }
 
-mut MixedData[2][2] matrix;
+mut MixedData[2][2] matrixMixedTypes;
 
-u32 main() {
+u32 runMixedTypes() {
     // Set first element with all types
-    matrix[0][0].byteVal <- 255;
-    matrix[0][0].shortVal <- 65535;
-    matrix[0][0].intVal <- 4294967295;
-    matrix[0][0].signedByte <- -128;
-    matrix[0][0].signedShort <- -32768;
-    matrix[0][0].signedInt <- -2147483648;
-    matrix[0][0].flag <- true;
+    matrixMixedTypes[0][0].byteVal <- 255;
+    matrixMixedTypes[0][0].shortVal <- 65535;
+    matrixMixedTypes[0][0].intVal <- 4294967295;
+    matrixMixedTypes[0][0].signedByte <- -128;
+    matrixMixedTypes[0][0].signedShort <- -32768;
+    matrixMixedTypes[0][0].signedInt <- -2147483648;
+    matrixMixedTypes[0][0].flag <- true;
 
     // Verify first element
-    if (matrix[0][0].byteVal != 255) {
+    if (matrixMixedTypes[0][0].byteVal != 255) {
         return 1;
     }
-    if (matrix[0][0].shortVal != 65535) {
+    if (matrixMixedTypes[0][0].shortVal != 65535) {
         return 2;
     }
-    if (matrix[0][0].intVal != 4294967295) {
+    if (matrixMixedTypes[0][0].intVal != 4294967295) {
         return 3;
     }
-    if (matrix[0][0].signedByte != -128) {
+    if (matrixMixedTypes[0][0].signedByte != -128) {
         return 4;
     }
-    if (matrix[0][0].signedShort != -32768) {
+    if (matrixMixedTypes[0][0].signedShort != -32768) {
         return 5;
     }
-    if (matrix[0][0].signedInt != -2147483648) {
+    if (matrixMixedTypes[0][0].signedInt != -2147483648) {
         return 6;
     }
-    if (matrix[0][0].flag != true) {
+    if (matrixMixedTypes[0][0].flag != true) {
         return 7;
     }
 
     // Set opposite corner with positive values
-    matrix[1][1].byteVal <- 0;
-    matrix[1][1].shortVal <- 1000;
-    matrix[1][1].intVal <- 100000;
-    matrix[1][1].signedByte <- 127;
-    matrix[1][1].signedShort <- 32767;
-    matrix[1][1].signedInt <- 2147483647;
-    matrix[1][1].flag <- false;
+    matrixMixedTypes[1][1].byteVal <- 0;
+    matrixMixedTypes[1][1].shortVal <- 1000;
+    matrixMixedTypes[1][1].intVal <- 100000;
+    matrixMixedTypes[1][1].signedByte <- 127;
+    matrixMixedTypes[1][1].signedShort <- 32767;
+    matrixMixedTypes[1][1].signedInt <- 2147483647;
+    matrixMixedTypes[1][1].flag <- false;
 
     // Verify opposite corner
-    if (matrix[1][1].byteVal != 0) {
+    if (matrixMixedTypes[1][1].byteVal != 0) {
         return 8;
     }
-    if (matrix[1][1].shortVal != 1000) {
+    if (matrixMixedTypes[1][1].shortVal != 1000) {
         return 9;
     }
-    if (matrix[1][1].intVal != 100000) {
+    if (matrixMixedTypes[1][1].intVal != 100000) {
         return 10;
     }
-    if (matrix[1][1].signedByte != 127) {
+    if (matrixMixedTypes[1][1].signedByte != 127) {
         return 11;
     }
-    if (matrix[1][1].signedShort != 32767) {
+    if (matrixMixedTypes[1][1].signedShort != 32767) {
         return 12;
     }
-    if (matrix[1][1].signedInt != 2147483647) {
+    if (matrixMixedTypes[1][1].signedInt != 2147483647) {
         return 13;
     }
-    if (matrix[1][1].flag != false) {
+    if (matrixMixedTypes[1][1].flag != false) {
         return 14;
     }
 
     // Test compound assignment on different types
-    matrix[0][1] <- {
+    matrixMixedTypes[0][1] <- {
         byteVal: 0,
         shortVal: 0,
         intVal: 0,
@@ -89,15 +89,15 @@ u32 main() {
         signedInt: 0,
         flag: false
     };
-    matrix[0][1].byteVal <- 100;
-    matrix[0][1].byteVal +<- 50;
-    if (matrix[0][1].byteVal != 150) {
+    matrixMixedTypes[0][1].byteVal <- 100;
+    matrixMixedTypes[0][1].byteVal +<- 50;
+    if (matrixMixedTypes[0][1].byteVal != 150) {
         return 15;
     }
 
-    matrix[0][1].signedInt <- -100;
-    matrix[0][1].signedInt +<- 50;
-    if (matrix[0][1].signedInt != -50) {
+    matrixMixedTypes[0][1].signedInt <- -100;
+    matrixMixedTypes[0][1].signedInt +<- 50;
+    if (matrixMixedTypes[0][1].signedInt != -50) {
         return 16;
     }
 

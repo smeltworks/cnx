@@ -2,7 +2,7 @@
 // test-execution
 // test-adr: 057
 
-scope State {
+scope StateShadows {
     mut u32 value <- 100;
 
     public u32 shadowTest() {
@@ -12,8 +12,8 @@ scope State {
     }
 }
 
-u32 main() {
-    u32 result <- State.shadowTest();
+u32 runShadows() {
+    u32 result <- StateShadows.shadowTest();
     if (result != 5) {
         return 1;
     }

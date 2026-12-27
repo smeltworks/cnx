@@ -12,38 +12,40 @@ struct InputData {
     f32 coeffA;
 }
 
-struct Configuration {
+struct ConfigurationStructIndexing {
     InputData[8] tempInputs;
 }
 
 // Function that exposes the bug - passing struct by value with array member access
-u16 getSpn(Configuration conf, u32 idx) {
+u16 getSpn(ConfigurationStructIndexing conf, u32 idx) {
     return conf.tempInputs[idx].assignedSpn;
 }
 
-f32 getCoeff(Configuration data, u32 pos) {
+f32 getCoeff(ConfigurationStructIndexing data, u32 pos) {
     return data.tempInputs[pos].coeffA;
 }
 
 // Test writing to struct parameter array members (non-const)
-void setSpn(mut Configuration conf, u32 idx, u16 value) {
+void setSpn(mut ConfigurationStructIndexing conf, u32 idx, u16 value) {
     conf.tempInputs[idx].assignedSpn <- value;
 }
 
-void setCoeff(mut Configuration data, u32 pos, f32 value) {
+void setCoeff(mut ConfigurationStructIndexing data, u32 pos, f32 value) {
     data.tempInputs[pos].coeffA <- value;
 }
 
 // Test writing in a for-loop (the original OSSM bug pattern)
-void initializeAll(mut Configuration conf, u16 spnValue, f32 coeffValue) {
+void initializeAll(mut ConfigurationStructIndexing conf, u16 spnValue, f32 coeffValue) {
     for (mut u32 i <- 0; i < 8; i +<- 1) {
         conf.tempInputs[i].assignedSpn <- spnValue;
         conf.tempInputs[i].coeffA <- coeffValue;
     }
 }
 
-u32 main() {
-    mut Configuration cfg <- { tempInputs: [{ assignedSpn: 0, coeffA: 0.0 }*] };
+u32 runStructIndexing() {
+    mut ConfigurationStructIndexing cfg <- {
+        tempInputs: [{ assignedSpn: 0, coeffA: 0.0 }*]
+    };
 
     // Initialize test data
     cfg.tempInputs[0].assignedSpn <- 100;

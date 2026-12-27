@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t S__f(const uint8_t seed);
+uint8_t SControlRenamed__f(const uint8_t seed);
+uint32_t runControlRenamed(void);
 
 #ifdef __cplusplus
 }

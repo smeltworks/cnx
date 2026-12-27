@@ -1,7 +1,7 @@
 // test-execution
 // Test i16 arithmetic operations
 // Coverage: Section 4.1-4.5 for i16 type
-u32 main() {
+u32 runI16() {
     // Addition - basic
     i16 a <- 5000;
     i16 b <- 3000;

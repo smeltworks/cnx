@@ -11,7 +11,7 @@ atomic mut u32 globalMut <- 0;
 atomic volatile u32 globalVolatile <- 0;
 atomic volatile mut u32 globalBoth <- 0;
 
-scope Timer {
+scope TimerModifiers {
     atomic u8 memberPlain <- 0;
     atomic mut u8 memberMut <- 0;
     atomic volatile u8 memberVolatile <- 0;
@@ -33,7 +33,7 @@ scope Timer {
     }
 }
 
-void main() {
+void entryModifiers() {
     mut u8 n <- 0;
     atomic u16 fnPlain <- 0;
     atomic mut u16 fnMut <- 0;
@@ -59,5 +59,5 @@ void main() {
     globalMut +<- 1;
     globalVolatile +<- 1;
     globalBoth +<- 1;
-    Timer.tick();
+    TimerModifiers.tick();
 }

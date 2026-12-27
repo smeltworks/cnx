@@ -13,14 +13,14 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: GPIO @ 0x40000000U */
-#define GPIO__DR_SET (*(volatile uint32_t*)(0x40000004U))
-#define GPIO__PENDING (*(volatile uint32_t*)(0x40000008U))
-#define GPIO__CMD (*(volatile uint8_t*)(0x4000000CU))
+/* Register: GPIOWrite @ 0x40000000U */
+#define GPIOWrite__DR_SET (*(volatile uint32_t*)(0x40000004U))
+#define GPIOWrite__PENDING (*(volatile uint32_t*)(0x40000008U))
+#define GPIOWrite__CMD (*(volatile uint8_t*)(0x4000000CU))
 
 /* Function prototypes */
 void Led__show(const bool on);
-void apply(const bool flag, const bool ack, const bool go);
+void applyWrite(const bool flag, const bool ack, const bool go);
 
 #ifdef __cplusplus
 }

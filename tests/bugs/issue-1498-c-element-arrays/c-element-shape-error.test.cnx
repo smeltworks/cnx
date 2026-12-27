@@ -6,35 +6,35 @@
 // a copy of four wrote past a declaration of two).
 #include "c-elements.h"
 
-void take(IntPtr[2] values) {}
+void takeShape(IntPtr[2] values) {}
 
-void apply(operation_t[2] operations) {}
+void applyShape(operation_t[2] operations) {}
 
-void count(u32[2] values) {}
+void countShape(u32[2] values) {}
 
-void total(u16[2] values) {}
+void totalShape(u16[2] values) {}
 
-void run() {
+void runShape() {
     // NEGATIVE CONTROL -- four pointers copied into four
     IntPtr[4] same <- g_sources;
     // ASSERTION -- four pointers copied into two
     IntPtr[2] shorter <- g_sources;
     // NEGATIVE CONTROL -- a header's array of pointers, for a parameter of
     // its shape (#1498 review: this crashed)
-    take(g_slots);
+    takeShape(g_slots);
     // ASSERTION -- four passed for a parameter of two
-    take(g_sources);
+    takeShape(g_sources);
     // NEGATIVE CONTROL -- an alias of a C callback typedef is its type
-    apply(g_callbacks);
+    applyShape(g_callbacks);
     // ASSERTION -- functions are no numbers
-    count(g_callbacks);
+    countShape(g_callbacks);
     // ASSERTION -- nor are pointers (#1498 review: this was left to C, which
     // rejected it)
-    count(g_slots);
+    countShape(g_slots);
     // NEGATIVE CONTROL -- what a macro names is C's to judge (#2773: a
     // typedef of a macro's `unsigned short` was taken for no `u16`)
-    total(g_counts);
+    totalShape(g_counts);
     // ASSERTION -- C strings are no numbers either (#2773's control: before
     // #2765 this was left to C)
-    total(g_names);
+    totalShape(g_names);
 }

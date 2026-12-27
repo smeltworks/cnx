@@ -13,16 +13,19 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointStructDeclaration {
     int32_t x;
     int32_t y;
-} Point;
+} PointStructDeclaration;
 typedef struct StructDecl__Color {
     uint8_t r;
     uint8_t g;
     uint8_t b;
     uint8_t a;
 } StructDecl__Color;
+
+/* Function prototypes */
+void entryStructDeclaration(void);
 
 #ifdef __cplusplus
 }

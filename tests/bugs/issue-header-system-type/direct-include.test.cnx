@@ -2,4 +2,4 @@
 // <stddef.h> got no forward declaration before the fix either (#2723).
 #include <stddef.h>
 
-size_t count <- 5;
+size_t countDirect <- 5;

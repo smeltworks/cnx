@@ -4,7 +4,7 @@
 // goes (ADR-045), from a string<N> or from a string literal. A literal's
 // character, `"hi"[0]`, is typed as the string it subscripts, and copied
 // from the literal itself.
-u32 main() {
+u32 runCharacter() {
     string<8> name <- "pump";
     string<1> first <- "hi"[0];
     string<1> own <- name[0];

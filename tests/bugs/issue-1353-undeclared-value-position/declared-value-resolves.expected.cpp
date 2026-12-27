@@ -3,21 +3,23 @@
  * A safer C for embedded systems
  */
 
+#include "declared-value-resolves.test.hpp"
+
 // test-adr: 030
 // NEGATIVE CONTROL for issue #1353 — this file must stay SILENT.
-// REACHABLE_LIMIT is genuinely included here, so reading it must keep
+// REACHABLE_LIMITReachable is genuinely included here, so reading it must keep
 // working. If this fixture starts erroring, the check is over-firing.
 //
 // The read is inside a function on purpose: a cross-file const in a
 // FILE-SCOPE initializer emits a non-constant initializer (issue #1218),
 // which is a separate defect and would make this control fail for a
 // reason that has nothing to do with #1353.
-#include <value-reachable.hpp>
+#include <bugs/issue-1353-undeclared-value-position/value-reachable.hpp>
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t borrowedProperly = REACHABLE_LIMIT;
+uint32_t entryDeclaredResolves(void) {
+    const uint32_t borrowedProperly = REACHABLE_LIMITReachable;
     if (borrowedProperly != 99) {
         return 1U;
     }

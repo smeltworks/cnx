@@ -56,21 +56,21 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-volatile uint32_t counter = 0U;
+volatile uint32_t counterPrimask = 0U;
 
-volatile uint16_t ticks = 0U;
+volatile uint16_t ticksPrimask = 0U;
 
-void increment(void) {
+void incrementPrimask(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        counter = cnx_clamp_add_u32(counter, 1U);
+        counterPrimask = cnx_clamp_add_u32(counterPrimask, 1U);
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        ticks += 1U;
+        ticksPrimask += 1U;
         __cnx_set_PRIMASK(__primask);
     }
 }

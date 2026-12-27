@@ -8,7 +8,7 @@
 // named `HAND_ARGS`, so `pt` would be passed by value where C takes a pointer.
 #include "lib/hand.h"
 
-u32 main() {
+u32 runMacroParameter() {
     Point pt <- { x: 2, y: 3 };
     i32 sum <- hand_value(pt);
     if (sum != 5) {

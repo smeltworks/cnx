@@ -6,7 +6,7 @@
 
 string<16> okSource <- "wide";
 
-u32 main() {
+u32 entryFit() {
     // NEGATIVE CONTROL -- the same width fits.
     string<16> sameWidth <- okSource;
 

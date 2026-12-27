@@ -5,10 +5,10 @@
 // silent control.
 #include "rmw-side-effect-decls.cnx"
 
-mut u8[4] table <- [0*];
+mut u8[4] tableEffect <- [0*];
 
-void update() {
-    table[sharedIndex][1] <- true;
-    table[nextIndex()][0, 2] <- 3;
-    table[1][1] <- true;
+void updateEffect() {
+    tableEffect[sharedIndexRmw][1] <- true;
+    tableEffect[nextIndexRmw()][0, 2] <- 3;
+    tableEffect[1][1] <- true;
 }

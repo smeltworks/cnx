@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "wrap-u8.test.hpp"
+
 #include <stdint.h>
 
 // test-execution
 // Tests: wrap modifier for u8 type (0 to 255)
 // Validates: overflow wraps to 0, underflow wraps to 255
 // Issue #19: Add wrap modifier tests for all integer types
-int main(void) {
+uint32_t runWra(void) {
     uint8_t val = 255U;
     val = static_cast<uint8_t>((val + 1U));
     if (val != 0) {

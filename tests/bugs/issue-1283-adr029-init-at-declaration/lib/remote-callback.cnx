@@ -1,9 +1,9 @@
 // #1283: a callback-bearing struct defined in another file. Its default must
 // be applied where the including file declares one.
-u32 remoteDefault() {
+u32 remoteDefaultRemote() {
     return 50;
 }
 
-struct Remote {
-    remoteDefault handler;
+struct RemoteRemote {
+    remoteDefaultRemote handler;
 }

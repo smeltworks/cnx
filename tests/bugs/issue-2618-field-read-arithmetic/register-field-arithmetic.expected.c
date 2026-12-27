@@ -35,21 +35,22 @@ static inline uint8_t cnx_clamp_mul_u8(uint8_t a, uint32_t b) {
 // `d.CFG.Chan0Err + 250` is `cnx_clamp_add_u8`, read through a register
 // parameter and through a fixed instance. It was plain C, so 15 + 250
 // stored 9.
-/* ADR-072: Dma must sit at the offsets and widths its register declares */
-_Static_assert(offsetof(Dma, CFG) == 0x00U, "Dma.CFG is at 0x00");
-_Static_assert(sizeof(((Dma*)0)->CFG) == 4U, "Dma.CFG is 4 byte(s)");
+/* ADR-072: DmaRegister must sit at the offsets and widths its register declares */
+_Static_assert(offsetof(DmaRegister, CFG) == 0x00U, "DmaRegister.CFG is at 0x00");
+_Static_assert(sizeof(((DmaRegister*)0)->CFG) == 4U, "DmaRegister.CFG is 4 byte(s)");
 
-uint8_t sum(Dma* d) {
+uint8_t sumRegister(DmaRegister* d) {
     const uint8_t r = cnx_clamp_add_u8((uint8_t)((d->CFG >> 0) & 0xFU), 250U);
     return r;
 }
 
-uint8_t product(void) {
-    const uint8_t r = cnx_clamp_mul_u8((uint8_t)((DMA__CFG >> 4) & 0xFU), 20U);
+uint8_t productRegister(void) {
+    const uint8_t r = cnx_clamp_mul_u8((uint8_t)((DMARegister__CFG >> 4) & 0xFU), 20U);
     return r;
 }
 
-int main(void) {
-    const uint8_t s = sum((Dma*)0x40000000U);
-    const uint8_t p = product();
+uint32_t runRegister(void) {
+    const uint8_t s = sumRegister((DmaRegister*)0x40000000U);
+    const uint8_t p = productRegister();
+    return 0U;
 }

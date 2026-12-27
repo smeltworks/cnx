@@ -3,40 +3,40 @@
 // Tests .type_byte_length property for enum type (ADR-058)
 // Enums are 4 bytes (32 bits) by default
 
-enum Color {
+enum ColorEnumByte {
     Red,
     Green,
     Blue
 }
-enum State {
+enum StateEnumByte {
     IDLE,
     RUNNING,
     STOPPED
 }
 
-Color globalColor <- Color.Red;
+ColorEnumByte globalColorEnumByte <- ColorEnumByte.Red;
 
 scope EnumByteLen {
     public struct TestStruct {
-        State state;
+        StateEnumByte state;
     }
 }
 
-i32 main() {
+u32 runEnumByte() {
     // A three-member enum's 2 bits, rounded up to a byte (ADR-058)
-    if (globalColor.type_byte_length != 1) {
+    if (globalColorEnumByte.type_byte_length != 1) {
         return 1;
     }
 
     // Test local enum
-    State localState <- State.IDLE;
+    StateEnumByte localState <- StateEnumByte.IDLE;
     if (localState.type_byte_length != 1) {
         return 2;
     }
 
     // Test struct member enum
     mut EnumByteLen.TestStruct ts;
-    ts.state <- State.RUNNING;
+    ts.state <- StateEnumByte.RUNNING;
     if (ts.state.type_byte_length != 1) {
         return 3;
     }

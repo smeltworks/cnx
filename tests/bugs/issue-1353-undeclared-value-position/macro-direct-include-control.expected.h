@@ -6,15 +6,19 @@
  * Header file for cross-language interoperability
  */
 
-#include <macro-bridge.h>
-#include "macro-header.h"
+#include <stdint.h>
+#include <bugs/issue-1353-undeclared-value-position/macro-bridge.h>
+#include "../../../../../../tests/bugs/issue-1353-undeclared-value-position/macro-header.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern shared_point_t sharedOrigin;
+extern shared_point_t sharedOriginInclude;
+
+/* Function prototypes */
+uint32_t runInclude(void);
 
 #ifdef __cplusplus
 }

@@ -5,8 +5,8 @@
 u32 INDEX_0 <- 0;
 u32 INDEX_1 <- 1;
 u32 INDEX_2 <- 2;
-u32 SENSOR_COUNT <- 4;
-u32 LED_BIT <- 3;
+u32 SENSOR_COUNTExpression <- 4;
+u32 LED_BITExpression <- 3;
 u32 STATUS_BIT <- 7;
 
 scope ConstExprChain {
@@ -16,49 +16,52 @@ scope ConstExprChain {
     }
 }
 
-mut ConstExprChain.Sensor[SENSOR_COUNT] sensors <- [{ id: 0, data: 0 }*];
+mut ConstExprChain.Sensor[SENSOR_COUNTExpression] sensorsExpression <- [{
+    id: 0,
+    data: 0
+}*];
 
-register GpioPort {
+register GpioPortExpression {
     0x00 rw u32 DR,
     0x84 wo u32 DR_SET,
 }
 
-GpioPort GPIO(0x40000000);
+GpioPortExpression GPIOExpression(0x40000000);
 
-void main() {
+void entryExpression() {
     // Array indexing with const
-    sensors[INDEX_0].id <- 100;
-    sensors[INDEX_1].id <- 200;
-    sensors[INDEX_2].id <- 300;
+    sensorsExpression[INDEX_0].id <- 100;
+    sensorsExpression[INDEX_1].id <- 200;
+    sensorsExpression[INDEX_2].id <- 300;
 
     // Read with const index
-    u32 id0 <- sensors[INDEX_0].id;
-    u32 id1 <- sensors[INDEX_1].id;
+    u32 id0 <- sensorsExpression[INDEX_0].id;
+    u32 id1 <- sensorsExpression[INDEX_1].id;
 
     // Bit indexing with const
-    sensors[INDEX_0].data <- 0xFF;
-    sensors[INDEX_0].data[LED_BIT] <- false;
-    sensors[INDEX_0].data[STATUS_BIT] <- true;
+    sensorsExpression[INDEX_0].data <- 0xFF;
+    sensorsExpression[INDEX_0].data[LED_BITExpression] <- false;
+    sensorsExpression[INDEX_0].data[STATUS_BIT] <- true;
 
     // Register access with const bit index
-    GPIO.DR[LED_BIT] <- true;
-    GPIO.DR[STATUS_BIT] <- false;
+    GPIOExpression.DR[LED_BITExpression] <- true;
+    GPIOExpression.DR[STATUS_BIT] <- false;
 
     // Write-only register with const
-    GPIO.DR_SET[LED_BIT] <- true;
+    GPIOExpression.DR_SET[LED_BITExpression] <- true;
 
     // Const expression as index (computed at compile time)
     u32 COMPUTED_IDX <- INDEX_1 + INDEX_1; // Should be 2
-    sensors[COMPUTED_IDX].id <- 500;
-    u32 computedId <- sensors[COMPUTED_IDX].id;
+    sensorsExpression[COMPUTED_IDX].id <- 500;
+    u32 computedId <- sensorsExpression[COMPUTED_IDX].id;
 
     // Multiple const references in same chain
-    sensors[INDEX_0].data[LED_BIT] <- true;
-    sensors[INDEX_1].data[STATUS_BIT] <- false;
+    sensorsExpression[INDEX_0].data[LED_BITExpression] <- true;
+    sensorsExpression[INDEX_1].data[STATUS_BIT] <- false;
 
     // Conditional with const in chain
-    if (sensors[INDEX_0].data[LED_BIT] = true) {
-        GPIO.DR[LED_BIT] <- true;
+    if (sensorsExpression[INDEX_0].data[LED_BITExpression] = true) {
+        GPIOExpression.DR[LED_BITExpression] <- true;
     }
 
     // Const used in multiple levels

@@ -15,43 +15,44 @@
 
 // ADR-072: a grouped member read through a register parameter is reached
 // through its offset group's union, the same path its write takes.
-/* ADR-072: Uart must sit at the offsets and widths its register declares */
-_Static_assert(offsetof(Uart, AT__0x00) == 0x00U, "Uart.AT__0x00 is at 0x00");
-_Static_assert(sizeof(((Uart*)0)->AT__0x00.RBR) == 1U, "Uart.RBR is 1 byte(s)");
-_Static_assert(sizeof(((Uart*)0)->AT__0x00.THR) == 1U, "Uart.THR is 1 byte(s)");
-_Static_assert(sizeof(((Uart*)0)->AT__0x00.DLL) == 1U, "Uart.DLL is 1 byte(s)");
-_Static_assert(offsetof(Uart, LSR) == 0x05U, "Uart.LSR is at 0x05");
-_Static_assert(sizeof(((Uart*)0)->LSR) == 1U, "Uart.LSR is 1 byte(s)");
+/* ADR-072: UartGroupRead must sit at the offsets and widths its register declares */
+_Static_assert(offsetof(UartGroupRead, AT__0x00) == 0x00U, "UartGroupRead.AT__0x00 is at 0x00");
+_Static_assert(sizeof(((UartGroupRead*)0)->AT__0x00.RBR) == 1U, "UartGroupRead.RBR is 1 byte(s)");
+_Static_assert(sizeof(((UartGroupRead*)0)->AT__0x00.THR) == 1U, "UartGroupRead.THR is 1 byte(s)");
+_Static_assert(sizeof(((UartGroupRead*)0)->AT__0x00.DLL) == 1U, "UartGroupRead.DLL is 1 byte(s)");
+_Static_assert(offsetof(UartGroupRead, LSR) == 0x05U, "UartGroupRead.LSR is at 0x05");
+_Static_assert(sizeof(((UartGroupRead*)0)->LSR) == 1U, "UartGroupRead.LSR is 1 byte(s)");
 
-/* ADR-072: Dev must sit at the offsets and widths its register declares */
-_Static_assert(offsetof(Dev, AT__0x00) == 0x00U, "Dev.AT__0x00 is at 0x00");
-_Static_assert(sizeof(((Dev*)0)->AT__0x00.CTRL) == 1U, "Dev.CTRL is 1 byte(s)");
-_Static_assert(sizeof(((Dev*)0)->AT__0x00.STATUS) == 1U, "Dev.STATUS is 1 byte(s)");
+/* ADR-072: DevGroupRead must sit at the offsets and widths its register declares */
+_Static_assert(offsetof(DevGroupRead, AT__0x00) == 0x00U, "DevGroupRead.AT__0x00 is at 0x00");
+_Static_assert(sizeof(((DevGroupRead*)0)->AT__0x00.CTRL) == 1U, "DevGroupRead.CTRL is 1 byte(s)");
+_Static_assert(sizeof(((DevGroupRead*)0)->AT__0x00.STATUS) == 1U, "DevGroupRead.STATUS is 1 byte(s)");
 
-uint8_t recv(Uart* u) {
+uint8_t recv(UartGroupRead* u) {
     return u->AT__0x00.RBR;
 }
 
-uint8_t divisor(Uart* u) {
+uint8_t divisor(UartGroupRead* u) {
     u->AT__0x00.DLL = 3U;
     const uint8_t d = u->AT__0x00.DLL;
     return d;
 }
 
-bool enabled(Dev* d) {
+bool enabledGroupRead(DevGroupRead* d) {
     d->AT__0x00.CTRL = (uint8_t)((d->AT__0x00.CTRL & ~(1U << 0)) | (1U << 0));
     const bool e = ((((d->AT__0x00.CTRL >> 0) & 0x1U)) != 0U);
     return e;
 }
 
-uint8_t status(Dev* d) {
+uint8_t statusGroupRead(DevGroupRead* d) {
     const uint8_t s = d->AT__0x00.STATUS;
     return s;
 }
 
-int main(void) {
-    const uint8_t r = recv((Uart*)0x40001000U);
-    const uint8_t v = divisor((Uart*)0x40001000U);
-    const bool e = enabled((Dev*)0x40002000U);
-    const uint8_t s = status((Dev*)0x40002000U);
+uint32_t runGroupRead(void) {
+    const uint8_t r = recv((UartGroupRead*)0x40001000U);
+    const uint8_t v = divisor((UartGroupRead*)0x40001000U);
+    const bool e = enabledGroupRead((DevGroupRead*)0x40002000U);
+    const uint8_t s = statusGroupRead((DevGroupRead*)0x40002000U);
+    return 0U;
 }

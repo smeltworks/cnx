@@ -12,24 +12,24 @@
 // #1620 / ADR-036: a dimension is a constant expression, folded to its value
 // wherever it is written. Each array below renders one, in each context the
 // matrix tracks, in one file.
-extern const uint32_t ROWS = 2U;
+extern const uint32_t ROWSEvery = 2U;
 
-extern const uint8_t grid[2][3] = {{1U, 2U, 3U}, {4U, 5U, 6U}};
+extern const uint8_t gridEvery[2][3] = {{1U, 2U, 3U}, {4U, 5U, 6U}};
 
-/* Scope: Store */
-static const uint8_t Store__slots[3] = {7U, 8U, 9U};
+/* Scope: StoreEvery */
+static const uint8_t StoreEvery__slots[3] = {7U, 8U, 9U};
 
-uint8_t Store__last(void) {
-    const uint8_t pick[2] = {Store__slots[2U], Store__slots[0U]};
+uint8_t StoreEvery__last(void) {
+    const uint8_t pick[2] = {StoreEvery__slots[2U], StoreEvery__slots[0U]};
     return pick[0U];
 }
 
-int main(void) {
-    const uint8_t local[4] = {grid[1U][2U], 0U, 0U, 0U};
+uint32_t runEvery(void) {
+    const uint8_t local[4] = {gridEvery[1U][2U], 0U, 0U, 0U};
     if (local[0U] != 6) {
         return 1U;
     }
-    const uint8_t picked = Store__last();
+    const uint8_t picked = StoreEvery__last();
     if (picked != 9) {
         return 2U;
     }

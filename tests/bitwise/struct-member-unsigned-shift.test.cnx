@@ -1,12 +1,12 @@
 // test-execution
 // Unsigned compound shift-assign on struct members should be allowed
 // Verifies that the struct member resolution doesn't over-reject
-struct Data {
+struct DataUnsigned {
     u8 value;
 }
 
-u32 main() {
-    mut Data d <- { value: 1 };
+u32 runUnsigned() {
+    mut DataUnsigned d <- { value: 1 };
     d.value <<<- 2; // OK: u8 is unsigned
     if (d.value != 4) {
         return 1;

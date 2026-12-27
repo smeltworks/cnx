@@ -7,89 +7,89 @@
 // where it was made for. CONTROL: `ask` takes a copy, and is generated so.
 #include "callback-steps.cnx"
 
-void choose(mut step handler) {
-    handler <- twice;
+void chooseMutCallback(mut stepSteps handler) {
+    handler <- twiceSteps;
 }
 
-u32 ask(step handler, u32 value) {
+u32 ask(stepSteps handler, u32 value) {
     return handler(value);
 }
 
 // Called, copied and passed on, both ways, inside the function
-u32 replace(mut step handler) {
+u32 replaceMutCallback(mut stepSteps handler) {
     u32 before <- handler(10);
-    step held <- handler;
-    choose(handler);
+    stepSteps held <- handler;
+    chooseMutCallback(handler);
     u32 after <- ask(handler, 10);
     return (before * 100) + (after * 10) + held(1);
 }
 
-void fill(mut step[2] handlers) {
-    handlers[1] <- twice;
-    choose(handlers[0]);
+void fillMutCallback(mut stepSteps[2] handlers) {
+    handlers[1] <- twiceSteps;
+    chooseMutCallback(handlers[0]);
 }
 
-void corner(mut step[2][2] grid) {
-    grid[1][0] <- twice;
+void cornerMutCallback(mut stepSteps[2][2] grid) {
+    grid[1][0] <- twiceSteps;
 }
 
 struct Machine {
-    step next;
-    step[2] steps;
-    choose change;
+    stepSteps next;
+    stepSteps[2] steps;
+    chooseMutCallback change;
 }
 
-scope Panel {
-    mut step held <- step;
+scope PanelMutCallback {
+    mut stepSteps held <- stepSteps;
 
     u32 advance() {
-        choose(held);
+        chooseMutCallback(held);
         return held(10);
     }
 }
 
-mut step chosen <- step;
+mut stepSteps chosenMutCallback <- stepSteps;
 mut u32 rung <- 0;
 
-void ring() {
+void ringMutCallback() {
     rung <- rung + 1;
 }
 
-void hush() {
+void hushMutCallback() {
     rung <- 0;
 }
 
 void rewire(mut ISR handler) {
-    handler <- hush;
+    handler <- hushMutCallback;
 }
 
-i32 main() {
+u32 runMutCallback() {
     // A local, a global and a scope's member
-    mut step local <- step;
-    choose(local);
+    mut stepSteps local <- stepSteps;
+    chooseMutCallback(local);
     u32 fromLocal <- local(10);
     if (fromLocal != 20) {
         return 1;
     }
-    choose(chosen);
-    u32 fromGlobal <- chosen(10);
+    chooseMutCallback(chosenMutCallback);
+    u32 fromGlobal <- chosenMutCallback(10);
     if (fromGlobal != 20) {
         return 2;
     }
-    u32 fromScope <- Panel.advance();
+    u32 fromScope <- PanelMutCallback.advance();
     if (fromScope != 20) {
         return 3;
     }
 
     // An included file's function
-    restore(local);
+    restoreSteps(local);
     u32 restored <- local(10);
     if (restored != 11) {
         return 4;
     }
 
     // 11, then 20, and the copy made before the change: 2
-    u32 seen <- replace(local);
+    u32 seen <- replaceMutCallback(local);
     if (seen != 1302) {
         return 5;
     }
@@ -99,18 +99,22 @@ i32 main() {
     }
 
     // A struct's field, an element of its array, and a call through a field
-    mut Machine machine <- { next: step, steps: [step, step], change: choose };
-    choose(machine.next);
+    mut Machine machine <- {
+        next: stepSteps,
+        steps: [stepSteps, stepSteps],
+        change: chooseMutCallback
+    };
+    chooseMutCallback(machine.next);
     u32 fromField <- machine.next(10);
     if (fromField != 20) {
         return 7;
     }
-    choose(machine.steps[1]);
+    chooseMutCallback(machine.steps[1]);
     u32 fromElement <- ask(machine.steps[1], 10);
     if (fromElement != 20) {
         return 8;
     }
-    restore(machine.next);
+    restoreSteps(machine.next);
     machine.change(machine.next);
     u32 changed <- machine.next(10);
     if (changed != 20) {
@@ -118,8 +122,8 @@ i32 main() {
     }
 
     // Arrays of them
-    mut step[2] pair <- [step, step];
-    fill(pair);
+    mut stepSteps[2] pair <- [stepSteps, stepSteps];
+    fillMutCallback(pair);
     u32 fromFirst <- ask(pair[0], 10);
     u32 fromSecond <- ask(pair[1], 10);
     if (fromFirst != 20) {
@@ -128,8 +132,11 @@ i32 main() {
     if (fromSecond != 20) {
         return 11;
     }
-    mut step[2][2] grid <- [[step, step], [step, step]];
-    corner(grid);
+    mut stepSteps[2][2] grid <- [
+        [stepSteps, stepSteps],
+        [stepSteps, stepSteps]
+    ];
+    cornerMutCallback(grid);
     u32 fromCorner <- ask(grid[1][0], 10);
     u32 fromKept <- ask(grid[0][1], 10);
     if (fromCorner != 20) {
@@ -140,7 +147,7 @@ i32 main() {
     }
 
     // The built-in type of an interrupt handler
-    mut ISR handler <- ring;
+    mut ISR handler <- ringMutCallback;
     handler();
     if (rung != 1) {
         return 14;

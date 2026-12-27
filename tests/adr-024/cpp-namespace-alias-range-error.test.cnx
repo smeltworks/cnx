@@ -7,7 +7,7 @@
 // nothing cnx could read, and a value past its range passed unchecked.
 #include "cpp-namespace-alias.hpp"
 
-u32 main() {
+u32 entryAlias() {
     // NEGATIVE CONTROL -- the widest value a Vendor.Word holds
     Vendor.Word widest <- 65535;
     Vendor.Word tooWide <- 70000;

@@ -5,7 +5,7 @@
 // pointer to a function: it is checked against C_NULL and called.
 #include "hooks.hpp"
 
-u32 total(Hooks from) {
+u32 totalCalled(Hooks from) {
     mut u32 sum <- 0;
     if (from.plain != C_NULL) {
         sum +<- from.plain(1);
@@ -22,12 +22,12 @@ u32 total(Hooks from) {
     return sum;
 }
 
-u32 main() {
-    u32 all <- total(hooks);
+u32 runCalled() {
+    u32 all <- totalCalled(hooks);
     if (all != 14) {
         return 1;
     }
-    u32 none <- total(no_hooks);
+    u32 none <- totalCalled(no_hooks);
     if (none != 0) {
         return 2;
     }

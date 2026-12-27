@@ -8,7 +8,7 @@
 
 #include "wide.hpp"
 
-i32 main() {
+u32 runWide() {
     u32 large <- widest(4294967296);
     if (large != 1) {
         return 1;

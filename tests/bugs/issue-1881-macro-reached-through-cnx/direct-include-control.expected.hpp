@@ -8,14 +8,17 @@
 
 #include <stdint.h>
 #include "lib/mid.hpp"
-#include "lib/buf-size.h"
+#include "../../../../../../tests/bugs/issue-1881-macro-reached-through-cnx/lib/buf-size.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t x[BUF_SIZE];
+extern uint8_t xDirectInclude[BUF_SIZE];
+
+/* Function prototypes */
+uint32_t runDirectInclude(void);
 
 #ifdef __cplusplus
 }

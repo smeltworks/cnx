@@ -4,4 +4,4 @@
 #pragma target cortex-m7
 #include "word.h"
 
-uword_t mask <- 255;
+uword_t maskCortex <- 255;

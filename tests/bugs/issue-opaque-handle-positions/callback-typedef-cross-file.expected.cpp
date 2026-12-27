@@ -16,37 +16,37 @@
 // Not marked `test-adr: 030`, like #1722's cross-file fixture: the matrix
 // would credit what it records to the `direct` row through this file's include
 // depth (#1402), an occupancy that would move when #1402 is fixed.
-#include "dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 #include "pokers.hpp"
 
 #include <stdint.h>
 
 RemoteHandlers RemoteHandlers_init(void) {
-    RemoteHandlers value = { remotePoke, remotePokeBoth };
+    RemoteHandlers value = { remotePokePokers, remotePokeBothPokers };
     return value;
 }
 
-int main(void) {
-    RemoteHandlers h = { remotePoke, remotePokeBoth };
-    h.onDev = remotePoke;
-    h.onBoth = remotePokeBoth;
-    Dev* d = dev_create();
+uint32_t runTypedefCross(void) {
+    RemoteHandlers h = { remotePokePokers, remotePokeBothPokers };
+    h.onDev = remotePokePokers;
+    h.onBoth = remotePokeBothPokers;
+    Dev* d = device_create();
     h.onDev(d);
-    const int32_t viaHandle = dev_pokes(d);
+    const int32_t viaHandle = device_pokes(d);
     if (viaHandle != 1) {
-        return 1;
+        return 1U;
     }
     Dev* pair[2] = {};
-    pair[0] = dev_create();
-    pair[1] = dev_create();
+    pair[0] = device_create();
+    pair[1] = device_create();
     h.onBoth(pair);
-    const int32_t first = dev_pokes(pair[0U]);
+    const int32_t first = device_pokes(pair[0U]);
     if (first != 1) {
-        return 2;
+        return 2U;
     }
-    const int32_t second = dev_pokes(pair[1U]);
+    const int32_t second = device_pokes(pair[1U]);
     if (second != 1) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

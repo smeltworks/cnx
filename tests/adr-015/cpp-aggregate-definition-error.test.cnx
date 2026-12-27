@@ -10,16 +10,16 @@
 // construction defines.
 #include "lib/aggregates.hpp"
 
-Agg partial <- { a: 1 };
-Agg bare;
-Agg full <- { a: 1, b: 2 };
+Agg partialDefinition <- { a: 1 };
+Agg bareDefinition;
+Agg fullDefinition <- { a: 1, b: 2 };
 Defaults defaults <- { a: 1 };
 Built built;
 Derived derived;
-Labelled labelled;
+Labelled labelledDefinition;
 Hidden hidden;
 
 i32 sizeOf() {
-    i32 n <- full.size();
+    i32 n <- fullDefinition.size();
     return n;
 }

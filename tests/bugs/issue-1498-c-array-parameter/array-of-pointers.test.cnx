@@ -2,7 +2,7 @@
 
 // #1498 review: an array parameter's leading `const` is what each element
 // points to. `fill_names` writes the elements, so its call defines the array.
-u32 written() {
+u32 writtenPointers() {
     // ASSERTION -- E0381 called this a read of an array nothing defined
     mut cstring[2] names;
     global.fill_names(names);

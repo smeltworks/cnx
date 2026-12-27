@@ -11,35 +11,35 @@
 // Issue #1175: a dimension the transpiler could not fold was copied into the
 // generated C as source text with its spacing removed. Each shape below did:
 // `(LOCAL)` named a cnx const C cannot see, `1 - -1` became `1--1` (C's
-// decrement) in the .h while the .c folded it to 2, and `(u32)EColor.COUNT + 1`
+// decrement) in the .h while the .c folded it to 2, and `(u32)EColorFolded.COUNT + 1`
 // put the cnx type name `u32` into the header. Every dimension is now folded
 // once, and the .c and the .h carry the same number.
 //
-// ADR-044: `wide` adds at u16, so it is 400; the same sum at u8 is E0910
+// ADR-044: `wideFolded` adds at u16, so it is 400; the same sum at u8 is E0910
 // (overflow-dimension.test.cnx), where main's .c clamped it to 255.
 //
-// NEGATIVE CONTROL: `plain` is a single literal, which was always right.
+// NEGATIVE CONTROL: `plainFolded` is a single literal, which was always right.
 const uint8_t LOCAL = 8U;
 
-const uint8_t BIG = 200U;
+const uint8_t BIGFolded = 200U;
 
-const uint8_t neg[2] = {0};
+const uint8_t negFolded[2] = {0};
 
-const uint8_t counted[3] = {0};
+const uint8_t countedFolded[3] = {0};
 
-const uint8_t three[6] = {0};
+const uint8_t threeFolded[6] = {0};
 
-const uint8_t shifted[8] = {0};
+const uint8_t shiftedFolded[8] = {0};
 
-const uint8_t plain[4] = {0};
+const uint8_t plainFolded[4] = {0};
 
-const uint8_t wide[400] = {0};
+const uint8_t wideFolded[400] = {0};
 
 // File scope, not a local: a local struct's field reads as uninitialized
 // even for `.type_element_count`, which is a constant (#1867).
 const Info info = { .parens = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .scaled = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U} };
 
-int main(void) {
+uint32_t runFolded(void) {
     if (8 != 8) {
         return 1U;
     }

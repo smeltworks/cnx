@@ -33,12 +33,12 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // literal beside a u8 compiles and gives the values it says. The block in its
 // Char literals section, copied as it stands there, runs with c = '7' and
 // s = ":7"; then its s[i] paragraph's `u8 b <- (u8)s[0]` and
-// `take((u8)s[0])` (ADR-024).
-uint8_t take(const uint8_t v) {
+// `takeCastControl((u8)s[0])` (ADR-024).
+uint8_t takeCastControl(const uint8_t v) {
     return v;
 }
 
-uint32_t check(const uint8_t c, const char* s) {
+uint32_t checkCastControl(const uint8_t c, const char* s) {
     const uint8_t ch = (uint8_t)'A';
     const bool colon = c == (uint8_t)':';
     const bool digit = (c >= (uint8_t)'0') && (c <= (uint8_t)'9');
@@ -46,7 +46,7 @@ uint32_t check(const uint8_t c, const char* s) {
     const bool first = s[0U] == ':';
     const uint8_t lower = cnx_clamp_add_u8(c, 32U);
     const uint8_t b = (uint8_t)s[0U];
-    const uint8_t taken = take((uint8_t)s[1U]);
+    const uint8_t taken = takeCastControl((uint8_t)s[1U]);
     if (ch != 65) {
         return 1U;
     }
@@ -74,7 +74,7 @@ uint32_t check(const uint8_t c, const char* s) {
     return 0U;
 }
 
-int main(void) {
-    const uint32_t result = check(55U, ":7");
+uint32_t runCastControl(void) {
+    const uint32_t result = checkCastControl(55U, ":7");
     return result;
 }

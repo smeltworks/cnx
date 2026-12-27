@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Worker__tick(void);
+void WorkerInclude__tick(void);
+void entryInclude(void);
 
 #ifdef __cplusplus
 }

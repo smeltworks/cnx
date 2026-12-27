@@ -2,6 +2,6 @@
 // whose data is 4 bytes.
 #include "a-frame.hpp"
 
-u32 aFrameCppCount() {
+u32 aFrameCppCountCpp() {
     return frame.data.type_element_count;
 }

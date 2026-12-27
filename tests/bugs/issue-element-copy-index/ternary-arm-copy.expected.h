@@ -14,11 +14,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const float pattern[4];
+extern const float patternTernary[4];
 
 /* Function prototypes */
-float first(const float values[4]);
-float pick(const bool flag);
+float firstTernary(const float values[4]);
+float pickTernary(const bool flag);
 
 #ifdef __cplusplus
 }

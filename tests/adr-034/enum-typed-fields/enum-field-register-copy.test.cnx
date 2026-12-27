@@ -5,52 +5,52 @@
 // whole into RAM, returned, or chosen by a conditional, it is clamped to the
 // nearest member, as any value the program did not write is (derived from
 // the owner's ruling on #2583: a non-member known only at run time is
-// clamped to the nearest member). Before, `copy <- DEV.SR` emitted
-// `copy = DEV__SR;`, and a whole read or a write-back exposed the
+// clamped to the nearest member). Before, `copyCopy <- DEVCopy.SR` emitted
+// `copyCopy = DEV__SR;`, and a whole read or a write-back exposed the
 // non-member. `ro` and `rw` members, a `bitmap16` member and a `return` are
 // each clamped.
 // NEGATIVE CONTROLS: a cnx variable copied into another, and written back to
 // the register, is not clamped again: the writes that made it were judged
 // or clamped.
 
-enum Mode {
+enum ModeCopy {
     Idle,
     Run,
     Fault
 }
 
-bitmap32 Status {
-    Mode MODE[2],
+bitmap32 StatusCopy {
+    ModeCopy MODE[2],
     Reserved[30]
 }
 
-bitmap16 Half {
-    Mode MODE[2],
+bitmap16 HalfCopy {
+    ModeCopy MODE[2],
     COUNT[14]
 }
 
-register Dev {
-    0x00 ro Status SR,
-    0x04 rw Status CR,
-    0x08 rw Half HR,
+register DevCopy {
+    0x00 ro StatusCopy SR,
+    0x04 rw StatusCopy CR,
+    0x08 rw HalfCopy HR,
 }
 
-Dev DEV(0x40000000);
+DevCopy DEVCopy(0x40000000);
 
-mut Status copy;
-mut Status other;
-mut Half half;
+mut StatusCopy copyCopy;
+mut StatusCopy otherCopy;
+mut HalfCopy halfCopy;
 
-Status latest() {
-    return DEV.SR;
+StatusCopy latestCopy() {
+    return DEVCopy.SR;
 }
 
-void sample(bool pick) {
-    copy <- DEV.SR;
-    copy <- DEV.CR;
-    copy <- (pick = true) ? DEV.SR : copy;
-    half <- DEV.HR;
+void sampleCopy(bool pick) {
+    copyCopy <- DEVCopy.SR;
+    copyCopy <- DEVCopy.CR;
+    copyCopy <- (pick = true) ? DEVCopy.SR : copyCopy;
+    halfCopy <- DEVCopy.HR;
     // NEGATIVE CONTROLS
-    other <- copy;
-    DEV.CR <- copy;
+    otherCopy <- copyCopy;
+    DEVCopy.CR <- copyCopy;
 }

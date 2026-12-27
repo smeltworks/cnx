@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "bit-single-write.test.h"
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // test-execution
 // ADR-007: Single bit write
 // Tests: setting individual bits in integer
-int main(void) {
+uint32_t runSingleWrite(void) {
     uint8_t flags = 0U;
     flags = (uint8_t)((flags & ~(1U << 0)) | (1U << 0));
     flags = (uint8_t)((flags & ~(1U << 3)) | (1U << 3));

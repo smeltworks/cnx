@@ -3,15 +3,15 @@
 // #1498: an ISR is a pointer to a function (ADR-040), so it takes a
 // function, and a number is none, as a literal or as a variable. The
 // controls stay silent: a function of the ISR's signature, and another ISR.
-void tick() {}
+void tickNumber() {}
 
-mut ISR handler <- tick;
+mut ISR handlerNumber <- tickNumber;
 
-void install(u32 count) {
-    handler <- 5;
-    handler <- count;
+void installNumber(u32 count) {
+    handlerNumber <- 5;
+    handlerNumber <- count;
 
-    handler <- tick;
-    ISR copy <- handler;
-    handler <- copy;
+    handlerNumber <- tickNumber;
+    ISR copy <- handlerNumber;
+    handlerNumber <- copy;
 }

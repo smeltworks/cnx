@@ -14,17 +14,20 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Color__RED = 0,
-    Color__GREEN = 1
-} Color;
+    ColorEnumBitmap__RED = 0,
+    ColorEnumBitmap__GREEN = 1
+} ColorEnumBitmap;
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsEnumBitmap
  *   Mode: bits 0-3 (4 bits)
  *   Status: bits 4-7 (4 bits)
  *   Counter: bits 8-15 (8 bits)
  */
-typedef uint16_t Flags;
+typedef uint16_t FlagsEnumBitmap;
+
+/* Function prototypes */
+uint32_t runEnumBitmap(void);
 
 #ifdef __cplusplus
 }

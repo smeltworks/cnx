@@ -10,9 +10,9 @@
 
 // ADR-045: Test string .size property (buffer size = capacity + 1)
 // Use .size with C functions like fgets that need buffer size, not max length
-const char buffer[51] = "test";
+const char bufferString[51] = "test";
 
-void test(void) {
+void testString(void) {
     const uint32_t bufferSize = 51;
     const uint32_t maxLength = 50;
 }

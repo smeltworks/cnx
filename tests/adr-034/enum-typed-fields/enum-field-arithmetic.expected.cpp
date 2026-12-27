@@ -57,7 +57,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeArithmetic[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -91,78 +91,78 @@ static inline uint32_t cnx_clamp_enum_field_u32(uint32_t value, uint32_t mask, u
 // `c *<- 3` stored 3 in MODE while `d <- d * 3` clamped it.
 // NEGATIVE CONTROL: a shift that leaves MODE on a member is stored as
 // computed.
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeArithmetic(const uint8_t value) {
     return value;
 }
 
-uint32_t wideAtRunTime(const uint32_t value) {
+uint32_t wideAtRunTimeArithmetic(const uint32_t value) {
     return value;
 }
 
-int main(void) {
-    Control c = cnx_clamp_enum_field_u8(atRunTime(0x01U), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    Control d = cnx_clamp_enum_field_u8(atRunTime(0x01U), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    c = cnx_clamp_enum_field_u8(cnx_clamp_mul_u8(c, 3), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    d = cnx_clamp_enum_field_u8(cnx_clamp_mul_u8(d, 3), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+uint32_t runArithmetic(void) {
+    ControlArithmetic c = cnx_clamp_enum_field_u8(atRunTimeArithmetic(0x01U), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    ControlArithmetic d = cnx_clamp_enum_field_u8(atRunTimeArithmetic(0x01U), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    c = cnx_clamp_enum_field_u8(cnx_clamp_mul_u8(c, 3), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    d = cnx_clamp_enum_field_u8(cnx_clamp_mul_u8(d, 3), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
     if (c != 0x02) {
         return 1U;
     }
     if (d != c) {
         return 2U;
     }
-    c = cnx_clamp_enum_field_u8(atRunTime(0x0EU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    d = cnx_clamp_enum_field_u8(atRunTime(0x0EU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) / static_cast<uint32_t>(2)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    d = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(d) / static_cast<uint32_t>(2)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8(atRunTimeArithmetic(0x0EU), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    d = cnx_clamp_enum_field_u8(atRunTimeArithmetic(0x0EU), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) / static_cast<uint32_t>(2)), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    d = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(d) / static_cast<uint32_t>(2)), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
     if (c != 0x06) {
         return 3U;
     }
     if (d != c) {
         return 4U;
     }
-    c = cnx_clamp_enum_field_u8(atRunTime(0x2EU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    d = cnx_clamp_enum_field_u8(atRunTime(0x2EU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) % static_cast<uint32_t>(0x0D)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    d = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(d) % static_cast<uint32_t>(0x0D)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8(atRunTimeArithmetic(0x2EU), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    d = cnx_clamp_enum_field_u8(atRunTimeArithmetic(0x2EU), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) % static_cast<uint32_t>(0x0D)), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    d = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(d) % static_cast<uint32_t>(0x0D)), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
     if (c != 0x06) {
         return 5U;
     }
     if (d != c) {
         return 6U;
     }
-    c = cnx_clamp_enum_field_u8(atRunTime(0x0EU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    d = cnx_clamp_enum_field_u8(atRunTime(0x0EU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) >> 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    d = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(d) >> 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8(atRunTimeArithmetic(0x0EU), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    d = cnx_clamp_enum_field_u8(atRunTimeArithmetic(0x0EU), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    c = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(c) >> 1), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    d = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(d) >> 1), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
     if (c != 0x06) {
         return 7U;
     }
     if (d != c) {
         return 8U;
     }
-    Middle m = cnx_clamp_enum_field_u8(atRunTime(0x06U), 0x3U, 2U, cnx_enum_runs_Mode, 2U);
-    Middle n = cnx_clamp_enum_field_u8(atRunTime(0x06U), 0x3U, 2U, cnx_enum_runs_Mode, 2U);
-    m = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(m) << 1), 0x3U, 2U, cnx_enum_runs_Mode, 2U);
-    n = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(n) << 1), 0x3U, 2U, cnx_enum_runs_Mode, 2U);
+    MiddleArithmetic m = cnx_clamp_enum_field_u8(atRunTimeArithmetic(0x06U), 0x3U, 2U, cnx_enum_runs_ModeArithmetic, 2U);
+    MiddleArithmetic n = cnx_clamp_enum_field_u8(atRunTimeArithmetic(0x06U), 0x3U, 2U, cnx_enum_runs_ModeArithmetic, 2U);
+    m = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(m) << 1), 0x3U, 2U, cnx_enum_runs_ModeArithmetic, 2U);
+    n = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(n) << 1), 0x3U, 2U, cnx_enum_runs_ModeArithmetic, 2U);
     if (m != 0x08) {
         return 9U;
     }
     if (n != m) {
         return 10U;
     }
-    m = cnx_clamp_enum_field_u8(atRunTime(0x01U), 0x3U, 2U, cnx_enum_runs_Mode, 2U);
-    m = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(m) << 2), 0x3U, 2U, cnx_enum_runs_Mode, 2U);
+    m = cnx_clamp_enum_field_u8(atRunTimeArithmetic(0x01U), 0x3U, 2U, cnx_enum_runs_ModeArithmetic, 2U);
+    m = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(m) << 2), 0x3U, 2U, cnx_enum_runs_ModeArithmetic, 2U);
     if (m != 0x04) {
         return 11U;
     }
-    Big b = cnx_clamp_enum_field_u32(wideAtRunTime(0x800001U) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    b = cnx_clamp_enum_field_u32(cnx_clamp_mul_u24(b, 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    BigArithmetic b = cnx_clamp_enum_field_u32(wideAtRunTimeArithmetic(0x800001U) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    b = cnx_clamp_enum_field_u32(cnx_clamp_mul_u24(b, 2), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
     uint32_t raw = b;
     if (raw != 0xFFFFFE) {
         return 12U;
     }
-    b = cnx_clamp_enum_field_u32(wideAtRunTime(0x800001U) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) << 1) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32(wideAtRunTimeArithmetic(0x800001U) & 0xFFFFFFU, 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
+    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) << 1) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_ModeArithmetic, 2U);
     raw = b;
     if (raw != 0x000002) {
         return 13U;

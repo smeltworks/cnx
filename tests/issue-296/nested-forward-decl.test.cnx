@@ -5,31 +5,31 @@
 #include <nested-forward-decl-types.cnx>
 
 scope Collision {
-    mut BoundingBox bounds;
+    mut BoundingBoxNested bounds;
 
-    public void setBounds(BoundingBox newBounds) {
+    public void setBounds(BoundingBoxNested newBounds) {
         this.bounds <- newBounds;
     }
 
-    public BoundingBox getBounds() {
+    public BoundingBoxNested getBounds() {
         return this.bounds;
     }
 
-    public bool contains(Vector2D point) {
+    public bool contains(Vector2DNested point) {
         bool xInRange <- point.x >= this.bounds.min.x && point.x <= this.bounds.max.x;
         bool yInRange <- point.y >= this.bounds.min.y && point.y <= this.bounds.max.y;
         return xInRange && yInRange;
     }
 }
 
-u32 main() {
-    Vector2D minPt <- { x: 0.0, y: 0.0 };
-    Vector2D maxPt <- { x: 100.0, y: 100.0 };
-    BoundingBox box <- { min: minPt, max: maxPt };
+u32 runDecl() {
+    Vector2DNested minPt <- { x: 0.0, y: 0.0 };
+    Vector2DNested maxPt <- { x: 100.0, y: 100.0 };
+    BoundingBoxNested box <- { min: minPt, max: maxPt };
 
     Collision.setBounds(box);
 
-    BoundingBox retrieved <- Collision.getBounds();
+    BoundingBoxNested retrieved <- Collision.getBounds();
     if (retrieved.min.x != 0.0) {
         return 1;
     }
@@ -37,8 +37,8 @@ u32 main() {
         return 2;
     }
 
-    Vector2D inside <- { x: 50.0, y: 50.0 };
-    Vector2D outside <- { x: 150.0, y: 50.0 };
+    Vector2DNested inside <- { x: 50.0, y: 50.0 };
+    Vector2DNested outside <- { x: 150.0, y: 50.0 };
 
     bool insideResult <- Collision.contains(inside);
     if (insideResult != true) {

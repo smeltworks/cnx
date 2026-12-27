@@ -14,23 +14,24 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointParams {
     int32_t x;
     int32_t y;
-} Point;
-typedef struct Counter {
+} PointParams;
+typedef struct CounterParams {
     uint32_t value;
     uint32_t maxValue;
-} Counter;
+} CounterParams;
 
 /* Function prototypes */
-void movePoint(Point* p, const int32_t dx, const int32_t dy);
-void resetPoint(Point* p);
-void incrementCounter(Counter* c);
-void setCounterMax(Counter* c, const uint32_t newMax);
-int32_t getPointSum(const Point* p);
-uint32_t getCounterValue(const Counter* c);
-bool isCounterAtMax(const Counter* c);
+void movePointParams(PointParams* p, const int32_t dx, const int32_t dy);
+void resetPoint(PointParams* p);
+void incrementCounterParams(CounterParams* c);
+void setCounterMax(CounterParams* c, const uint32_t newMax);
+int32_t getPointSumParams(const PointParams* p);
+uint32_t getCounterValue(const CounterParams* c);
+bool isCounterAtMax(const CounterParams* c);
+uint32_t runParams(void);
 
 #ifdef __cplusplus
 }

@@ -5,16 +5,18 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "macro-behind-prototype.test.hpp"
+
 // test-execution
 // test-no-warnings
 // Tests: a C function with a macro behind its parameter list, `void
 // placed_setup(placed_t *config) PLACED;`, takes the parameters the list
 // declares: a struct by its address, an array, and a number it writes.
-#include "placed-functions.h"
+#include "../../../../../../tests/bugs/issue-header-old-style-function/placed-functions.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runPrototype(void) {
     placed_t config = { .rate = 1U, .level = 2U };
     placed_setup(&config);
     if (config.rate != 9) {

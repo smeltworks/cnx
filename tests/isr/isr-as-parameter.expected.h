@@ -26,6 +26,7 @@ void paramHandler3(void);
 void executeParamHandler(ISR cb);
 void executeParamMultiple(ISR fn, const uint32_t times);
 void executeParamBoth(ISR first, ISR second);
+uint32_t runAsParameter(void);
 
 #ifdef __cplusplus
 }

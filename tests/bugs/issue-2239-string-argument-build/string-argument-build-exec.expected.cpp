@@ -27,10 +27,10 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // test-no-warnings
 // Tests: #2239 - a concatenation or a substring passed to a string<N> parameter is built into a string<N> first; a whole-string argument is the control
-/* Scope: S */
-static const char S__m[5] = "mn";
+/* Scope: SBuild */
+static const char SBuild__m[5] = "mn";
 
-uint32_t S__take(const char* s) {
+uint32_t SBuild__take(const char* s) {
     if (strcmp(s, "abcd") == 0) {
         return 1U;
     }
@@ -43,7 +43,7 @@ uint32_t S__take(const char* s) {
     return 0U;
 }
 
-uint32_t S__run(void) {
+uint32_t SBuild__run(void) {
     const char a[5] = "ab";
     const char b[5] = "cd";
     /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
@@ -53,35 +53,35 @@ uint32_t S__run(void) {
         const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp0);
         cnx_string_copy(&cnx_tmp0[cnx_used], b, 8U - cnx_used);
     }
-    const uint32_t r1 = S__take(cnx_tmp0);
+    const uint32_t r1 = SBuild__take(cnx_tmp0);
     if (r1 != 1) {
         return 1U;
     }
     /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
     char cnx_tmp1[9] = "";
     cnx_string_copy(cnx_tmp1, a + 1U, 1U);
-    const uint32_t r2 = S__take(cnx_tmp1);
+    const uint32_t r2 = SBuild__take(cnx_tmp1);
     if (r2 != 2) {
         return 2U;
     }
     /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
     char cnx_tmp2[9] = "";
-    cnx_string_copy(cnx_tmp2, S__m, 8U);
+    cnx_string_copy(cnx_tmp2, SBuild__m, 8U);
     {
         const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp2);
         cnx_string_copy(&cnx_tmp2[cnx_used], a, 8U - cnx_used);
     }
-    const uint32_t r3 = S__take(cnx_tmp2);
+    const uint32_t r3 = SBuild__take(cnx_tmp2);
     if (r3 != 3) {
         return 3U;
     }
-    const uint32_t r4 = S__take(a);
+    const uint32_t r4 = SBuild__take(a);
     if (r4 != 0) {
         return 4U;
     }
     return 0U;
 }
 
-int main(void) {
-    return S__run();
+uint32_t runBuild(void) {
+    return SBuild__run();
 }

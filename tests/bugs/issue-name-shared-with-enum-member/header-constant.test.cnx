@@ -8,90 +8,90 @@
 #include "states.h"
 #include "machine-kinds.cnx"
 
-struct Job {
-    MachineKind kind;
+struct JobHead {
+    MachineKindMachine kind;
     u32 rank;
 }
 
-MachineKind first <- busy;
+MachineKindMachine firstHead <- busy;
 
-mut MachineKind latest <- MachineKind.idle;
+mut MachineKindMachine latestHead <- MachineKindMachine.idle;
 
-MachineKind picked() {
+MachineKindMachine pickedHead() {
     return busy;
 }
 
-u32 rankOf(Job job) {
-    if (job.kind != MachineKind.busy) {
+u32 rankOf(JobHead job) {
+    if (job.kind != MachineKindMachine.busy) {
         return 0;
     }
     return job.rank;
 }
 
-u32 doubled(u32 value) {
+u32 doubledHead(u32 value) {
     return value * 2;
 }
 
-scope Motor {
-    MachineKind held <- busy;
-    public mut MachineKind seen <- off;
+scope MotorHead {
+    MachineKindMachine held <- busy;
+    public mut MachineKindMachine seen <- off;
 
-    public MachineKind current() {
+    public MachineKindMachine current() {
         return busy;
     }
 
-    public MachineKind kept() {
+    public MachineKindMachine kept() {
         return held;
     }
 
     public void note() {
-        MachineKind now <- busy;
+        MachineKindMachine now <- busy;
         this.seen <- now;
     }
 }
 
-u32 main() {
-    if (first != MachineKind.busy) {
+u32 runHead() {
+    if (firstHead != MachineKindMachine.busy) {
         return 1;
     }
-    latest <- busy;
-    if (latest != MachineKind.busy) {
+    latestHead <- busy;
+    if (latestHead != MachineKindMachine.busy) {
         return 2;
     }
-    MachineKind returned <- picked();
-    if (returned != MachineKind.busy) {
+    MachineKindMachine returned <- pickedHead();
+    if (returned != MachineKindMachine.busy) {
         return 3;
     }
     u32 choice <- 1;
-    MachineKind chosen <- (choice = 1) ? busy : off;
-    if (chosen != MachineKind.busy) {
+    MachineKindMachine chosen <- (choice = 1) ? busy : off;
+    if (chosen != MachineKindMachine.busy) {
         return 4;
     }
-    MachineKind[2] listed <- [off, busy];
-    if (listed[0] != MachineKind.off || listed[1] != MachineKind.busy) {
+    MachineKindMachine[2] listed <- [off, busy];
+    if (listed[0] != MachineKindMachine.off || listed[1] != MachineKindMachine.busy) {
         return 5;
     }
-    Job job <- { kind: busy, rank: busy };
-    if (job.kind != MachineKind.busy || job.rank != 3) {
+    JobHead job <- { kind: busy, rank: busy };
+    if (job.kind != MachineKindMachine.busy || job.rank != 3) {
         return 6;
     }
     u32 ranked <- rankOf({ kind: busy, rank: off });
     if (ranked != 9) {
         return 7;
     }
-    MachineKind current <- Motor.current();
-    if (current != MachineKind.busy) {
+    MachineKindMachine current <- MotorHead.current();
+    if (current != MachineKindMachine.busy) {
         return 8;
     }
-    MachineKind kept <- Motor.kept();
-    if (kept != MachineKind.busy) {
+    MachineKindMachine kept <- MotorHead.kept();
+    if (kept != MachineKindMachine.busy) {
         return 9;
     }
-    if (Motor.seen != MachineKind.off) {
+    if (MotorHead.seen != MachineKindMachine.off) {
         return 10;
     }
-    Motor.note();
-    if (Motor.seen != MachineKind.busy) {
+    MotorHead.note();
+    if (MotorHead.seen != MachineKindMachine.busy) {
         return 11;
     }
 
@@ -101,17 +101,17 @@ u32 main() {
     if (number != 3) {
         return 12;
     }
-    u32 twice <- doubled(busy);
+    u32 twice <- doubledHead(busy);
     if (twice != 6) {
         return 13;
     }
-    MachineKind[4] kinds <- [off, off, off, busy];
-    MachineKind indexed <- kinds[busy];
-    if (indexed != MachineKind.busy) {
+    MachineKindMachine[4] kinds <- [off, off, off, busy];
+    MachineKindMachine indexed <- kinds[busy];
+    if (indexed != MachineKindMachine.busy) {
         return 14;
     }
-    MachineKind compared <- (number = busy) ? busy : off;
-    if (compared != MachineKind.busy) {
+    MachineKindMachine compared <- (number = busy) ? busy : off;
+    if (compared != MachineKindMachine.busy) {
         return 15;
     }
     state_t state <- busy;
@@ -120,9 +120,9 @@ u32 main() {
     }
 
     // A local of the name is the local
-    MachineKind busy <- MachineKind.idle;
-    MachineKind shadowed <- busy;
-    if (shadowed != MachineKind.idle) {
+    MachineKindMachine busy <- MachineKindMachine.idle;
+    MachineKindMachine shadowed <- busy;
+    if (shadowed != MachineKindMachine.idle) {
         return 17;
     }
     return 0;

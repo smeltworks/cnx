@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t globalCount;
+extern const uint8_t globalCountNamespace;
 
 /* Function prototypes */
-void Counter__init(void);
-void Counter__increment(void);
+void CounterNamespace__init(void);
+void CounterNamespace__increment(void);
+void entryNamespace(void);
 
 #ifdef __cplusplus
 }

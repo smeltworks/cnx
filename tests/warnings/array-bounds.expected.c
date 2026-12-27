@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "array-bounds.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -23,7 +25,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Tests: Array access patterns should not trigger -Warray-bounds warnings
 // Validates: Array indexing and iteration generate bounds-safe code
 // Coverage: Direct indexing, loop iteration, constant indices
-int main(void) {
+uint32_t runArrayBounds(void) {
     const uint32_t arr[5] = {10U, 20U, 30U, 40U, 50U};
     if (arr[0U] != 10) {
         return 1U;

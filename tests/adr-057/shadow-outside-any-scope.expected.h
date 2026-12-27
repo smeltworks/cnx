@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t counter;
-extern const uint32_t limit;
+extern const uint32_t counterOutside;
+extern const uint32_t limitOutside;
 
 /* Function prototypes */
-uint32_t doubled(const uint32_t v);
+uint32_t doubledOutside(const uint32_t v);
+uint32_t runOutside(void);
 
 #ifdef __cplusplus
 }

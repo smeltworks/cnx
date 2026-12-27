@@ -14,15 +14,15 @@ extern "C" {
 typedef void (*ISR)(void);
 
 /* Struct definitions */
-typedef struct InterruptController {
+typedef struct InterruptControllerBasic {
     ISR timerCallback;
     ISR uartCallback;
-} InterruptController;
+} InterruptControllerBasic;
 
 /* Function prototypes */
 void timerHandler(void);
 void uartHandler(void);
-void registerHandler(ISR handler);
+void registerHandlerBasic(ISR handler);
 
 #ifdef __cplusplus
 }

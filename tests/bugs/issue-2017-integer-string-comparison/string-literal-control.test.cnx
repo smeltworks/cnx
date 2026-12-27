@@ -3,7 +3,7 @@
 // #2017 control: a string<N> compared with a string literal, on each side of = and !=, stays a strcmp
 #pragma target host
 
-i32 main() {
+u32 runStringLiteral() {
     string<8> s <- "abc";
     if (s != "abc") {
         return 1;

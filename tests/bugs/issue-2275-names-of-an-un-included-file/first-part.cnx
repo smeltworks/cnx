@@ -1,6 +1,6 @@
-// The part of `Dev` the run declares first. No file under test includes it, so
+// The part of `DevCalls` the run declares first. No file under test includes it, so
 // a file that includes only provider.cnx still sees the scope (#2275).
-scope Dev {
+scope DevCalls {
     public u8 firstPart() {
         return 9;
     }

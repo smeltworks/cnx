@@ -11,7 +11,7 @@
 // A C++ header's object that starts with a value in parentheses reads as a
 // function's declaration. It is a variable: its fields are written (E0981) and
 // given to a `mut` parameter (E0915).
-#include "started.hpp"
+#include "../../../../../../tests/bugs/issue-assignment-target-not-a-variable/started.hpp"
 
 #include <stdint.h>
 

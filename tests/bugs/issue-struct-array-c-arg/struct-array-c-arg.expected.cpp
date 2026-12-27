@@ -21,7 +21,7 @@
 // Controls, which keep their `&`: one ELEMENT of the array is a value passed
 // by address (`&p[1U]`), and so is a single struct parameter. A primitive
 // array never took an `&` (`u32s_bump2(n)`).
-#include "pts.h"
+#include "../../../../../../tests/bugs/issue-struct-array-c-arg/pts.h"
 
 #include <stdint.h>
 
@@ -71,63 +71,63 @@ void bumpNums(uint32_t n[2]) {
     u32s_bump2(n);
 }
 
-int main(void) {
+uint32_t runStructArray(void) {
     CPoint l[2] = {};
     pts_bump2(l);
     if (l[0U].x != 1) {
-        return 1;
+        return 1U;
     }
     if (l[1U].x != 2) {
-        return 2;
+        return 2U;
     }
     bumpParam(l);
     if (l[0U].x != 2) {
-        return 3;
+        return 3U;
     }
     if (l[1U].x != 4) {
-        return 4;
+        return 4U;
     }
     pts_bump2(gpts);
     if (gpts[0U].x != 1) {
-        return 5;
+        return 5U;
     }
     if (gpts[1U].x != 2) {
-        return 6;
+        return 6U;
     }
     Keeper__bump();
     const uint32_t kept = Keeper__total();
     if (kept != 3) {
-        return 7;
+        return 7U;
     }
     Bag bag = {};
     bag.inner[0].x = 10U;
     bag.inner[1].x = 20U;
     pts_bump2(bag.inner);
     if (bag.inner[0U].x != 11) {
-        return 8;
+        return 8U;
     }
     if (bag.inner[1U].x != 22) {
-        return 9;
+        return 9U;
     }
     bumpSecond(l);
     if (l[0U].x != 2) {
-        return 10;
+        return 10U;
     }
     if (l[1U].x != 5) {
-        return 11;
+        return 11U;
     }
     CPoint single = { .x = 7U };
     bumpOne(single);
     if (single.x != 8) {
-        return 12;
+        return 12U;
     }
     uint32_t nums[2] = {};
     bumpNums(nums);
     if (nums[0U] != 1) {
-        return 13;
+        return 13U;
     }
     if (nums[1U] != 2) {
-        return 14;
+        return 14U;
     }
-    return 0;
+    return 0U;
 }

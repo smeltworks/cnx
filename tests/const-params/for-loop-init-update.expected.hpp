@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Config {
+typedef struct ConfigForLoop {
     uint32_t value;
-} Config;
+} ConfigForLoop;
 
 /* Function prototypes */
-uint8_t Handler__setValue(Config& cfg, const uint32_t val);
-uint32_t Handler__getNext(Config& cfg, const uint32_t current);
-void handleForUpdate(Config& config);
-void handleForInit(Config& config);
+uint8_t HandlerForLoop__setValue(ConfigForLoop& cfg, const uint32_t val);
+uint32_t HandlerForLoop__getNext(ConfigForLoop& cfg, const uint32_t current);
+void handleForUpdate(ConfigForLoop& config);
+void handleForInit(ConfigForLoop& config);
+uint32_t runForLoop(void);
 
 #ifdef __cplusplus
 }

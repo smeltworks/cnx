@@ -1,12 +1,12 @@
 // test-error
 // #2035 review: a compound assignment reads its target before its value,
 // so a call in the value cannot count the target as written first.
-u32 identity(u32 v) {
+u32 identityCall(u32 v) {
     return v;
 }
 
-u32 grows() {
+u32 growsCall() {
     mut u32 x;
-    x +<- identity(x);
+    x +<- identityCall(x);
     return x;
 }

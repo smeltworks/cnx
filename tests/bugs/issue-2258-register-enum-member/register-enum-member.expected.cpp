@@ -14,17 +14,17 @@
 // as that enum, so it compares with the enum's members and initializes an
 // enum binding. Round 8 typed it as nothing (false E0434), and `main` typed
 // it as an integer (false E0428).
-uint8_t sink = 0;
+uint8_t sinkRegisterEnum = 0;
 
-int main(void) {
-    const uint8_t y = (DEV__EM == EMode__IDLE) ? 1U : 2U;
-    const bool b = DEV__EM != EMode__STOP;
-    const EMode m = DEV__EM;
-    sink = y;
+void entryRegisterEnum(void) {
+    const uint8_t y = (DEVRegisterEnum__EM == EModeRegisterEnum__IDLE) ? 1U : 2U;
+    const bool b = DEVRegisterEnum__EM != EModeRegisterEnum__STOP;
+    const EModeRegisterEnum m = DEVRegisterEnum__EM;
+    sinkRegisterEnum = y;
     if (b == true) {
-        sink = 3U;
+        sinkRegisterEnum = 3U;
     }
-    if (m == EMode__RUN) {
-        sink = 4U;
+    if (m == EModeRegisterEnum__RUN) {
+        sinkRegisterEnum = 4U;
     }
 }

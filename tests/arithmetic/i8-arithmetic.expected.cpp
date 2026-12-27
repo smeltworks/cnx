@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "i8-arithmetic.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -37,7 +39,7 @@ static inline int8_t cnx_clamp_sub_i8(int8_t a, int32_t b) {
 // test-execution
 // Test i8 arithmetic operations
 // Coverage: Section 4.1-4.5 for i8 type
-int main(void) {
+uint32_t runI8(void) {
     const int8_t a = 50;
     const int8_t b = 30;
     const int8_t sum = cnx_clamp_add_i8(a, b);

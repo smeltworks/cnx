@@ -23,7 +23,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: Issue #268 - automatic const for unmodified pointer parameters
 // Read-only parameter - should get const
-void readOnly(const uint32_t value) {
+void readOnlyAutoPointer(const uint32_t value) {
     const uint32_t local = value;
 }
 
@@ -33,7 +33,7 @@ void modified(uint32_t& value) {
 }
 
 // Multiple params - mixed const/non-const
-uint32_t mixedParams(const uint32_t readVal, uint32_t& writeVal) {
+uint32_t mixedParamsAutoPointer(const uint32_t readVal, uint32_t& writeVal) {
     writeVal = cnx_clamp_add_u32(readVal, 10U);
     return writeVal;
 }
@@ -49,16 +49,16 @@ uint8_t arrayReadOnly(const uint8_t arr[4]) {
     return arr[0U];
 }
 
-int main(void) {
+uint32_t runAutoPointer(void) {
     uint32_t x = 10U;
-    readOnly(x);
+    readOnlyAutoPointer(x);
     if (x != 10) {
         return 1U;
     }
     modified(x);
     const uint32_t a = 5U;
     uint32_t b = 0U;
-    const uint32_t result = mixedParams(a, b);
+    const uint32_t result = mixedParamsAutoPointer(a, b);
     if (result != 15) {
         return 2U;
     }

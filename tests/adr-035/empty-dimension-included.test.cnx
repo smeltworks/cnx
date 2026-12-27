@@ -7,12 +7,12 @@
 #include "empty-dimension-lib.cnx"
 
 u8 readRows() {
-    return rows[1][2];
+    return rowsEmpty[1][2];
 }
 
 u8 readRowsBit() {
-    // Legal only while `rows` keeps both dimensions (a bit of an element):
+    // Legal only while `rowsEmpty` keeps both dimensions (a bit of an element):
     // dropping the unsized one is a false E0856, inventing it a false E0854.
-    u8 bit <- rows[1][2][0];
+    u8 bit <- rowsEmpty[1][2][0];
     return bit;
 }

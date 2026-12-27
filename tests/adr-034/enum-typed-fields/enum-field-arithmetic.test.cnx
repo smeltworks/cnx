@@ -13,37 +13,37 @@
 // NEGATIVE CONTROL: a shift that leaves MODE on a member is stored as
 // computed.
 
-enum Mode {
+enum ModeArithmetic {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlArithmetic {
+    ModeArithmetic MODE[2],
     COUNT[6]
 }
-bitmap8 Middle {
+bitmap8 MiddleArithmetic {
     LOW[2],
-    Mode MODE[2],
+    ModeArithmetic MODE[2],
     HIGH[4]
 }
-bitmap24 Big {
-    Mode MODE[2],
+bitmap24 BigArithmetic {
+    ModeArithmetic MODE[2],
     COUNT[22]
 }
 
-u8 atRunTime(u8 value) {
+u8 atRunTimeArithmetic(u8 value) {
     return value;
 }
 
-u32 wideAtRunTime(u32 value) {
+u32 wideAtRunTimeArithmetic(u32 value) {
     return value;
 }
 
-u32 main() {
-    mut Control c <- atRunTime(0x01);
-    mut Control d <- atRunTime(0x01);
+u32 runArithmetic() {
+    mut ControlArithmetic c <- atRunTimeArithmetic(0x01);
+    mut ControlArithmetic d <- atRunTimeArithmetic(0x01);
     c *<- 3;
     d <- d * 3;
     if (c != 0x02) {
@@ -52,8 +52,8 @@ u32 main() {
     if (d != c) {
         return 2;
     }
-    c <- atRunTime(0x0E);
-    d <- atRunTime(0x0E);
+    c <- atRunTimeArithmetic(0x0E);
+    d <- atRunTimeArithmetic(0x0E);
     c /<- 2;
     d <- d / 2;
     if (c != 0x06) {
@@ -62,8 +62,8 @@ u32 main() {
     if (d != c) {
         return 4;
     }
-    c <- atRunTime(0x2E);
-    d <- atRunTime(0x2E);
+    c <- atRunTimeArithmetic(0x2E);
+    d <- atRunTimeArithmetic(0x2E);
     c %<- 0x0D;
     d <- d % 0x0D;
     if (c != 0x06) {
@@ -72,8 +72,8 @@ u32 main() {
     if (d != c) {
         return 6;
     }
-    c <- atRunTime(0x0E);
-    d <- atRunTime(0x0E);
+    c <- atRunTimeArithmetic(0x0E);
+    d <- atRunTimeArithmetic(0x0E);
     c >><- 1;
     d <- d >> 1;
     if (c != 0x06) {
@@ -82,8 +82,8 @@ u32 main() {
     if (d != c) {
         return 8;
     }
-    mut Middle m <- atRunTime(0x06);
-    mut Middle n <- atRunTime(0x06);
+    mut MiddleArithmetic m <- atRunTimeArithmetic(0x06);
+    mut MiddleArithmetic n <- atRunTimeArithmetic(0x06);
     m <<<- 1;
     n <- n << 1;
     if (m != 0x08) {
@@ -92,18 +92,18 @@ u32 main() {
     if (n != m) {
         return 10;
     }
-    m <- atRunTime(0x01);
+    m <- atRunTimeArithmetic(0x01);
     m <<<- 2;
     if (m != 0x04) {
         return 11;
     }
-    mut Big b <- wideAtRunTime(0x800001);
+    mut BigArithmetic b <- wideAtRunTimeArithmetic(0x800001);
     b *<- 2;
     mut u32 raw <- b;
     if (raw != 0xFFFFFE) {
         return 12;
     }
-    b <- wideAtRunTime(0x800001);
+    b <- wideAtRunTimeArithmetic(0x800001);
     b <<<- 1;
     raw <- b;
     if (raw != 0x000002) {

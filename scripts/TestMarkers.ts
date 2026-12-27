@@ -25,6 +25,7 @@
  */
 
 import IMarkerSpelling from "./types/IMarkerSpelling";
+import type TTestMode from "./types/TTestMode";
 
 /**
  * A comment line naming a marker and nothing else.
@@ -118,6 +119,44 @@ class TestMarkers {
     return TestMarkers.spellingOf(marker).test(source);
   }
 
+  /** The languages a test is generated in: both, unless a marker names one. */
+  static modesOf(source: string): TTestMode[] {
+    if (TestMarkers.has("test-c-only", source)) return ["c"];
+    if (TestMarkers.has("test-cpp-only", source)) return ["cpp"];
+    return ["c", "cpp"];
+  }
+
+  /**
+   * Issue #1219: the ADRs a test declares that it exercises.
+   *
+   * Marker form: `// test-adr: 051, 057` -- consistent with the
+   * `test-execution` / `test-link:` family, and deliberately NOT the prose
+   * `// ADR-051: ...` convention 414 fixtures already use. Prose mentions
+   * include references that are not coverage claims
+   * (`// NOTE (ADR-063 / #1117): these calls used to be written ...`), so
+   * treating them as a contract would over-claim.
+   *
+   * Intent is the one fact in the matrix that is NOT derivable: a fixture's
+   * structure shows that it CONTAINS a division, never that its purpose is
+   * proving the division check fires. The cell it occupies stays derived.
+   *
+   * @returns zero-padded three-digit ADR numbers, deduplicated, in source order
+   */
+  static adrsOf(source: string): string[] {
+    const found: string[] = [];
+    for (const match of source.matchAll(
+      TestMarkers.globalSpellingOf("test-adr"),
+    )) {
+      for (const id of match[1].split(",")) {
+        const digits = /^(?:ADR-)?(\d{1,3})$/i.exec(id.trim());
+        if (digits === null) continue;
+        const normalized = digits[1].padStart(3, "0");
+        if (!found.includes(normalized)) found.push(normalized);
+      }
+    }
+    return found;
+  }
+
   /**
    * Every known marker name, in declaration order.
    * @public the marker list marker-spellings.test.ts enumerates; a hand-listed copy would be a second list
@@ -132,6 +171,7 @@ class TestMarkers {
    * Per line rather than per file: a fixture spelling a marker correctly on
    * one line and incorrectly on another must not have the good line mask the
    * bad one.
+   * @public read by marker-spellings.test.ts, the guard over every test's markers, which is the check
    */
   static findUnrecognizedSpellings(source: string): IMarkerSpelling[] {
     const offenses: IMarkerSpelling[] = [];

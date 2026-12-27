@@ -8,25 +8,25 @@
 
 #include "bitmap-field-narrowing-types.cnx"
 
-bitmap8 Flags {
+bitmap8 FlagsBitmapNarrowing {
     Mode[3],
     Enable[1],
     Reserved[4]
 }
 
-bitmap16 Wide {
+bitmap16 WideBitmapNarrowing {
     Field12[12],
     Top[4]
 }
 
-mut Flags f <- 0;
-mut Wide wb <- 0;
-mut Ctrl c <- 0;
-u8 FITS <- 7;
-u8 BIG <- 20;
+mut FlagsBitmapNarrowing fBitmapNarrowing <- 0;
+mut WideBitmapNarrowing wb <- 0;
+mut CtrlTypes cBitmapNarrowing <- 0;
+u8 FITSBitmapNarrowing <- 7;
+u8 BIGBitmapNarrowing <- 20;
 
-scope Port {
-    mut Flags state <- 0;
+scope PortBitmapNarrowing {
+    mut FlagsBitmapNarrowing state <- 0;
 
     public void set(u8 m) {
         // CONTEXT: scope member, through `this.`
@@ -34,7 +34,7 @@ scope Port {
     }
 }
 
-void main() {
+void entryBitmapNarrowing() {
     u8 m <- 5;
     u16 w <- 3;
     i8 s <- 2;
@@ -42,33 +42,33 @@ void main() {
     u8 b <- 2;
 
     // NEGATIVE CONTROLS -- each stays silent.
-    f.Mode <- m[0, 3];
-    f.Enable <- m[3, 1];
-    f.Mode <- 7;
-    c.Wide <- m;
-    c.Mode <- w[0, 3];
-    Port.set(m);
+    fBitmapNarrowing.Mode <- m[0, 3];
+    fBitmapNarrowing.Enable <- m[3, 1];
+    fBitmapNarrowing.Mode <- 7;
+    cBitmapNarrowing.WideBitmapNarrowing <- m;
+    cBitmapNarrowing.Mode <- w[0, 3];
+    PortBitmapNarrowing.set(m);
     // A field read is an unsigned value of the field's own width
-    u8 readMode <- f.Mode;
+    u8 readMode <- fBitmapNarrowing.Mode;
     u16 readWide <- wb.Field12;
-    f.Mode <- c.Mode;
-    f.Reserved <- c.Mode;
+    fBitmapNarrowing.Mode <- cBitmapNarrowing.Mode;
+    fBitmapNarrowing.Reserved <- cBitmapNarrowing.Mode;
 
     // ASSERTIONS
-    f.Mode <- m;
-    f.Mode <- w;
-    f.Mode <- s;
-    f.Mode <- FITS;
-    f.Mode <- BIG;
-    f.Mode <- a + b;
-    f.Mode <- (m > 2) ? a : b;
-    f.Reserved <- m;
-    c.Mode <- m;
-    c.Wide <- w;
-    f.Mode <- c.Rest;
-    f.Mode <- m[0, 4];
-    f.Enable <- m[0, 3];
+    fBitmapNarrowing.Mode <- m;
+    fBitmapNarrowing.Mode <- w;
+    fBitmapNarrowing.Mode <- s;
+    fBitmapNarrowing.Mode <- FITSBitmapNarrowing;
+    fBitmapNarrowing.Mode <- BIGBitmapNarrowing;
+    fBitmapNarrowing.Mode <- a + b;
+    fBitmapNarrowing.Mode <- (m > 2) ? a : b;
+    fBitmapNarrowing.Reserved <- m;
+    cBitmapNarrowing.Mode <- m;
+    cBitmapNarrowing.WideBitmapNarrowing <- w;
+    fBitmapNarrowing.Mode <- cBitmapNarrowing.Rest;
+    fBitmapNarrowing.Mode <- m[0, 4];
+    fBitmapNarrowing.Enable <- m[0, 3];
     u8 readNarrow <- wb.Field12;
-    i8 readSigned <- f.Mode;
-    i16 readSigned16 <- f.Mode;
+    i8 readSigned <- fBitmapNarrowing.Mode;
+    i16 readSigned16 <- fBitmapNarrowing.Mode;
 }

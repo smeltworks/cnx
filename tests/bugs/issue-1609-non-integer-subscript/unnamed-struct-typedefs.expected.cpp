@@ -13,7 +13,7 @@
 // array of it. Neither name is the struct's, so `regs[1].status` indexes a
 // pointer, and `sensors[1].level` an array. Both were E0925, "not valid on the
 // struct 'uart_regs_t'", for a program that compiles and runs.
-#include "unnamed-struct-typedefs.h"
+#include "../../../../../../tests/bugs/issue-1609-non-integer-subscript/unnamed-struct-typedefs.h"
 
 #include <stdint.h>
 
@@ -25,37 +25,37 @@ uint32_t levelOf(const sensors_t sensors) {
     return sensors[2U].level;
 }
 
-int main(void) {
+uint32_t runTypedefs(void) {
     uart_regs_t uart = open_uart();
     const uint32_t status = statusOf(uart);
     if (status != 4) {
-        return 1;
+        return 1U;
     }
     uart[0].control = 9;
     if (uart[0U].control != 9) {
-        return 2;
+        return 2U;
     }
     sensors_t sensors = {{ .name = "a", .level = 1 }, { .name = "b", .level = 2 }, { .name = "c", .level = 3 }};
     sensors[2].level = 5U;
     const uint32_t level = levelOf(sensors);
     if (level != 5) {
-        return 3;
+        return 3U;
     }
     const uint32_t count = 3;
     if (count != 3) {
-        return 4;
+        return 4U;
     }
     const device_ref_t devices = first_device();
     if (devices[1U].id != 8) {
-        return 5;
+        return 5U;
     }
     board_t board = { .regs = uart, .sensors = {{ .name = "a", .level = 1 }, { .name = "b", .level = 2 }, { .name = "c", .level = 3 }} };
     board.sensors[1].level = 6U;
     if (board.regs[0U].status != 2) {
-        return 6;
+        return 6U;
     }
     if (board.sensors[1U].level != 6) {
-        return 7;
+        return 7U;
     }
-    return 0;
+    return 0U;
 }

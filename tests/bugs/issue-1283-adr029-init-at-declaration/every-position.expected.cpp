@@ -19,23 +19,23 @@
 
 #include <stdint.h>
 
-uint32_t tickDefault(void) {
+uint32_t tickDefaultEvery(void) {
     return 10U;
 }
 
-Ticker Ticker_init(void) {
-    Ticker value = { tickDefault, {} };
+TickerEvery TickerEvery_init(void) {
+    TickerEvery value = { tickDefaultEvery, {} };
     return value;
 }
 
 // File-scope variable and array.
-Ticker globalTicker = { tickDefault, {} };
+TickerEvery globalTicker = { tickDefaultEvery, {} };
 
-Ticker globalTickers[2] = { { tickDefault, {} }, { tickDefault, {} } };
+TickerEvery globalTickers[2] = { { tickDefaultEvery, {} }, { tickDefaultEvery, {} } };
 
 // Cross-file struct.
-Remote globalRemote = { remoteDefault };
+RemoteRemote globalRemote = { remoteDefaultRemote };
 
-/* Scope: Outer */
-Ticker Outer__member = { tickDefault, {} };
-Outer__Nested Outer__nestedMember = { tickDefault };
+/* Scope: OuterEvery */
+TickerEvery OuterEvery__member = { tickDefaultEvery, {} };
+OuterEvery__Nested OuterEvery__nestedMember = { tickDefaultEvery };

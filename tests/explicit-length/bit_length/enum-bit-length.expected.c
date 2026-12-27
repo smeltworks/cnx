@@ -11,22 +11,22 @@
 // test-c-only
 // Tests .type_bit_length property for enum type (ADR-058)
 // Enums are 32 bits by default (ADR-017)
-const Color globalColor = Color__Red;
+const ColorEnumBit globalColorEnumBit = ColorEnumBit__Red;
 
 /* Scope: EnumBitLen */
 
-int main(void) {
+uint32_t runEnumBit(void) {
     if (2 != 2) {
-        return 1;
+        return 1U;
     }
-    const State localState = State__IDLE;
+    const StateEnumBit localState = StateEnumBit__IDLE;
     if (2 != 2) {
-        return 2;
+        return 2U;
     }
-    EnumBitLen__TestStruct ts = { .state = State__IDLE };
-    ts.state = State__RUNNING;
+    EnumBitLen__TestStruct ts = { .state = StateEnumBit__IDLE };
+    ts.state = StateEnumBit__RUNNING;
     if (2 != 2) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

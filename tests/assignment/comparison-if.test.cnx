@@ -1,7 +1,7 @@
 // test-execution
 // ADR-001: Comparison in if statements
 // Tests: = operator transpiles to == in conditions
-u32 checkValue(u32 x) {
+u32 checkValueIf(u32 x) {
     if (x = 0) {
         return 0;
     }
@@ -11,41 +11,41 @@ u32 checkValue(u32 x) {
     return x;
 }
 
-bool isPositive(i32 n) {
+bool isPositiveIf(i32 n) {
     if (n > 0) {
         return true;
     }
     return false;
 }
 
-u32 main() {
+u32 runIf() {
 
-    // Test checkValue - use variables to avoid cppcheck null pointer warning
+    // Test checkValueIf - use variables to avoid cppcheck null pointer warning
     u32 zero <- 0;
     u32 hundred <- 100;
     u32 fifty <- 50;
     i32 positive <- 5;
     i32 negative <- -5;
 
-    u32 result1 <- checkValue(zero);
+    u32 result1 <- checkValueIf(zero);
     if (result1 != 0) {
         return 1;
     }
-    u32 result2 <- checkValue(hundred);
+    u32 result2 <- checkValueIf(hundred);
     if (result2 != 100) {
         return 1;
     }
-    u32 result3 <- checkValue(fifty);
+    u32 result3 <- checkValueIf(fifty);
     if (result3 != 50) {
         return 1;
     }
 
-    // Test isPositive
-    bool result4 <- isPositive(positive);
+    // Test isPositiveIf
+    bool result4 <- isPositiveIf(positive);
     if (result4 != true) {
         return 1;
     }
-    bool result5 <- isPositive(negative);
+    bool result5 <- isPositiveIf(negative);
     if (result5 != false) {
         return 1;
     }

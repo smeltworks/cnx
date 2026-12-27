@@ -25,10 +25,10 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // TODO: Future optimization - cache strlen() when .value_char_count is used multiple times
 // Current behavior: each .value_char_count generates a separate strlen() call
 // Optimized behavior: generate a temp variable to cache the length
-char text[65] = "Hello World";
+char textRepeated[65] = "Hello World";
 
-void test(void) {
-    if ((uint32_t) strlen(text) > 0 && text[cnx_clamp_sub_u32((uint32_t) strlen(text), 1U)] == 'd') {
-        text[cnx_clamp_sub_u32((uint32_t) strlen(text), 1)] = 'D';
+void testRepeated(void) {
+    if ((uint32_t) strlen(textRepeated) > 0 && textRepeated[cnx_clamp_sub_u32((uint32_t) strlen(textRepeated), 1U)] == 'd') {
+        textRepeated[cnx_clamp_sub_u32((uint32_t) strlen(textRepeated), 1)] = 'D';
     }
 }

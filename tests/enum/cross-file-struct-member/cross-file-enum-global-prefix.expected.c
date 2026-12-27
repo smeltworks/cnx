@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "cross-file-enum-global-prefix.test.h"
+
 // test-c-only
 // test-execution
 // Tests: cross-file enum assignment WITH global. prefix (#786 workaround)
@@ -10,15 +12,15 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runGlobalPrefix(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
-    const CrossFileEnum__TItem cnx_tmp0[4] = {{ .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }};
+    const CrossFileEnum__TItem cnx_tmp0[4] = {{ .assigned = MyEnumTypes__A, .padding = 0U }, { .assigned = MyEnumTypes__A, .padding = 0U }, { .assigned = MyEnumTypes__A, .padding = 0U }, { .assigned = MyEnumTypes__A, .padding = 0U }};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
-        config.items[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+        configTypes.items[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
     }
-    config.items[0].assigned = MyEnum__A;
-    const MyEnum val = config.items[0U].assigned;
-    if (val != MyEnum__A) {
+    configTypes.items[0].assigned = MyEnumTypes__A;
+    const MyEnumTypes val = configTypes.items[0U].assigned;
+    if (val != MyEnumTypes__A) {
         return 1U;
     }
     return 0U;

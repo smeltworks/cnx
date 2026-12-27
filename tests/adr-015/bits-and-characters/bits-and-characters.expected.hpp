@@ -14,12 +14,15 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Mode
+/* Bitmap: ModeCharacters
  *   low: bits 0-3 (4 bits)
  *   high: bits 4-6 (3 bits)
  *   flag: bit 7
  */
-typedef uint8_t Mode;
+typedef uint8_t ModeCharacters;
+
+/* Function prototypes */
+uint32_t runCharacters(void);
 
 #ifdef __cplusplus
 }

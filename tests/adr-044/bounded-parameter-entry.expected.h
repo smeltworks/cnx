@@ -13,9 +13,9 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t table[16];
-extern uint8_t zero;
-extern uint8_t five;
+extern uint8_t tableEntry[16];
+extern uint8_t zeroEntry;
+extern uint8_t fiveEntry;
 extern uint8_t thirteen;
 extern uint8_t ninetyFive;
 extern uint8_t oneHundredFifty;
@@ -25,12 +25,13 @@ extern uint32_t fiveThousand;
 
 /* Function prototypes */
 uint8_t plainOf(const uint8_t value);
-int32_t reads(const uint8_t percent, const uint8_t month, const uint8_t plain);
-uint8_t echo(const uint8_t percent);
+uint32_t readsEntry(const uint8_t percent, const uint8_t month, const uint8_t plain);
+uint8_t echoEntry(const uint8_t percent);
 uint8_t monthOf(const uint8_t month);
-uint8_t shadowed(const uint8_t percent);
-uint8_t Motor__level(const uint8_t request);
-uint32_t scaled(const uint32_t* v);
+uint8_t shadowedEntry(const uint8_t percent);
+uint8_t MotorEntry__level(const uint8_t request);
+uint32_t scaledEntry(const uint32_t* v);
+uint32_t runEntry(void);
 
 #ifdef __cplusplus
 }

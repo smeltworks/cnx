@@ -1,6 +1,6 @@
 20:0 error[E0962]: 'fileLevel' cannot be 'void': no value has that type
        help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
-21:0 error[E0962]: 'handler' cannot be 'Handler', which is a function type: no value has one
+21:0 error[E0962]: 'handlerNoValue' cannot be 'Handler', which is a function type: no value has one
        help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
 24:4 error[E0962]: 'nothingField' cannot be 'Nothing', which is 'void': no value has that type
        help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
@@ -26,7 +26,7 @@
        help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
 56:0 error[E0962]: 'pointerParameter' cannot be 'PointerParameter', which is a function type: no value has one
        help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
-59:0 error[E0962]: 'qualified' cannot be 'global.Nothing', which is 'void': no value has that type
+59:0 error[E0962]: 'qualifiedNoValue' cannot be 'global.Nothing', which is 'void': no value has that type
        help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).
 83:0 error[E0962]: 'groupedHandler' cannot be 'GroupedHandler', which is a function type: no value has one
        help: Give it a type a value has. To hold a function, use a pointer to one: a C function pointer typedef, or a cnx function's name as a callback type (ADR-029).

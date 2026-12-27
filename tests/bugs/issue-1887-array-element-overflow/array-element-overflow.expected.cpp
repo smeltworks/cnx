@@ -53,126 +53,126 @@ uint8_t globalLevels[2] = {250U, 250U};
 
 uint8_t globalWrapped[2] = {250U, 250U};
 
-/* Scope: Tank */
-uint32_t Tank__calls = 0U;
-uint8_t Tank__levels[2] = {250U, 250U};
-uint8_t Tank__wrapped[2] = {250U, 250U};
+/* Scope: TankArrayOverflow */
+uint32_t TankArrayOverflow__calls = 0U;
+uint8_t TankArrayOverflow__levels[2] = {250U, 250U};
+uint8_t TankArrayOverflow__wrapped[2] = {250U, 250U};
 
-uint32_t Tank__nextIndex(void) {
-    Tank__calls = cnx_clamp_add_u32(Tank__calls, 1U);
+uint32_t TankArrayOverflow__nextIndex(void) {
+    TankArrayOverflow__calls = cnx_clamp_add_u32(TankArrayOverflow__calls, 1U);
     return 0U;
 }
 
-void Tank__bumpViaThis(void) {
-    Tank__levels[0] = cnx_clamp_add_u8(Tank__levels[0], 10U);
-    Tank__levels[1] = cnx_clamp_add_u8(Tank__levels[1U], 10U);
-    Tank__wrapped[0] += 10U;
+void TankArrayOverflow__bumpViaThis(void) {
+    TankArrayOverflow__levels[0] = cnx_clamp_add_u8(TankArrayOverflow__levels[0], 10U);
+    TankArrayOverflow__levels[1] = cnx_clamp_add_u8(TankArrayOverflow__levels[1U], 10U);
+    TankArrayOverflow__wrapped[0] += 10U;
 }
 
-void Tank__bumpViaGlobal(void) {
+void TankArrayOverflow__bumpViaGlobal(void) {
     globalLevels[0] = cnx_clamp_add_u8(globalLevels[0], 10U);
     globalLevels[1] = cnx_clamp_add_u8(globalLevels[1U], 10U);
     globalWrapped[0] += 10U;
 }
 
-int main(void) {
+uint32_t runArrayOverflow(void) {
     uint8_t levels[2] = {250U, 250U};
     levels[1] = cnx_clamp_add_u8(levels[1], 10U);
     if (levels[1U] != 255) {
-        return 1;
+        return 1U;
     }
     levels[0] = cnx_clamp_add_u8(levels[0U], 10U);
     if (levels[0U] != 255) {
-        return 2;
+        return 2U;
     }
     uint8_t explicitLevels[2] = {250U, 250U};
     explicitLevels[0] = cnx_clamp_add_u8(explicitLevels[0], 10U);
     if (explicitLevels[0U] != 255) {
-        return 3;
+        return 3U;
     }
     uint8_t wrapped[2] = {250U, 250U};
     wrapped[1] += 10U;
     if (wrapped[1U] != 4) {
-        return 4;
+        return 4U;
     }
     wrapped[0] = wrapped[0U] + 10U;
     if (wrapped[0U] != 4) {
-        return 5;
+        return 5U;
     }
     uint8_t low[2] = {5U, 5U};
     low[0] = cnx_clamp_sub_u8(low[0], 10U);
     if (low[0U] != 0) {
-        return 6;
+        return 6U;
     }
     low[1] = cnx_clamp_sub_u8(low[1U], 10U);
     if (low[1U] != 0) {
-        return 7;
+        return 7U;
     }
     uint8_t grid[2][2] = {{250U, 250U}, {250U, 250U}};
     const uint32_t i = 1U;
     const uint32_t j = 0U;
     grid[i][j] = cnx_clamp_add_u8(grid[i][j], 10U);
     if (grid[i][j] != 255) {
-        return 8;
+        return 8U;
     }
     grid[0][1] = cnx_clamp_add_u8(grid[0U][1U], 10U);
     if (grid[0U][1U] != 255) {
-        return 9;
+        return 9U;
     }
     uint8_t wrappedGrid[2][2] = {{250U, 250U}, {250U, 250U}};
     wrappedGrid[i][j] += 10U;
     if (wrappedGrid[i][j] != 4) {
-        return 10;
+        return 10U;
     }
-    Tank__bumpViaThis();
-    if (Tank__levels[0U] != 255) {
-        return 11;
+    TankArrayOverflow__bumpViaThis();
+    if (TankArrayOverflow__levels[0U] != 255) {
+        return 11U;
     }
-    if (Tank__levels[1U] != 255) {
-        return 12;
+    if (TankArrayOverflow__levels[1U] != 255) {
+        return 12U;
     }
-    if (Tank__wrapped[0U] != 4) {
-        return 13;
+    if (TankArrayOverflow__wrapped[0U] != 4) {
+        return 13U;
     }
-    Tank__bumpViaGlobal();
+    TankArrayOverflow__bumpViaGlobal();
     if (globalLevels[0U] != 255) {
-        return 14;
+        return 14U;
     }
     if (globalLevels[1U] != 255) {
-        return 15;
+        return 15U;
     }
     if (globalWrapped[0U] != 4) {
-        return 16;
+        return 16U;
     }
-    Packet p = { .bytes = {250U, 250U} };
+    PacketArrayOverflow p = { .bytes = {250U, 250U} };
     p.bytes[0] = cnx_clamp_add_u8(p.bytes[0], 10U);
     if (p.bytes[0U] != 255) {
-        return 17;
+        return 17U;
     }
-    importedLevels[1] = cnx_clamp_add_u8(importedLevels[1], 10U);
-    if (importedLevels[1U] != 255) {
-        return 18;
+    importedLevelsDeclarations[1] = cnx_clamp_add_u8(importedLevelsDeclarations[1], 10U);
+    if (importedLevelsDeclarations[1U] != 255) {
+        return 18U;
     }
-    importedLevels[0] = cnx_clamp_add_u8(importedLevels[0U], 10U);
-    if (importedLevels[0U] != 255) {
-        return 19;
+    importedLevelsDeclarations[0] = cnx_clamp_add_u8(importedLevelsDeclarations[0U], 10U);
+    if (importedLevelsDeclarations[0U] != 255) {
+        return 19U;
     }
-    importedWrapped[0] += 10U;
-    if (importedWrapped[0U] != 4) {
-        return 20;
+    importedWrappedDeclarations[0] += 10U;
+    if (importedWrappedDeclarations[0U] != 4) {
+        return 20U;
     }
-    importedGrid[i][j] = cnx_clamp_add_u8(importedGrid[i][j], 10U);
-    if (importedGrid[i][j] != 255) {
-        return 21;
+    importedGridDeclarations[i][j] = cnx_clamp_add_u8(importedGridDeclarations[i][j], 10U);
+    if (importedGridDeclarations[i][j] != 255) {
+        return 21U;
     }
     uint8_t once[2] = {250U, 250U};
     /* ADR-044 / Issue #1887: target reached once through a temp (its subscript has a side effect, and the overflow helper reads the element as well as writing it). */
-    { volatile uint8_t* cnx_tmp0 = &once[Tank__nextIndex()]; *cnx_tmp0 = cnx_clamp_add_u8(*cnx_tmp0, 10U); }
+    { volatile uint8_t* cnx_tmp0 = &once[TankArrayOverflow__nextIndex()]; *cnx_tmp0 = cnx_clamp_add_u8(*cnx_tmp0, 10U); }
     if (once[0U] != 255) {
-        return 22;
+        return 22U;
     }
-    if (Tank__calls != 1) {
-        return 23;
+    if (TankArrayOverflow__calls != 1) {
+        return 23U;
     }
-    return 0;
+    return 0U;
 }

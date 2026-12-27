@@ -7,21 +7,22 @@
  */
 
 #include <stdint.h>
-#include "devout.h"
+#include "../../../../../../tests/bugs/issue-opaque-out-param/devout.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern Dev* gdev;
-extern Dev* gdevs[2];
+extern Dev* gdevOpaqueOut;
+extern Dev* gdevsOpaqueOut[2];
 
 /* Function prototypes */
-void Board__make(void);
-void Board__poke(void);
-int32_t Board__pokes(void);
+void BoardOpaqueOut__make(void);
+void BoardOpaqueOut__poke(void);
+int32_t BoardOpaqueOut__pokes(void);
 int32_t makeLocal(void);
+uint32_t runOpaqueOut(void);
 
 #ifdef __cplusplus
 }

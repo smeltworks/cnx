@@ -3,7 +3,7 @@
 
 #include "header-aggregates.h"
 
-void main() {
+void entryConcat() {
     string<32> r <- cbuf + "x";
     string<32> r2 <- "x" + cbuf;
     string<32> r3 <- grec.name + "x";

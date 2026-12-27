@@ -6,12 +6,17 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const char s[9];
+extern const char sCLazy[9];
+
+/* Function prototypes */
+uint32_t runCLazy(void);
 
 #ifdef __cplusplus
 }

@@ -10,16 +10,16 @@
 // run-time 12 filled into `clamp(0, 9)` elements reads 9.
 // NEGATIVE CONTROL: `panel.side[1]` takes 12, which is inside 0 to 100, and
 // stays 12.
-struct Gauge {
+struct GaugeStores {
     clamp(0, 100) u8 level;
 }
 
-struct Panel {
-    Gauge main;
-    Gauge[2] side;
+struct PanelStores {
+    GaugeStores runStores;
+    GaugeStores[2] side;
 }
 
-scope Meter {
+scope MeterStores {
     mut clamp(0, 100) u8 level <- 0;
 
     public void set(u8 v) {
@@ -35,10 +35,10 @@ scope Meter {
     }
 }
 
-atomic clamp(0, 100) u8 shared <- 0;
-mut Gauge[3] gauges <- [{ level: 0 }, { level: 0 }, { level: 0 }];
+atomic clamp(0, 100) u8 sharedStores <- 0;
+mut GaugeStores[3] gauges <- [{ level: 0 }, { level: 0 }, { level: 0 }];
 
-void feed(mut Gauge g, u8 v) {
+void feed(mut GaugeStores g, u8 v) {
     g.level <- v;
 }
 
@@ -46,7 +46,7 @@ void fillFirst(mut clamp(0, 9) u8[4] digits, u8 v) {
     digits[0] <- v;
 }
 
-u32 stores(u8 v, u8 i, u8 k) {
+u32 storesStores(u8 v, u8 i, u8 k) {
     mut u8 passes <- 0;
     for (mut clamp(0, 9) u8 d <- v; d < 9; d <- d + k) {
         passes +<- 1;
@@ -60,16 +60,19 @@ u32 stores(u8 v, u8 i, u8 k) {
     if (passes != 1) {
         return 11;
     }
-    shared <- v;
-    if (shared != 100) {
+    sharedStores <- v;
+    if (sharedStores != 100) {
         return 12;
     }
     gauges[i].level <- v;
     if (gauges[i].level != 100) {
         return 13;
     }
-    Panel panel <- { main: { level: v }, side: [{ level: v }, { level: k }] };
-    if (panel.main.level != 100) {
+    PanelStores panel <- {
+        runStores: { level: v },
+        side: [{ level: v }, { level: k }]
+    };
+    if (panel.runStores.level != 100) {
         return 14;
     }
     if (panel.side[0].level != 100) {
@@ -82,7 +85,7 @@ u32 stores(u8 v, u8 i, u8 k) {
     if (run[2] != 9) {
         return 17;
     }
-    mut Gauge local <- { level: 0 };
+    mut GaugeStores local <- { level: 0 };
     feed(local, v);
     if (local.level != 100) {
         return 18;
@@ -95,17 +98,17 @@ u32 stores(u8 v, u8 i, u8 k) {
     return 0;
 }
 
-u32 main() {
-    Meter.set(150);
-    u8 first <- Meter.get();
+u32 runStores() {
+    MeterStores.set(150);
+    u8 first <- MeterStores.get();
     if (first != 100) {
         return 1;
     }
-    Meter.set(5);
-    Meter.setThis(200);
-    u8 second <- Meter.get();
+    MeterStores.set(5);
+    MeterStores.setThis(200);
+    u8 second <- MeterStores.get();
     if (second != 100) {
         return 2;
     }
-    return stores(150, 1, 12);
+    return storesStores(150, 1, 12);
 }

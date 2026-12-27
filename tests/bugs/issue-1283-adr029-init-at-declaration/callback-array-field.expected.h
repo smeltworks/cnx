@@ -13,21 +13,21 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*onSample_fp)(const uint32_t);
+typedef uint32_t (*onSampleArray_fp)(const uint32_t);
 
 /* Struct definitions */
-typedef struct Bank {
-    onSample_fp handlers[3];
-} Bank;
+typedef struct BankArray {
+    onSampleArray_fp handlers[3];
+} BankArray;
 
 /* External variables */
-extern Bank globalBank;
-extern Bank b;
+extern BankArray globalBankArray;
+extern BankArray bArray;
 
 /* Function prototypes */
-uint32_t onSample(const uint32_t input);
+uint32_t onSampleArray(const uint32_t input);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Bank Bank_init(void);
+BankArray BankArray_init(void);
 
 #ifdef __cplusplus
 }

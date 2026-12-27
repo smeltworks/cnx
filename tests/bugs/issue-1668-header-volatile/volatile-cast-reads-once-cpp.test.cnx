@@ -4,7 +4,7 @@
 // simple type specifiers alone, so `volatile float` was recorded as `float`.
 #include "sensor_regs_cpp.hpp"
 
-void sample() {
+void sampleCpp() {
     u8 a <- (u8)cvf;
     // Control: a plain header float is read inline, as before
     u8 b <- (u8)cnf;

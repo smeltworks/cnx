@@ -14,22 +14,22 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeWidth__Idle = 0,
+    ModeWidth__Run = 1,
+    ModeWidth__Fault = 2
+} ModeWidth;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlWidth
  *   COUNT: bits 0-5 (6 bits)
  *   MODE: bits 6-7 (2 bits)
  */
-typedef uint8_t Control;
-/* Bitmap: Big
+typedef uint8_t ControlWidth;
+/* Bitmap: BigWidth
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-23 (22 bits)
  */
-typedef uint32_t Big;
+typedef uint32_t BigWidth;
 /* Bitmap: Huge
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-31 (30 bits)
@@ -37,8 +37,9 @@ typedef uint32_t Big;
 typedef uint32_t Huge;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
-uint32_t wideAtRunTime(const uint32_t value);
+uint8_t atRunTimeWidth(const uint8_t value);
+uint32_t wideAtRunTimeWidth(const uint32_t value);
+uint32_t runWidth(void);
 
 #ifdef __cplusplus
 }

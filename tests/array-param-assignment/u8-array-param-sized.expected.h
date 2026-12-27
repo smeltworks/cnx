@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 void writeToSized(uint8_t arr[8], const uint32_t index, const uint8_t value);
+uint32_t runSized(void);
 
 #ifdef __cplusplus
 }

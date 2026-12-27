@@ -7,18 +7,18 @@
 // variable copied into the other.
 #include "operations.h"
 
-u32 tripled(u32 value) {
+u32 tripledVariable(u32 value) {
     return value * 3;
 }
 
-u32 misuse() {
+u32 misuseVariable() {
     g_operation <- 5;
     g_typed <- 7;
     u32 read <- g_operation;
     u32 named <- g_name;
 
-    g_operation <- tripled;
-    g_typed <- tripled;
+    g_operation <- tripledVariable;
+    g_typed <- tripledVariable;
     g_typed <- g_operation;
     return read + named;
 }

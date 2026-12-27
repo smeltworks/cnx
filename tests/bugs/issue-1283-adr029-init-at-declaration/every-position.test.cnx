@@ -10,29 +10,29 @@
 // cleanly and each call jumped through a NULL function pointer.
 #include "lib/remote-callback.cnx"
 
-u32 tickDefault() {
+u32 tickDefaultEvery() {
     return 10;
 }
 
-struct Ticker {
-    tickDefault handler;
+struct TickerEvery {
+    tickDefaultEvery handler;
     u32 count;
 }
 
 // File-scope variable and array.
-mut Ticker globalTicker;
-mut Ticker[2] globalTickers;
+mut TickerEvery globalTicker;
+mut TickerEvery[2] globalTickers;
 
 // Cross-file struct.
-mut Remote globalRemote;
+mut RemoteRemote globalRemote;
 
-scope Outer {
+scope OuterEvery {
     // Scope member of a top-level struct type.
-    public mut Ticker member;
+    public mut TickerEvery member;
 
     // Struct declared inside a scope (a separate emitter today).
     public struct Nested {
-        tickDefault handler;
+        tickDefaultEvery handler;
     }
 
     // Scope member of a scope-nested struct type.

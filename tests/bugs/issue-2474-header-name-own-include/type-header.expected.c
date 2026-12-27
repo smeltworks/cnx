@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "type-header.test.h"
+
 // test-execution
 // Issue #2474 review: a-types.h and b-types.h both typedef sample_t, as u8
 // and u32. lib/types-b.cnx's generated header includes only b-types.h, the
@@ -13,12 +15,12 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint8_t a = readA();
+uint32_t runTypeHeader(void) {
+    const uint8_t a = readATypes();
     if (a != 200) {
         return 1U;
     }
-    const uint32_t b = passB(70000U);
+    const uint32_t b = passBTypesB(70000U);
     if (b != 70000) {
         return 2U;
     }

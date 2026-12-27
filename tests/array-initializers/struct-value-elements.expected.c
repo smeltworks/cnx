@@ -50,33 +50,33 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // NEGATIVE CONTROLS: `braced`, a list of struct initializers, `scalars`, a
 // list of `u8` variables, and `flags`, a list of bitmap variables (a bitmap is
 // an integer in C), keep their positional elements.
-Point make(const uint8_t base) {
-    return (Point){ .x = base, .y = cnx_clamp_add_u8(base, 1U) };
+PointElements makeElements(const uint8_t base) {
+    return (PointElements){ .x = base, .y = cnx_clamp_add_u8(base, 1U) };
 }
 
-int main(void) {
-    const Point first = { .x = 1U, .y = 2U };
-    const Point second = { .x = 3U, .y = 4U };
-    const Point pair[2] = {[0] = first, [1] = second};
+uint32_t runElements(void) {
+    const PointElements first = { .x = 1U, .y = 2U };
+    const PointElements second = { .x = 3U, .y = 4U };
+    const PointElements pair[2] = {[0] = first, [1] = second};
     if (pair[1U].y != 4) {
         return 1U;
     }
-    const Point made[2] = {[0] = make(5U), [1] = make(7U)};
+    const PointElements made[2] = {[0] = makeElements(5U), [1] = makeElements(7U)};
     if (made[1U].y != 8) {
         return 2U;
     }
     const char other[9] = "ab";
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Named cnx_tmp0 = { .name = { 0 }, .tag = 3U };
+    NamedElements cnx_tmp0 = { .name = { 0 }, .tag = 3U };
     cnx_string_copy(cnx_tmp0.name, other, 8U);
-    const Named named[3] = {[0] = cnx_tmp0, [1] = cnx_tmp0, [2] = cnx_tmp0};
+    const NamedElements named[3] = {[0] = cnx_tmp0, [1] = cnx_tmp0, [2] = cnx_tmp0};
     if (named[2U].tag != 3) {
         return 3U;
     }
     if (strcmp(named[2U].name, "ab") != 0) {
         return 4U;
     }
-    const Point braced[2] = {{ .x = 9U, .y = 10U }, { .x = 11U, .y = 12U }};
+    const PointElements braced[2] = {{ .x = 9U, .y = 10U }, { .x = 11U, .y = 12U }};
     if (braced[1U].x != 11) {
         return 5U;
     }
@@ -86,9 +86,9 @@ int main(void) {
     if (scalars[1U] != 14) {
         return 6U;
     }
-    const Flags lowFlags = 1;
-    const Flags highFlags = 2;
-    const Flags flags[2] = {lowFlags, highFlags};
+    const FlagsElements lowFlags = 1;
+    const FlagsElements highFlags = 2;
+    const FlagsElements flags[2] = {lowFlags, highFlags};
     if (((flags[1U] >> 1) & 0x1U) != true) {
         return 7U;
     }

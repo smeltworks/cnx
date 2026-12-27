@@ -28,38 +28,38 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Test: Private functions (with explicit 'private' keyword) generate 'static' and are callable within scope
 // ADR-016: Functions are public by default, use 'private' keyword for internal helpers
-/* Scope: Calculator */
+/* Scope: CalculatorPriv */
 
-static uint32_t Calculator__square(const uint32_t n) {
+static uint32_t CalculatorPriv__square(const uint32_t n) {
     return cnx_clamp_mul_u32(n, n);
 }
 
-static uint32_t Calculator__cube(const uint32_t n) {
-    return cnx_clamp_mul_u32(n, Calculator__square(n));
+static uint32_t CalculatorPriv__cube(const uint32_t n) {
+    return cnx_clamp_mul_u32(n, CalculatorPriv__square(n));
 }
 
-uint32_t Calculator__computeSquare(const uint32_t n) {
-    return Calculator__square(n);
+uint32_t CalculatorPriv__computeSquare(const uint32_t n) {
+    return CalculatorPriv__square(n);
 }
 
-uint32_t Calculator__computeCube(const uint32_t n) {
-    return Calculator__cube(n);
+uint32_t CalculatorPriv__computeCube(const uint32_t n) {
+    return CalculatorPriv__cube(n);
 }
 
-uint32_t Calculator__sumOfSquareAndCube(const uint32_t n) {
-    return cnx_clamp_add_u32(Calculator__square(n), Calculator__cube(n));
+uint32_t CalculatorPriv__sumOfSquareAndCube(const uint32_t n) {
+    return cnx_clamp_add_u32(CalculatorPriv__square(n), CalculatorPriv__cube(n));
 }
 
-int main(void) {
-    const uint32_t result1 = Calculator__computeSquare(5U);
+uint32_t runPriv(void) {
+    const uint32_t result1 = CalculatorPriv__computeSquare(5U);
     if (result1 != 25) {
         return 1U;
     }
-    const uint32_t result2 = Calculator__computeCube(3U);
+    const uint32_t result2 = CalculatorPriv__computeCube(3U);
     if (result2 != 27) {
         return 2U;
     }
-    const uint32_t result3 = Calculator__sumOfSquareAndCube(2U);
+    const uint32_t result3 = CalculatorPriv__sumOfSquareAndCube(2U);
     if (result3 != 12) {
         return 3U;
     }

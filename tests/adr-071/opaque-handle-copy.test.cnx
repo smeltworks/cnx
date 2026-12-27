@@ -5,20 +5,20 @@
 // comes from the C API, which defines it (ADR-015).
 #include "opaque-dev-write.h"
 
-u8 pickOne(mut Dev a, mut Dev b, bool first) {
+u8 pickOneOpaque(mut Dev a, mut Dev b, bool first) {
     mut Dev x <- (first = true) ? a : b;
     return dev_write(x, 1);
 }
 
-u8 viaArray(mut Dev d) {
+u8 viaArrayOpaque(mut Dev d) {
     mut Dev[1] all <- [d];
     return dev_write(all[0], 2);
 }
 
-u32 main() {
+u32 runOpaque() {
     mut Dev none <- dev_open();
-    u8 one <- pickOne(none, none, true);
-    u8 two <- viaArray(none);
+    u8 one <- pickOneOpaque(none, none, true);
+    u8 two <- viaArrayOpaque(none);
     if (one != 1) {
         return 1;
     }

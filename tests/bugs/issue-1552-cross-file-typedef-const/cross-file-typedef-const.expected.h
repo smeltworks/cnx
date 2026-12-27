@@ -7,25 +7,26 @@
  */
 
 #include <stdint.h>
-#include <typedef-const-lib.h>
+#include <bugs/issue-1552-cross-file-typedef-const/typedef-const-lib.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*record_fp)(const Sample*);
-typedef void (*mutate_fp)(Sample*);
+typedef void (*recordLib_fp)(const SampleLib*);
+typedef void (*mutateLib_fp)(SampleLib*);
 
 /* Struct definitions */
 typedef struct CrossFileHandlers {
-    record_fp onRecord;
-    mutate_fp onMutate;
+    recordLib_fp onRecord;
+    mutateLib_fp onMutate;
     uint8_t tag;
 } CrossFileHandlers;
 
 /* Function prototypes */
 uint8_t crossFileTag(const CrossFileHandlers* handlers);
+uint32_t entryCrossTypedef(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 CrossFileHandlers CrossFileHandlers_init(void);
 

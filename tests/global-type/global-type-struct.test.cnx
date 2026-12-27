@@ -3,14 +3,14 @@
 // Issue #478: global.EnumType not recognized as type reference inside scope
 
 // Define struct in same file to avoid cross-file header conflicts
-struct Point2D {
+struct Point2DGlobalStruct {
     i32 x;
     i32 y;
 }
 
 scope PointManager {
     // Variable of global struct type
-    mut global.Point2D point;
+    mut global.Point2DGlobalStruct point;
 
     public void setPoint(i32 px, i32 py) {
         this.point.x <- px;
@@ -26,17 +26,17 @@ scope PointManager {
     }
 
     // Return global struct type
-    public global.Point2D getPoint() {
+    public global.Point2DGlobalStruct getPoint() {
         return this.point;
     }
 
     // Parameter of global struct type
-    public i32 sum(global.Point2D p) {
+    public i32 sum(global.Point2DGlobalStruct p) {
         return p.x + p.y;
     }
 }
 
-u32 main() {
+u32 runGlobalStruct() {
     PointManager.setPoint(10, 20);
 
     // Extract function calls to variables (MISRA compliance)
@@ -50,7 +50,7 @@ u32 main() {
         return 2;
     }
 
-    Point2D p <- PointManager.getPoint();
+    Point2DGlobalStruct p <- PointManager.getPoint();
     if (p.x != 10) {
         return 3;
     }

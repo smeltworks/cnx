@@ -6,14 +6,14 @@
 #include "Config.cnx"
 #include "Storage.cnx"
 
-scope Handler {
-    public u8 reset(mut Config cfg) {
-        global.Storage.loadDefaults(cfg);
+scope HandlerHandler {
+    public u8 reset(mut ConfigConf cfg) {
+        global.StorageStorage.loadDefaults(cfg);
         return 0;
     }
 }
 
-void main() {
-    mut Config c <- { value: 0 };
-    (void)global.Handler.reset(c);
+void entryHandler() {
+    mut ConfigConf c <- { value: 0 };
+    (void)global.HandlerHandler.reset(c);
 }

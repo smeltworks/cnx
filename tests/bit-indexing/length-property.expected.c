@@ -3,11 +3,13 @@
  * A safer C for embedded systems
  */
 
+#include "length-property.test.h"
+
 #include <stdint.h>
 
 // ADR-007: The .length property
 // Tests: .length returns bit width for integers and element count for arrays
-int main(void) {
+void entryLength(void) {
     const uint8_t byte = 0U;
     const uint16_t word = 0U;
     const uint32_t dword = 0U;

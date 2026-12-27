@@ -3,9 +3,9 @@
 // range (owner ruling, 2026-10-30).
 // NEGATIVE CONTROL -- a two-character literal fits a two-character range.
 
-mut string<8> s;
+mut string<8> sStringCapacity;
 
-void main() {
-    s[0, 2] <- "AB";
-    s[0, 2] <- "ABC";
+void entryStringCapacity() {
+    sStringCapacity[0, 2] <- "AB";
+    sStringCapacity[0, 2] <- "ABC";
 }

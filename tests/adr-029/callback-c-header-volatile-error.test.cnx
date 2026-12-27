@@ -6,18 +6,18 @@
 // NEGATIVE CONTROL -- onMut takes a plain uint32_t *: silent.
 #include "callback-c-header-params.h"
 
-void mutSlot(mut u32 v) {
+void mutSlotVolatile(mut u32 v) {
     v <- 1;
 }
 
-struct Slots {
-    mutSlot value;
+struct SlotsVolatile {
+    mutSlotVolatile value;
 }
 
-Slots ok <- { value: onMut };
+SlotsVolatile okVolatile <- { value: onMut };
 
 // ASSERTION -- onVolatile's pointee is volatile.
-Slots bad <- { value: onVolatile };
+SlotsVolatile badVolatile <- { value: onVolatile };
 
 // ASSERTION -- CU32Ptr's typedef spells a const pointee.
-Slots constPtr <- { value: onCU32 };
+SlotsVolatile constPtr <- { value: onCU32 };

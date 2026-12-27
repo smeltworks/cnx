@@ -258,14 +258,14 @@ Always use the class name prefix for self-documenting code:
 
 ```typescript
 // ✅ Correct - self-documenting
-import TestUtils from "./test-utils";
-if (TestUtils.normalize(a) === TestUtils.normalize(b)) { ... }
-const result = TestUtils.validateCompilation(file, tools, rootDir);
+import TestMarkers from "./TestMarkers";
+if (TestMarkers.has("test-error", source)) { ... }
+const modes = TestMarkers.modesOf(source);
 
 // ❌ Wrong - obscures origin
-import TestUtils from "./test-utils";
-const { normalize, validateCompilation } = TestUtils;
-if (normalize(a) === normalize(b)) { ... }  // Where does normalize come from?
+import TestMarkers from "./TestMarkers";
+const { has, modesOf } = TestMarkers;
+if (has("test-error", source)) { ... }  // Where does has come from?
 ```
 
 #### Shared Types in `/types` Directory
@@ -274,12 +274,11 @@ Interfaces shared across multiple files go in a dedicated `types/` directory wit
 
 ```
 scripts/
-├── test-utils.ts
-├── test.ts
-├── test-worker.ts
+├── TargetMatrix.ts
+├── TestMarkers.ts
 └── types/
-    ├── ITools.ts          # One interface per file
-    ├── ITestResult.ts
+    ├── IMarkerSpelling.ts # One interface per file
+    ├── ITargetCell.ts
     └── IValidationResult.ts
 ```
 
@@ -312,7 +311,7 @@ folders. flawfinder reads the text alone.
 
 A file that a tool says it cannot analyze fails the check. The only exception
 is a fixture that cannot be compiled without destroying what it tests, marked
-both `// test-transpile-only` and `// test-uncompilable` (the harness skips
+both `// test-transpile-only` and `// test-uncompilable` (the test runner skips
 compiling the first; the second is what makes validate:c skip it). When both
 markers are present and clang-tidy finds an error in one, or its target has no
 compiler, a `SKIP` line names the file and says why. `test-transpile-only`
@@ -345,42 +344,72 @@ See [Testing Workflow](./docs/TESTING-WORKFLOW.md) for comprehensive testing met
 4. **Document test status**: Create `tests/[feature-name]/README.md`
 5. **Verify no regressions**: All existing tests must pass
 
+### How the Tests Run
+
+All tests are one program. A test that runs has no `main`. It has a run
+function that returns 0, or the number of the check that failed:
+
+```cnx
+// test-execution
+u32 runBasicChaining() {
+    u32 sum <- add(1, 2);
+    if (sum != 3) { return 1; }
+    u32 product <- multiply(2, 3);
+    if (product != 6) { return 2; }
+    return 0;
+}
+```
+
+The runner writes one `main` that calls the run function of every test. For
+each target, in C and in C++, it starts cnx once on all tests, compiles what
+cnx wrote, and runs the host's program. What cnx writes for a test must equal
+the test's `.expected.*` files. The tests that cnx must refuse (`// test-error`)
+are a second program, and each test's errors must equal its `.expected.error`.
+
+Because the tests are one program, a name at file scope belongs to one test.
+Give a global, a function, a type or a scope a name that no other test has:
+`runBasicChaining`, not `run`. The few tests that cannot share a program, such
+as one that needs its own `main` or one whose generated code is not compiled
+(`// test-transpile-only`), are listed with the reason in `tests/alone.txt`,
+and each is a small program of its own.
+
 ### Test Commands
 
 ```bash
 # Run all tests
 npm test
 
-# Run all tests with minimal output (errors + summary only)
-npm test -- --quiet    # or: npm test -- -q
-
-# Run specific test directory
+# Run the tests below a folder
 npm test -- tests/postfix-chains/
 
-# Run single test file
+# Run one test
 npm test -- tests/postfix-chains/basic-chaining.test.cnx
 
 # Start at most 4 jobs at once. npm run unit and npm run test:gate read
 # CNX_JOBS too. Unset, npm test uses every core.
 CNX_JOBS=4 npm test
 
-# Regenerate .expected.* snapshots after an intentional codegen change
-npm run test:update                      # every snapshot, tests/bugs/ included
-npm run test:update -- tests/my-feature/ # or narrow it to one directory
+# Write the .expected.* files after an intentional codegen change
+npm run test:update                      # every test, tests/bugs/ included
+npm run test:update -- tests/my-feature/ # or the tests below one folder
 
-# Transpile single test file (without running full test validation).
-# Every program names its target (ADR-049); the harness passes host.
-cnx tests/my-feature/basic.test.cnx --target host
-
-# Verify output matches expected
-diff tests/my-feature/basic.test.c tests/my-feature/basic.expected.c
+# Transpile a single test file yourself.
+# Every program names its target (ADR-049); the runner passes host.
+cnx tests/my-feature/basic.test.cnx --target host -o /tmp/out
 ```
 
-**Snapshots are only ever rewritten by `--update`.** A plain `npm test` regenerates the
-transpiler's own output (`.test.c`, `.test.h`, `.test.cpp`, `.test.hpp`) and compares it
-against the committed `.expected.*` files — it never edits a snapshot. So a failing test means
-either a real regression or an intentional codegen change you still need to `test:update`.
-Commit both the generated files and the updated snapshots.
+**The `.expected.*` files are only ever rewritten by `--update`.** A plain `npm test`
+compares what cnx writes with them and never edits one. So a failing test means either a
+real regression or an intentional codegen change you still need to `test:update`.
+
+**The generated files are not committed.** The runner writes them below `.cnx/tests/`, one
+folder for each program, and git ignores `.cnx/`. Commit the `.test.cnx` file and its
+`.expected.*` files. An `#include` in an `.expected.*` file is spelled from that folder,
+so it differs from what cnx writes beside the source.
+
+`npm run validate:c`, `npm run headers:standalone:check` and
+`npm run typedef-const:parity:check` read the files that the last run of every test
+generated. After a run of one folder they say to run the tests first.
 
 ### What to Test
 

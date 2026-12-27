@@ -16,6 +16,9 @@ extern "C" {
 extern const uint8_t FULL_CYCLE;
 extern const uint8_t HALF_CYCLE;
 
+/* Function prototypes */
+uint32_t runWrapU8(void);
+
 #ifdef __cplusplus
 }
 #endif

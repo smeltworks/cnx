@@ -5,36 +5,36 @@
 // is a list (or, for a u8 row, a string literal). A scalar or an array
 // variable there was accepted at exit 0 and reached C as brace elision
 // (partial initialization) or as a pointer initializing a uint8_t.
-u8[2] row <- [1, 2];
-string<8>[2] names <- ["ab", "cd"];
+u8[2] rowRow <- [1, 2];
+string<8>[2] namesRow <- ["ab", "cd"];
 
-struct G {
+struct GRow {
     u8[2][2] cells;
 }
 
-u32 first(u8[2][2] m) {
+u32 firstRow(u8[2][2] m) {
     return m[0][0];
 }
 
 // NEGATIVE CONTROL -- a nested list at each position stays silent.
-u8[2][2] OK_GRID <- [[1, 2], [3, 4]];
+u8[2][2] OK_GRIDRow <- [[1, 2], [3, 4]];
 
-void f() {
+void fRow() {
     mut u8[2][2] grid <- [[0, 0], [0, 0]];
     grid <- [[1, 2], [3, 4]];
-    G ok <- { cells: [[1, 2], [3, 4]] };
-    u32 fine <- first([[1, 2], [3, 4]]);
+    GRow ok <- { cells: [[1, 2], [3, 4]] };
+    u32 fine <- firstRow([[1, 2], [3, 4]]);
     mut string<8>[2] labels <- ["ab", "cd"];
     labels <- ["ef", "gh"];
 
     // ASSERTION 1 -- scalars as an assignment target's rows.
     grid <- [1, 2];
     // ASSERTION 2 -- array variables as an assignment target's rows.
-    grid <- [row, row];
+    grid <- [rowRow, rowRow];
     // ASSERTION 3 -- array variables as a field's rows.
-    G g <- { cells: [row, row] };
+    GRow g <- { cells: [rowRow, rowRow] };
     // ASSERTION 4 -- scalars as an argument's rows.
-    u32 s <- first([1, 2]);
+    u32 s <- firstRow([1, 2]);
     // ASSERTION 5 -- string variables as an assignment target's strings.
-    labels <- [names[1], names[0]];
+    labels <- [namesRow[1], namesRow[0]];
 }

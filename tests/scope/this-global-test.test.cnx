@@ -1,8 +1,8 @@
 // Test: ADR-016 this. and global. keywords for explicit scope qualification
 
-u8 globalValue <- 10;
+u8 globalValueThisTest <- 10;
 
-scope Motor {
+scope MotorThisTest {
     u8 localValue <- 5;
     mut u8 state <- 0;
 
@@ -13,12 +13,12 @@ scope Motor {
 
     // Test global. for global access
     public u8 getGlobalValue() {
-        return global.globalValue;
+        return global.globalValueThisTest;
     }
 
     // Test both in same function
     public u8 getSum() {
-        return this.localValue + global.globalValue;
+        return this.localValue + global.globalValueThisTest;
     }
 
     // Test this. in assignment
@@ -27,6 +27,6 @@ scope Motor {
     }
 }
 
-void main() {
-    Motor.setState(42);
+void entryThisTest() {
+    MotorThisTest.setState(42);
 }

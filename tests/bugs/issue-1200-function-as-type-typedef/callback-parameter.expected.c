@@ -8,18 +8,18 @@
 #include <stdint.h>
 
 // #1201: a function-as-type used as a parameter must emit the _fp typedef.
-uint32_t tickSource(void) {
+uint32_t tickSourceParameter(void) {
     return 0U;
 }
 
-uint32_t platformClock(void) {
+uint32_t platformClockParameter(void) {
     return 12345U;
 }
 
-uint32_t callIt(tickSource_fp source) {
+uint32_t callItParameter(tickSourceParameter_fp source) {
     return source();
 }
 
-void demo(void) {
-    const uint32_t value = callIt(platformClock);
+void demoParameter(void) {
+    const uint32_t value = callItParameter(platformClockParameter);
 }

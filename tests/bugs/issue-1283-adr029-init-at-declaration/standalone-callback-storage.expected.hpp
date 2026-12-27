@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*tickDefault_fp)(void);
+typedef uint32_t (*tickDefaultStandalone_fp)(void);
 
 /* External variables */
-extern const tickDefault_fp globalOne;
-extern const tickDefault_fp globalArr[2];
-extern const tickDefault_fp E__member;
+extern const tickDefaultStandalone_fp globalOne;
+extern const tickDefaultStandalone_fp globalArrStandalone[2];
+extern const tickDefaultStandalone_fp EStandalone__member;
 
 /* Function prototypes */
-uint32_t tickDefault(void);
+uint32_t tickDefaultStandalone(void);
+uint32_t entryStandalone(void);
 
 #ifdef __cplusplus
 }

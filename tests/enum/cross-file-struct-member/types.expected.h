@@ -14,14 +14,14 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    MyEnum__A = 0,
-    MyEnum__B = 1,
-    MyEnum__NONE = 255
-} MyEnum;
+    MyEnumTypes__A = 0,
+    MyEnumTypes__B = 1,
+    MyEnumTypes__NONE = 255
+} MyEnumTypes;
 
 /* Struct definitions */
 typedef struct CrossFileEnum__TItem {
-    MyEnum assigned;
+    MyEnumTypes assigned;
     uint8_t padding;
 } CrossFileEnum__TItem;
 typedef struct CrossFileEnum__Config {
@@ -29,8 +29,8 @@ typedef struct CrossFileEnum__Config {
 } CrossFileEnum__Config;
 
 /* External variables */
-extern const uint8_t COUNT;
-extern CrossFileEnum__Config config;
+extern const uint8_t COUNTTypes;
+extern CrossFileEnum__Config configTypes;
 
 #ifdef __cplusplus
 }

@@ -5,12 +5,12 @@
 // function reaches the members of whichever instance it is called with,
 // grouped members included, and passes its parameter on to another.
 
-register GpioPort {
+register GpioPortParameter {
     0x00 rw u32 DR,
     0x18 w1c u32 ISR,
 }
 
-register Uart {
+register UartParameter {
     0x00 {
         ro u8 RBR,
         wo u8 THR,
@@ -18,28 +18,28 @@ register Uart {
     0x05 ro u8 LSR,
 }
 
-GpioPort GPIO1(0x401B8000);
-GpioPort GPIO2(0x401BC000);
-Uart UART0(0x40001000);
+GpioPortParameter GPIO1Parameter(0x401B8000);
+GpioPortParameter GPIO2Parameter(0x401BC000);
+UartParameter UART0Parameter(0x40001000);
 
-void setPin(GpioPort port, u8 pin) {
+void setPin(GpioPortParameter port, u8 pin) {
     port.DR[pin] <- true;
 }
 
-void setAndClear(GpioPort port, u8 pin) {
+void setAndClear(GpioPortParameter port, u8 pin) {
     setPin(port, pin);
     port.ISR <- 1;
 }
 
-void send(Uart u, u8 b) {
+void sendParameter(UartParameter u, u8 b) {
     u.THR <- b;
 }
 
-u8 status(Uart u) {
+u8 statusParameter(UartParameter u) {
     return u.LSR;
 }
 
-scope Board {
+scope BoardParameter {
     public register Port {
         0x00 rw u32 DR,
     }
@@ -55,16 +55,17 @@ scope Board {
     }
 }
 
-void qualified(Board.Port p) {
+void qualifiedParameter(BoardParameter.Port p) {
     p.DR <- 3;
 }
 
-void main() {
-    setPin(GPIO1, 13);
-    setAndClear(GPIO2, 0);
-    send(UART0, 65);
-    u8 s <- status(UART0);
-    Board.bare(Board.P1);
-    Board.viaThis(Board.P1);
-    qualified(Board.P1);
+u32 runParameter() {
+    setPin(GPIO1Parameter, 13);
+    setAndClear(GPIO2Parameter, 0);
+    sendParameter(UART0Parameter, 65);
+    u8 s <- statusParameter(UART0Parameter);
+    BoardParameter.bare(BoardParameter.P1);
+    BoardParameter.viaThis(BoardParameter.P1);
+    qualifiedParameter(BoardParameter.P1);
+    return 0;
 }

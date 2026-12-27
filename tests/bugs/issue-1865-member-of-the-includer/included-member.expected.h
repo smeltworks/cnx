@@ -14,8 +14,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Meter__useBare(void);
-uint32_t Meter__useThis(void);
+uint32_t MeterSilent__useBare(void);
+uint32_t MeterSilent__useThis(void);
+uint32_t runIncludedMember(void);
 
 #ifdef __cplusplus
 }

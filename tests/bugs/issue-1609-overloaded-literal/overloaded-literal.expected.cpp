@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "overloaded-literal.test.hpp"
+
 // test-cpp-only
 // test-execution
 // test-no-warnings
@@ -10,36 +12,36 @@
 // overload set has several. `begin(5U)` fits neither `begin(uint8_t)` nor
 // `begin(int)` exactly, so C++ called it ambiguous: where an overload takes an
 // `int` and none an `unsigned int`, the literal is the `int` it is.
-#include "bus.hpp"
+#include "../../../../../../tests/bugs/issue-1609-overloaded-literal/bus.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runOverloaded(void) {
     Bus bus = {};
     int32_t got = bus.begin(5);
     if (got != 205) {
-        return 1;
+        return 1U;
     }
     got = bus.begin(0x10);
     if (got != 216) {
-        return 2;
+        return 2U;
     }
     got = pick(7);
     if (got != 707) {
-        return 3;
+        return 3U;
     }
     got = bus.speed(9U);
     if (got != 300) {
-        return 4;
+        return 4U;
     }
     const uint8_t small = 6U;
     got = bus.begin(small);
     if (got != 106) {
-        return 5;
+        return 5U;
     }
     got = bus.open(8U);
     if (got != 508) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

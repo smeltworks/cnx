@@ -3,7 +3,7 @@
 // instead of by reference when calling C function expecting pointer
 #include "fake_lib.h"
 
-scope App {
+scope AppTest {
     // Case 1: struct value -> pointer param (SHOULD add &)
     public void init() {
         global.set_font(big_font);
@@ -20,8 +20,8 @@ scope App {
     }
 }
 
-u32 main() {
-    App.init();
+u32 entryTest() {
+    AppTest.init();
 
     // Verify set_font received a pointer to big_font (not a copy)
     i32 ok <- global.was_font_set_correctly();

@@ -1,6 +1,6 @@
 // test-execution
 // test-adr: 016
-// Issue #1333: a scope may be REOPENED. Declaring `scope Lib` again adds members
+// Issue #1333: a scope may be REOPENED. Declaring `scope LibSameReopen` again adds members
 // to it; it does not redefine it.
 //
 // ADR-002:256 stated this ("one namespace can span files"). ADR-002 was rejected
@@ -13,7 +13,7 @@
 // the WHOLE scope, not the block: `Point` and `Mode` are declared in the first
 // block and used bare in the second.
 
-scope Lib {
+scope LibSameReopen {
     public enum Mode {
         ALPHA <- 1,
         BETA <- 2
@@ -25,7 +25,7 @@ scope Lib {
     }
 }
 
-scope Lib {
+scope LibSameReopen {
     public u32 useBoth() {
         Mode m <- Mode.BETA;
         Point p <- { x: 3, y: 4 };
@@ -33,8 +33,8 @@ scope Lib {
     }
 }
 
-u32 main() {
-    u32 result <- Lib.useBoth();
+u32 runSameReopen() {
+    u32 result <- LibSameReopen.useBoth();
     if (result != 9) {
         return 1;
     }

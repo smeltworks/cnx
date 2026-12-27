@@ -3,29 +3,31 @@
  * A safer C for embedded systems
  */
 
+#include "copy-construction.test.hpp"
+
 // test-cpp-only
 // test-execution
 // Issue #924: Copy construction of C++ class instances
 // When initializing from another instance, should use copy semantics
-#include "CopyConstructible.hpp"
+#include "../../../../../tests/cpp-constructors/CopyConstructible.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runConstruction(void) {
     CopyConstructible src = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
     src.id = 100;
     src.data = 200;
     CopyConstructible copy = src;
     if (copy.id != 100) {
-        return 1;
+        return 1U;
     }
     if (copy.data != 200) {
-        return 2;
+        return 2U;
     }
     copy.id = 999;
     if (src.id != 100) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

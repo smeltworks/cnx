@@ -18,7 +18,7 @@
 // a different closure edge -- so that fixture stays green with this edge
 // broken. Nothing else here names Size.
 
-scope Internal {
+scope InternalReached {
     private enum Size {
         A,
         B,
@@ -35,9 +35,9 @@ scope Internal {
     }
 }
 
-i32 main() {
-    Internal.Buffer b <- { data: [0*], len: 3 };
-    u32 got <- Internal.measure(b);
+i32 entryReached() {
+    InternalReached.Buffer b <- { data: [0*], len: 3 };
+    u32 got <- InternalReached.measure(b);
     if (got != 3) {
         return 1;
     }

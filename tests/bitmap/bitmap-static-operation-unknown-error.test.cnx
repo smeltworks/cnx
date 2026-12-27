@@ -5,7 +5,7 @@
 // #2697: a static-storage initializer of a bitmap follows ADR-044's rule for
 // a macro cnx cannot read exactly as a `u8`'s does: a `+`, `-`, `*` or `<<`
 // in a value that settles on such a macro is E0909, because cnx cannot check
-// that the arithmetic does not clamp or wrap. `INTEGER` is the `u8`, with
+// that the arithmetic does not clamp or wrap. `INTEGEROperationUnknown` is the `u8`, with
 // the message every line below has. Before, `(CAST_ONE << 2) + 1` was
 // written as a call to ADR-044's saturating helper at file scope, in an arm
 // of a conditional too, which C rejects (C11 6.7.9p4, GCC's "initializer
@@ -21,51 +21,54 @@
 // whatever the other arm holds: `tests/bitmap/bitmap-static-macro-arm`
 // compiles and runs those.
 
-enum Mode {
+enum ModeOperationUnknown {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Plain {
+bitmap8 PlainOperationUnknown {
     LOW[4],
     HIGH[4]
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlOperationUnknown {
+    ModeOperationUnknown MODE[2],
     COUNT[6]
 }
 
-struct Holder {
-    Plain held;
+struct HolderOperationUnknown {
+    PlainOperationUnknown held;
     u8 count;
 }
 
-u8 INTEGER <- (CAST_ONE << 2) + 1;
-Plain SUM <- (CAST_ONE << 2) + 1;
-Plain ARM <- (1 = 1) ? (CAST_ONE << 2) + 1 : 0;
-Plain KNOWN_LINK <- (1 + 2) | CAST_ONE;
-Plain WIDER <- CAST_ONE * 2;
-Plain SHIFTED <- (CAST_ONE << 2) | 0x01;
-Control TYPED <- (CAST_ONE << 2) + 0x01;
-Plain SELECTED <- (1 = 1) ? CAST_ONE | 0x01 : 1 + 2;
-Plain SECOND <- (1 = 0) ? 1 + 2 : CAST_ONE | 0x01;
-Plain UNKNOWN_CONDITION <- (CAST_ONE = 1) ? 1 + 2 : 0x01;
-Holder HELD <- { held: (CAST_ONE << 2) + 1, count: 0 };
-Plain[2] LISTED <- [(CAST_ONE << 2) + 1, 0x01];
+u8 INTEGEROperationUnknown <- (CAST_ONE << 2) + 1;
+PlainOperationUnknown SUMOperationUnknown <- (CAST_ONE << 2) + 1;
+PlainOperationUnknown ARMOperationUnknown <- (1 = 1) ? (CAST_ONE << 2) + 1 : 0;
+PlainOperationUnknown KNOWN_LINK <- (1 + 2) | CAST_ONE;
+PlainOperationUnknown WIDER <- CAST_ONE * 2;
+PlainOperationUnknown SHIFTEDOperationUnknown <- (CAST_ONE << 2) | 0x01;
+ControlOperationUnknown TYPED <- (CAST_ONE << 2) + 0x01;
+PlainOperationUnknown SELECTED <- (1 = 1) ? CAST_ONE | 0x01 : 1 + 2;
+PlainOperationUnknown SECOND <- (1 = 0) ? 1 + 2 : CAST_ONE | 0x01;
+PlainOperationUnknown UNKNOWN_CONDITION <- (CAST_ONE = 1) ? 1 + 2 : 0x01;
+HolderOperationUnknown HELDOperationUnknown <- {
+    held: (CAST_ONE << 2) + 1,
+    count: 0
+};
+PlainOperationUnknown[2] LISTEDOperationUnknown <- [(CAST_ONE << 2) + 1, 0x01];
 
-scope Config {
-    Plain flags <- (CAST_ONE << 2) + 1;
+scope ConfigOperationUnknown {
+    PlainOperationUnknown flags <- (CAST_ONE << 2) + 1;
 }
 
 // NEGATIVE CONTROL
-Plain MASKED <- (CAST_ONE & 0xF0) | 0x01;
-Plain FOLDED <- (1 + 2) | 0x10;
-Plain ALONE <- CAST_ONE;
-Plain FIRST_KNOWN <- (1 = 1) ? 1 + 2 : CAST_ONE | 0x01;
-Plain DEAD_SUM <- (1 = 1) ? 0x01 : (CAST_ONE << 2) + 1;
+PlainOperationUnknown MASKED <- (CAST_ONE & 0xF0) | 0x01;
+PlainOperationUnknown FOLDED <- (1 + 2) | 0x10;
+PlainOperationUnknown ALONE <- CAST_ONE;
+PlainOperationUnknown FIRST_KNOWNOperationUnknown <- (1 = 1) ? 1 + 2 : CAST_ONE | 0x01;
+PlainOperationUnknown DEAD_SUMOperationUnknown <- (1 = 1) ? 0x01 : (CAST_ONE << 2) + 1;
 
-u32 main() {
+u32 entryOperationUnknown() {
     return 0;
 }

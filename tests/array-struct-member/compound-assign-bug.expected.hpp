@@ -18,7 +18,10 @@ typedef struct CompoundBug__Counter {
 } CompoundBug__Counter;
 
 /* External variables */
-extern CompoundBug__Counter counters[2];
+extern CompoundBug__Counter countersBug[2];
+
+/* Function prototypes */
+int32_t entryBug(void);
 
 #ifdef __cplusplus
 }

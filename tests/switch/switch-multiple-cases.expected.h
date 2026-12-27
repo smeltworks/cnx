@@ -23,7 +23,7 @@ typedef enum {
 void doRead(void);
 void doWrite(void);
 void doOther(void);
-void handleCommand(const ECommand cmd);
+void handleCommandMultiple(const ECommand cmd);
 
 #ifdef __cplusplus
 }

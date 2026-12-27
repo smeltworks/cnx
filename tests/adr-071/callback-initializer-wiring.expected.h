@@ -14,31 +14,32 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*onTick_fp)(uint32_t*);
+typedef void (*onTickInitializer_fp)(uint32_t*);
 typedef void (*onTock_fp)(uint32_t*);
 
 /* Struct definitions */
-typedef struct Handler {
-    onTick_fp tick;
-} Handler;
+typedef struct HandlerInitializer {
+    onTickInitializer_fp tick;
+} HandlerInitializer;
 typedef struct Timers {
     onTock_fp handlers[2];
 } Timers;
 
 /* External variables */
-extern const onTick_fp gTick;
-extern const Handler gh;
+extern const onTickInitializer_fp gTick;
+extern const HandlerInitializer gh;
 
 /* Function prototypes */
-void onTick(uint32_t* v);
+void onTickInitializer(uint32_t* v);
 void onTock(uint32_t* v);
 void myTick(uint32_t* v);
 void myTick2(uint32_t* v);
 void myTick3(uint32_t* v);
 void myTick4(uint32_t* v);
-bool reg(onTick_fp t);
+bool regInitializer(onTickInitializer_fp t);
+uint32_t runInitializer(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Handler Handler_init(void);
+HandlerInitializer HandlerInitializer_init(void);
 Timers Timers_init(void);
 
 #ifdef __cplusplus

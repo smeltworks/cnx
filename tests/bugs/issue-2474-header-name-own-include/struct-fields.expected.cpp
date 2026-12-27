@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "struct-fields.test.hpp"
+
 // test-execution
 // Issue #2474 review: two headers declare Counter and Frame differently, and
 // each helper reads the struct its own header declares. b's count is plain,
@@ -13,17 +15,17 @@
 
 #include <stdint.h>
 
-int main(void) {
-    bumpCounterB();
-    const uint32_t count = counterB();
+uint32_t runStructFields(void) {
+    bumpCounterBStructB();
+    const uint32_t count = counterBStructB();
     if (count != 1) {
         return 1U;
     }
-    const uint32_t bData = bFrameCount();
+    const uint32_t bData = bFrameCountStructB();
     if (bData != 8) {
         return 2U;
     }
-    const uint32_t aData = aFrameCount();
+    const uint32_t aData = aFrameCountStruct();
     if (aData != 4) {
         return 3U;
     }

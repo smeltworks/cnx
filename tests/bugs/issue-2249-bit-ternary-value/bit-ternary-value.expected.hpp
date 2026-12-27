@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: F
+/* Bitmap: FBitTernary
  *   A: bit 0
  *   B: bit 1
  *   Mode: bits 2-4 (3 bits)
@@ -21,14 +21,15 @@ extern "C" {
  *   D: bit 6
  *   E: bit 7
  */
-typedef uint8_t F;
+typedef uint8_t FBitTernary;
 
 /* External variables */
-extern F f;
-extern uint8_t w;
+extern FBitTernary fBitTernary;
+extern uint8_t wBitTernary;
 
 /* Function prototypes */
-void go(const uint8_t a, const uint8_t b);
+void goBitTernary(const uint8_t a, const uint8_t b);
+uint32_t runBitTernary(void);
 
 #ifdef __cplusplus
 }

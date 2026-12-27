@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "c-integer-typedef-modifier.test.h"
+
 // test-execution
 // test-adr: 044
 // ADR-044 "Bounded `clamp` and `wrap`", declaration errors: a `clamp` or `wrap`
@@ -25,7 +27,7 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
     return (uint16_t)(a + (uint16_t)b);
 }
 
-int main(void) {
+uint32_t runInteger(void) {
     uint8_t wrapped = 250U;
     uint16_t clamped = 65530U;
     wrapped = (uint8_t)(wrapped + 10U);

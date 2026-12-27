@@ -3,20 +3,20 @@
 // holds 8.
 #include "plain-state.h"
 
-mut u8[table.type_element_count] bCopy;
+mut u8[table.type_element_count] bCopyBump;
 
-void bumpB(mut u32 n) {
+void bumpBBump(mut u32 n) {
     n <- n + 1;
 }
 
-void useB() {
-    bumpB(state);
+void useBBump() {
+    bumpBBump(state);
 }
 
-u32 readB() {
+u32 readBBump() {
     return state;
 }
 
-u32 bCopyCount() {
-    return bCopy.type_element_count;
+u32 bCopyCountBump() {
+    return bCopyBump.type_element_count;
 }

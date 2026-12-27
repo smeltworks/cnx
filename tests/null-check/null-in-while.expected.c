@@ -13,26 +13,26 @@
 #include <string.h>
 #include <stddef.h>
 
-char buffer[65] = "";
+char bufferNullWhile[65] = "";
 
 // Read lines until fgets returns NULL (EOF)
 void readAllLines(void) {
-    const char* c_result = fgets(buffer, 65, stdin);
+    const char* c_result = fgets(bufferNullWhile, 65, stdin);
     while (c_result != NULL) {
-        (void)printf("Line: %s", buffer);
-        c_result = fgets(buffer, 65, stdin);
+        (void)printf("Line: %s", bufferNullWhile);
+        c_result = fgets(bufferNullWhile, 65, stdin);
     }
 }
 
 // Alternative pattern with = C_NULL check
 void readUntilEmpty(void) {
-    const char* c_result = fgets(buffer, 65, stdin);
+    const char* c_result = fgets(bufferNullWhile, 65, stdin);
     while (c_result == NULL) {
         (void)printf("Got NULL\n");
-        c_result = fgets(buffer, 65, stdin);
+        c_result = fgets(bufferNullWhile, 65, stdin);
     }
 }
 
-int main(void) {
+void entryNullWhile(void) {
     readAllLines();
 }

@@ -13,9 +13,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-int8_t getMax(const int8_t a, const int8_t b);
-int8_t getMin(const int8_t a, const int8_t b);
-int8_t getAbs(const int8_t x);
+int8_t getMaxTernaryI8(const int8_t a, const int8_t b);
+int8_t getMinTernaryI8(const int8_t a, const int8_t b);
+int8_t getAbsTernaryI8(const int8_t x);
+uint32_t runTernaryI8(void);
 
 #ifdef __cplusplus
 }

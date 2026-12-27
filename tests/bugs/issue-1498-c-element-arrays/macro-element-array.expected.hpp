@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint16_t first(const uint16_t values[2]);
+uint16_t firstMacro(const uint16_t values[2]);
 uint16_t fromMacroTypedArray(void);
 
 #ifdef __cplusplus

@@ -1,9 +1,9 @@
 // ADR-045: Test string inequality comparison
-string<64> name <- "Alice";
-string<64> other <- "Bob";
+string<64> nameNeq <- "Alice";
+string<64> otherNeq <- "Bob";
 
-void test() {
-    if (name != other) {
+void testNeq() {
+    if (nameNeq != otherNeq) {
         // Not equal
     }
 }

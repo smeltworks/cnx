@@ -7,11 +7,11 @@
 #include "lib/frame-cpp-a.cnx"
 
 u32 main() {
-    u32 a <- aFrameCppCount();
+    u32 a <- aFrameCppCountCpp();
     if (a != 4) {
         return 1;
     }
-    u32 b <- bFrameCppCount();
+    u32 b <- bFrameCppCountFrameCpp();
     if (b != 8) {
         return 2;
     }

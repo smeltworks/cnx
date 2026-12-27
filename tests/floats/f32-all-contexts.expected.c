@@ -13,34 +13,34 @@
 // Global variable declarations
 float global_f = 3.14;
 
-const float global_uninit = 0.0f;
+const float global_uninitAllContexts = 0.0f;
 
 // Struct member
 /* Scope: F32AllCtx */
 
 // Array element type
-float samples[4] = {0};
+float samplesAllContexts[4] = {0};
 
 // Function with f32 parameter and return
-float add(const float a, const float b) {
+float addAllContexts(const float a, const float b) {
     return a + b;
 }
 
 // Local variables in function
-void process(void) {
+void processAllContexts(void) {
     const float local = 2.5;
-    const float result = add(local, 1.5);
-    samples[0] = result;
+    const float result = addAllContexts(local, 1.5);
+    samplesAllContexts[0] = result;
 }
 
 // In arithmetic expression
-void arithmetic(void) {
+void arithmeticAllContexts(void) {
     const float x = 10.0;
     const float y = x + 5.0 - 2.0;
 }
 
 // In comparison
-void compare(void) {
+void compareAllContexts(void) {
     const float a = 1.5;
     const float b = 2.5;
     if (a < b) {
@@ -49,13 +49,13 @@ void compare(void) {
 }
 
 // In ternary expression
-float max(const float a, const float b) {
+float maxAllContexts(const float a, const float b) {
     return (a > b) ? a : b;
 }
 
-int main(void) {
-    process();
-    arithmetic();
-    compare();
-    const float result = max(3.14, 2.71);
+void entryAllContexts(void) {
+    processAllContexts();
+    arithmeticAllContexts();
+    compareAllContexts();
+    const float result = maxAllContexts(3.14, 2.71);
 }

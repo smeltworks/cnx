@@ -2,6 +2,6 @@
 // are visible here and in no file that only includes this one (#1881).
 #include "macro-header.h"
 
-u32 macroBridgeFn() {
+u32 macroBridgeFnBridge() {
     return 1;
 }

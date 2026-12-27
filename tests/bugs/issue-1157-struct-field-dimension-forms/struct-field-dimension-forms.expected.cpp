@@ -41,10 +41,10 @@
 //
 // Do not relax the snapshots on the strength of a compile-time check that is
 // not running.
-extern const uint8_t SIZE = 6U;
+extern const uint8_t SIZEForms = 6U;
 
-int main(void) {
-    Buffer b = { .plain = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .hex = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .binary = {0U, 0U, 0U, 0U}, .constRef = {0U, 0U, 0U, 0U, 0U, 0U}, .addLiteral = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .addConst = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .byteLengthDim = {0U, 0U, 0U, 0U} };
+uint32_t runForms(void) {
+    BufferForms b = { .plain = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .hex = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .binary = {0U, 0U, 0U, 0U}, .constRef = {0U, 0U, 0U, 0U, 0U, 0U}, .addLiteral = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .addConst = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .byteLengthDim = {0U, 0U, 0U, 0U} };
     b.plain[7] = 1U;
     b.hex[15] = 2U;
     b.binary[3] = 3U;
@@ -53,25 +53,25 @@ int main(void) {
     b.addConst[7] = 6U;
     b.byteLengthDim[3] = 7U;
     if (b.plain[7U] != 1) {
-        return 1;
+        return 1U;
     }
     if (b.hex[15U] != 2) {
-        return 2;
+        return 2U;
     }
     if (b.binary[3U] != 3) {
-        return 3;
+        return 3U;
     }
     if (b.constRef[5U] != 4) {
-        return 4;
+        return 4U;
     }
     if (b.addLiteral[8U] != 5) {
-        return 5;
+        return 5U;
     }
     if (b.addConst[7U] != 6) {
-        return 6;
+        return 6U;
     }
     if (b.byteLengthDim[3U] != 7) {
-        return 7;
+        return 7U;
     }
-    return 0;
+    return 0U;
 }

@@ -4,5 +4,5 @@
 #include "imported-values.cnx"
 
 void slice() {
-    buf[0, 4] <- big;
+    bufValues[0, 4] <- bigValues;
 }

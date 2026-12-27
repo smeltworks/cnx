@@ -6,28 +6,31 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    EValueId__VALUE_A = 0,
-    EValueId__VALUE_B = 1,
-    EValueId__VALUE_UNASSIGNED = 255
-} EValueId;
+    EValueIdEnumStruct__VALUE_A = 0,
+    EValueIdEnumStruct__VALUE_B = 1,
+    EValueIdEnumStruct__VALUE_UNASSIGNED = 255
+} EValueIdEnumStruct;
 
 /* Struct definitions */
-typedef struct TInput {
-    EValueId assignedValue;
-} TInput;
+typedef struct TInputEnumStruct {
+    EValueIdEnumStruct assignedValue;
+} TInputEnumStruct;
 
 /* External variables */
-extern TInput input;
+extern TInputEnumStruct inputEnumStruct;
 
 /* Function prototypes */
+uint32_t runEnumStruct(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-TInput TInput_init(void);
+TInputEnumStruct TInputEnumStruct_init(void);
 
 #ifdef __cplusplus
 }

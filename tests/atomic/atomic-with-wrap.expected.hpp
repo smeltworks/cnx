@@ -25,6 +25,7 @@ void nextSequence(void);
 void nextFrame(void);
 void addToTicks(const uint32_t delta);
 void subtractFromTick8(const uint8_t delta);
+void entryWrap(void);
 
 #ifdef __cplusplus
 }

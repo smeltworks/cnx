@@ -1,7 +1,7 @@
 // Test: Scoped type arrays in struct fields (Issue #1038)
 // Tests this.Type[N] and Scope.Type[N] syntax
 
-scope Container {
+scope ContainerScopedType {
     public struct Item {
         i32 value;
         u8 flags;
@@ -15,17 +15,17 @@ scope Container {
 }
 
 // Test qualified type array from outside scope
-scope User {
+scope UserScopedType {
     public struct Data {
-        Container.Item[2] cached;
+        ContainerScopedType.Item[2] cached;
         u32 version;
     }
 }
 
-mut Container.Collection collection;
-mut User.Data userData;
+mut ContainerScopedType.Collection collection;
+mut UserScopedType.Data userData;
 
-void main() {
+void entryScopedType() {
     // Access through scoped type arrays (this.Type[N])
     collection.items <- [{ value: 0, flags: 0 }*];
     collection.items[0].value <- 42;

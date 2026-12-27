@@ -9,7 +9,7 @@
 
 #include "unused-mut-relay.cnx"
 
-scope Board {
+scope BoardUnusedTransitive {
     mut u32 hidden <- 0;
     mut u32 used <- 0;
 
@@ -23,7 +23,7 @@ scope Board {
     }
 }
 
-void locals() {
+void localsUnusedTransitive() {
     mut u32 never <- 0;
     mut u32 once <- 0;
     libShow(never);

@@ -24,7 +24,7 @@ i32 wrapProduct(i32 n) {
     return wn * SCALED_CALL;
 }
 
-i32 wrapQuotient(i32 n) {
+i32 wrapQuotientSigned(i32 n) {
     wrap i32 wn <- n;
     return wn / SCALED_CALL;
 }

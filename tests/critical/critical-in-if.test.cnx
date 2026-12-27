@@ -5,10 +5,10 @@
 // Tests: critical sections inside if/else branches
 mut u32 sharedValue <- 0;
 
-mut bool flag <- false;
+mut bool flagIf <- false;
 
 void criticalInIfBranch() {
-    if (flag = true) {
+    if (flagIf = true) {
         critical {
             sharedValue +<- 10;
         }
@@ -16,7 +16,7 @@ void criticalInIfBranch() {
 }
 
 void criticalInElseBranch() {
-    if (flag = true) {
+    if (flagIf = true) {
         sharedValue +<- 1;
     } else {
         critical {
@@ -65,8 +65,8 @@ void criticalInIfElseChain() {
     }
 }
 
-void main() {
-    flag <- false;
+void entryIf() {
+    flagIf <- false;
     criticalInIfBranch();
 
     criticalInElseBranch();

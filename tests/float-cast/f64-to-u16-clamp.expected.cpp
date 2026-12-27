@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "f64-to-u16-clamp.test.hpp"
+
 #include <stdint.h>
 #include <limits.h>
 
 // test-execution
 // Tests: f64 to u16 cast should clamp values to 0-65535 range
 // Issue #632: Float casts must clamp
-int main(void) {
+uint32_t runF64U16(void) {
     const double over = 70000.0;
     const double negative = -100.0;
     const double in_range = 30000.0;

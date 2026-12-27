@@ -9,23 +9,23 @@
 // Tests header generation with enums, structs, and functions.
 /* Scope: HeaderMixed */
 
-HeaderMixed__Config globalConfig = { .timeout = 1000U, .retries = 3U, .status = EStatus__STATUS_IDLE };
+HeaderMixed__Config globalConfigContent = { .timeout = 1000U, .retries = 3U, .status = EStatusContent__STATUS_IDLE };
 
 void initConfig(void) {
-    globalConfig.timeout = 5000U;
-    globalConfig.retries = 5U;
-    globalConfig.status = EStatus__STATUS_IDLE;
+    globalConfigContent.timeout = 5000U;
+    globalConfigContent.retries = 5U;
+    globalConfigContent.status = EStatusContent__STATUS_IDLE;
 }
 
-EStatus getStatus(void) {
-    return globalConfig.status;
+EStatusContent getStatusContent(void) {
+    return globalConfigContent.status;
 }
 
-void setStatus(const EStatus newStatus) {
-    globalConfig.status = newStatus;
+void setStatusContent(const EStatusContent newStatus) {
+    globalConfigContent.status = newStatus;
 }
 
-int main(void) {
+void entryContent(void) {
     initConfig();
-    setStatus(EStatus__STATUS_RUNNING);
+    setStatusContent(EStatusContent__STATUS_RUNNING);
 }

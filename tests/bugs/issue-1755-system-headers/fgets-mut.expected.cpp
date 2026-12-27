@@ -11,8 +11,8 @@
 
 #include <string.h>
 
-char buffer[65] = "";
+char bufferMut[65] = "";
 
-void readLine(void) {
-    const char* c_line = fgets(buffer, 65, stdin);
+void readLineMut(void) {
+    const char* c_line = fgets(bufferMut, 65, stdin);
 }

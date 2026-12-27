@@ -4,8 +4,8 @@
 // ONE include hop(s) -- the `string<4>` the literal must fit is the imported field.
 #include "string-field-struct.cnx"
 
-Cfg atFileScope <- { label: "toolong" };
+CfgStruct atFileScopeDirect <- { label: "toolong" };
 
-scope Holder {
-    Cfg member <- { label: "toolong" };
+scope HolderDirect {
+    CfgStruct member <- { label: "toolong" };
 }

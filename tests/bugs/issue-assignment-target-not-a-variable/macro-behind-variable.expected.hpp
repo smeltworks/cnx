@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t triple(const uint32_t code);
+uint32_t tripleBehind(const uint32_t code);
 void increase(uint32_t& count);
+uint32_t runBehind(void);
 
 #ifdef __cplusplus
 }

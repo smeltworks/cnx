@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-array-element-count.test.h"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -37,14 +39,14 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // test-execution
 // Issue #1029: .type_element_count should work on string arrays inside functions
-int main(void) {
+uint32_t runElementCount(void) {
     char items[4][33] = {0};
     cnx_string_copy(items[0], "One", 32U);
     cnx_string_copy(items[1], "Two", 32U);
     cnx_string_copy(items[2], "Three", 32U);
     cnx_string_copy(items[3], "Four", 32U);
     if (4 != 4) {
-        return 1;
+        return 1U;
     }
     uint32_t count = 0U;
     uint32_t i = 0U;
@@ -53,7 +55,7 @@ int main(void) {
         i = cnx_clamp_add_u32(i, 1U);
     }
     if (count != 4) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

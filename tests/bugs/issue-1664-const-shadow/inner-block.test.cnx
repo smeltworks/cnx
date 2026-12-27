@@ -1,24 +1,24 @@
 // test-execution
 // #1664 box 7: the same shadow reached from inside one function. The inner
-// block's `const N <- 2` is out of scope after the block, where `N` is the
+// block's `const NInner <- 2` is out of scope after the block, where `NInner` is the
 // global 8 again.
-u32 N <- 8;
+u32 NInner <- 8;
 
-u32 probe() {
+u32 probeInner() {
     mut u32 x <- 0;
     {
-        u32 N <- 2;
-        x <- N;
+        u32 NInner <- 2;
+        x <- NInner;
     }
-    mut u8[N] buf;
+    mut u8[NInner] buf;
     buf[7] <- 7;
     u32 n <- buf.type_element_count;
     u32 last <- buf[7];
     return n + last + x;
 }
 
-u32 main() {
-    u32 n <- probe();
+u32 runInner() {
+    u32 n <- probeInner();
     if (n != 17) {
         return 1;
     }

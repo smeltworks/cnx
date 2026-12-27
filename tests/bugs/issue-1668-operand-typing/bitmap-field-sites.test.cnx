@@ -3,7 +3,7 @@
 // every assignment site. Before, a scope's bitmap variable -- its type
 // spelled `this.Flags` -- was never recognized as a bitmap, and a write in a
 // `for` header was never checked (#1726).
-scope Motor {
+scope MotorBitmapField {
     bitmap8 Flags {
         Mode[3],
         Enable[1],
@@ -20,33 +20,33 @@ scope Motor {
     }
 }
 
-bitmap8 Global {
+bitmap8 GlobalBitmapField {
     Mode[3],
     Enable[1],
     Reserved[4]
 }
 
-mut Global g <- 0;
+mut GlobalBitmapField gBitmapField <- 0;
 
-void main() {
-    Motor.run();
+void entryBitmapField() {
+    MotorBitmapField.run();
     // NEGATIVE CONTROL
-    for (mut u32 i <- 0; i < 3; g.Mode <- 7) {
+    for (mut u32 i <- 0; i < 3; gBitmapField.Mode <- 7) {
         i +<- 1;
     }
     // ASSERTION
-    for (mut u32 j <- 0; j < 3; g.Mode <- 8) {
+    for (mut u32 j <- 0; j < 3; gBitmapField.Mode <- 8) {
         j +<- 1;
     }
 
     // #1726: the same writes as a `for` init, and a field the bitmap does not
     // have in each form
     mut u32 k <- 0;
-    for (g.Mode <- 7; k < 3; k +<- 1) {}
-    for (g.Mode <- 8; k < 6; k +<- 1) {}
-    g.Nope <- 1;
-    for (mut u32 n <- 0; n < 3; g.Nope <- 1) {
+    for (gBitmapField.Mode <- 7; k < 3; k +<- 1) {}
+    for (gBitmapField.Mode <- 8; k < 6; k +<- 1) {}
+    gBitmapField.Nope <- 1;
+    for (mut u32 n <- 0; n < 3; gBitmapField.Nope <- 1) {
         n +<- 1;
     }
-    for (g.Nope <- 1; k < 9; k +<- 1) {}
+    for (gBitmapField.Nope <- 1; k < 9; k +<- 1) {}
 }

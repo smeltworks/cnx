@@ -24,7 +24,7 @@ u32 fullSnapshot(Full f) {
     return copy.pokes;
 }
 
-i32 main() {
+u32 runComplete() {
     mut Full f <- { pokes: 0 };
 
     fullForward(f);

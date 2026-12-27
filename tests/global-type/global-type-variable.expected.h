@@ -6,20 +6,23 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    EState__IDLE = 0,
-    EState__RUNNING = 1,
-    EState__STOPPED = 2
-} EState;
+    EStateGlobalVariable__IDLE = 0,
+    EStateGlobalVariable__RUNNING = 1,
+    EStateGlobalVariable__STOPPED = 2
+} EStateGlobalVariable;
 
 /* Function prototypes */
-void StateMachine__setState(const EState state);
-EState StateMachine__getState(void);
+void StateMachine__setState(const EStateGlobalVariable state);
+EStateGlobalVariable StateMachine__getState(void);
+uint32_t runGlobalVariable(void);
 
 #ifdef __cplusplus
 }

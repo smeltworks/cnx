@@ -18,7 +18,7 @@ double squareConstF64(const double value) {
     return value * value;
 }
 
-int main(void) {
+uint32_t runF64Parameter(void) {
     const double result = readConstF64(3.14159265);
     if (result < 3.14159) {
         return 1U;

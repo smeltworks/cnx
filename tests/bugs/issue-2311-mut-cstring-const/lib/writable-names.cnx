@@ -1,5 +1,5 @@
 #include "writable-name.h"
 
-cstring stored_name() {
+cstring stored_nameWritable() {
     return "abc";
 }

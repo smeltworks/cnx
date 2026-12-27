@@ -6,15 +6,17 @@
  * Header file for cross-language interoperability
  */
 
-#include "fp.h"
+#include <stdint.h>
+#include "../../../../../../tests/bugs/issue-2559-c-fp-null-check/fp.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-float through(const getter_t g);
-float quarter(void);
+float throughCheckedCall(const getter_t g);
+float quarterCheckedCall(void);
+uint32_t runCheckedCall(void);
 
 #ifdef __cplusplus
 }

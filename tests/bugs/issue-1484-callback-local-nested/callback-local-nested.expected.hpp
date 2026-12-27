@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t total;
+extern uint32_t totalCallbackNested;
 
 /* Function prototypes */
 void onIf(const uint32_t n);
@@ -24,6 +24,7 @@ void onCase(const uint32_t n);
 void onDefault(const uint32_t n);
 void onForever(const uint32_t n);
 void spinOnce(void);
+uint32_t runCallbackNested(void);
 
 #ifdef __cplusplus
 }

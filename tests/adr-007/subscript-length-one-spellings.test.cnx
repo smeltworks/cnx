@@ -3,7 +3,7 @@
 // ADR-007 §1: x[a] is x[a, 1] for every value. Each check writes or reads
 // with both spellings and compares the results, so reverting either spelling
 // to its own path fails here.
-u32 main() {
+u32 runSpellings() {
     mut u8[4] arr <- [10, 20, 30, 40];
     u32 i <- 2;
 

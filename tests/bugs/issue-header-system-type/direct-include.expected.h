@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const size_t count;
+extern const size_t countDirect;
 
 #ifdef __cplusplus
 }

@@ -1,4 +1,4 @@
-7:17 error[E0603]: cnx has no 'sizeof'
+7:25 error[E0603]: cnx has no 'sizeof'
        help: Name the length you mean (ADR-058): .memory_byte_length is C's layout, padding included (Point.memory_byte_length); .type_byte_length is the logical size, fields summed (Point.type_byte_length).
 10:21 error[E0603]: cnx has no 'sizeof'
        help: Name the length you mean (ADR-058): .memory_byte_length is C's layout, padding included (Point.memory_byte_length); .type_byte_length is the logical size, fields summed (Point.type_byte_length).

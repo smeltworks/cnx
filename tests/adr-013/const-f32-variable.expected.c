@@ -10,14 +10,14 @@
 // test-execution
 // ADR-013: Const f32 variable
 // Tests: const f32 declaration and read access
-const float PI = 3.14159;
+const float PIF32Variable = 3.14159;
 
 const float GRAVITY = 9.81;
 
-const float ZERO = 0.0;
+const float ZEROF32Variable = 0.0;
 
-int main(void) {
-    const float pi = PI;
+uint32_t runF32Variable(void) {
+    const float pi = PIF32Variable;
     if (pi < 3.14) {
         return 1U;
     }
@@ -31,18 +31,18 @@ int main(void) {
     if (g > 9.82) {
         return 4U;
     }
-    const float zero = ZERO;
+    const float zero = ZEROF32Variable;
     if (zero != 0.0) {
         return 5U;
     }
-    const float circumference = 2.0 * PI * 10.0;
+    const float circumference = 2.0 * PIF32Variable * 10.0;
     if (circumference < 62.0) {
         return 6U;
     }
     if (circumference > 63.0) {
         return 7U;
     }
-    if (ZERO >= GRAVITY) {
+    if (ZEROF32Variable >= GRAVITY) {
         return 8U;
     }
     return 0U;

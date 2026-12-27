@@ -33,7 +33,7 @@ uint32_t SingleFunctionState__countCalls(void) {
     return SingleFunctionState__callCount;
 }
 
-int main(void) {
+uint32_t runState(void) {
     const uint32_t first = SingleFunctionState__countCalls();
     if (first != 1) {
         return 1U;

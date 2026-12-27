@@ -13,14 +13,15 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t calls;
+extern uint32_t callsWholeValue;
 
 /* Function prototypes */
-void left(char cnx_return[9]);
-void right(char cnx_return[9]);
-void one(uint8_t cnx_return[2]);
-void two(uint8_t cnx_return[2]);
-uint8_t first(const uint8_t p[2]);
+void leftWholeValue(char cnx_return[9]);
+void rightWholeValue(char cnx_return[9]);
+void oneWholeValue(uint8_t cnx_return[2]);
+void twoWholeValue(uint8_t cnx_return[2]);
+uint8_t firstWholeValue(const uint8_t p[2]);
+uint32_t runWholeValue(void);
 
 #ifdef __cplusplus
 }

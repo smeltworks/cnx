@@ -1,4 +1,4 @@
-18:15 error[E0879]: Function 'counted' signature does not match callback type 'ISR'
+18:24 error[E0879]: Function 'countedSignature' signature does not match callback type 'ISR'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-19:15 error[E0879]: Function 'withArgument' signature does not match callback type 'ISR'
+19:24 error[E0879]: Function 'withArgument' signature does not match callback type 'ISR'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

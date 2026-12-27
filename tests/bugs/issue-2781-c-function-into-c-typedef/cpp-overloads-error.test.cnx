@@ -6,12 +6,12 @@
 // NEGATIVE CONTROL -- `picked`, whose second overload is, is accepted.
 #include "take-overloads.h"
 
-void passed() {
+void passedCpp() {
     take_callback(picked);
     take_callback(none);
 }
 
-void declared() {
+void declaredCpp() {
     Callback accepted <- picked;
     take_callback(accepted);
     Callback handler <- none;

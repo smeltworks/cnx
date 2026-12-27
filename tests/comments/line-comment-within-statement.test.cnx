@@ -2,26 +2,26 @@
 // Tests: a line comment in the middle of a statement ends that line, and the
 // statement goes on below it (#2118). Joined, two of them are one comment with a
 // second marker in it, which MISRA C:2012 Rule 3.1 rejects
-u32 BASE <- 16;
+u32 BASELine <- 16;
 
 enum EOffset {
-    CONTROL <- BASE, // 16
-    DATA <- BASE + 4 // 20
+    CONTROL <- BASELine, // 16
+    DATA <- BASELine + 4 // 20
 }
 
-u32 scale(u32 raw) // counts of the converter
+u32 scaleLine(u32 raw) // counts of the converter
 { // to millivolts
     return raw * 3;
 }
 
-u32 total(u32 first, // left
+u32 totalLine(u32 first, // left
     u32 second, // right
-    u32 third // both
+    u32 thirdLine // both
 ) {
-    return first + second + third;
+    return first + second + thirdLine;
 }
 
-scope Motor // one of them
+scope MotorLine // one of them
 { // on one axis
     u32 LIMIT <- // in steps
         40 /* per turn */ * 2; // turns
@@ -39,14 +39,14 @@ scope Motor // one of them
     }
 }
 
-u32 main() {
-    u32 millivolts <- scale(5 // counts
+u32 runLine() {
+    u32 millivolts <- scaleLine(5 // counts
     ); // 15
     if (millivolts != 15) {
         return 1;
     }
 
-    u32 all <- total(1, // first
+    u32 all <- totalLine(1, // first
         // the second one is a sum
         2 + // an operand
         3, /* 5 */ // so far
@@ -55,9 +55,9 @@ u32 main() {
         return 2;
     }
 
-    u32 slow <- Motor.allowed(9);
-    u32 fast <- Motor.allowed(81);
-    u32 fine <- Motor.allowed(80 // the limit itself
+    u32 slow <- MotorLine.allowed(9);
+    u32 fast <- MotorLine.allowed(81);
+    u32 fine <- MotorLine.allowed(80 // the limit itself
     );
     if (slow != 80 // raised
         || fast != 80 // lowered

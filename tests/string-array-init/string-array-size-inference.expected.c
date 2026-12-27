@@ -17,7 +17,7 @@
 const char DAYS[3][17] = {"Monday", "Tuesday", "Wednesday"};
 
 // Local array with size inference (C-style for string arrays)
-uint32_t test(void) {
+uint32_t testInference(void) {
     // cppcheck-suppress misra-c2012-9.3
     // cppcheck-suppress misra-c2012-9.4
     const char items[4][9] = {"A", "B", "C", "D"};
@@ -34,7 +34,7 @@ uint32_t test(void) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runInference(void) {
     if (3 != 3) {
         return 1U;
     }
@@ -47,7 +47,7 @@ int main(void) {
     if ((uint32_t) strlen(DAYS[2U]) != 9) {
         return 4U;
     }
-    const uint32_t localResult = test();
+    const uint32_t localResult = testInference();
     if (localResult != 0) {
         return 5U;
     }

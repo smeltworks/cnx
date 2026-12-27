@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void LED__on(void);
-void LED__off(void);
-void LED__setBrightness(const uint8_t level);
-uint8_t LED__getBrightness(void);
-void LED__privateReset(void);
+void LEDExports__on(void);
+void LEDExports__off(void);
+void LEDExports__setBrightness(const uint8_t level);
+uint8_t LEDExports__getBrightness(void);
+void LEDExports__privateReset(void);
+void entryExports(void);
 
 #ifdef __cplusplus
 }

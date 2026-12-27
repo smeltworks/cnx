@@ -3,7 +3,7 @@
 // Test: Nested anonymous structs (anonymous inside anonymous)
 #include "anon_types.h"
 
-i32 main() {
+u32 runNestedAnon() {
     // Test 1: Nested anonymous structs
     ThemeConfig theme <- {
         colors: {

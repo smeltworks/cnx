@@ -13,9 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const int8_t MIN_TEMP;
+extern const int8_t MIN_TEMPI8Variable;
 extern const int8_t MAX_TEMP;
 extern const int8_t ZERO_POINT;
+
+/* Function prototypes */
+uint32_t runI8Variable(void);
 
 #ifdef __cplusplus
 }

@@ -23,30 +23,30 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Test bare function names call scope functions
 // test-execution
 // test-adr: 057
-/* Scope: Calculator */
-static uint32_t Calculator__result = 0U;
+/* Scope: CalculatorFunction */
+static uint32_t CalculatorFunction__result = 0U;
 
-void Calculator__reset(void) {
-    Calculator__result = 0U;
+void CalculatorFunction__reset(void) {
+    CalculatorFunction__result = 0U;
 }
 
-void Calculator__addTen(void) {
-    Calculator__result = cnx_clamp_add_u32(Calculator__result, 10U);
+void CalculatorFunction__addTen(void) {
+    CalculatorFunction__result = cnx_clamp_add_u32(CalculatorFunction__result, 10U);
 }
 
-void Calculator__compute(void) {
-    Calculator__reset();
-    Calculator__addTen();
-    Calculator__addTen();
+void CalculatorFunction__compute(void) {
+    CalculatorFunction__reset();
+    CalculatorFunction__addTen();
+    CalculatorFunction__addTen();
 }
 
-uint32_t Calculator__getResult(void) {
-    return Calculator__result;
+uint32_t CalculatorFunction__getResult(void) {
+    return CalculatorFunction__result;
 }
 
-int main(void) {
-    Calculator__compute();
-    const uint32_t result = Calculator__getResult();
+uint32_t runFunction(void) {
+    CalculatorFunction__compute();
+    const uint32_t result = CalculatorFunction__getResult();
     if (result != 20) {
         return 1U;
     }

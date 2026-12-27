@@ -7,31 +7,31 @@
 
 // test-execution
 // test-adr: 036
-// Issue #1175: dimensions that name LIB_N, which is one include away. One fixture covers all
+// Issue #1175: dimensions that name LIB_NDim, which is one include away. One fixture covers all
 // four declaration contexts: a global, a function's local, a scope member, and a
 // scope method's local. Each folds to the same number in the .c and the .h.
 // Three are shapes the old two-operand pattern table could not fold
-// (parentheses, three operands, a shift); `LIB_N * 3` is one it could, kept as a
+// (parentheses, three operands, a shift); `LIB_NDim * 3` is one it could, kept as a
 // guard that the new evaluator still binds it.
 #include "dim-lib.hpp"
 
 #include <stdint.h>
 
-extern const uint8_t shared[5] = {};
+extern const uint8_t sharedCrossDirect[5] = {};
 
-/* Scope: Store */
-static const uint8_t Store__slots[3] = {};
+/* Scope: StoreCrossDirect */
+static const uint8_t StoreCrossDirect__slots[3] = {};
 
-uint32_t Store__slotCount(void) {
+uint32_t StoreCrossDirect__slotCount(void) {
     return 3;
 }
 
-uint32_t Store__scratchCount(void) {
+uint32_t StoreCrossDirect__scratchCount(void) {
     const uint8_t scratch[12] = {};
     return 12;
 }
 
-int main(void) {
+uint32_t runCrossDirect(void) {
     const uint8_t local[8] = {};
     if (5 != 5) {
         return 1U;
@@ -39,8 +39,8 @@ int main(void) {
     if (8 != 8) {
         return 2U;
     }
-    const uint32_t slots = Store__slotCount();
-    const uint32_t scratch = Store__scratchCount();
+    const uint32_t slots = StoreCrossDirect__slotCount();
+    const uint32_t scratch = StoreCrossDirect__scratchCount();
     if (slots != 3) {
         return 3U;
     }

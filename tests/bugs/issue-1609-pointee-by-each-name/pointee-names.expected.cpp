@@ -5,45 +5,47 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "pointee-names.test.hpp"
+
 // test-execution
 // test-no-warnings
 // #1609: a C pointer parameter takes an object of the type it points to, by
 // whichever name each of them goes: `byte_t` is the `uint8_t` it names, and
 // `probe_t` the `sensor_t`. Compared by the names alone, each call here was
 // E0895, `byte_of(plain)` for a `byte_t plain` included.
-#include "pointee-names.h"
+#include "../../../../../../tests/bugs/issue-1609-pointee-by-each-name/pointee-names.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runPointee(void) {
     const byte_t plain = 3U;
     const uint32_t plainValue = byte_of(&plain);
     if (plainValue != 3) {
-        return 1;
+        return 1U;
     }
     const uint8_t counted = 4U;
     const uint32_t countedValue = byte_of(&counted);
     if (countedValue != 4) {
-        return 2;
+        return 2U;
     }
     uint8_t bytes[2] = {1U, 2U};
     store_byte(&bytes[1U]);
     if (bytes[1U] != 9) {
-        return 3;
+        return 3U;
     }
     const sensor_t sensors[2] = {{ .level = 5U }, { .level = 6U }};
     const uint32_t first = level_of(&sensors[0U]);
     if (first != 5) {
-        return 4;
+        return 4U;
     }
     const uint32_t second = second_level(sensors);
     if (second != 6) {
-        return 5;
+        return 5U;
     }
     const mode_type_t mode = MODE_ON;
     const uint32_t on = is_on(&mode);
     if (on != 1) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

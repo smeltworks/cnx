@@ -41,7 +41,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_GpioMode[2U] = {0U, 3U};
+static const uint32_t cnx_enum_runs_GpioModeAtomic[2U] = {0U, 3U};
 
 // test-execution
 // test-adr: 034
@@ -50,38 +50,38 @@ static const uint32_t cnx_enum_runs_GpioMode[2U] = {0U, 3U};
 // enum-field-atomic-exclusive). The retry loop holds
 // the written value as the enum and converts it where it is masked, as the
 // plain write does (MISRA C:2012 Rules 10.1 and 10.3).
-volatile Pair shared = 0;
+volatile PairAtomic sharedAtomic = 0;
 
-void set(const GpioMode mode) {
+void setAtomic(const GpioModeAtomic mode) {
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
-        GpioMode __operand = GpioMode__Output;
+        GpioModeAtomic __operand = GpioModeAtomic__Output;
         uint8_t __old;
         uint8_t __new;
-        __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&sharedAtomic, &__old, __ATOMIC_RELAXED);
         do {
             __new = (uint8_t)((__old & ~(0x3U << 0)) | (((uint32_t)__operand & 0x3U) << 0));
-        } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&sharedAtomic, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
-        GpioMode __operand = mode;
+        GpioModeAtomic __operand = mode;
         uint8_t __old;
         uint8_t __new;
-        __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&sharedAtomic, &__old, __ATOMIC_RELAXED);
         do {
             __new = (uint8_t)((__old & ~(0x3U << 2)) | (((uint32_t)__operand & 0x3U) << 2));
-        } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&sharedAtomic, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
 }
 
-int main(void) {
-    set(GpioMode__Analog);
-    if (shared != 0x0D) {
+uint32_t runAtomic(void) {
+    setAtomic(GpioModeAtomic__Analog);
+    if (sharedAtomic != 0x0D) {
         return 1U;
     }
-    const GpioMode read = static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(shared) >> 2) & 0x3U), cnx_enum_runs_GpioMode, 2U));
-    if (read != GpioMode__Analog) {
+    const GpioModeAtomic read = static_cast<GpioModeAtomic>(cnx_clamp_enum(((static_cast<uint32_t>(sharedAtomic) >> 2) & 0x3U), cnx_enum_runs_GpioModeAtomic, 2U));
+    if (read != GpioModeAtomic__Analog) {
         return 2U;
     }
     return 0U;

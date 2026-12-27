@@ -2,7 +2,7 @@
 // test-adr: 017
 // Tests: Unqualified enum value in bool return type should error
 
-enum State {
+enum StateBool {
     INACTIVE <- 0,
     ACTIVE <- 1
 }

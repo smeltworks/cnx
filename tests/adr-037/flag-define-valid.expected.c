@@ -16,9 +16,9 @@
 #define DEBUG
 
 // Const values (the safe way to define constants)
-const uint32_t LED_PIN = 13U;
+const uint32_t LED_PINValid = 13U;
 
 const uint32_t ALT_PIN = 10U;
 
-void setup(void) {
+void setupValid(void) {
 }

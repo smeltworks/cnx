@@ -5,21 +5,21 @@
 #include "types.h"
 
 // NEGATIVE CONTROL -- the widest value a Byte holds
-Byte widest <- 255;
-Byte atFileScope <- 300;
+Byte widestDecl <- 255;
+Byte atFileScopeDecl <- 300;
 
 // Each rule judges the declaration as it judges its u8, bool or i16 twin.
 // NEGATIVE CONTROL -- a Flag holds a bool
-Flag set <- true;
+Flag setDecl <- true;
 Flag notBool <- 2;
 // NEGATIVE CONTROL -- the lowest value a Temp holds
 Temp coldest <- -32768;
 Temp tooCold <- -40000;
 Byte negative <- -1;
-Byte character <- 'a';
-Byte fraction <- 1.5;
+Byte characterDecl <- 'a';
+Byte fractionDecl <- 1.5;
 
-void main() {
+void entryDecl() {
     // NEGATIVE CONTROL -- a value that fits
     Byte fits <- 200;
     Byte inFunction <- 300;

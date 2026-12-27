@@ -6,18 +6,18 @@
 #include "untyped-argument.h"
 #include "untyped-argument-relay.cnx"
 
-scope Reader {
+scope ReaderUntypedTransitive {
     public u32 read(bool flag) {
-        return read_word(1, (flag = true) ? 4000000000 : signedShared);
+        return read_word(1, (flag = true) ? 4000000000 : signedSharedUntyped);
     }
 }
 
-u32 main() {
+u32 entryUntypedTransitive() {
     // NEGATIVE CONTROL: the imported type holds it
     u32 fits <- read_word(1, unsignedShared + 4000000000);
     // ASSERTION
-    u32 over <- read_word(1, signedShared + 4000000000);
-    u32 scoped <- Reader.read(true);
+    u32 over <- read_word(1, signedSharedUntyped + 4000000000);
+    u32 scoped <- ReaderUntypedTransitive.read(true);
     // And in a macro's argument, whose place has the imported type
     u32 holds <- read_word(1, unsignedShared + TWICE(4000000000));
     u32 below <- unsignedShared + TWICE(-3);

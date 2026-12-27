@@ -2,7 +2,7 @@
 // Tests that enum values from included files get resolved correctly
 #include "switch-enum-cross-file-types.cnx"
 
-u32 classify(EStatus status) {
+u32 classifyFile(EStatusCross status) {
     switch (status) {
         case PENDING {
             return 1;

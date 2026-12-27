@@ -2,12 +2,12 @@
 // test-no-warnings
 // #1569: a file whose only string is a struct's string<N>[M] field, written
 // and never read, still includes <string.h> for the strncpy the write emits
-struct Config {
+struct ConfigWriteOnly {
     string<8>[3] items;
 }
 
-i32 main() {
-    mut Config cfg;
+u32 runWriteOnly() {
+    mut ConfigWriteOnly cfg;
     cfg.items[2] <- "hi";
     return 0;
 }

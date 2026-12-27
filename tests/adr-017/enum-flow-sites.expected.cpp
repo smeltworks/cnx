@@ -17,30 +17,30 @@
 // each element of a list -- and the C and the C++ output both compile and
 // run. The same places given an integer are E0428
 // (enum-error-flow-sites.test.cnx).
-Holder Holder_init(void) {
-    Holder value = { Mode__M0 };
+HolderSites HolderSites_init(void) {
+    HolderSites value = { ModeSites__M0 };
     return value;
 }
 
-Mode echo(const Mode m) {
+ModeSites echoSites(const ModeSites m) {
     return m;
 }
 
-Mode pick(const bool c) {
-    return (c == true) ? Mode__M2 : Mode__M0;
+ModeSites pickSites(const bool c) {
+    return (c == true) ? ModeSites__M2 : ModeSites__M0;
 }
 
-int main(void) {
-    Holder h = { .m = Mode__M0 };
-    h = (Holder){ .m = echo(Mode__M1) };
-    const Mode pair[2] = {Mode__M2, pick(!true)};
-    if (h.m != Mode__M1) {
+uint32_t runSites(void) {
+    HolderSites h = { .m = ModeSites__M0 };
+    h = (HolderSites){ .m = echoSites(ModeSites__M1) };
+    const ModeSites pair[2] = {ModeSites__M2, pickSites(!true)};
+    if (h.m != ModeSites__M1) {
         return 1U;
     }
-    if (pair[0U] != Mode__M2) {
+    if (pair[0U] != ModeSites__M2) {
         return 2U;
     }
-    if (pair[1U] != Mode__M0) {
+    if (pair[1U] != ModeSites__M0) {
         return 3U;
     }
     return 0U;

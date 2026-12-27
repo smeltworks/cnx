@@ -26,31 +26,31 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // #1643 review: a local whose initializer spells an outer global or member
 // bare reads the outer one, in cnx and in the C. Each case returns a
 // distinct code if the C reads the new, uninitialized local instead.
-const uint32_t g = 10U;
+const uint32_t gOuterBare = 10U;
 
-/* Scope: S */
+/* Scope: SOuterBare */
 
-uint32_t S__bump(void) {
+uint32_t SOuterBare__bump(void) {
     const uint32_t a = cnx_clamp_add_u32(20U, 1U);
     return a;
 }
 
-uint32_t fromGlobal(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `g` emitted as `fromGlobal__g` (a plain `g` would hide the file-scope `g` for the rest of its scope, so `global.g` would reach the local). */
-    const uint32_t fromGlobal__g = cnx_clamp_add_u32(g, 1U);
-    return fromGlobal__g;
+uint32_t fromGlobalOuterBare(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `gOuterBare` emitted as `fromGlobalOuterBare__gOuterBare` (a plain `gOuterBare` would hide the file-scope `gOuterBare` for the rest of its scope, so `global.gOuterBare` would reach the local). */
+    const uint32_t fromGlobalOuterBare__gOuterBare = cnx_clamp_add_u32(gOuterBare, 1U);
+    return fromGlobalOuterBare__gOuterBare;
 }
 
-int main(void) {
-    const uint32_t fromG = fromGlobal();
+uint32_t runOuterBare(void) {
+    const uint32_t fromG = fromGlobalOuterBare();
     if (fromG != 11) {
         return 1U;
     }
-    const uint32_t fromA = S__bump();
+    const uint32_t fromA = SOuterBare__bump();
     if (fromA != 21) {
         return 2U;
     }
-    if (g != 10) {
+    if (gOuterBare != 10) {
         return 3U;
     }
     return 0U;

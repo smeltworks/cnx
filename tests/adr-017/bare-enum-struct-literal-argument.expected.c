@@ -12,30 +12,30 @@
 // test-adr: 017
 // Tests: a struct literal passed as a call argument resolves its fields' bare
 // enum members from the parameter's type (#2020), and reaches the function by
-// reference (#1530): in C as `&(Tagged){ .c = Color__GREEN, ... }`.
-Tagged Tagged_init(void) {
-    Tagged value = { .c = Color__RED };
+// reference (#1530): in C as `&(TaggedLiteral){ .c = Color__GREEN, ... }`.
+TaggedLiteral TaggedLiteral_init(void) {
+    TaggedLiteral value = { .c = ColorLiteral__RED };
     return value;
 }
 
-bool isGreen(const Tagged* t) {
-    return t->c == Color__GREEN;
+bool isGreen(const TaggedLiteral* t) {
+    return t->c == ColorLiteral__GREEN;
 }
 
-uint32_t weight(const Tagged* t) {
+uint32_t weightLiteral(const TaggedLiteral* t) {
     return t->n;
 }
 
-int main(void) {
-    const bool g = isGreen(&(Tagged){ .c = Color__GREEN, .n = 5U });
+uint32_t runLiteral(void) {
+    const bool g = isGreen(&(TaggedLiteral){ .c = ColorLiteral__GREEN, .n = 5U });
     if (g == false) {
         return 1U;
     }
-    const bool r = isGreen(&(Tagged){ .c = Color__RED, .n = 6U });
+    const bool r = isGreen(&(TaggedLiteral){ .c = ColorLiteral__RED, .n = 6U });
     if (r == true) {
         return 2U;
     }
-    const uint32_t n = weight(&(Tagged){ .c = Color__GREEN, .n = 9U });
+    const uint32_t n = weightLiteral(&(TaggedLiteral){ .c = ColorLiteral__GREEN, .n = 9U });
     if (n != 9) {
         return 3U;
     }

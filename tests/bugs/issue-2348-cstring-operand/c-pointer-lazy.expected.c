@@ -31,16 +31,16 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-const char s[9] = "abc";
+const char sCLazy[9] = "abc";
 
-int main(void) {
+uint32_t runCLazy(void) {
     const uint32_t n = 0U;
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
-    bool cnx_tmp1 = (uint32_t) strlen(s) > 6;
+    bool cnx_tmp1 = (uint32_t) strlen(sCLazy) > 6;
     if (cnx_tmp1) {
         /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
         char cnx_tmp0[4] = "";
-        cnx_string_copy(cnx_tmp0, s + 4U, 3U);
+        cnx_string_copy(cnx_tmp0, sCLazy + 4U, 3U);
         cnx_tmp1 = strcmp(cnx_tmp0, "x") == 0;
     }
     const bool skipped = cnx_tmp1;
@@ -48,11 +48,11 @@ int main(void) {
         return 1U;
     }
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
-    bool cnx_tmp3 = (uint32_t) strlen(s) == 3;
+    bool cnx_tmp3 = (uint32_t) strlen(sCLazy) == 3;
     if (cnx_tmp3) {
         /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
         char cnx_tmp2[10] = "";
-        cnx_string_copy(cnx_tmp2, s, 9U);
+        cnx_string_copy(cnx_tmp2, sCLazy, 9U);
         {
             const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp2);
             cnx_string_copy(&cnx_tmp2[cnx_used], "d", 9U - cnx_used);
@@ -68,7 +68,7 @@ int main(void) {
     if (!cnx_tmp5) {
         /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
         char cnx_tmp4[4] = "";
-        cnx_string_copy(cnx_tmp4, s + 4U, 3U);
+        cnx_string_copy(cnx_tmp4, sCLazy + 4U, 3U);
         cnx_tmp5 = strcmp(cnx_tmp4, "x") == 0;
     }
     const bool either = cnx_tmp5;
@@ -80,7 +80,7 @@ int main(void) {
     if (n > 0) {
         /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
         char cnx_tmp6[2] = "";
-        cnx_string_copy(cnx_tmp6, s + 0U, 1U);
+        cnx_string_copy(cnx_tmp6, sCLazy + 0U, 1U);
         cnx_tmp7 = strcmp(cnx_tmp6, "a");
     } else {
         cnx_tmp7 = 5;
@@ -94,7 +94,7 @@ int main(void) {
     if (n == 0) {
         /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
         char cnx_tmp8[3] = "";
-        cnx_string_copy(cnx_tmp8, s + 1U, 2U);
+        cnx_string_copy(cnx_tmp8, sCLazy + 1U, 2U);
         cnx_tmp9 = strcmp(cnx_tmp8, "bc");
     } else {
         cnx_tmp9 = 7;

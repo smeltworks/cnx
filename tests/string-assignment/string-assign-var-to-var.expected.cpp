@@ -26,22 +26,22 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // test-execution
 // Issue #139: Test assigning string variable to another string variable
-char source[65] = "Original";
+char sourceVarVar[65] = "Original";
 
-char dest[65] = "";
+char destVarVar[65] = "";
 
 void copyString(void) {
-    cnx_string_copy(dest, source, 64U);
+    cnx_string_copy(destVarVar, sourceVarVar, 64U);
 }
 
-int main(void) {
+uint32_t runVarVar(void) {
     copyString();
-    if ((uint32_t) strlen(dest) != 8) {
+    if ((uint32_t) strlen(destVarVar) != 8) {
         return 1U;
     }
-    cnx_string_copy(source, "NewValue", 64U);
-    cnx_string_copy(dest, source, 64U);
-    if ((uint32_t) strlen(dest) != 8) {
+    cnx_string_copy(sourceVarVar, "NewValue", 64U);
+    cnx_string_copy(destVarVar, sourceVarVar, 64U);
+    if ((uint32_t) strlen(destVarVar) != 8) {
         return 2U;
     }
     const char localSrc[33] = "LocalSource";

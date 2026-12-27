@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointEnclosing {
     uint32_t p;
     uint32_t y;
-} Point;
+} PointEnclosing;
 
 /* Function prototypes */
-uint32_t point(const uint32_t p);
-uint32_t bump(const uint32_t p);
-uint32_t replace(const uint32_t q);
+uint32_t pointEnclosing(const uint32_t p);
+uint32_t bumpEnclosing(const uint32_t p);
+uint32_t replaceEnclosing(const uint32_t q);
+uint32_t runEnclosing(void);
 
 #ifdef __cplusplus
 }

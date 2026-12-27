@@ -11,17 +11,17 @@
 // #2372: a written cast is the operand's one conversion. `(u8)'A'` is cast
 // once, a cast character const folds into a static initializer, and an
 // argument under a cast is still narrowed to its own parameter.
-extern const uint8_t CH = static_cast<uint8_t>('A');
+extern const uint8_t CHCastOnce = static_cast<uint8_t>('A');
 
-extern const uint8_t first = static_cast<uint8_t>('A');
+extern const uint8_t firstCastOnce = static_cast<uint8_t>('A');
 
-uint8_t take(const uint8_t v) {
+uint8_t takeCastOnce(const uint8_t v) {
     return v;
 }
 
-int main(void) {
+uint32_t runCastOnce(void) {
     const uint32_t w = 0x1234U;
-    const uint32_t r = static_cast<uint32_t>(take(static_cast<uint8_t>(((w) & 0xFFU))));
+    const uint32_t r = static_cast<uint32_t>(takeCastOnce(static_cast<uint8_t>(((w) & 0xFFU))));
     if (r != 0x34) {
         return 1U;
     }
@@ -29,7 +29,7 @@ int main(void) {
     if (g != static_cast<uint8_t>('B')) {
         return 2U;
     }
-    if (first != static_cast<uint8_t>('A')) {
+    if (firstCastOnce != static_cast<uint8_t>('A')) {
         return 3U;
     }
     return 0U;

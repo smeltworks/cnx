@@ -23,8 +23,8 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Regression test: postfix chain ordering for reads and assignments
 // Verifies cfg.items[0].value transpiles correctly (was generating cfg.items.value[0])
-int main(void) {
-    Container cfg = {};
+uint32_t runMemberOrder(void) {
+    ContainerMemberOrder cfg = {};
     cfg.items[0].value = 100U;
     cfg.items[0].flags = 0x01U;
     cfg.items[1].value = 200U;
@@ -38,13 +38,13 @@ int main(void) {
     const uint32_t first = cfg.items[0U].value;
     const uint8_t firstFlags = cfg.items[0U].flags;
     if (sum != 600) {
-        return 1;
+        return 1U;
     }
     if (first != 100) {
-        return 2;
+        return 2U;
     }
     if (firstFlags != 0x01) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

@@ -9,16 +9,16 @@ enum ETestCategory {
     TEST_CAT_C <- 2
 }
 
-scope TestScope {
+scope TestScopeGlobalReturn {
     // Return type uses global.ETestCategory
     public global.ETestCategory getCategory() {
         return global.ETestCategory.TEST_CAT_B;
     }
 }
 
-u32 main() {
+u32 runGlobalReturn() {
     // Call the function and compare directly
-    i32 catValue <- (i32)TestScope.getCategory();
+    i32 catValue <- (i32)TestScopeGlobalReturn.getCategory();
 
     // Validate the returned value (TEST_CAT_B = 1)
     if (catValue != 1) {

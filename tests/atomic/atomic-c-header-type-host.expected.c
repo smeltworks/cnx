@@ -5,19 +5,21 @@
  * GNU/Clang extensions: GNU __atomic builtins.
  */
 
+#include "atomic-c-header-type-host.test.h"
+
 // test-execution
 // test-adr: 049
 // #2155 review 8: on a target with no interrupt mask, an `atomic` of a C
 // header integer type is a compare-exchange loop in its C type. `main`
 // crashed on this compound write; an earlier head of #2155 wrote it plainly.
 // The atomic is a local: a public global of a header type is #2248's.
-#include "atomic-c-header-type.h"
+#include "../../../../../tests/atomic/atomic-c-header-type.h"
 
 
 #include <stdint.h>
 #include <stdbool.h>
 
-int main(void) {
+uint32_t runC(void) {
     volatile int_fast16_t f = 0;
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */

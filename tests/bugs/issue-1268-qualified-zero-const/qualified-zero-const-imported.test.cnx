@@ -6,10 +6,10 @@
 // Limits.ONE_FROM_FLOAT are the nonzero controls.
 #include "zero-limits.cnx"
 
-scope Reader {
+scope ReaderConst {
     public u32 viaGlobal(u32 n) {
         u32 divided <- n / global.FILE_ZERO;
-        u32 remainder <- n % global.Limits.ZERO;
+        u32 remainder <- n % global.LimitsLimits.ZERO;
         return divided + remainder;
     }
 
@@ -18,22 +18,22 @@ scope Reader {
     }
 }
 
-u32 viaScopeName(u32 n) {
-    u32 divided <- n / Limits.ZERO;
-    u32 remainder <- n % Limits.ZERO;
-    u32 control <- n / Limits.ONE;
+u32 viaScopeNameConst(u32 n) {
+    u32 divided <- n / LimitsLimits.ZERO;
+    u32 remainder <- n % LimitsLimits.ZERO;
+    u32 control <- n / LimitsLimits.ONE;
     return divided + remainder + control;
 }
 
 f32 floatViaScopeName(f32 k) {
-    f32 divided <- k / Limits.FLOAT_ZERO;
-    f32 control <- k / Limits.FLOAT_ONE;
+    f32 divided <- k / LimitsLimits.FLOAT_ZERO;
+    f32 control <- k / LimitsLimits.FLOAT_ONE;
     return divided + control;
 }
 
 u32 floatCastViaInclude(u32 n) {
-    u32 bare <- n / ZERO_FROM_FLOAT;
-    u32 scoped <- n / Limits.Z_FROM_FLOAT;
-    u32 control <- n / Limits.ONE_FROM_FLOAT;
+    u32 bare <- n / ZERO_FROM_FLOATLimits;
+    u32 scoped <- n / LimitsLimits.Z_FROM_FLOAT;
+    u32 control <- n / LimitsLimits.ONE_FROM_FLOAT;
     return bare + scoped + control;
 }

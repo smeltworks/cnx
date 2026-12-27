@@ -2,7 +2,7 @@
 // test-cpp-only
 #include "cpp-names.hpp"
 
-void unwritten() {
+void unwrittenCpp() {
     // CONTROL -- a call that writes each element defines the array
     mut cstring[2] names;
     global.fill_cpp_names(names);

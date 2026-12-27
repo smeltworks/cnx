@@ -9,22 +9,22 @@
 
 // test-execution
 // #1701: an `f32` global behind a `u8` local takes float arithmetic. It was
-// emitted `x = (uint8_t)(x + 1.5);`.
-float x = 0.0;
+// emitted `xF32Global = (uint8_t)(xF32Global + 1.5);`.
+float xF32Global = 0.0;
 
-uint8_t f(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `x` emitted as `f__x` (a plain `x` would hide the file-scope `x` for the rest of its scope, so `global.x` would reach the local). */
-    const uint8_t f__x = 1U;
-    x += 1.5;
-    return f__x;
+uint8_t fF32Global(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `xF32Global` emitted as `fF32Global__xF32Global` (a plain `xF32Global` would hide the file-scope `xF32Global` for the rest of its scope, so `global.xF32Global` would reach the local). */
+    const uint8_t fF32Global__xF32Global = 1U;
+    xF32Global += 1.5;
+    return fF32Global__xF32Global;
 }
 
-int main(void) {
-    const uint8_t local = f();
+uint32_t runF32Global(void) {
+    const uint8_t local = fF32Global();
     if (local != 1) {
         return 2U;
     }
-    if (x != 1.5) {
+    if (xF32Global != 1.5) {
         return 1U;
     }
     return 0U;

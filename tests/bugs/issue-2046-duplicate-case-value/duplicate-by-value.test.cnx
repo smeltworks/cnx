@@ -2,7 +2,7 @@
 // test-adr: 025
 // #2046: E0713 compares what a label claims in C, not how it is written. A
 // const is written as its value, so a const beside the literal it folds to,
-// `this.X` beside the bare `X` it names, `Panel.X` beside `this.X`, and two
+// `this.X` beside the bare `X` it names, `PanelDuplicateBy.X` beside `this.X`, and two
 // consts with one value are each one C case twice, as is a header macro in
 // its bare and `global.` spellings, written by its name. A const from a char
 // literal or from a lone macro is written as that literal or macro, so it is
@@ -10,12 +10,12 @@
 // `distinct`, two consts with two values, stays silent.
 #include "dup_macro.h"
 
-u8 REAL <- 1;
-u8 ONE <- 1;
-u8 CH <- (u8)'A';
+u8 REALDuplicateBy <- 1;
+u8 ONEDuplicateBy <- 1;
+u8 CHDuplicateBy <- (u8)'A';
 u8 VIA_MACRO <- HDR_K;
 
-scope Panel {
+scope PanelDuplicateBy {
     u8 LIMIT <- 3;
 
     public u32 literal(u8 s) {
@@ -37,7 +37,7 @@ scope Panel {
             case this.LIMIT {
                 return 1;
             }
-            case Panel.LIMIT {
+            case PanelDuplicateBy.LIMIT {
                 return 2;
             }
             default {
@@ -51,7 +51,7 @@ scope Panel {
             case this.LIMIT {
                 return 1;
             }
-            case global.REAL {
+            case global.REALDuplicateBy {
                 return 2;
             }
             default {
@@ -63,10 +63,10 @@ scope Panel {
 
 u32 twoConsts(u8 s) {
     switch (s) {
-        case REAL {
+        case REALDuplicateBy {
             return 1;
         }
-        case ONE {
+        case ONEDuplicateBy {
             return 2;
         }
         default {
@@ -75,7 +75,7 @@ u32 twoConsts(u8 s) {
     }
 }
 
-u32 macro(u8 s) {
+u32 macroDuplicateBy(u8 s) {
     switch (s) {
         case HDR_K {
             return 1;
@@ -91,10 +91,10 @@ u32 macro(u8 s) {
 
 u32 fromChar(u8 s) {
     switch (s) {
-        case CH {
+        case CHDuplicateBy {
             return 1;
         }
-        case global.CH {
+        case global.CHDuplicateBy {
             return 2;
         }
         default {
@@ -103,7 +103,7 @@ u32 fromChar(u8 s) {
     }
 }
 
-u32 fromMacro(u8 s) {
+u32 fromMacroDuplicateBy(u8 s) {
     switch (s) {
         case VIA_MACRO {
             return 1;
@@ -117,7 +117,7 @@ u32 fromMacro(u8 s) {
     }
 }
 
-u32 main() {
+u32 entryDuplicateBy() {
     u32 r <- twoConsts(1);
     return r;
 }

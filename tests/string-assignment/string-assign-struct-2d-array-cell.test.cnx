@@ -2,12 +2,12 @@
 // test-no-warnings
 // #1904: a string written into one cell of a struct's string<N>[A][B] field is
 // a bounded copy into that cell, leaving the cells beside it alone.
-struct Grid {
+struct GridCell {
     string<4>[2][3] cells;
 }
 
-u32 main() {
-    mut Grid g;
+u32 runCell() {
+    mut GridCell g;
     g.cells[0][0] <- "";
     g.cells[0][1] <- "";
     g.cells[0][2] <- "";

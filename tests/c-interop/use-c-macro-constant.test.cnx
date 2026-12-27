@@ -5,7 +5,7 @@
 
 #include "c-interop/macros.h"
 
-u32 main() {
+u32 runMacroConstant() {
 
     // Test 1: Integer macro constants
     u32 max <- MAX_SIZE;

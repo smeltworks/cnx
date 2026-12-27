@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint64_t S__big(void);
-int32_t S__negated(void);
+uint64_t SSpelling__big(void);
+int32_t SSpelling__negated(void);
+uint32_t runSpelling(void);
 
 #ifdef __cplusplus
 }

@@ -5,21 +5,21 @@
 // `for` header, and each is rejected where it is written.
 
 // NEGATIVE CONTROL -- the structured form ADR-026 asks for.
-void structured() {
+void structuredOutside() {
     u32 i <- 0;
     while (i < 10 && i != 5) {
         i +<- 1;
     }
 }
 
-u32 earlyExit <- break;
+u32 earlyExitOutside <- break;
 
-void header() {
+void headerOutside() {
     for (u32 i <- continue; i < 10; i +<- 1) {
         u32 v <- i;
     }
 }
 
-scope Worker {
+scope WorkerOutside {
     u32 skipped <- continue;
 }

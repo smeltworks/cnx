@@ -4,6 +4,8 @@
  * Requires: C11.
  */
 
+#include "loop-condition.test.h"
+
 #include <stdint.h>
 
 _Static_assert(sizeof(float) == 4, "Float bit indexing requires 32-bit float");
@@ -26,7 +28,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-target-xfail: atmega328p #1709 "Float bit indexing requires 64-bit double"
 // test-no-warnings
 // Tests: #2332 - only an operand holding a struct initializer built before its statement is lowered: a float bit read on the right of && in a while condition stays in the condition, so the loop still ends
-int main(void) {
+uint32_t runLoop(void) {
     uint32_t i = 0U;
     const float x = 1.5;
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */

@@ -3,11 +3,13 @@
  * A safer C for embedded systems
  */
 
+#include "widening-unsigned.test.hpp"
+
 #include <stdint.h>
 
 // ADR-024: Test that widening conversions are implicit and safe
 // u8 -> u16 -> u32 -> u64 should all work without explicit casts
-int main(void) {
+void entryWideningUnsigned(void) {
     const uint8_t byte = 255U;
     const uint16_t word = byte;
     const uint32_t dword = word;

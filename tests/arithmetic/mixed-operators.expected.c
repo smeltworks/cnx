@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "mixed-operators.test.h"
+
 #include <stdint.h>
 
 // test-coverage: issue-152-mixed-operators
@@ -10,7 +12,7 @@
 // Tests: Issue #152 - Mixed operators at same precedence level
 // Validates that + and - operators are transpiled correctly in mixed expressions
 // Previously, all operators would become - if any - was present in the expression
-int main(void) {
+uint32_t runMixed(void) {
     uint32_t result = 50U + 30U - 20U + 10U;
     if (result != 70) {
         return 1U;

@@ -13,53 +13,53 @@
 // NEGATIVE CONTROL: `(x << 2) | 0x01` into Dual leaves LEVEL to x, so it is
 // clamped: x = 3 puts 3 in LEVEL, clamped to Peak, so the byte is 0x09.
 
-enum Mode {
+enum ModeKnown {
     Idle,
     Run,
     Fault
 }
 
-enum Level {
+enum LevelKnown {
     Low,
     High,
     Peak
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlKnown {
+    ModeKnown MODE[2],
     COUNT[6]
 }
 
-bitmap8 Dual {
-    Mode MODE[2],
-    Level LEVEL[2],
+bitmap8 DualKnown {
+    ModeKnown MODE[2],
+    LevelKnown LEVEL[2],
     COUNT[4]
 }
 
-Control STATIC_CONTROL <- (~CAST_ONE & 0xFC) | 0x01;
+ControlKnown STATIC_CONTROLKnown <- (~CAST_ONE & 0xFC) | 0x01;
 
-u8 atRunTime(u8 value) {
+u8 atRunTimeKnown(u8 value) {
     return value;
 }
 
-u32 main() {
-    u8 staticBits <- STATIC_CONTROL;
+u32 runKnown() {
+    u8 staticBits <- STATIC_CONTROLKnown;
     if (staticBits != 0xFD) {
         return 1;
     }
-    u8 x <- atRunTime(3);
-    Control local <- (x << 2) | 0x01;
+    u8 x <- atRunTimeKnown(3);
+    ControlKnown local <- (x << 2) | 0x01;
     u8 localBits <- local;
     if (localBits != 0x0D) {
         return 2;
     }
-    Dual both <- (x << 4) | 0x01;
+    DualKnown both <- (x << 4) | 0x01;
     u8 bothBits <- both;
     if (bothBits != 0x31) {
         return 3;
     }
     // NEGATIVE CONTROL
-    Dual levelUnknown <- (x << 2) | 0x01;
+    DualKnown levelUnknown <- (x << 2) | 0x01;
     u8 levelBits <- levelUnknown;
     if (levelBits != 0x09) {
         return 4;

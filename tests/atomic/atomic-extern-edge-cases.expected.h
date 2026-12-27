@@ -20,14 +20,17 @@ typedef struct TStatus {
 } TStatus;
 
 /* External variables */
-extern volatile uint32_t CONFIG;
-extern volatile uint8_t matrix[4][4];
+extern volatile uint32_t CONFIGEdge;
+extern volatile uint8_t matrixEdge[4][4];
 extern volatile int64_t bigSignedCounter;
 extern volatile uint64_t bigUnsignedCounter;
 extern volatile char statusMessage[17];
 extern volatile TStatus currentStatus;
-extern volatile uint16_t sequence;
-extern volatile int8_t temperature;
+extern volatile uint16_t sequenceEdge;
+extern volatile int8_t temperatureEdge;
+
+/* Function prototypes */
+void entryEdge(void);
 
 #ifdef __cplusplus
 }

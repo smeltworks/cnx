@@ -6,15 +6,15 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-mut u8[SLOT_COUNT] slots;
-mut bool ready <- true;
+mut u8[SLOT_COUNT] slotsIncludes;
+mut bool readyIncludes <- true;
 
-u32 main() {
-    slots[0] <- 7;
-    if (slots[0] != 7) {
+u32 runIncludes() {
+    slotsIncludes[0] <- 7;
+    if (slotsIncludes[0] != 7) {
         return 1;
     }
-    if (ready = false) {
+    if (readyIncludes = false) {
         return 2;
     }
     return 0;

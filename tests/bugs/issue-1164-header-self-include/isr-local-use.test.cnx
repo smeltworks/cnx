@@ -19,7 +19,7 @@ u32 invokeLocally() {
     return callCount;
 }
 
-u32 main() {
+u32 runUse() {
     u32 result <- invokeLocally();
     if (result != 1) {
         return 1;

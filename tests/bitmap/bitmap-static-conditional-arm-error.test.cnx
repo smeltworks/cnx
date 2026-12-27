@@ -7,14 +7,14 @@
 // the other.
 // NEGATIVE CONTROL: an arm whose result is the bitmap's largest value fits.
 
-bitmap32 Wide {
+bitmap32 WideConditional {
     LOW[16],
     HIGH[16]
 }
 
 // NEGATIVE CONTROL: 0xFFFFFFFE + 1 is 0xFFFFFFFF, inside 32 bits
-Wide FITS <- (1 = 1) ? 0xFFFFFFFE + 1 : 0;
+WideConditional FITSConditional <- (1 = 1) ? 0xFFFFFFFE + 1 : 0;
 // E0910: 0xFFFFFFFF + 1 is outside 32 bits
-Wide PAST <- (1 = 1) ? 0xFFFFFFFF + 1 : 0;
+WideConditional PAST <- (1 = 1) ? 0xFFFFFFFF + 1 : 0;
 // E0910: 1 - 2 is below zero, in the arm not taken
-Wide BELOW <- (1 = 1) ? 0 : 1 - 2;
+WideConditional BELOW <- (1 = 1) ? 0 : 1 - 2;

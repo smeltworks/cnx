@@ -45,7 +45,7 @@ u32 wrapProductThenDivide(u32 x, u32 o, u32 e) {
     return wx * wf / wd;
 }
 
-i32 identity(i32 v) {
+i32 identityMixedChain(i32 v) {
     return v;
 }
 
@@ -57,7 +57,7 @@ i32 remainderOf(i32 n, i32 d) {
     return n % d;
 }
 
-i32 wrapQuotient(i32 n, i32 d) {
+i32 wrapQuotientMixedChain(i32 n, i32 d) {
     wrap i32 wn <- n;
     wrap i32 wd <- d;
     return wn / wd;
@@ -102,7 +102,7 @@ i64 wrapWideQuotient(i64 n, i64 d) {
 }
 
 // safe_div and safe_mod report false: the divisor was not zero
-i32 safeQuotient(i32 n, i32 d) {
+i32 safeQuotientMixedChain(i32 n, i32 d) {
     mut i32 q <- 0;
     bool failed <- safe_div(q, n, d, 7);
     if (failed = true) {
@@ -166,7 +166,7 @@ i64 wrapWideRemainder(i64 n, i64 d) {
     return wn % wd;
 }
 
-i32 safeRemainder(i32 n, i32 d) {
+i32 safeRemainderMixedChain(i32 n, i32 d) {
     mut i32 r <- 1;
     bool failed <- safe_mod(r, n, d, 7);
     if (failed = true) {
@@ -175,7 +175,7 @@ i32 safeRemainder(i32 n, i32 d) {
     return r;
 }
 
-u32 main() {
+u32 runMixedChain() {
     // 4000000000 * 2 saturates to 4294967295, then / 2
     u32 r1 <- productThenDivide(4000000000, 2, 2);
     if (r1 != 2147483647) {
@@ -234,7 +234,7 @@ u32 main() {
     if (r12 != 0) {
         return 12;
     }
-    i32 r13 <- wrapQuotient(-2147483647 - 1, -1);
+    i32 r13 <- wrapQuotientMixedChain(-2147483647 - 1, -1);
     if (r13 != -2147483647 - 1) {
         return 13;
     }
@@ -267,7 +267,7 @@ u32 main() {
     if (r20 != -9223372036854775807 - 1) {
         return 20;
     }
-    i32 r21 <- safeQuotient(-2147483647 - 1, -1);
+    i32 r21 <- safeQuotientMixedChain(-2147483647 - 1, -1);
     if (r21 != 2147483647) {
         return 21;
     }
@@ -275,23 +275,23 @@ u32 main() {
     if (r22 != -2147483647 - 1) {
         return 22;
     }
-    i32 r23 <- safeRemainder(-2147483647 - 1, -1);
+    i32 r23 <- safeRemainderMixedChain(-2147483647 - 1, -1);
     if (r23 != 0) {
         return 23;
     }
     // A zero divisor is still ADR-051's: safe_div writes its default
-    i32 r24 <- safeQuotient(5, 0);
+    i32 r24 <- safeQuotientMixedChain(5, 0);
     if (r24 != -1) {
         return 24;
     }
     // The same quotient in a declaration, an argument and a condition
-    i32 low <- identity(-2147483647 - 1);
-    i32 minusOne <- identity(-1);
+    i32 low <- identityMixedChain(-2147483647 - 1);
+    i32 minusOne <- identityMixedChain(-1);
     i32 inDeclaration <- low / minusOne;
     if (inDeclaration != 2147483647) {
         return 25;
     }
-    i32 inArgument <- identity(low / minusOne);
+    i32 inArgument <- identityMixedChain(low / minusOne);
     if (inArgument != 2147483647) {
         return 26;
     }

@@ -4,29 +4,29 @@
 // in a typed target. An i32 reached a u32 through a return, an argument, an
 // array element, a struct field initializer and a ternary's arm, each at
 // exit 0. The controls stay silent: the bit reinterpret at each position.
-struct P {
+struct PSign {
     u32 x;
 }
 
-void take(u32 v) {}
+void takeSign(u32 v) {}
 
-u32 give(i32 s) {
+u32 giveSign(i32 s) {
     return s;
 }
 
-u32 giveBits(i32 s) {
+u32 giveBitsSign(i32 s) {
     return s[0, 32];
 }
 
-void positions(i32 s, u32 c) {
-    take(s);
+void positionsSign(i32 s, u32 c) {
+    takeSign(s);
     u32[2] list <- [s, 0];
-    P p <- { x: s };
+    PSign p <- { x: s };
     u32 t <- (c = 1) ? s : 0;
 
-    take(s[0, 32]);
+    takeSign(s[0, 32]);
     u32[2] bitsList <- [s[0, 32], 0];
-    P q <- { x: s[0, 32] };
+    PSign q <- { x: s[0, 32] };
     (void)list;
     (void)p;
     (void)t;

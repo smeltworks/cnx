@@ -21,34 +21,34 @@
 // same reason: `dev_spare`, a `Dev*`, into a `Dev**`, and `dev_slots`, a
 // `Dev**`, into the `Dev***` of `dev_slots_open`.
 //
-// Controls: the same handles passed to `dev_poke` and `dev_pokes`, whose
+// Controls: the same handles passed to `out_poke` and `out_pokes`, whose
 // parameters are `Dev*`, stay unchanged -- the #1722 fixtures pin that rule
 // too -- and so does `dev_slots` passed to a `Dev**`. It was briefly
 // `&dev_slots` there: the registry said only "a pointer" for a `Dev**`.
-#include "devout.h"
+#include "../../../../../../tests/bugs/issue-opaque-out-param/devout.h"
 
 #include <stdint.h>
 #include <stddef.h>
 
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-Dev* gdev = NULL;
+Dev* gdevOpaqueOut = NULL;
 
-Dev* gdevs[2] = {0};
+Dev* gdevsOpaqueOut[2] = {0};
 
-/* Scope: Board */
+/* Scope: BoardOpaqueOut */
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-static Dev* Board__held = NULL;
+static Dev* BoardOpaqueOut__held = NULL;
 
-void Board__make(void) {
-    dev_create_into(&Board__held);
+void BoardOpaqueOut__make(void) {
+    dev_create_into(&BoardOpaqueOut__held);
 }
 
-void Board__poke(void) {
-    dev_poke(Board__held);
+void BoardOpaqueOut__poke(void) {
+    out_poke(BoardOpaqueOut__held);
 }
 
-int32_t Board__pokes(void) {
-    const int32_t n = dev_pokes(Board__held);
+int32_t BoardOpaqueOut__pokes(void) {
+    const int32_t n = out_pokes(BoardOpaqueOut__held);
     return n;
 }
 
@@ -57,46 +57,46 @@ int32_t makeLocal(void) {
     /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
     Dev* d = NULL;
     dev_create_into(&d);
-    dev_poke(d);
-    dev_poke(d);
-    const int32_t n = dev_pokes(d);
+    out_poke(d);
+    out_poke(d);
+    const int32_t n = out_pokes(d);
     return n;
 }
 
-int main(void) {
-    Board__make();
-    Board__poke();
-    const int32_t held = Board__pokes();
+uint32_t runOpaqueOut(void) {
+    BoardOpaqueOut__make();
+    BoardOpaqueOut__poke();
+    const int32_t held = BoardOpaqueOut__pokes();
     if (held != 1) {
-        return 1;
+        return 1U;
     }
     const int32_t local = makeLocal();
     if (local != 2) {
-        return 2;
+        return 2U;
     }
-    dev_create_into(&gdev);
-    dev_poke(gdev);
-    const int32_t fileScope = dev_pokes(gdev);
+    dev_create_into(&gdevOpaqueOut);
+    out_poke(gdevOpaqueOut);
+    const int32_t fileScope = out_pokes(gdevOpaqueOut);
     if (fileScope != 1) {
-        return 3;
+        return 3U;
     }
-    dev_create_into(&gdevs[1U]);
-    dev_poke(gdevs[1U]);
-    const int32_t element = dev_pokes(gdevs[1U]);
+    dev_create_into(&gdevsOpaqueOut[1U]);
+    out_poke(gdevsOpaqueOut[1U]);
+    const int32_t element = out_pokes(gdevsOpaqueOut[1U]);
     if (element != 1) {
-        return 4;
+        return 4U;
     }
     dev_create_into(&dev_spare);
-    dev_poke(dev_spare);
-    const int32_t spare = dev_pokes(dev_spare);
+    out_poke(dev_spare);
+    const int32_t spare = out_pokes(dev_spare);
     if (spare != 1) {
-        return 5;
+        return 5U;
     }
     dev_slots_open(&dev_slots);
     dev_slots_fill(dev_slots);
     const int32_t ready = dev_slots_ready(dev_slots);
     if (ready != 1) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

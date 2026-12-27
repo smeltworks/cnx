@@ -57,7 +57,7 @@ uint8_t initPasses(void) {
     return n;
 }
 
-int main(void) {
+uint32_t runUpdate(void) {
     const uint8_t updates = updatePasses();
     if (updates != 1) {
         return 1U;

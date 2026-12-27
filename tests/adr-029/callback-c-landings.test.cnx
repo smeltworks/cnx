@@ -8,15 +8,15 @@
 // that parameter's `const`, which #2791 holds.
 #include "callback-c-landings.h"
 
-void onCode(u32 code) {}
+void onCodeCLandings(u32 code) {}
 
-void onTick() {}
+void onTickCLandings() {}
 
-void test() {
-    onTick tick <- onTick;
+void testCLandings() {
+    onTickCLandings tick <- onTickCLandings;
     tick_handler_t fromTick <- tick;
     ISR fromHandler <- g_tick_handler;
-    apply_code(onCode);
+    apply_code(onCodeCLandings);
     apply_code(g_code_handler);
-    apply_fixed(onCode);
+    apply_fixed(onCodeCLandings);
 }

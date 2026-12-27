@@ -31,7 +31,7 @@ float fromBytesLE(const uint8_t b0, const uint8_t b1, const uint8_t b2, const ui
     return result;
 }
 
-int main(void) {
+uint32_t runIndexing(void) {
     const float one = fromBytesLE(0x00U, 0x00U, 0x80U, 0x3FU);
     if (one != 1.0) {
         return 1U;

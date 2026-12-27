@@ -11,7 +11,7 @@ u32 skipped() {
 
 // `i +<- 0` adds zero to i, it does not set i to zero: pick(5) never enters
 // the loop, so x is read uninitialized.
-u32 pick(u32 start) {
+u32 pickSkipped(u32 start) {
     mut u32 i <- start;
     mut u32 x;
     for (i +<- 0; i < 3; i +<- 1) {

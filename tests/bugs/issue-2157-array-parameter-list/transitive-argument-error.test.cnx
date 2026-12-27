@@ -6,20 +6,20 @@
 // the array of the parameter's shape are the controls, and stay silent.
 #include "readers-chain.cnx"
 
-u8[2] small <- [1, 2];
-u8[4] full <- [1, 2, 3, 4];
+u8[2] smallArgument <- [1, 2];
+u8[4] fullArgument <- [1, 2, 3, 4];
 
-void f() {
-    u32 a <- sumFour(5);
-    u32 b <- sumFour([1, 2]);
-    u32 c <- sumFour(small);
-    u32 d <- sumFour([1, 2, 3, 4]);
-    u32 e <- sumFour(full);
+void fArgument() {
+    u32 a <- sumFourReaders(5);
+    u32 b <- sumFourReaders([1, 2]);
+    u32 c <- sumFourReaders(smallArgument);
+    u32 d <- sumFourReaders([1, 2, 3, 4]);
+    u32 e <- sumFourReaders(fullArgument);
 }
 
-scope S {
+scope SArgument {
     public void method() {
-        u32 g <- sumFour([1, 2, 3, 4, 5]);
-        u32 h <- sumFour([0*]);
+        u32 g <- sumFourReaders([1, 2, 3, 4, 5]);
+        u32 h <- sumFourReaders([0*]);
     }
 }

@@ -20,7 +20,7 @@ typedef enum {
 extern GlobalMode globalControl;
 
 /* Function prototypes */
-void S__set(void);
+void SEnum__set(void);
 
 #ifdef __cplusplus
 }

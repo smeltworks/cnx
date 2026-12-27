@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "level1.hpp"
 
 #ifdef __cplusplus
@@ -13,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void setHigh(NestedExtEnum__Config& cfg);
+void setHighNestedInclude(NestedExtEnum__Config& cfg);
+uint32_t entryNestedInclude(void);
 
 #ifdef __cplusplus
 }

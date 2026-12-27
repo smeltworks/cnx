@@ -14,12 +14,13 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EMode__IDLE = 0,
-    EMode__RUN = 1
-} EMode;
+    EModeLabels__IDLE = 0,
+    EModeLabels__RUN = 1
+} EModeLabels;
 
 /* Function prototypes */
-uint32_t pick(const EMode s);
+uint32_t pickLabels(const EModeLabels s);
+uint32_t runLabels(void);
 
 #ifdef __cplusplus
 }

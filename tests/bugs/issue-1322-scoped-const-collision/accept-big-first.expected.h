@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t Large__table[8];
-extern const uint8_t Small__table[2];
+extern const uint8_t LargeAccept__table[8];
+extern const uint8_t SmallAccept__table[2];
+
+/* Function prototypes */
+uint32_t runAccept(void);
 
 #ifdef __cplusplus
 }

@@ -25,14 +25,14 @@ static inline int8_t cnx_clamp_sub_i8(int8_t a, int32_t b) {
 // test-execution
 // ADR-013: Const i8 variable
 // Tests: const i8 declaration and read access with negative values
-extern const int8_t MIN_TEMP = -40;
+extern const int8_t MIN_TEMPI8Variable = -40;
 
 extern const int8_t MAX_TEMP = 85;
 
 extern const int8_t ZERO_POINT = 0;
 
-int main(void) {
-    const int8_t minT = MIN_TEMP;
+uint32_t runI8Variable(void) {
+    const int8_t minT = MIN_TEMPI8Variable;
     if (minT != -40) {
         return 1U;
     }
@@ -44,15 +44,15 @@ int main(void) {
     if (zero != 0) {
         return 3U;
     }
-    const int8_t range = cnx_clamp_sub_i8(MAX_TEMP, MIN_TEMP);
+    const int8_t range = cnx_clamp_sub_i8(MAX_TEMP, MIN_TEMPI8Variable);
     if (range != 125) {
         return 4U;
     }
-    if (MIN_TEMP >= ZERO_POINT) {
+    if (MIN_TEMPI8Variable >= ZERO_POINT) {
         return 5U;
     }
     const int8_t temp = -20;
-    if (temp < MIN_TEMP) {
+    if (temp < MIN_TEMPI8Variable) {
         return 6U;
     }
     if (temp > MAX_TEMP) {

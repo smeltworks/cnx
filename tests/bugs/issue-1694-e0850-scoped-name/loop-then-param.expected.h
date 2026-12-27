@@ -13,11 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t data[4];
+extern const uint32_t dataParam[4];
 
 /* Function prototypes */
-uint32_t sum(void);
-int32_t twice(const int32_t i);
+uint32_t sumParam(void);
+int32_t twiceParam(const int32_t i);
 
 #ifdef __cplusplus
 }

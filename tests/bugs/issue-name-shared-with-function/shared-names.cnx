@@ -1,5 +1,5 @@
 #include "shared-names-base.cnx"
 
-u32 next() {
-    return 40 + (step() - 41);
+u32 nextShared() {
+    return 40 + (stepBase() - 41);
 }

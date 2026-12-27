@@ -34,7 +34,7 @@ uint32_t readU32(const uint32_t arr[4], const uint32_t index) {
 }
 
 // Modify array element with compound assignment
-void incrementU32(uint32_t arr[4], const uint32_t index) {
+void incrementU32U32(uint32_t arr[4], const uint32_t index) {
     arr[index] = cnx_clamp_add_u32(arr[index], 1U);
 }
 
@@ -43,7 +43,7 @@ void copyU32(const uint32_t src[4], uint32_t dst[4], const uint32_t index) {
     dst[index] = src[index];
 }
 
-int main(void) {
+uint32_t runU32(void) {
     uint32_t buffer[4] = {0};
     buffer[0] = 0U;
     buffer[1] = 0U;
@@ -70,12 +70,12 @@ int main(void) {
         return 5U;
     }
     buffer[2] = 50U;
-    incrementU32(buffer, 2U);
+    incrementU32U32(buffer, 2U);
     if (buffer[2U] != 51) {
         return 6U;
     }
-    incrementU32(buffer, 2U);
-    incrementU32(buffer, 2U);
+    incrementU32U32(buffer, 2U);
+    incrementU32U32(buffer, 2U);
     if (buffer[2U] != 53) {
         return 7U;
     }

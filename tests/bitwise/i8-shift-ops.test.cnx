@@ -2,7 +2,7 @@
 // Signed shift operations are rejected at compile time (MISRA C:2012 Rule 10.1)
 // Left-shifting signed values is undefined behavior in C
 // Right-shifting signed values is implementation-defined in C
-void main() {
+void entryI8Ops() {
     i8 a <- 5;
     i8 result <- a << 2; // E0805: signed shift not allowed
 }

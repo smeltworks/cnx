@@ -5,24 +5,24 @@
 // method. The top-level function cells are safe-division-shape-error's.
 // Matrix cells: global variable, scope member, scope method -- same file.
 
-mut u32 q <- 0;
+mut u32 qContexts <- 0;
 
-void helper() {}
+void helperContexts() {}
 
-bool globalCount <- safe_div(q, 10, 2);
-bool globalOutput <- safe_div(helper, 10, 2, 0);
+bool globalCountContexts <- safe_div(qContexts, 10, 2);
+bool globalOutputContexts <- safe_div(helperContexts, 10, 2, 0);
 
-scope Widget {
-    bool memberCount <- safe_div(q, 10, 2);
-    bool memberOutput <- safe_div(helper, 10, 2, 0);
+scope WidgetContexts {
+    bool memberCount <- safe_div(qContexts, 10, 2);
+    bool memberOutput <- safe_div(helperContexts, 10, 2, 0);
 
     public void method() {
         mut bool err <- false;
 
         // NEGATIVE CONTROL -- the correct shape.
-        err <- safe_div(q, 10, 2, 0);
+        err <- safe_div(qContexts, 10, 2, 0);
 
-        err <- safe_mod(q, 10, 3, 0, 1);
+        err <- safe_mod(qContexts, 10, 3, 0, 1);
         err <- safe_mod(1 + 1, 10, 3, 0);
     }
 }

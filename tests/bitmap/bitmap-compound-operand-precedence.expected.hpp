@@ -14,31 +14,32 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModePrecedence__Idle = 0,
+    ModePrecedence__Run = 1,
+    ModePrecedence__Fault = 2
+} ModePrecedence;
 
 /* Bitmaps */
-/* Bitmap: Plain
+/* Bitmap: PlainPrecedence
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Plain;
-/* Bitmap: Control
+typedef uint8_t PlainPrecedence;
+/* Bitmap: ControlPrecedence
  *   COUNT: bits 0-5 (6 bits)
  *   MODE: bits 6-7 (2 bits)
  */
-typedef uint8_t Control;
+typedef uint8_t ControlPrecedence;
 
 /* External variables */
-extern Plain elements[2];
-extern uint32_t calls;
-extern volatile Plain shared;
+extern PlainPrecedence elementsPrecedence[2];
+extern uint32_t callsPrecedence;
+extern volatile PlainPrecedence sharedPrecedence;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
-uint32_t nextIndex(void);
+uint8_t atRunTimePrecedence(const uint8_t value);
+uint32_t nextIndexPrecedence(void);
+uint32_t runPrecedence(void);
 
 #ifdef __cplusplus
 }

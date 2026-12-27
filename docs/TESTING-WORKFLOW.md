@@ -267,10 +267,10 @@ vim src/cnx/TRANSPILE/3-Render/codegen/CodeGenerator.ts
 npm run typecheck
 
 # Test fix
-cnx [test-file].cnx --target host
+cnx [test-file].cnx --target host -o /tmp/out
 
-# Compare output
-diff [test].test.c [test].expected.c
+# Compare with the expected files
+npm test -- tests/[feature]/
 ```
 
 **Document if can't fix immediately:**
@@ -287,14 +287,15 @@ diff [test].test.c [test].expected.c
 
 #### Step 9: Create Expected Output Files
 
-For tests that pass, let the harness write the snapshots:
+For tests that pass, let the test runner write the expected files:
 
 ```bash
 npm test -- tests/[feature]/ --update
 ```
 
-It transpiles each fixture for its target (host unless it names one) and writes
-its `.expected.*` files. A plain `npm test` only compares them.
+It transpiles each test for its target (host unless it names one) and writes
+its `.expected.*` files. A plain `npm test` only compares them. The generated
+files themselves go below `.cnx/tests/` and are not committed.
 
 **Output:** `.expected.c` files for snapshot testing
 
@@ -584,7 +585,7 @@ vim grammar/Cnx.g4                     # Fix grammar
 vim BUG-DISCOVERED-[feature].md       # Document bugs
 
 # Phase 4: Documentation
-cp test.c test.expected.c              # Create expected outputs
+npm test -- tests/[feature] --update   # Write the expected files
 vim tests/[feature]/README.md          # Document tests
 vim docs/coverage.md                    # Update coverage
 

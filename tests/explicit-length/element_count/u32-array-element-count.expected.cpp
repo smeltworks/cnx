@@ -10,19 +10,19 @@
 // test-execution
 // Tests .type_element_count property for arrays (ADR-058)
 // element_count returns the number of elements in an array
-uint32_t globalArr[16] = {};
+uint32_t globalArrU32Element[16] = {};
 
-/* Scope: TestScope */
+/* Scope: TestScopeU32Element */
 
-uint32_t TestScope__getGlobalArrayElementCount(void) {
+uint32_t TestScopeU32Element__getGlobalArrayElementCount(void) {
     return 16;
 }
-static const uint32_t TestScope__scopeArr[16] = {};
+static const uint32_t TestScopeU32Element__scopeArr[16] = {};
 
-uint32_t TestScope__getScopeArrayElementCount(void) {
+uint32_t TestScopeU32Element__getScopeArrayElementCount(void) {
     return 16;
 }
-const uint32_t TestScope__publicArr[16] = {};
+const uint32_t TestScopeU32Element__publicArr[16] = {};
 
 uint32_t checkArrayElementCount(const uint32_t arr[16]) {
     return 16;
@@ -30,37 +30,37 @@ uint32_t checkArrayElementCount(const uint32_t arr[16]) {
 
 /* Scope: U32ArrayElementCount */
 
-int main(void) {
-    globalArr[0] = 100000U;
+uint32_t runU32Element(void) {
+    globalArrU32Element[0] = 100000U;
     if (16 != 16) {
-        return 1;
+        return 1U;
     }
-    uint32_t result = TestScope__getGlobalArrayElementCount();
+    uint32_t result = TestScopeU32Element__getGlobalArrayElementCount();
     if (result != 16) {
-        return 2;
+        return 2U;
     }
-    result = TestScope__getScopeArrayElementCount();
+    result = TestScopeU32Element__getScopeArrayElementCount();
     if (result != 16) {
-        return 3;
+        return 3U;
     }
     if (16 != 16) {
-        return 4;
+        return 4U;
     }
     uint32_t localArr[16] = {};
     localArr[0] = 100000U;
     if (16 != 16) {
-        return 5;
+        return 5U;
     }
     uint32_t testArr[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
     testArr[0] = 100000U;
     result = checkArrayElementCount(testArr);
     if (result != 16) {
-        return 6;
+        return 6U;
     }
     U32ArrayElementCount__TestStruct ts = {};
     ts.arr[0] = 100000U;
     if (16 != 16) {
-        return 7;
+        return 7U;
     }
-    return 0;
+    return 0U;
 }

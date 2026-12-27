@@ -11,25 +11,25 @@
 // test-execution
 // Tests .type_bit_length property for bool type (ADR-058)
 // Bool storage size is 8 bits (1 byte)
-extern const bool globalBool = !false;
+extern const bool globalBoolBoolBit = !false;
 
 /* Scope: BoolBitLen */
 
-int main(void) {
+uint32_t runBoolBit(void) {
     if (((uint32_t)sizeof(bool) * 8U) != 8) {
-        return 10;
+        return 10U;
     }
     if (1 != 1) {
-        return 1;
+        return 1U;
     }
     const bool localBool = !true;
     if (1 != 1) {
-        return 2;
+        return 2U;
     }
     BoolBitLen__TestStruct ts = {};
     ts.flag = !false;
     if (1 != 1) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

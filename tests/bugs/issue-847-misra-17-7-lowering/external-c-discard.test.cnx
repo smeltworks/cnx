@@ -6,7 +6,7 @@
 // on the next line must stay silent -- there is nothing to discard.
 #include "discard-c-lib.h"
 
-i32 main() {
+i32 entryExternal() {
     cLibDoThing();
     cLibGetValue();
     return 0;

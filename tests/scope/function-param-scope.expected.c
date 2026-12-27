@@ -10,32 +10,32 @@
 //
 // Multiple functions can have parameters with the same name because
 // parameters are local to their function scope.
-/* Scope: Math */
+/* Scope: MathFunctionParam */
 
-float Math__add(const float x, const float y) {
+float MathFunctionParam__add(const float x, const float y) {
     return x + y;
 }
 
-float Math__multiply(const float x, const float y) {
+float MathFunctionParam__multiply(const float x, const float y) {
     return x * y;
 }
 
-float Math__subtract(const float x, const float y) {
+float MathFunctionParam__subtract(const float x, const float y) {
     return x - y;
 }
 
 // Global function also using common parameter names
-float divide(const float x, const float y) {
+float divideFunctionParam(const float x, const float y) {
     return x / y;
 }
 
 // NOTE (ADR-063 / #1117): these calls used to be written `Math_add(...)`,
 // spelling the generated C name directly. That only worked because the
 // symbol table was keyed by the qualified name, leaking generated naming
-// into the source namespace. `Math.add(...)` is the correct cnx syntax.
-int main(void) {
-    float result = Math__add(1.0, 2.0);
-    result = Math__multiply(3.0, 4.0);
-    result = Math__subtract(5.0, 2.0);
-    result = divide(10.0, 2.0);
+// into the source namespace. `MathFunctionParam.add(...)` is the correct cnx syntax.
+void entryFunctionParam(void) {
+    float result = MathFunctionParam__add(1.0, 2.0);
+    result = MathFunctionParam__multiply(3.0, 4.0);
+    result = MathFunctionParam__subtract(5.0, 2.0);
+    result = divideFunctionParam(10.0, 2.0);
 }

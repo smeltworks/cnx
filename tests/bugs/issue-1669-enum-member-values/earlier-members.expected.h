@@ -6,23 +6,28 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    EPerm__READ = 1,
-    EPerm__WRITE = 2,
-    EPerm__RW = 3,
-    EPerm__EXEC = 4,
-    EPerm__ALL = 7
-} EPerm;
+    EPermMembers__READ = 1,
+    EPermMembers__WRITE = 2,
+    EPermMembers__RW = 3,
+    EPermMembers__EXEC = 4,
+    EPermMembers__ALL = 7
+} EPermMembers;
 typedef enum {
-    EMode__SLOW = 0,
-    EMode__FAST = 1,
-    EMode__DEFAULT = 1
-} EMode;
+    EModeMembers__SLOW = 0,
+    EModeMembers__FAST = 1,
+    EModeMembers__DEFAULT = 1
+} EModeMembers;
+
+/* Function prototypes */
+uint32_t runMembers(void);
 
 #ifdef __cplusplus
 }

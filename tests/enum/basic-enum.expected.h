@@ -6,33 +6,38 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    State__IDLE = 0,
-    State__RUNNING = 1,
-    State__PAUSED = 2,
-    State__ERROR = 3
-} State;
+    StateBasicEnum__IDLE = 0,
+    StateBasicEnum__RUNNING = 1,
+    StateBasicEnum__PAUSED = 2,
+    StateBasicEnum__ERROR = 3
+} StateBasicEnum;
 typedef enum {
-    Command__READ = 1,
-    Command__WRITE = 2,
-    Command__ERASE = 4,
-    Command__RESET = 255
-} Command;
+    CommandBasicEnum__READ = 1,
+    CommandBasicEnum__WRITE = 2,
+    CommandBasicEnum__ERASE = 4,
+    CommandBasicEnum__RESET = 255
+} CommandBasicEnum;
 typedef enum {
-    Flags__NONE = 0,
-    Flags__READABLE = 1,
-    Flags__WRITABLE = 2,
-    Flags__EXECUTABLE = 4
-} Flags;
+    FlagsBasicEnum__NONE = 0,
+    FlagsBasicEnum__READABLE = 1,
+    FlagsBasicEnum__WRITABLE = 2,
+    FlagsBasicEnum__EXECUTABLE = 4
+} FlagsBasicEnum;
 
 /* External variables */
-extern State currentState;
-extern const Command lastCmd;
+extern StateBasicEnum currentState;
+extern const CommandBasicEnum lastCmd;
+
+/* Function prototypes */
+uint32_t runBasicEnum(void);
 
 #ifdef __cplusplus
 }

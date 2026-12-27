@@ -7,7 +7,7 @@
 
 // Issue #895 Bug B: Opaque type local variables should be pointers
 // when initialized from a C function returning pointer to opaque type.
-#include "widget.h"
+#include "../../../../../../tests/bugs/issue-895-opaque-locals/widget.h"
 
 #include <stdint.h>
 

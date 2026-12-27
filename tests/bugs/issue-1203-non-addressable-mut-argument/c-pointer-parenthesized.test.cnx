@@ -6,7 +6,7 @@
 
 #include "c-fill.h"
 
-u32 main() {
+u32 runPointer() {
     mut u32 x <- 0;
     cfill((x));
     if (x != 7) {

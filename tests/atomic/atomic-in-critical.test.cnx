@@ -3,49 +3,49 @@
 // Note: Compilation test only - ARM-specific code
 #pragma target teensy41
 
-atomic u32 sharedCounter <- 0;
+atomic u32 sharedCounterCritical <- 0;
 
-atomic wrap u16 sequence <- 0;
+atomic wrap u16 sequenceCritical <- 0;
 
-mut u8[64] buffer;
+mut u8[64] bufferCritical;
 
-mut u32 writeIdx <- 0;
+mut u32 writeIdxCritical <- 0;
 
 // Atomic operation within critical section
 void criticalUpdate() {
     critical {
-        sharedCounter +<- 1;
-        sequence +<- 1;
+        sharedCounterCritical +<- 1;
+        sequenceCritical +<- 1;
     }
 }
 
 // Mixed atomic and non-atomic in critical
 void enqueueWithCount(u8 data) {
     critical {
-        buffer[writeIdx] <- data;
-        writeIdx +<- 1;
-        sharedCounter +<- 1; // Track total enqueues
+        bufferCritical[writeIdxCritical] <- data;
+        writeIdxCritical +<- 1;
+        sharedCounterCritical +<- 1; // Track total enqueues
     }
 }
 
 // Multiple atomic operations in critical
 void batchUpdate(u32 delta) {
     critical {
-        sharedCounter +<- delta;
-        sequence +<- 1;
+        sharedCounterCritical +<- delta;
+        sequenceCritical +<- 1;
     }
 }
 
 // Read and write atomic in critical
 void conditionalIncrement() {
     critical {
-        if (sharedCounter < 1000) {
-            sharedCounter +<- 1;
+        if (sharedCounterCritical < 1000) {
+            sharedCounterCritical +<- 1;
         }
     }
 }
 
-void main() {
+void entryCritical() {
     criticalUpdate();
     enqueueWithCount(0xAB);
     batchUpdate(10);

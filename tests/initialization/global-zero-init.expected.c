@@ -12,20 +12,20 @@
 // ADR-015: Global zero storage
 // Tests: a global with no initializer is stored as zero, never garbage, and
 // the program defines it before any read (zero-storage-read-error reads first)
-uint32_t counter = 0;
+uint32_t counterGlobalZero = 0;
 
-int32_t offset = 0;
+int32_t offsetGlobalZero = 0;
 
-bool flag = !true;
+bool flagGlobalZero = !true;
 
-uint8_t byte = 0;
+uint8_t byteGlobalZero = 0;
 
-int main(void) {
-    counter = 7U;
-    offset = -7;
-    flag = !false;
-    byte = 9U;
-    if (counter == 7 && offset == -7 && flag == true && byte == 9) {
+uint32_t runGlobalZero(void) {
+    counterGlobalZero = 7U;
+    offsetGlobalZero = -7;
+    flagGlobalZero = !false;
+    byteGlobalZero = 9U;
+    if (counterGlobalZero == 7 && offsetGlobalZero == -7 && flagGlobalZero == true && byteGlobalZero == 9) {
         return 0U;
     }
     return 1U;

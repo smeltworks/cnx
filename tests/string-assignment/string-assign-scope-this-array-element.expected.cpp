@@ -28,33 +28,33 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-no-warnings
 // #1903: a string written through `this.` into an element of the scope's own
 // string<N>[M] variable is a bounded copy into the scope-qualified variable.
-/* Scope: Lab */
-char Lab__tags[2][9] = {};
-char Lab__label[9] = "";
+/* Scope: LabScopeElement */
+char LabScopeElement__tags[2][9] = {};
+char LabScopeElement__label[9] = "";
 
-void Lab__set(void) {
-    cnx_string_copy(Lab__tags[0], "x", 8U);
-    cnx_string_copy(Lab__tags[1], "second", 8U);
-    cnx_string_copy(Lab__label, "ok", 8U);
+void LabScopeElement__set(void) {
+    cnx_string_copy(LabScopeElement__tags[0], "x", 8U);
+    cnx_string_copy(LabScopeElement__tags[1], "second", 8U);
+    cnx_string_copy(LabScopeElement__label, "ok", 8U);
 }
 
-uint32_t Lab__firstLength(void) {
-    return (uint32_t) strlen(Lab__tags[0U]);
+uint32_t LabScopeElement__firstLength(void) {
+    return (uint32_t) strlen(LabScopeElement__tags[0U]);
 }
 
-int main(void) {
-    Lab__set();
-    if (strcmp(Lab__tags[0U], "x") != 0) {
+uint32_t runScopeElement(void) {
+    LabScopeElement__set();
+    if (strcmp(LabScopeElement__tags[0U], "x") != 0) {
         return 1U;
     }
-    if (strcmp(Lab__tags[1U], "second") != 0) {
+    if (strcmp(LabScopeElement__tags[1U], "second") != 0) {
         return 2U;
     }
-    const uint32_t n = Lab__firstLength();
+    const uint32_t n = LabScopeElement__firstLength();
     if (n != 1) {
         return 3U;
     }
-    if (strcmp(Lab__label, "ok") != 0) {
+    if (strcmp(LabScopeElement__label, "ok") != 0) {
         return 4U;
     }
     return 0U;

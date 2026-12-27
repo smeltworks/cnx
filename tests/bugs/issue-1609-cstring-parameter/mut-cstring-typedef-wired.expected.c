@@ -12,47 +12,47 @@
 // cstring` was `const char**`: C read the text's bytes as a pointer, and C++
 // did not compile. A read-only one, passed on where C takes the pointer's
 // address, lost its `&`.
-#include "mut-cstring-typedef-wired.h"
+#include "../../../../../../tests/bugs/issue-1609-cstring-parameter/mut-cstring-typedef-wired.h"
 
 #include <stdint.h>
 #include <string.h>
 
-const char* louder = "louder";
+const char* louderTypedefWired = "louder";
 
-const char* lastSeen = "init";
+const char* lastSeenTypedefWired = "init";
 
 const char* lastRebound = "init";
 
-char letter = 'x';
+char letterTypedefWired = 'x';
 
 void onFrozen(const char* msg) {
     /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
     const char* cnx_copied_msg = msg;
-    lastSeen = cnx_copied_msg;
-    cnx_copied_msg = louder;
+    lastSeenTypedefWired = cnx_copied_msg;
+    cnx_copied_msg = louderTypedefWired;
     lastRebound = cnx_copied_msg;
 }
 
 void onPlain(const char* msg) {
-    letter = first_letter(&msg);
+    letterTypedefWired = first_letter(&msg);
 }
 
-int main(void) {
+uint32_t runTypedefWired(void) {
     hear_frozen(onFrozen);
-    if (strcmp(lastSeen, "frozen") != 0) {
-        return 1;
+    if (strcmp(lastSeenTypedefWired, "frozen") != 0) {
+        return 1U;
     }
     if (strcmp(lastRebound, "louder") != 0) {
-        return 2;
+        return 2U;
     }
     const char* word = "direct";
     onFrozen(word);
-    if (strcmp(lastSeen, "direct") != 0) {
-        return 3;
+    if (strcmp(lastSeenTypedefWired, "direct") != 0) {
+        return 3U;
     }
     hear_plain(onPlain);
-    if (letter != 'p') {
-        return 4;
+    if (letterTypedefWired != 'p') {
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

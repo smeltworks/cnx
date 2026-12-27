@@ -11,22 +11,22 @@
 // is not.
 #include "hw-globals.h"
 
-volatile mut u32 idx <- 0;
+volatile mut u32 idxHeaderVolatile <- 0;
 
-void bump(mut u32 n) {
+void bumpHeaderVolatile(mut u32 n) {
     n <- n + 1;
 }
 
-void main() {
-    bump(hw_flag);
-    bump(hw_plain);
-    bump(hw_reg);
-    bump(hw_plain_reg);
-    bump(regs.status);
-    bump(regs.config);
-    bump(hw_arr[1]);
-    bump(hw_plain_arr[1]);
-    bump(regs_table[idx].config);
-    bump((device.regs).config);
-    bump(device.buffer[1]);
+void entryHeaderVolatile() {
+    bumpHeaderVolatile(hw_flag);
+    bumpHeaderVolatile(hw_plain);
+    bumpHeaderVolatile(hw_reg);
+    bumpHeaderVolatile(hw_plain_reg);
+    bumpHeaderVolatile(regs.status);
+    bumpHeaderVolatile(regs.config);
+    bumpHeaderVolatile(hw_arr[1]);
+    bumpHeaderVolatile(hw_plain_arr[1]);
+    bumpHeaderVolatile(regs_table[idxHeaderVolatile].config);
+    bumpHeaderVolatile((device.regs).config);
+    bumpHeaderVolatile(device.buffer[1]);
 }

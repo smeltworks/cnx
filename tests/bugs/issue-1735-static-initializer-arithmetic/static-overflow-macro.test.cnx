@@ -16,4 +16,4 @@ u8 N8 <- STATIC_BIG + A8;
 u8 Alone <- STATIC_BIG;
 u16 WM <- STATIC_BIG + (u16)A8;
 
-void main() {}
+void entryOverflowMacro() {}

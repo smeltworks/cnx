@@ -12,7 +12,7 @@
 // member, is C++'s to type. A header's own object was left to it; one a cnx
 // declaration holds was an internal error: "2.1 types every cnx value that
 // lands in a place". CONTROL: `listed` and `count`, whose types cnx reads.
-#include "counter.hpp"
+#include "../../../../../../tests/bugs/issue-1609-class-subscript/counter.hpp"
 
 #include <stdint.h>
 

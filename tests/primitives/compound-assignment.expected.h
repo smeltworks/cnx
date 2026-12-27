@@ -13,12 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t brightness;
-extern uint16_t sensorValue;
-extern uint32_t counter;
+extern uint8_t brightnessAssignment;
+extern uint16_t sensorValueAssignment;
+extern uint32_t counterAssignment;
 
 /* Function prototypes */
-void update(void);
+void updateAssignment(void);
 
 #ifdef __cplusplus
 }

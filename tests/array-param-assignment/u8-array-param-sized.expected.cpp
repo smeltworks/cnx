@@ -14,7 +14,7 @@ void writeToSized(uint8_t arr[8], const uint32_t index, const uint8_t value) {
     arr[index] = value;
 }
 
-int main(void) {
+uint32_t runSized(void) {
     uint8_t buffer[8] = {};
     buffer[0] = 0U;
     writeToSized(buffer, 0U, 42U);

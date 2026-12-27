@@ -4,7 +4,7 @@
 // Validates: Implicit widening from smaller to larger unsigned types is safe
 // Coverage: u8 -> u16 -> u32 -> u64 widening chain
 
-u32 main() {
+u32 runTypeWidening() {
     // Test u8 -> u16 widening
     u8 byte <- 255;
     u16 word <- byte;

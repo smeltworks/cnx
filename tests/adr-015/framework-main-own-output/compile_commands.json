@@ -6,13 +6,13 @@
   },
   {
     "directory": ".",
-    "command": "cc -c own-output-defines.test.c",
-    "file": "own-output-defines.test.c"
+    "command": "cc -c ../../../.cnx/tests/tests.adr-015.framework-main-own-output.own-output-defines-host-c/tests/adr-015/framework-main-own-output/own-output-defines.test.c",
+    "file": "../../../.cnx/tests/tests.adr-015.framework-main-own-output.own-output-defines-host-c/tests/adr-015/framework-main-own-output/own-output-defines.test.c"
   },
   {
     "directory": ".",
-    "command": "c++ -c own-output-defines.test.cpp",
-    "file": "own-output-defines.test.cpp"
+    "command": "c++ -c ../../../.cnx/tests/tests.adr-015.framework-main-own-output.own-output-defines-host-c/tests/adr-015/framework-main-own-output/own-output-defines.test.cpp",
+    "file": "../../../.cnx/tests/tests.adr-015.framework-main-own-output.own-output-defines-host-c/tests/adr-015/framework-main-own-output/own-output-defines.test.cpp"
   },
   {
     "directory": ".",

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "clamp-i64.test.h"
+
 #include <stdint.h>
 #include <limits.h>
 
@@ -30,7 +32,7 @@ static inline int64_t cnx_clamp_sub_i64(int64_t a, int64_t b) {
 // Tests: clamp modifier for i64 type (-9223372036854775808 to 9223372036854775807)
 // Validates overflow clamps to INT64_MAX, underflow clamps to INT64_MIN
 // ADR-044: Per-variable overflow semantics
-int main(void) {
+uint32_t runClampI64(void) {
     int64_t val = 9223372036854775800;
     val = cnx_clamp_add_i64(val, 10);
     if (val != 9223372036854775807) {

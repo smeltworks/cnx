@@ -3,14 +3,16 @@
  * A safer C for embedded systems
  */
 
+#include "header-direct-control.test.h"
+
 // Issue #1881 control: main includes lib/hw.h itself, so its function,
 // variable and type are all visible here.
-#include "lib/hw.h"
+#include "../../../../../../tests/bugs/issue-1881-macro-reached-through-cnx/lib/hw.h"
 #include "lib/hw-user.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t entryControl(void) {
     hw_reset();
     const int32_t count = hw_count;
     const hw_dev_t dev = { .id = 1 };

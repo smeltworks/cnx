@@ -23,37 +23,37 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // test-adr: 029
 // #2005 control: each function declares its own callable, so both calls bind.
-/* Scope: Timing */
+/* Scope: TimingOwn */
 
-uint32_t Timing__Config(void) {
+uint32_t TimingOwn__Config(void) {
     return 7U;
 }
 
-void tick(void) {
+void tickOwn(void) {
 }
 
-void a(void) {
-    const ISR handler = tick;
+void aOwn(void) {
+    const ISR handler = tickOwn;
     handler();
 }
 
-void b(void) {
-    const ISR handler = tick;
+void bOwn(void) {
+    const ISR handler = tickOwn;
     handler();
 }
 
-uint32_t c(Timing__Config_fp cb) {
+uint32_t cOwn(TimingOwn__Config_fp cb) {
     return cb();
 }
 
-uint32_t d(Timing__Config_fp cb) {
+uint32_t dOwn(TimingOwn__Config_fp cb) {
     return cb();
 }
 
-int main(void) {
-    a();
-    b();
-    const uint32_t sum = cnx_clamp_add_u32(c(Timing__Config), d(Timing__Config));
+uint32_t runOwn(void) {
+    aOwn();
+    bOwn();
+    const uint32_t sum = cnx_clamp_add_u32(cOwn(TimingOwn__Config), dOwn(TimingOwn__Config));
     if (sum != 14) {
         return 1U;
     }

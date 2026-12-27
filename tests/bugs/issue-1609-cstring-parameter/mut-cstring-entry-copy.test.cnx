@@ -8,109 +8,109 @@
 // and a `mut` integer is written through its pointer, so its caller sees it.
 #include "entry-copy.h"
 
-cstring louder <- "louder";
-mut cstring lastSeen <- "init";
-mut cstring label <- "global";
+cstring louderEntryCopy <- "louder";
+mut cstring lastSeenEntryCopy <- "init";
+mut cstring labelEntryCopy <- "global";
 
 // Hides a file-scope name, so its C name moves, and its local's follows it
-void hide(mut cstring label) {
-    label <- louder;
-    lastSeen <- label;
+void hide(mut cstring labelEntryCopy) {
+    labelEntryCopy <- louderEntryCopy;
+    lastSeenEntryCopy <- labelEntryCopy;
 }
 
 // Written on one path only
-void choose(mut cstring name, bool loud) {
+void chooseEntryCopy(mut cstring name, bool loud) {
     if (loud = true) {
-        name <- louder;
+        name <- louderEntryCopy;
     }
-    lastSeen <- name;
+    lastSeenEntryCopy <- name;
 }
 
 // Written by C, through its address
 u32 retarget(mut cstring name) {
     u32 length <- point_elsewhere(name);
-    lastSeen <- name;
+    lastSeenEntryCopy <- name;
     return length;
 }
 
 // Passed on: the function called writes a copy of its own
-void forward(mut cstring name) {
+void forwardEntryCopy(mut cstring name) {
     hide(name);
-    lastSeen <- name;
+    lastSeenEntryCopy <- name;
 }
 
 // A block's local of the same name is a variable of its own
 void shadow(mut cstring name) {
-    name <- louder;
+    name <- louderEntryCopy;
     if (name = "louder") {
         cstring name <- "inner";
-        lastSeen <- name;
+        lastSeenEntryCopy <- name;
     }
 }
 
-scope Console {
+scope ConsoleEntryCopy {
     public void show(mut cstring text) {
-        text <- louder;
-        lastSeen <- text;
+        text <- louderEntryCopy;
+        lastSeenEntryCopy <- text;
     }
 }
 
 // CONTROL
-void note(cstring text) {
-    lastSeen <- text;
+void noteEntryCopy(cstring text) {
+    lastSeenEntryCopy <- text;
 }
 
 // CONTROL
-void grow(mut u32 count) {
+void growEntryCopy(mut u32 count) {
     count +<- 1;
 }
 
-i32 main() {
+u32 runEntryCopy() {
     mut cstring spoken <- "ready";
     hide(spoken);
-    if (lastSeen != "louder") {
+    if (lastSeenEntryCopy != "louder") {
         return 1;
     }
-    choose(spoken, true);
-    if (lastSeen != "louder") {
+    chooseEntryCopy(spoken, true);
+    if (lastSeenEntryCopy != "louder") {
         return 2;
     }
-    choose(spoken, false);
-    if (lastSeen != "ready") {
+    chooseEntryCopy(spoken, false);
+    if (lastSeenEntryCopy != "ready") {
         return 3;
     }
     u32 length <- retarget(spoken);
     if (length != 5) {
         return 4;
     }
-    if (lastSeen != "hello") {
+    if (lastSeenEntryCopy != "hello") {
         return 5;
     }
-    forward(spoken);
-    if (lastSeen != "ready") {
+    forwardEntryCopy(spoken);
+    if (lastSeenEntryCopy != "ready") {
         return 6;
     }
     shadow(spoken);
-    if (lastSeen != "inner") {
+    if (lastSeenEntryCopy != "inner") {
         return 7;
     }
-    Console.show(spoken);
-    if (lastSeen != "louder") {
+    ConsoleEntryCopy.show(spoken);
+    if (lastSeenEntryCopy != "louder") {
         return 8;
     }
-    note(spoken);
-    if (lastSeen != "ready") {
+    noteEntryCopy(spoken);
+    if (lastSeenEntryCopy != "ready") {
         return 9;
     }
-    if (label != "global") {
+    if (labelEntryCopy != "global") {
         return 10;
     }
     mut u32 count <- 1;
-    grow(count);
+    growEntryCopy(count);
     if (count != 2) {
         return 11;
     }
-    spoken <- louder;
+    spoken <- louderEntryCopy;
     if (spoken != "louder") {
         return 12;
     }

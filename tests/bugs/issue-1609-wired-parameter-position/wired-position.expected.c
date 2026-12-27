@@ -16,7 +16,7 @@
 //   read-only `Dev[2]` is; the const was looked for before the first `*`;
 // - `uint32_t (*source)(void)` points to a function, which is a value and has
 //   no const to match.
-#include "wired-position.h"
+#include "../../../../../../tests/bugs/issue-1609-wired-parameter-position/wired-position.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -56,12 +56,12 @@ uint32_t seenPort = 0U;
 
 uint32_t seenTime = 0U;
 
-uint32_t tick(void) {
+uint32_t tickPosition(void) {
     return 1U;
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void onLabel(char cnx_return[9], const Point* where) {
+void onLabelPosition(char cnx_return[9], const Point* where) {
     seenX = (*where).x;
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     cnx_string_copy(cnx_return, "label", 8U);
@@ -69,7 +69,7 @@ void onLabel(char cnx_return[9], const Point* where) {
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void onPair(uint32_t cnx_return[2], const uint32_t first) {
+void onPairPosition(uint32_t cnx_return[2], const uint32_t first) {
     const uint32_t pair[2] = {first, cnx_clamp_add_u32(first, 1U)};
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 2U; cnx_tmp0++) {
@@ -86,33 +86,33 @@ void onSwap(Dev* ports[2]) {
     ports[0] = ports[1U];
 }
 
-void onClock(tick_fp source) {
+void onClock(tickPosition_fp source) {
     seenTime = source();
 }
 
-int main(void) {
-    const uint32_t labelled = hear_label(onLabel);
+uint32_t runPosition(void) {
+    const uint32_t labelled = hear_label(onLabelPosition);
     if (labelled != 1) {
-        return 1;
+        return 1U;
     }
     if (seenX != 3) {
-        return 2;
+        return 2U;
     }
-    const uint32_t second = hear_pair(onPair);
+    const uint32_t second = hear_pair(onPairPosition);
     if (second != 6) {
-        return 3;
+        return 3U;
     }
     hear_ports(onPorts);
     if (seenPort != 20) {
-        return 4;
+        return 4U;
     }
     const uint32_t swapped = hear_swap(onSwap);
     if (swapped != 20) {
-        return 5;
+        return 5U;
     }
     hear_clock(onClock);
     if (seenTime != 7) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

@@ -13,17 +13,20 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Inner {
+typedef struct InnerSubjects {
     uint8_t arr[6];
-} Inner;
-typedef struct Outer {
-    Inner inners[2];
+} InnerSubjects;
+typedef struct OuterSubjects {
+    InnerSubjects inners[2];
     uint8_t arr[3];
-} Outer;
+} OuterSubjects;
 
 /* External variables */
-extern Outer sarr[2];
-extern const char names[3][9];
+extern OuterSubjects sarrSubjects[2];
+extern const char namesSubjects[3][9];
+
+/* Function prototypes */
+uint32_t runSubjects(void);
 
 #ifdef __cplusplus
 }

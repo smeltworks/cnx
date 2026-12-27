@@ -7,20 +7,20 @@
 // CONTROL: HIGH, from `(u32)7.99`, is 7 -- the cast truncates, it does not
 // round.
 
-enum Level {
+enum LevelFloatEnum {
     LOW <- (u32)2.5,
     NEXT,
     HIGH <- (u32)7.99
 }
 
-u32 main() {
-    if ((u32)Level.LOW != 2) {
+u32 runFloatEnum() {
+    if ((u32)LevelFloatEnum.LOW != 2) {
         return 1;
     }
-    if ((u32)Level.NEXT != 3) {
+    if ((u32)LevelFloatEnum.NEXT != 3) {
         return 2;
     }
-    if ((u32)Level.HIGH != 7) {
+    if ((u32)LevelFloatEnum.HIGH != 7) {
         return 3;
     }
     return 0;

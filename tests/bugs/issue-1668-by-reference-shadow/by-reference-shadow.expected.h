@@ -13,18 +13,19 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t x;
-extern const uint8_t buf[4];
+extern uint32_t xByReference;
+extern const uint8_t bufByReference[4];
 
 /* Function prototypes */
-void bump(uint32_t* v);
-uint8_t first(const uint8_t b[4]);
-uint32_t Sc__shadowed(void);
-uint32_t Sc__control(void);
-uint8_t Sc__shadowedArray(void);
-uint8_t Sc__controlArray(void);
-uint32_t local(void);
+void bumpByReference(uint32_t* v);
+uint8_t firstByReference(const uint8_t b[4]);
+uint32_t ScByReference__shadowed(void);
+uint32_t ScByReference__control(void);
+uint8_t ScByReference__shadowedArray(void);
+uint8_t ScByReference__controlArray(void);
+uint32_t localByReference(void);
 uint8_t localArray(void);
+uint32_t runByReference(void);
 
 #ifdef __cplusplus
 }

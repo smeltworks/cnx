@@ -11,22 +11,22 @@
 // test-execution
 // Tests: assign struct enum field to local enum variable (bug fix)
 // Validates that enum-typed fields in structs can be read via global prefix
-TInput TInput_init(void) {
-    TInput value = { .assignedValue = EValueId__VALUE_A };
+TInputEnumStruct TInputEnumStruct_init(void) {
+    TInputEnumStruct value = { .assignedValue = EValueIdEnumStruct__VALUE_A };
     return value;
 }
 
-TInput input = { .assignedValue = EValueId__VALUE_A };
+TInputEnumStruct inputEnumStruct = { .assignedValue = EValueIdEnumStruct__VALUE_A };
 
-int main(void) {
-    input.assignedValue = EValueId__VALUE_B;
-    const EValueId val = input.assignedValue;
-    if (val != EValueId__VALUE_B) {
+uint32_t runEnumStruct(void) {
+    inputEnumStruct.assignedValue = EValueIdEnumStruct__VALUE_B;
+    const EValueIdEnumStruct val = inputEnumStruct.assignedValue;
+    if (val != EValueIdEnumStruct__VALUE_B) {
         return 1U;
     }
-    input.assignedValue = EValueId__VALUE_A;
-    const EValueId val2 = input.assignedValue;
-    if (val2 != EValueId__VALUE_A) {
+    inputEnumStruct.assignedValue = EValueIdEnumStruct__VALUE_A;
+    const EValueIdEnumStruct val2 = inputEnumStruct.assignedValue;
+    if (val2 != EValueIdEnumStruct__VALUE_A) {
         return 2U;
     }
     return 0U;

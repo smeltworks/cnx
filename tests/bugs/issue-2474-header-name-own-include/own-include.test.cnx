@@ -7,23 +7,23 @@
 #include "lib/volatile-user.cnx"
 #include "lib/plain-state.h"
 
-void bump(mut u32 n) {
+void bumpOwnInclude(mut u32 n) {
     n <- n + 1;
 }
 
-u32 main() {
-    bump(state);
+u32 runOwnInclude() {
+    bumpOwnInclude(state);
     if (state != 1) {
         return 1;
     }
     if (table.type_element_count != 8) {
         return 2;
     }
-    u32 other <- volatileState();
+    u32 other <- volatileStateVolatile();
     if (other != 0) {
         return 3;
     }
-    u32 otherCount <- volatileTableCount();
+    u32 otherCount <- volatileTableCountVolatile();
     if (otherCount != 4) {
         return 4;
     }

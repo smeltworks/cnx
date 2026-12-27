@@ -34,136 +34,136 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-void choose(step_fp* handler) {
-    (*handler) = twice;
+void chooseMutCallback(stepSteps_fp* handler) {
+    (*handler) = twiceSteps;
 }
 
-uint32_t ask(step_fp handler, const uint32_t value) {
+uint32_t ask(stepSteps_fp handler, const uint32_t value) {
     return handler(value);
 }
 
 // Called, copied and passed on, both ways, inside the function
-uint32_t replace(step_fp* handler) {
+uint32_t replaceMutCallback(stepSteps_fp* handler) {
     const uint32_t before = (*handler)(10U);
-    const step_fp held = (*handler);
-    choose(handler);
+    const stepSteps_fp held = (*handler);
+    chooseMutCallback(handler);
     const uint32_t after = ask((*handler), 10U);
     return cnx_clamp_add_u32(cnx_clamp_add_u32((cnx_clamp_mul_u32(before, 100U)), (cnx_clamp_mul_u32(after, 10U))), held(1U));
 }
 
-void fill(step_fp handlers[2]) {
-    handlers[1] = twice;
-    choose(&handlers[0U]);
+void fillMutCallback(stepSteps_fp handlers[2]) {
+    handlers[1] = twiceSteps;
+    chooseMutCallback(&handlers[0U]);
 }
 
-void corner(step_fp grid[2][2]) {
-    grid[1][0] = twice;
+void cornerMutCallback(stepSteps_fp grid[2][2]) {
+    grid[1][0] = twiceSteps;
 }
 
 Machine Machine_init(void) {
-    Machine value = { .next = step, .steps = { step, step }, .change = choose };
+    Machine value = { .next = stepSteps, .steps = { stepSteps, stepSteps }, .change = chooseMutCallback };
     return value;
 }
 
-/* Scope: Panel */
-static step_fp Panel__held = step;
+/* Scope: PanelMutCallback */
+static stepSteps_fp PanelMutCallback__held = stepSteps;
 
-uint32_t Panel__advance(void) {
-    choose(&Panel__held);
-    return Panel__held(10U);
+uint32_t PanelMutCallback__advance(void) {
+    chooseMutCallback(&PanelMutCallback__held);
+    return PanelMutCallback__held(10U);
 }
 
-step_fp chosen = step;
+stepSteps_fp chosenMutCallback = stepSteps;
 
 uint32_t rung = 0U;
 
-void ring(void) {
+void ringMutCallback(void) {
     rung = cnx_clamp_add_u32(rung, 1U);
 }
 
-void hush(void) {
+void hushMutCallback(void) {
     rung = 0U;
 }
 
 void rewire(ISR* handler) {
-    (*handler) = hush;
+    (*handler) = hushMutCallback;
 }
 
-int main(void) {
-    step_fp local = step;
-    choose(&local);
+uint32_t runMutCallback(void) {
+    stepSteps_fp local = stepSteps;
+    chooseMutCallback(&local);
     const uint32_t fromLocal = local(10U);
     if (fromLocal != 20) {
-        return 1;
+        return 1U;
     }
-    choose(&chosen);
-    const uint32_t fromGlobal = chosen(10U);
+    chooseMutCallback(&chosenMutCallback);
+    const uint32_t fromGlobal = chosenMutCallback(10U);
     if (fromGlobal != 20) {
-        return 2;
+        return 2U;
     }
-    const uint32_t fromScope = Panel__advance();
+    const uint32_t fromScope = PanelMutCallback__advance();
     if (fromScope != 20) {
-        return 3;
+        return 3U;
     }
-    restore(&local);
+    restoreSteps(&local);
     const uint32_t restored = local(10U);
     if (restored != 11) {
-        return 4;
+        return 4U;
     }
-    const uint32_t seen = replace(&local);
+    const uint32_t seen = replaceMutCallback(&local);
     if (seen != 1302) {
-        return 5;
+        return 5U;
     }
     const uint32_t replaced = local(10U);
     if (replaced != 20) {
-        return 6;
+        return 6U;
     }
-    Machine machine = { .next = step, .steps = {step, step}, .change = choose };
-    choose(&machine.next);
+    Machine machine = { .next = stepSteps, .steps = {stepSteps, stepSteps}, .change = chooseMutCallback };
+    chooseMutCallback(&machine.next);
     const uint32_t fromField = machine.next(10U);
     if (fromField != 20) {
-        return 7;
+        return 7U;
     }
-    choose(&machine.steps[1U]);
+    chooseMutCallback(&machine.steps[1U]);
     const uint32_t fromElement = ask(machine.steps[1U], 10U);
     if (fromElement != 20) {
-        return 8;
+        return 8U;
     }
-    restore(&machine.next);
+    restoreSteps(&machine.next);
     machine.change(&machine.next);
     const uint32_t changed = machine.next(10U);
     if (changed != 20) {
-        return 9;
+        return 9U;
     }
-    step_fp pair[2] = {step, step};
-    fill(pair);
+    stepSteps_fp pair[2] = {stepSteps, stepSteps};
+    fillMutCallback(pair);
     const uint32_t fromFirst = ask(pair[0U], 10U);
     const uint32_t fromSecond = ask(pair[1U], 10U);
     if (fromFirst != 20) {
-        return 10;
+        return 10U;
     }
     if (fromSecond != 20) {
-        return 11;
+        return 11U;
     }
-    step_fp grid[2][2] = {{step, step}, {step, step}};
-    corner(grid);
+    stepSteps_fp grid[2][2] = {{stepSteps, stepSteps}, {stepSteps, stepSteps}};
+    cornerMutCallback(grid);
     const uint32_t fromCorner = ask(grid[1U][0U], 10U);
     const uint32_t fromKept = ask(grid[0U][1U], 10U);
     if (fromCorner != 20) {
-        return 12;
+        return 12U;
     }
     if (fromKept != 11) {
-        return 13;
+        return 13U;
     }
-    ISR handler = ring;
+    ISR handler = ringMutCallback;
     handler();
     if (rung != 1) {
-        return 14;
+        return 14U;
     }
     rewire(&handler);
     handler();
     if (rung != 0) {
-        return 15;
+        return 15U;
     }
-    return 0;
+    return 0U;
 }

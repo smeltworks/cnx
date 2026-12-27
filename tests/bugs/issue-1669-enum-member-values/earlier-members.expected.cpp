@@ -13,17 +13,17 @@
 // value may name members of the same enum declared above it, with no cast -- a
 // member is of its enum's own type. The two common cases are a combined flag
 // and an alias. Both failed uncoded at 1:0.
-int main(void) {
-    if (static_cast<uint32_t>(EPerm__RW) != 3) {
+uint32_t runMembers(void) {
+    if (static_cast<uint32_t>(EPermMembers__RW) != 3) {
         return 1U;
     }
-    if (static_cast<uint32_t>(EPerm__ALL) != 7) {
+    if (static_cast<uint32_t>(EPermMembers__ALL) != 7) {
         return 2U;
     }
-    if (static_cast<uint32_t>(EMode__DEFAULT) != 1) {
+    if (static_cast<uint32_t>(EModeMembers__DEFAULT) != 1) {
         return 3U;
     }
-    if (static_cast<uint32_t>(EMode__FAST) != 1) {
+    if (static_cast<uint32_t>(EModeMembers__FAST) != 1) {
         return 4U;
     }
     return 0U;

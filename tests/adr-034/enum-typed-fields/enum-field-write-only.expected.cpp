@@ -16,7 +16,7 @@
 // the clamp (enum-field-gap.test.cnx).
 // KR is a 16-bit member whose one field is the key, so the register has no
 // Reserved bits a store would have to keep (#2591).
-int main(void) {
+void entryWriteOnly(void) {
     IWDG1__KR = (uint16_t)(52428U << 0);
     IWDG1__KR = (uint16_t)(21845U << 0);
     IWDG1__PR = 4U;

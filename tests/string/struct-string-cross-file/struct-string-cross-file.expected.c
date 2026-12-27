@@ -31,28 +31,28 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-uint32_t lengthOf(const char* s) {
+uint32_t lengthOfStructString(const char* s) {
     return (uint32_t) strlen(s);
 }
 
-int main(void) {
-    Config cfg = {0};
+uint32_t runStructString(void) {
+    ConfigStringConfig cfg = {0};
     cnx_string_copy(cfg.name, "remote", 8U);
     cnx_string_copy(cfg.tags[0], "", 4U);
     cnx_string_copy(cfg.tags[1], "ab", 4U);
     cnx_string_copy(cfg.tags[2], "", 4U);
     if (strcmp(cfg.name, "remote") != 0) {
-        return 1;
+        return 1U;
     }
-    const uint32_t length = lengthOf(cfg.name);
+    const uint32_t length = lengthOfStructString(cfg.name);
     if (length != 6) {
-        return 2;
+        return 2U;
     }
     if (strcmp(cfg.tags[1U], "ab") != 0) {
-        return 3;
+        return 3U;
     }
     if ((uint32_t) strlen(cfg.tags[1U]) != 2) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

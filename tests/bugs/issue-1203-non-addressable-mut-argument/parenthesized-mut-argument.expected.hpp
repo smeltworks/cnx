@@ -13,18 +13,19 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Config {
+typedef struct ConfigMut {
     uint32_t total;
-} Config;
-typedef struct Inner {
+} ConfigMut;
+typedef struct InnerMut {
     uint32_t v;
-} Inner;
-typedef struct Outer {
-    Inner inner;
-} Outer;
+} InnerMut;
+typedef struct OuterMut {
+    InnerMut inner;
+} OuterMut;
 
 /* Function prototypes */
-void modifies(uint32_t& value);
+void modifiesMut(uint32_t& value);
+uint32_t runMut(void);
 
 #ifdef __cplusplus
 }

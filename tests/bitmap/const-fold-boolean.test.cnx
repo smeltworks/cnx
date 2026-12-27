@@ -1,6 +1,6 @@
 // test-execution
 // Tests: Constant-folding of literal boolean values in bitmap assignments
-bitmap8 Flags {
+bitmap8 FlagsBoolean {
     bit0,
     bit1,
     bit2,
@@ -11,8 +11,8 @@ bitmap8 Flags {
     bit7
 }
 
-u32 main() {
-    mut Flags f;
+u32 runBoolean() {
+    mut FlagsBoolean f;
 
     // Literal true - should generate: | (1 << 0)
     f.bit0 <- true;

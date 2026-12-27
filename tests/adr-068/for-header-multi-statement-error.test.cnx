@@ -6,22 +6,22 @@
 // an index with a side effect (#2731). Each is E0715, in the init and in the
 // update alike. A string copied whole is one call, and legal
 // (#2234, for-header-string-copy.test.cnx).
-struct Packet {
+struct PacketMulti {
     string<8> name;
 }
 
-atomic u32 counter <- 0;
+atomic u32 counterMulti <- 0;
 
 // NEGATIVE CONTROL -- forms that lower to one expression stay legal in a
 // header: a bit range, a bit index, a clamped compound, and a string, slice or
 // atomic written in the body.
-void controls() {
+void controlsMulti() {
     u8 n <- 0;
     u32 bits <- 0;
     string<8> s <- "a";
     u8[8] buf;
     for (n <- 0; n < 2; bits[0, 4] <- 3) {
-        counter <- 1;
+        counterMulti <- 1;
         s <- "b";
         buf[0, 1] <- n;
     }
@@ -34,7 +34,7 @@ void controls() {
 
 // ASSERTIONS 1-2 -- a string built from its parts: a concatenation in the
 // init, a substring in the update.
-void strings() {
+void stringsMulti() {
     u8 n <- 0;
     string<4> a <- "ab";
     string<4> b <- "cd";
@@ -45,17 +45,17 @@ void strings() {
 }
 
 // ASSERTION 3 -- a ternary with a concatenation arm, into a struct field.
-void fields() {
+void fieldsMulti() {
     u8 n <- 0;
     string<4> a <- "ab";
-    mut Packet p;
+    mut PacketMulti p;
     for (p.name <- (n = 0) ? a + "c" : a; n < 2; n +<- 1) {
         n +<- 1;
     }
 }
 
 // ASSERTIONS 4-5 -- a slice, in the init and in the update.
-void slices() {
+void slicesMulti() {
     u8 n <- 0;
     u8[8] buf;
     u32 v <- 7;
@@ -69,12 +69,12 @@ void slices() {
 // operator on one.
 void atomics() {
     u8 n <- 0;
-    for (counter <- 0; counter < 5; counter +<- 1) {
+    for (counterMulti <- 0; counterMulti < 5; counterMulti +<- 1) {
         n +<- 1;
     }
 }
 
-struct Sample {
+struct SampleMulti {
     f32 value;
 }
 
@@ -84,13 +84,13 @@ void floatBits() {
     u8 n <- 0;
     f32 f <- 1.0;
     f32[2] values;
-    mut Sample sample;
+    mut SampleMulti sample;
     for (f[31] <- true; n < 2; f[0, 4] <- 3) {}
     for (n <- 0; n < 2; values[1][0] <- true) {}
     for (sample.value[0] <- true; n < 2; n +<- 1) {}
 }
 
-bitmap8 Flags {
+bitmap8 FlagsMulti {
     A,
     B,
     Mode[3],
@@ -99,8 +99,8 @@ bitmap8 Flags {
     E
 }
 
-atomic u32 word;
-atomic Flags flags;
+atomic u32 wordMulti;
+atomic FlagsMulti flagsMulti;
 
 // ASSERTIONS -- a bit, a bit range and a bitmap field written to an atomic are
 // read-modify-writes of it (ADR-049, #2200), in the init and in the update
@@ -109,25 +109,25 @@ atomic Flags flags;
 void atomicBits() {
     u8 n <- 0;
     mut u32 plain <- 0;
-    for (n <- 0; n < 4; word[3] <- true) {
+    for (n <- 0; n < 4; wordMulti[3] <- true) {
         n +<- 1;
     }
-    for (word[4, 2] <- 1; n < 4; flags.A <- true) {
+    for (wordMulti[4, 2] <- 1; n < 4; flagsMulti.A <- true) {
         n +<- 1;
     }
-    for (flags.Mode <- 3; n < 4; plain[2] <- true) {
-        word[3] <- true;
-        word[4, 2] <- 1;
-        flags.Mode <- 3;
+    for (flagsMulti.Mode <- 3; n < 4; plain[2] <- true) {
+        wordMulti[3] <- true;
+        wordMulti[4, 2] <- 1;
+        flagsMulti.Mode <- 3;
     }
 }
 
-mut clamp u8[4] levels <- [0*];
-mut wrap u8[4] rings <- [0*];
-mut u8 calls <- 0;
+mut clamp u8[4] levelsMulti <- [0*];
+mut wrap u8[4] ringsMulti <- [0*];
+mut u8 callsMulti <- 0;
 
-u8 next() {
-    calls +<- 1;
+u8 nextMulti() {
+    callsMulti +<- 1;
     return 1;
 }
 
@@ -138,11 +138,11 @@ u8 next() {
 // through an index with a side effect, are one expression and stay legal.
 void sideEffectIndexes() {
     u8 k <- 2;
-    for (mut u8 i <- 0; i < 3; levels[next()] +<- 1) {
+    for (mut u8 i <- 0; i < 3; levelsMulti[nextMulti()] +<- 1) {
         i +<- 1;
     }
-    for (rings[next()] +<- 1; calls < 3; levels[k] +<- 1) {}
-    for (mut u8 j <- 0; j < 3; levels[next()] <- 1) {
+    for (ringsMulti[nextMulti()] +<- 1; callsMulti < 3; levelsMulti[k] +<- 1) {}
+    for (mut u8 j <- 0; j < 3; levelsMulti[nextMulti()] <- 1) {
         j +<- 1;
     }
 }

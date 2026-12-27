@@ -2,17 +2,17 @@
 // test-no-warnings
 // #1256: a string written to a field of a struct parameter is a bounded copy
 // into that field through the parameter, whatever the parameter is passed as.
-struct Config {
+struct ConfigParamField {
     u32 id;
     string<16> label;
 }
 
-void assignStructField(mut Config cfg) {
+void assignStructField(mut ConfigParamField cfg) {
     cfg.label <- "field";
 }
 
-u32 main() {
-    mut Config c;
+u32 runParamField() {
+    mut ConfigParamField c;
     c.id <- 7;
     c.label <- "start";
     assignStructField(c);

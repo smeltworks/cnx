@@ -44,125 +44,125 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // bytes (ADR-007), into one character too; a runtime start is allowed (owner
 // ruling, 2026-11-05). A concatenation written into one character is copied
 // like any string (#2374). Each result is checked with its own return code.
-Pkt gp = {};
+PktSpanExec gpSpanExec = {};
 
-char s[9] = "";
+char sSpanExec[9] = "";
 
-char r[9] = "";
+char rSpanExec[9] = "";
 
-char c[9] = "";
+char cSpanExec[9] = "";
 
-extern const char e[2] = "";
+extern const char eSpanExec[2] = "";
 
-extern const char o[2] = "z";
+extern const char oSpanExec[2] = "z";
 
-uint8_t d = 68U;
+uint8_t dSpanExec = 68U;
 
-void put(const uint32_t i) {
-    r[i] = 'x';
+void putSpanExec(const uint32_t i) {
+    rSpanExec[i] = 'x';
     {
         const uint32_t cnx_tmp0 = cnx_clamp_add_u32(i, 1);
-        r[cnx_tmp0] = 'a';
-        r[cnx_tmp0 + 1U] = 'b';
+        rSpanExec[cnx_tmp0] = 'a';
+        rSpanExec[cnx_tmp0 + 1U] = 'b';
     }
-    r[cnx_clamp_add_u32(i, 3)] = (char)(uint8_t)(67);
+    rSpanExec[cnx_clamp_add_u32(i, 3)] = (char)(uint8_t)(67);
     {
-        const char cnx_tmp1 = o[0];
+        const char cnx_tmp1 = oSpanExec[0];
         if (cnx_tmp1 != '\0') {
-            r[cnx_clamp_add_u32(i, 4)] = cnx_tmp1;
+            rSpanExec[cnx_clamp_add_u32(i, 4)] = cnx_tmp1;
         }
     }
     {
-        const char cnx_tmp2 = e[0];
+        const char cnx_tmp2 = eSpanExec[0];
         if (cnx_tmp2 != '\0') {
-            r[cnx_clamp_add_u32(i, 5)] = cnx_tmp2;
+            rSpanExec[cnx_clamp_add_u32(i, 5)] = cnx_tmp2;
         }
     }
 }
 
-int main(void) {
-    cnx_string_copy(s, "hello", 8U);
+uint32_t runSpanExec(void) {
+    cnx_string_copy(sSpanExec, "hello", 8U);
     {
-        const char cnx_tmp3 = e[0];
+        const char cnx_tmp3 = eSpanExec[0];
         if (cnx_tmp3 != '\0') {
-            s[1] = cnx_tmp3;
+            sSpanExec[1] = cnx_tmp3;
         }
     }
     {
-        const char cnx_tmp4 = e[0];
+        const char cnx_tmp4 = eSpanExec[0];
         if (cnx_tmp4 != '\0') {
-            s[3] = cnx_tmp4;
+            sSpanExec[3] = cnx_tmp4;
         }
     }
-    if ((uint32_t) strlen(s) != 5) {
+    if ((uint32_t) strlen(sSpanExec) != 5) {
         return 1U;
     }
-    if (s[0U] != 'h') {
+    if (sSpanExec[0U] != 'h') {
         return 2U;
     }
-    if (s[1U] != 'e') {
+    if (sSpanExec[1U] != 'e') {
         return 3U;
     }
-    s[0] = (char)(uint8_t)(65);
-    s[1] = (char)(uint8_t)(66);
-    s[2] = 'x';
-    s[3] = 'y';
-    if (s[0U] != 'A') {
+    sSpanExec[0] = (char)(uint8_t)(65);
+    sSpanExec[1] = (char)(uint8_t)(66);
+    sSpanExec[2] = 'x';
+    sSpanExec[3] = 'y';
+    if (sSpanExec[0U] != 'A') {
         return 4U;
     }
-    if (s[1U] != 'B') {
+    if (sSpanExec[1U] != 'B') {
         return 5U;
     }
-    if (s[2U] != 'x') {
+    if (sSpanExec[2U] != 'x') {
         return 6U;
     }
-    if (s[3U] != 'y') {
+    if (sSpanExec[3U] != 'y') {
         return 7U;
     }
-    if (s[4U] != 'o') {
+    if (sSpanExec[4U] != 'o') {
         return 8U;
     }
-    gp.bits = 0U;
-    cnx_string_copy(gp.name, "hello", 8U);
+    gpSpanExec.bits = 0U;
+    cnx_string_copy(gpSpanExec.name, "hello", 8U);
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: char* vs uint16_t*). */
     const uint16_t cnx_tmp5 = (uint16_t)(0x4241);
-    gp.name[0] = (char)(uint8_t)(cnx_tmp5);
-    gp.name[1] = (char)(uint8_t)(cnx_tmp5 >> 8U);
-    gp.name[2] = (char)(uint8_t)(67);
-    gp.name[3] = (char)(uint8_t)(d);
-    if (gp.name[0U] != 'A') {
+    gpSpanExec.name[0] = (char)(uint8_t)(cnx_tmp5);
+    gpSpanExec.name[1] = (char)(uint8_t)(cnx_tmp5 >> 8U);
+    gpSpanExec.name[2] = (char)(uint8_t)(67);
+    gpSpanExec.name[3] = (char)(uint8_t)(dSpanExec);
+    if (gpSpanExec.name[0U] != 'A') {
         return 9U;
     }
-    if (gp.name[1U] != 'B') {
+    if (gpSpanExec.name[1U] != 'B') {
         return 10U;
     }
-    if (gp.name[2U] != 'C') {
+    if (gpSpanExec.name[2U] != 'C') {
         return 11U;
     }
-    if (gp.name[3U] != 'D') {
+    if (gpSpanExec.name[3U] != 'D') {
         return 20U;
     }
-    cnx_string_copy(r, "--------", 8U);
-    put(1U);
-    if (r[1U] != 'x') {
+    cnx_string_copy(rSpanExec, "--------", 8U);
+    putSpanExec(1U);
+    if (rSpanExec[1U] != 'x') {
         return 12U;
     }
-    if (r[2U] != 'a') {
+    if (rSpanExec[2U] != 'a') {
         return 13U;
     }
-    if (r[3U] != 'b') {
+    if (rSpanExec[3U] != 'b') {
         return 14U;
     }
-    if (r[4U] != 'C') {
+    if (rSpanExec[4U] != 'C') {
         return 15U;
     }
-    if (r[5U] != 'z') {
+    if (rSpanExec[5U] != 'z') {
         return 16U;
     }
-    if (r[6U] != '-') {
+    if (rSpanExec[6U] != '-') {
         return 17U;
     }
-    cnx_string_copy(c, "hello", 8U);
+    cnx_string_copy(cSpanExec, "hello", 8U);
     /* MISRA C:2012 Rule 19.1: string range source built in a temporary, then its characters written (writing a character at a time would overwrite characters a later write still reads when the source overlaps the range). */
     {
         char cnx_tmp6[2] = "";
@@ -173,7 +173,7 @@ int main(void) {
         }
         const uint32_t cnx_tmp7 = (uint32_t) strlen(cnx_tmp6);
         for (uint32_t cnx_tmp8 = 0U; cnx_tmp8 < cnx_tmp7; cnx_tmp8++) {
-            c[cnx_tmp8] = cnx_tmp6[cnx_tmp8];
+            cSpanExec[cnx_tmp8] = cnx_tmp6[cnx_tmp8];
         }
     }
     /* MISRA C:2012 Rule 19.1: string range source built in a temporary, then its characters written (writing a character at a time would overwrite characters a later write still reads when the source overlaps the range). */
@@ -186,13 +186,13 @@ int main(void) {
         }
         const uint32_t cnx_tmp10 = (uint32_t) strlen(cnx_tmp9);
         for (uint32_t cnx_tmp11 = 0U; cnx_tmp11 < cnx_tmp10; cnx_tmp11++) {
-            c[1U + cnx_tmp11] = cnx_tmp9[cnx_tmp11];
+            cSpanExec[1U + cnx_tmp11] = cnx_tmp9[cnx_tmp11];
         }
     }
-    if (c[0U] != 'j') {
+    if (cSpanExec[0U] != 'j') {
         return 18U;
     }
-    if (c[1U] != 'e') {
+    if (cSpanExec[1U] != 'e') {
         return 19U;
     }
     return 0U;

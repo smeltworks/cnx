@@ -5,17 +5,17 @@
 
 // NEGATIVE CONTROL -- a mutable sibling assigned and passed the same way
 // the const one is; only the const target below is reported.
-mut u8 ctlMutable <- 0;
-void ctlTake(mut u8 v) {
+mut u8 ctlMutableU16 <- 0;
+void ctlTakeU16(mut u8 v) {
     v <- 1;
 }
-void ctlAssign() {
-    ctlMutable <- 1;
-    ctlMutable +<- 1;
-    ctlTake(ctlMutable);
+void ctlAssignU16() {
+    ctlMutableU16 <- 1;
+    ctlMutableU16 +<- 1;
+    ctlTakeU16(ctlMutableU16);
 }
-u16 COUNTER <- 100;
+u16 COUNTERU16 <- 100;
 
-void main() {
-    COUNTER +<- 1; // ERROR: cannot assign to const variable
+void entryU16() {
+    COUNTERU16 +<- 1; // ERROR: cannot assign to const variable
 }

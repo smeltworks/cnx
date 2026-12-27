@@ -32,8 +32,8 @@ static inline int32_t cnx_clamp_sub_i32(int32_t a, int64_t b) {
 // test-execution
 // ADR-014: Struct member access
 // Tests: reading and writing struct members
-int main(void) {
-    Point p = { .x = 10, .y = 20 };
+uint32_t runStructAccess(void) {
+    PointStructAccess p = { .x = 10, .y = 20 };
     if (p.x != 10) {
         return 1U;
     }

@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "const-typedef-parameter.h"
+#include "../../../../../../tests/bugs/issue-1609-const-typedef-parameter/const-typedef-parameter.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -15,7 +15,8 @@ extern "C" {
 
 /* Function prototypes */
 void hear(const char* text);
-uint32_t lead(const line_ref_t line);
+uint32_t leadConstParameter(const line_ref_t line);
+uint32_t runConstParameter(void);
 
 #ifdef __cplusplus
 }

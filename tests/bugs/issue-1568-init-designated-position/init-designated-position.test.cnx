@@ -23,24 +23,24 @@
 //   tag      plain scalar  -- the case that already worked, kept as a control
 #include <ticks.h>
 
-enum Mode {
+enum ModeDesignated {
     IDLE <- 5,
     RUNNING
 }
 
-u32 onSample(u32 input) {
+u32 onSampleDesignated(u32 input) {
     return input;
 }
 
-struct Device {
-    onSample handler;
+struct DeviceDesignated {
+    onSampleDesignated handler;
     u8[4] data;
     u8[2][3] cells;
     Ticks ticks;
-    Mode mode;
+    ModeDesignated mode;
     u8 tag;
 }
 
-u32 main() {
+u32 entryDesignated() {
     return 0;
 }

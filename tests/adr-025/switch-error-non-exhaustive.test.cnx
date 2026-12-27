@@ -2,7 +2,7 @@
 // ADR-025: Error Test - Non-Exhaustive Enum Switch
 // test-adr: 025
 // Should error: missing enum variants without default
-enum EState {
+enum EStateNon {
     IDLE,
     RUNNING,
     STOPPED
@@ -10,11 +10,11 @@ enum EState {
 
 // NEGATIVE CONTROL -- the same enum, covered completely. The rule counts
 // variants against labels, so a complete switch must stay silent.
-void okExhaustive(EState state) {
+void okExhaustiveNon(EStateNon state) {
     switch (state) {
-        case EState.IDLE {}
-        case EState.RUNNING {}
-        case EState.STOPPED {}
+        case EStateNon.IDLE {}
+        case EStateNon.RUNNING {}
+        case EStateNon.STOPPED {}
     }
 }
 
@@ -22,16 +22,16 @@ void okExhaustive(EState state) {
 // check and this must be accepted even though it names one variant of three.
 // Treating a bare default as covering zero would reject every switch that uses
 // one. Mutating that branch reddened no fixture until this was written.
-void okBareDefault(EState state) {
+void okBareDefault(EStateNon state) {
     switch (state) {
-        case EState.IDLE {}
+        case EStateNon.IDLE {}
         default {}
     }
 }
 
-void handleState(EState state) {
+void handleStateNon(EStateNon state) {
     switch (state) {
-        case EState.IDLE {}
-        case EState.RUNNING {}
+        case EStateNon.IDLE {}
+        case EStateNon.RUNNING {}
     }
 }

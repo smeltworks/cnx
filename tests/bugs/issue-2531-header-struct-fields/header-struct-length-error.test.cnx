@@ -18,13 +18,13 @@
 #include "lib/crates.cnx"
 #include "lib/pack-reader.cnx"
 
-void measureEach() {
+void measureEachLength() {
     // packs.cnx's Pack holds bit-fields, whose storage cnx does not fix
-    u32 packBits <- sharedPack.type_bit_length;
+    u32 packBits <- sharedPackPacks.type_bit_length;
     // NEGATIVE CONTROL -- packs.cnx's Gauge, which other-packs.h declares as
     // bit-fields, and crates.cnx's Crate are plain fields, and a bit-field's
     // own length is its declared width
-    u32 gaugeBits <- sharedGauge.type_bit_length;
-    u32 crateBits <- sharedCrate.type_bit_length;
-    u32 flagBits <- sharedPack.flags.type_bit_length;
+    u32 gaugeBits <- sharedGaugePacks.type_bit_length;
+    u32 crateBits <- sharedCrateCrates.type_bit_length;
+    u32 flagBits <- sharedPackPacks.flags.type_bit_length;
 }

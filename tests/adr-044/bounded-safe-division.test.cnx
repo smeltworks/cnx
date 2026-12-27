@@ -188,7 +188,7 @@ u8 zeroDivisor(u8 n, u8 d) {
     return viaCall;
 }
 
-u8 plain(u8 n, u8 d) {
+u8 plainSafe(u8 n, u8 d) {
     mut u8 viaCall <- 0;
     bool zero <- safe_div(viaCall, n, d, 0);
     if (zero = true) {
@@ -197,7 +197,7 @@ u8 plain(u8 n, u8 d) {
     return viaCall;
 }
 
-i32 main() {
+u32 runSafe() {
     u8 clamped <- sharedClamp(20, 15);
     if (clamped != 10) {
         return 1;
@@ -242,7 +242,7 @@ i32 main() {
     if (byZero != 100) {
         return 11;
     }
-    u8 control <- plain(250, 2);
+    u8 control <- plainSafe(250, 2);
     if (control != 125) {
         return 12;
     }

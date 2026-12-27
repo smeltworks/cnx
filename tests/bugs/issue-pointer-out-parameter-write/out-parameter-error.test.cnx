@@ -14,7 +14,7 @@
 // `name_of` may write it.
 #include "lib/handles.h"
 
-i32 run() {
+i32 runOutParameter() {
     Device device <- open_device();
     reopen(device);
     PointRef held <- home_ref();

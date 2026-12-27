@@ -16,55 +16,55 @@
 
 #include "enum-field-flow-macros.h"
 
-enum Mode {
+enum ModeEnum {
     M0,
     M1,
     M2
 }
 
-bitmap8 Small {
-    Mode P[2],
+bitmap8 SmallEnum {
+    ModeEnum P[2],
     U[6]
 }
 
-struct Holder {
-    Small s;
+struct HolderEnum {
+    SmallEnum s;
 }
 
-void take(Small s) {}
+void takeEnum(SmallEnum s) {}
 
-Small giveNoMember() {
+SmallEnum giveNoMember() {
     return 3;
 }
 
-void flows(mut Small s, mut Holder h, bool c) {
-    take(0x07);
+void flowsEnum(mut SmallEnum s, mut HolderEnum h, bool c) {
+    takeEnum(0x07);
     h <- { s: 0x03 };
     s <- (c = true) ? 0x02 : 0x03;
     s <- NO_MEMBER_PATTERN;
     s <- NO_MEMBER_SUM;
 
-    take(s);
+    takeEnum(s);
     h <- { s: 0x02 };
     s <- (c = true) ? 0x02 : 0x01;
     s <- MEMBER_PATTERN;
 }
 
-Small giveMember() {
+SmallEnum giveMemberEnum() {
     return 0x06;
 }
 
-Small keptNoMember <- 0x03;
-Small keptMember <- 0x02;
+SmallEnum keptNoMember <- 0x03;
+SmallEnum keptMember <- 0x02;
 
 void initializers() {
-    Small s <- 0x07;
-    Holder h <- { s: 0x03 };
-    mut Small m <- 0x03;
+    SmallEnum s <- 0x07;
+    HolderEnum h <- { s: 0x03 };
+    mut SmallEnum m <- 0x03;
     m <- 0x02;
 
-    Small t <- 0x06;
-    Holder k <- { s: MEMBER_PATTERN };
-    mut Small n <- 0x02;
+    SmallEnum t <- 0x06;
+    HolderEnum k <- { s: MEMBER_PATTERN };
+    mut SmallEnum n <- 0x02;
     n <- 0x01;
 }

@@ -13,18 +13,19 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Cfg {
+typedef struct CfgExec {
     char name[9];
-} Cfg;
-typedef struct Box {
+} CfgExec;
+typedef struct BoxExec {
     char name[41];
-} Box;
+} BoxExec;
 
 /* External variables */
-extern const char S__pm[9];
+extern const char SExec__pm[9];
 
 /* Function prototypes */
-uint32_t S__run(void);
+uint32_t SExec__run(void);
+uint32_t runExec(void);
 
 #ifdef __cplusplus
 }

@@ -9,26 +9,26 @@
 // int here, are the controls: the word holds them, so they stay a plain
 // volatile access. An argument the
 // callee is handed the address of is the variable itself, not a value read
-// from it, so it is passed as `&wide`.
+// from it, so it is passed as `&wideM7`.
 #pragma target cortex-m7
 
 #include "wide-c-api.h"
 
-atomic u64 wide <- 0;
+atomic u64 wideM7 <- 0;
 atomic i64 signedWide <- 0;
-atomic f64 real <- 0.0;
+atomic f64 realM7 <- 0.0;
 atomic u32 natural <- 0;
 
-enum Mode {
+enum ModeM7 {
     OFF,
     ON
 }
 
-atomic Mode mode <- Mode.OFF;
-mut u64 sink <- 0;
+atomic ModeM7 modeM7 <- ModeM7.OFF;
+mut u64 sinkM7 <- 0;
 mut u32 narrowSink <- 0;
 
-scope Clock {
+scope ClockM7 {
     atomic u64 ticks <- 0;
 
     public u64 now() {
@@ -44,51 +44,51 @@ scope Clock {
     }
 }
 
-u64 passThrough(u64 value) {
+u64 passThroughM7(u64 value) {
     return value;
 }
 
-void reads(bool flag) {
-    sink <- wide + 1;
-    sink <- passThrough(wide);
-    sink <- (flag = true) ? wide : 0;
-    if (wide > 5) {
-        sink <- 1;
+void readsM7(bool flag) {
+    sinkM7 <- wideM7 + 1;
+    sinkM7 <- passThroughM7(wideM7);
+    sinkM7 <- (flag = true) ? wideM7 : 0;
+    if (wideM7 > 5) {
+        sinkM7 <- 1;
     }
-    while (wide < 10) {
-        sink +<- 1;
+    while (wideM7 < 10) {
+        sinkM7 +<- 1;
     }
     mut u8 count <- 0;
-    for (u64 start <- wide; count < 3; count +<- 1) {
-        sink <- start;
+    for (u64 start <- wideM7; count < 3; count +<- 1) {
+        sinkM7 <- start;
     }
-    if (wide[40] = true) {
-        sink <- 2;
+    if (wideM7[40] = true) {
+        sinkM7 <- 2;
     }
-    sink <- wide[30, 4];
-    sink <- global.wide;
-    sink <- Clock.now();
+    sinkM7 <- wideM7[30, 4];
+    sinkM7 <- global.wideM7;
+    sinkM7 <- ClockM7.now();
     i64 negative <- signedWide;
-    f64 value <- real;
+    f64 value <- realM7;
     if (negative < 0) {
-        sink <- 3;
+        sinkM7 <- 3;
     }
     if (value > 1.5) {
-        sink <- 4;
+        sinkM7 <- 4;
     }
     narrowSink <- natural;
-    watchTicks(wide);
-    if (mode = Mode.ON) {
+    watchTicks(wideM7);
+    if (modeM7 = ModeM7.ON) {
         narrowSink <- 1;
     }
 }
 
-void stores() {
-    wide <- 42;
+void storesM7() {
+    wideM7 <- 42;
     signedWide <- -7;
-    real <- 2.5;
-    global.wide <- sink;
+    realM7 <- 2.5;
+    global.wideM7 <- sinkM7;
     natural <- 9;
-    mode <- Mode.ON;
-    Clock.reset();
+    modeM7 <- ModeM7.ON;
+    ClockM7.reset();
 }

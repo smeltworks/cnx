@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "shapes.h"
+#include "../../../../../../tests/bugs/issue-1975-header-struct-byte-length/shapes.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -15,22 +15,22 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Gear__LOW = 0,
-    Gear__HIGH = 1
-} Gear;
+    GearByte__LOW = 0,
+    GearByte__HIGH = 1
+} GearByte;
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointByte {
     uint32_t x;
     uint8_t y;
-} Point;
+} PointByte;
 typedef struct Wrap {
     Cfg c;
     uint8_t b;
 } Wrap;
-typedef struct Slots {
+typedef struct SlotsByte {
     uint8_t f[3];
-} Slots;
+} SlotsByte;
 
 /* External variables */
 extern const uint8_t wrapBytes[6];
@@ -39,8 +39,9 @@ extern const uint8_t gearBytes[1];
 extern const uint8_t bfBits[5];
 
 /* Function prototypes */
-uint32_t Box__count(void);
+uint32_t BoxByte__count(void);
 uint32_t sizeName(const uint32_t n);
+uint32_t runByte(void);
 
 #ifdef __cplusplus
 }

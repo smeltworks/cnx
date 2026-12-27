@@ -10,9 +10,9 @@
 #include "dims.h"
 #include "fill-readers.cnx"
 
-u8 ZERO <- 0;
+u8 ZEROFill <- 0;
 
-scope Lab {
+scope LabFill {
     mut u8[NDIM] rows <- [0*];
 
     public void set() {
@@ -23,24 +23,24 @@ scope Lab {
     }
 }
 
-void f() {
+void fFill() {
     // NEGATIVE CONTROL -- zero however it is spelled, a folded size, a list.
     mut u8[NDIM] a <- [0*];
     a <- [0*];
     a <- [0x0*];
-    a <- [ZERO*];
+    a <- [ZEROFill*];
     mut bool[NDIM] flags <- [false*];
     flags <- [false*];
     mut u8[4] b <- [0*];
     b <- [7*];
     a <- [1, 2, 3, 4];
-    Packet ok <- { data: [0*] };
-    u8 fine <- last([0*]);
+    PacketReaders ok <- { data: [0*] };
+    u8 fine <- lastReaders([0*]);
 
     // ASSERTION 2 -- an assignment target.
     a <- [7*];
     // ASSERTION 3 -- a field of a struct from an include.
-    Packet p <- { data: [7*] };
+    PacketReaders p <- { data: [7*] };
     // ASSERTION 4 -- an argument to a callee from an include.
-    u8 x <- last([9*]);
+    u8 x <- lastReaders([9*]);
 }

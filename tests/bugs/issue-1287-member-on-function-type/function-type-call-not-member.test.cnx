@@ -4,37 +4,37 @@
 // access and stays silent beside the error fixtures.
 #include "fn-type-lib.cnx"
 
-struct Config {
+struct ConfigNot {
     u32 marker;
 }
 
-struct Holder {
-    tick cb;
+struct HolderNot {
+    tickLib cb;
 }
 
-scope Timing {
-    public u32 Config() {
+scope TimingNot {
+    public u32 ConfigNot() {
         return 7;
     }
 
-    public u32 read(this.Config settings) {
+    public u32 read(this.ConfigNot settings) {
         return settings();
     }
 }
 
-u32 useField(Holder h) {
+u32 useFieldNot(HolderNot h) {
     return h.cb();
 }
 
-u32 useStruct(Config c) {
+u32 useStruct(ConfigNot c) {
     return c.marker;
 }
 
-u32 main() {
-    Holder h <- { cb: tick };
-    Config c <- { marker: 2 };
-    u32 viaScope <- Timing.read(Timing.Config);
-    u32 viaField <- useField(h);
+u32 runNot() {
+    HolderNot h <- { cb: tickLib };
+    ConfigNot c <- { marker: 2 };
+    u32 viaScope <- TimingNot.read(TimingNot.ConfigNot);
+    u32 viaField <- useFieldNot(h);
     u32 viaStruct <- useStruct(c);
     if (viaScope != 7) {
         return 1;

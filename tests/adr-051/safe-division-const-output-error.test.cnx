@@ -9,9 +9,9 @@
 // pointer parameter, which the C compiler rejects with
 // `discards 'const' qualifier` -- at exit 0.
 
-u32 LIMIT <- 5;
+u32 LIMITOutput <- 5;
 
-void main() {
+void entryOutput() {
     mut u32 q <- 0;
     mut bool err <- false;
 
@@ -19,9 +19,9 @@ void main() {
     // is only READ. A rule that keyed on "the const appears in the call" would
     // reject both.
     err <- safe_div(q, 10, 2, 0);
-    err <- safe_div(q, LIMIT, 2, LIMIT);
+    err <- safe_div(q, LIMITOutput, 2, LIMITOutput);
 
     // ASSERTIONS -- the const as the output parameter, for both builtins.
-    err <- safe_div(LIMIT, 10, 2, 0);
-    err <- safe_mod(LIMIT, 10, 3, 0);
+    err <- safe_div(LIMITOutput, 10, 2, 0);
+    err <- safe_mod(LIMITOutput, 10, 3, 0);
 }

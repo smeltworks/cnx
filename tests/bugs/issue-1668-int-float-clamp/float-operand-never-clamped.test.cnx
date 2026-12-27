@@ -10,23 +10,23 @@
 
 #include "scale_macros.h"
 
-struct Sample {
+struct SampleNever {
     f32 v;
 }
 
-f32 half() {
+f32 halfNever() {
     return 2.5;
 }
 
-f32 scaleFn() {
+f32 scaleFnNever() {
     return 2.5;
 }
 
-struct Scaler {
-    scaleFn fn;
+struct ScalerNever {
+    scaleFnNever fn;
 }
 
-scope Counter {
+scope CounterNever {
     u32 value <- 3;
 
     public f32 scaled() {
@@ -34,11 +34,11 @@ scope Counter {
     }
 }
 
-u32 main() {
+u32 runNever() {
     u32 i <- 3;
-    Sample s <- { v: 2.5 };
+    SampleNever s <- { v: 2.5 };
     f32[2] arr <- [2.5, 1.0];
-    Scaler scaler <- { fn: scaleFn };
+    ScalerNever scaler <- { fn: scaleFnNever };
 
     f32 literal <- (f32)i * 2.5;
     if (literal != 7.5) {
@@ -55,12 +55,12 @@ u32 main() {
         return 3;
     }
 
-    f32 call <- (f32)i * half();
+    f32 call <- (f32)i * halfNever();
     if (call != 7.5) {
         return 4;
     }
 
-    f32 member <- Counter.scaled();
+    f32 member <- CounterNever.scaled();
     if (member != 7.5) {
         return 5;
     }

@@ -6,7 +6,7 @@
 // identical .h declaration was an error.
 #include "discard-cpp-lib.hpp"
 
-i32 main() {
+i32 entryDiscard() {
     cppLibGetValue();
     return 0;
 }

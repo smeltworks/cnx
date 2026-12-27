@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "clock-relay.h"
+#include "../../../../../../tests/bugs/issue-header-undeclared-type/clock-relay.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,7 +18,7 @@ typedef struct Event {
 } Event;
 
 /* Function prototypes */
-time_t later(const time_t start);
+time_t laterUndeclared(const time_t start);
 
 #ifdef __cplusplus
 }

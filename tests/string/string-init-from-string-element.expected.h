@@ -6,17 +6,22 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Cfg {
+typedef struct CfgInitFrom {
     char name[9];
-} Cfg;
+} CfgInitFrom;
 
 /* External variables */
-extern Cfg c;
+extern CfgInitFrom cInitFrom;
+
+/* Function prototypes */
+uint32_t runInitFrom(void);
 
 #ifdef __cplusplus
 }

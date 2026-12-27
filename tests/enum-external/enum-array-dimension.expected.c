@@ -11,16 +11,16 @@
 
 #include <stdint.h>
 
-const uint8_t DATA[3] = {10U, 20U, 30U};
+const uint8_t DATAArrayDimension[3] = {10U, 20U, 30U};
 
-int main(void) {
-    if (DATA[0U] != 10) {
+uint32_t runArrayDimension(void) {
+    if (DATAArrayDimension[0U] != 10) {
         return 1U;
     }
-    if (DATA[1U] != 20) {
+    if (DATAArrayDimension[1U] != 20) {
         return 2U;
     }
-    if (DATA[2U] != 30) {
+    if (DATAArrayDimension[2U] != 30) {
         return 3U;
     }
     return 0U;

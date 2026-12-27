@@ -6,7 +6,7 @@
 #include "lib/c-only-api-config.h"
 #include "lib/inline-counter-in-cpp.h"
 
-u32 main() {
+u32 runInline() {
     u32 n <- inlineCounter.data.type_element_count;
     if (n != 4) {
         return 1;

@@ -6,7 +6,7 @@
 // deprecated method, a typedef of void and a function.
 #include "device.hpp"
 
-u32 main() {
+u32 runRe() {
     Message message <- { kind: 1, value: 7 };
     if (message.value != 7) {
         return 1;

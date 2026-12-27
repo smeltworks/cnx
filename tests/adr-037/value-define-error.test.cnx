@@ -8,6 +8,6 @@
 // ERROR: #define with value - use const instead
 #define BUFFER_SIZE 256
 
-void test() {
+void testValue() {
     // This should not be reached - transpile should fail
 }

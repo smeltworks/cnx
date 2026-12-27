@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "simple-bitwise.test.h"
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // test-execution
 // Tests: Bitwise operators
 // Demonstrates: &, |, ^, ~, <<, >>
-int main(void) {
+uint32_t runBitwise(void) {
     const uint8_t a = 0b11110000U;
     const uint8_t b = 0b10101010U;
     uint8_t result = a & b;

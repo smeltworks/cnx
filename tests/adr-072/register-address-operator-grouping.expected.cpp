@@ -21,7 +21,7 @@
 // 0x14 and 0x0C share a bit, so `^` names a different base than `|` would
 // Every ungrouped reading below stays under 0x7FFFFFFF, so a regression to it
 // emits a wrong address rather than tripping #2578 first
-int main(void) {
+void entryOperator(void) {
     OR_PORT__DATA = 1U;
     XOR_PORT__DATA = 2U;
     AND_PORT__DATA = 3U;

@@ -4,16 +4,16 @@
 
 #include "types.cnx"
 
-u32 main() {
+u32 runSimpleVar() {
     // Simple cross-file const access (should work)
-    if (COUNT != 4) {
+    if (COUNTTypes != 4) {
         return 1;
     }
 
     // Simple cross-file struct variable assignment (no enum)
-    config.items <- [{ assigned: MyEnum.A, padding: 0 }*];
-    config.items[0].padding <- 42;
-    if (config.items[0].padding != 42) {
+    configTypes.items <- [{ assigned: MyEnumTypes.A, padding: 0 }*];
+    configTypes.items[0].padding <- 42;
+    if (configTypes.items[0].padding != 42) {
         return 2;
     }
 

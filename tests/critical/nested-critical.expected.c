@@ -60,25 +60,25 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Coverage: Section 7.7 - Nested critical sections
 // Tests: critical sections nested inside other critical sections
 // Note: Nested critical is valid syntax - inner critical is redundant but allowed
-uint32_t sharedCounter = 0U;
+uint32_t sharedCounterNestedCritical = 0U;
 
-uint32_t buffer[10] = {0};
+uint32_t bufferNestedCritical[10] = {0};
 
-uint32_t writeIdx = 0U;
+uint32_t writeIdxNestedCritical = 0U;
 
 void nestedCriticalTest(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        sharedCounter = cnx_clamp_add_u32(sharedCounter, 1U);
+        sharedCounterNestedCritical = cnx_clamp_add_u32(sharedCounterNestedCritical, 1U);
         {
             uint32_t __primask = __cnx_get_PRIMASK();
             __cnx_disable_irq();
-            buffer[writeIdx] = sharedCounter;
-            writeIdx = cnx_clamp_add_u32(writeIdx, 1U);
+            bufferNestedCritical[writeIdxNestedCritical] = sharedCounterNestedCritical;
+            writeIdxNestedCritical = cnx_clamp_add_u32(writeIdxNestedCritical, 1U);
             __cnx_set_PRIMASK(__primask);
         }
-        sharedCounter = cnx_clamp_add_u32(sharedCounter, 1U);
+        sharedCounterNestedCritical = cnx_clamp_add_u32(sharedCounterNestedCritical, 1U);
         __cnx_set_PRIMASK(__primask);
     }
 }
@@ -87,7 +87,7 @@ void deeplyNestedCritical(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        uint32_t temp = sharedCounter;
+        uint32_t temp = sharedCounterNestedCritical;
         {
             uint32_t __primask = __cnx_get_PRIMASK();
             __cnx_disable_irq();
@@ -95,17 +95,17 @@ void deeplyNestedCritical(void) {
             {
                 uint32_t __primask = __cnx_get_PRIMASK();
                 __cnx_disable_irq();
-                buffer[0] = temp;
+                bufferNestedCritical[0] = temp;
                 __cnx_set_PRIMASK(__primask);
             }
             __cnx_set_PRIMASK(__primask);
         }
-        sharedCounter = temp;
+        sharedCounterNestedCritical = temp;
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-int main(void) {
+void entryNestedCritical(void) {
     nestedCriticalTest();
     deeplyNestedCritical();
 }

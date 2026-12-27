@@ -26,45 +26,45 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // position that can supply one, exercised and its value checked -- the three
 // at the end were rejected as "Cannot infer struct type" until #1322, while the
 // identical literal assigned to a local first compiled.
-Point fromReturn(void) {
-    return (Point){ .x = 10U, .y = 20U };
+PointPositions fromReturn(void) {
+    return (PointPositions){ .x = 10U, .y = 20U };
 }
 
-/* Scope: Shapes */
+/* Scope: ShapesPositions */
 
-Point Shapes__fromScopeMethod(void) {
-    return (Point){ .x = 30U, .y = 40U };
+PointPositions ShapesPositions__fromScopeMethod(void) {
+    return (PointPositions){ .x = 30U, .y = 40U };
 }
 
-const Point atFileScope = { .x = 1U, .y = 2U };
+const PointPositions atFileScopePositions = { .x = 1U, .y = 2U };
 
-int main(void) {
-    Point declared = { .x = 3U, .y = 4U };
+uint32_t runPositions(void) {
+    PointPositions declared = { .x = 3U, .y = 4U };
     if (declared.x != 3) {
         return 1U;
     }
     if (declared.y != 4) {
         return 2U;
     }
-    declared = (Point){ .x = 5U, .y = 6U };
+    declared = (PointPositions){ .x = 5U, .y = 6U };
     if (declared.x != 5) {
         return 3U;
     }
-    const Box box = { .corner = { .x = 7U, .y = 8U } };
+    const BoxPositions box = { .corner = { .x = 7U, .y = 8U } };
     if (box.corner.y != 8) {
         return 4U;
     }
-    if (atFileScope.y != 2) {
+    if (atFileScopePositions.y != 2) {
         return 6U;
     }
-    const Point r = fromReturn();
+    const PointPositions r = fromReturn();
     if (r.x != 10) {
         return 7U;
     }
     if (r.y != 20) {
         return 8U;
     }
-    const Point s = Shapes__fromScopeMethod();
+    const PointPositions s = ShapesPositions__fromScopeMethod();
     if (s.x != 30) {
         return 9U;
     }
@@ -72,7 +72,7 @@ int main(void) {
         return 10U;
     }
     uint32_t total = 0U;
-    for (Point p = (Point){ .x = 2U, .y = 3U }; p.x < 4; p.x = cnx_clamp_add_u32(p.x, 1U)) {
+    for (PointPositions p = (PointPositions){ .x = 2U, .y = 3U }; p.x < 4; p.x = cnx_clamp_add_u32(p.x, 1U)) {
         total = cnx_clamp_add_u32(total, p.y);
     }
     if (total != 6) {

@@ -11,7 +11,7 @@ scope ConstCond {
 }
 
 // A scope with a method that modifies its config parameter
-scope CommandHandler {
+scope CommandHandlerConditional {
     public u8 setValue(mut ConstCond.Config cfg, u32 val) {
         cfg.value <- val;
         return 0;
@@ -29,9 +29,9 @@ void handleEnableSpn(mut ConstCond.Config config) {
     bool enable <- true;
     mut u8 errorCode <- 0; // Declaration
     if (enable = true) {
-        errorCode <- global.CommandHandler.setValue(config, 42); // Reassignment in conditional
+        errorCode <- global.CommandHandlerConditional.setValue(config, 42); // Reassignment in conditional
     } else {
-        errorCode <- global.CommandHandler.setValue(config, 0);
+        errorCode <- global.CommandHandlerConditional.setValue(config, 0);
     }
 }
 
@@ -42,7 +42,7 @@ void handleElseBranch(mut ConstCond.Config config) {
     if (enable = true) {
         errorCode <- 1; // No modifying call here
     } else {
-        errorCode <- global.CommandHandler.enable(config); // Modifying call in else
+        errorCode <- global.CommandHandlerConditional.enable(config); // Modifying call in else
     }
 }
 
@@ -51,7 +51,7 @@ void handleWhileLoop(mut ConstCond.Config config) {
     mut u8 errorCode <- 0;
     mut u32 count <- 0;
     while (count < 1) {
-        errorCode <- global.CommandHandler.setValue(config, 100);
+        errorCode <- global.CommandHandlerConditional.setValue(config, 100);
         count <- count + 1;
     }
 }
@@ -60,7 +60,7 @@ void handleWhileLoop(mut ConstCond.Config config) {
 void handleForLoop(mut ConstCond.Config config) {
     mut u8 errorCode <- 0;
     for (mut u32 i <- 0; i < 1; i <- i + 1) {
-        errorCode <- global.CommandHandler.setValue(config, 200);
+        errorCode <- global.CommandHandlerConditional.setValue(config, 200);
     }
 }
 
@@ -68,17 +68,17 @@ void handleForLoop(mut ConstCond.Config config) {
 void handleDeclaration(mut ConstCond.Config config) {
     bool enable <- true;
     if (enable = true) {
-        u8 errorCode <- global.CommandHandler.setValue(config, 42); // Declaration
+        u8 errorCode <- global.CommandHandlerConditional.setValue(config, 42); // Declaration
     }
 }
 
 // Control case: top-level reassignment (outside conditional)
 void handleTopLevel(mut ConstCond.Config config) {
     mut u8 errorCode <- 0;
-    errorCode <- global.CommandHandler.setValue(config, 300); // Top-level reassignment
+    errorCode <- global.CommandHandlerConditional.setValue(config, 300); // Top-level reassignment
 }
 
-u32 main() {
+u32 runConditional() {
     mut ConstCond.Config cfg;
     cfg.value <- 0;
     cfg.enabled <- false;

@@ -29,7 +29,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // Issue #1209: an assignment of a call that reads its own target fills a
 // temporary, so the function never writes the buffer it is still reading.
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void shift(char cnx_return[17], const char* s) {
+void shiftAlias(char cnx_return[17], const char* s) {
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     cnx_string_copy(cnx_return, "x", 16U);
     {
@@ -40,7 +40,7 @@ void shift(char cnx_return[17], const char* s) {
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void reversed(uint8_t cnx_return[3], const uint8_t p[3]) {
+void reversedAlias(uint8_t cnx_return[3], const uint8_t p[3]) {
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     const uint8_t cnx_tmp0[3] = {p[2U], p[1U], p[0U]};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 3U; cnx_tmp1++) {
@@ -49,11 +49,11 @@ void reversed(uint8_t cnx_return[3], const uint8_t p[3]) {
     return;
 }
 
-int main(void) {
+uint32_t runAlias(void) {
     char c[17] = "label";
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     char cnx_tmp2[17] = {0};
-    shift(cnx_tmp2, c);
+    shiftAlias(cnx_tmp2, c);
     cnx_string_copy(c, cnx_tmp2, 16U);
     if (strcmp(c, "xlabel") != 0) {
         return 1U;
@@ -61,7 +61,7 @@ int main(void) {
     uint8_t r[3] = {1U, 2U, 3U};
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     uint8_t cnx_tmp3[3] = {0};
-    reversed(cnx_tmp3, r);
+    reversedAlias(cnx_tmp3, r);
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp4 = 0U; cnx_tmp4 < 3U; cnx_tmp4++) {
         r[cnx_tmp4] = cnx_tmp3[cnx_tmp4];

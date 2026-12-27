@@ -5,30 +5,32 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "simple-init.test.hpp"
+
 // test-cpp-only
 // test-execution
 // Test: Simple anonymous struct field initialization (issue #882)
-#include "anon_types.h"
+#include "../../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runSimpleInit(void) {
     const SimpleConfig cfg = { .value = 42, .flags = { .flag_a = 1U, .flag_b = 0U, .reserved = 0U } };
     if (cfg.value != 42) {
-        return 1;
+        return 1U;
     }
     if (cfg.flags.flag_a != 1) {
-        return 2;
+        return 2U;
     }
     if (cfg.flags.flag_b != 0) {
-        return 3;
+        return 3U;
     }
     const SimpleConfig cfg2 = { .value = 100, .flags = { .flag_a = 1U, .flag_b = 0U, .reserved = 0U } };
     if (cfg2.value != 100) {
-        return 4;
+        return 4U;
     }
     if (cfg2.flags.flag_a != 1) {
-        return 5;
+        return 5U;
     }
-    return 0;
+    return 0U;
 }

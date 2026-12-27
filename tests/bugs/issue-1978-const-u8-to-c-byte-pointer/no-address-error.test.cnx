@@ -9,18 +9,18 @@
 
 #include "object-header.h"
 
-bitmap8 Flags {
+bitmap8 FlagsAddress {
     ready,
     mode[3],
     spare[4]
 }
 
-void check(u32 left, u32 right, u8 small, u8 other) {
+void checkAddress(u32 left, u32 right, u8 small, u8 other) {
     u8 fromCall <- read_byte(next_byte());
     u32 fromOperator <- read_count(left + right);
     CBits bits <- { flag: 1, rest: 2 };
     u32 fromBitField <- read_count(bits.flag);
-    mut Flags flags;
+    mut FlagsAddress flags;
     flags.ready <- true;
     bool fromBitmap <- read_flag(flags.ready);
     i32 fromResult <- point_sum(make_point());

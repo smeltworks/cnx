@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "struct-keyword-per-file.test.h"
+
 // test-execution
 // test-c-only
 // One header declares `cfg` as a struct tag, another as a typedef of an
@@ -14,30 +16,30 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint8_t tagged = taggedValue();
+uint32_t runStructKeyword(void) {
+    const uint8_t tagged = taggedValueTagged();
     if (tagged != 7) {
-        return 1;
+        return 1U;
     }
-    const uint32_t typedefed = typedefedValue();
+    const uint32_t typedefed = typedefedValueTypedefed();
     if (typedefed != 6) {
-        return 2;
+        return 2U;
     }
-    const uint32_t taggedSize = taggedBytes();
+    const uint32_t taggedSize = taggedBytesTagged();
     if (taggedSize != 1) {
-        return 3;
+        return 3U;
     }
-    const uint32_t typedefedSize = typedefedBytes();
+    const uint32_t typedefedSize = typedefedBytesTypedefed();
     if (typedefedSize != 8) {
-        return 4;
+        return 4U;
     }
-    const uint32_t taggedBufferSize = taggedBufferBytes();
+    const uint32_t taggedBufferSize = taggedBufferBytesTagged();
     if (taggedBufferSize != 1) {
-        return 5;
+        return 5U;
     }
-    const uint32_t typedefedBufferSize = typedefedBufferBytes();
+    const uint32_t typedefedBufferSize = typedefedBufferBytesTypedefed();
     if (typedefedBufferSize != 8) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

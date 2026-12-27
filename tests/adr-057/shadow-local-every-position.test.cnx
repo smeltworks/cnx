@@ -15,44 +15,44 @@
 // declarations they shadow. A missed emission site shows up as a snapshot diff
 // containing a bare name, and, where the shapes differ, as a compile failure.
 
-struct Holder {
+struct HolderEvery {
     u32 x;
 }
 
-u32 probe <- 1000;
-u32[4] parr <- [1, 2, 3, 4];
+u32 probeEvery <- 1000;
+u32[4] parrEvery <- [1, 2, 3, 4];
 u8 pbits <- 0;
 u32 pidx <- 3;
 u32 pdown <- 50;
-Holder pcfg <- { x: 9 };
-string<16> pstr <- "global";
+HolderEvery pcfg <- { x: 9 };
+string<16> pstrEvery <- "global";
 
-u32 takes(u32 v) {
+u32 takesEvery(u32 v) {
     return v;
 }
 
-scope S {
+scope SEvery {
     public u32 positions(u32 flag) {
-        mut u32 probe <- 1;
-        mut u32[4] parr <- [5, 6, 7, 8];
+        mut u32 probeEvery <- 1;
+        mut u32[4] parrEvery <- [5, 6, 7, 8];
         mut u8 pbits <- 0;
         u32 pidx <- 1;
         mut u32 pdown <- 2;
-        mut Holder pcfg <- { x: 1 };
-        mut string<8> pstr <- "ab";
+        mut HolderEvery pcfg <- { x: 1 };
+        mut string<8> pstrEvery <- "ab";
 
         mut u32 acc <- 0;
 
         // assignment target, compound assignment
-        probe <- 2;
-        probe +<- 1;
+        probeEvery <- 2;
+        probeEvery +<- 1;
 
         // binary operand, call argument, ternary arms, conditions
-        acc +<- probe;
-        acc +<- probe + 1;
-        acc +<- takes(probe);
-        acc +<- (flag = 1) ? probe : 0;
-        if (probe > 0) {
+        acc +<- probeEvery;
+        acc +<- probeEvery + 1;
+        acc +<- takesEvery(probeEvery);
+        acc +<- (flag = 1) ? probeEvery : 0;
+        if (probeEvery > 0) {
             acc +<- 1;
         }
         while (pdown > 0) {
@@ -60,19 +60,19 @@ scope S {
         }
 
         // bit read on a scalar
-        acc +<- probe[0, 4];
+        acc +<- probeEvery[0, 4];
 
         // subscript write, subscript read, and a shadowing local AS an index.
         // `pidx` is a separate local on purpose: reusing a loop counter here
         // let cppcheck infer the index could exceed the array bounds, which is
         // a true finding about the fixture rather than about the transpiler.
-        parr[0] <- 5;
-        acc +<- parr[1];
-        acc +<- parr[pidx];
+        parrEvery[0] <- 5;
+        acc +<- parrEvery[1];
+        acc +<- parrEvery[pidx];
 
         // array length properties
-        acc +<- parr.type_element_count;
-        acc +<- parr.type_byte_length;
+        acc +<- parrEvery.type_element_count;
+        acc +<- parrEvery.type_byte_length;
 
         // bit write, whole-value read
         pbits[0, 4] <- 3;
@@ -84,14 +84,14 @@ scope S {
         acc +<- pcfg.x.type_byte_length;
 
         // string assignment and length property
-        pstr <- "cd";
-        acc +<- pstr.value_char_count;
+        pstrEvery <- "cd";
+        acc +<- pstrEvery.value_char_count;
 
         // struct initializer value and array initializer element
-        Holder made <- { x: probe };
+        HolderEvery made <- { x: probeEvery };
         acc +<- made.x;
 
-        u32[2] init <- [probe, 2];
+        u32[2] init <- [probeEvery, 2];
         acc +<- init[0];
 
         return acc;

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "cross-file-const-usage.test.h"
+
 // test-c-only
 // test-execution
 // Tests: cross-file const value in expression (not just array dimension)
@@ -28,16 +30,16 @@ static inline uint8_t cnx_clamp_mul_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a * (uint8_t)b);
 }
 
-int main(void) {
-    const uint8_t doubled = cnx_clamp_mul_u8(COUNT, 2U);
+uint32_t runUsage(void) {
+    const uint8_t doubled = cnx_clamp_mul_u8(COUNTTypes, 2U);
     if (doubled != 8) {
         return 1U;
     }
-    if (COUNT != 4) {
+    if (COUNTTypes != 4) {
         return 2U;
     }
     uint8_t sum = 0U;
-    for (uint8_t i = 0U; i < COUNT; i = cnx_clamp_add_u8(i, 1U)) {
+    for (uint8_t i = 0U; i < COUNTTypes; i = cnx_clamp_add_u8(i, 1U)) {
         sum = cnx_clamp_add_u8(sum, 1U);
     }
     if (sum != 4) {

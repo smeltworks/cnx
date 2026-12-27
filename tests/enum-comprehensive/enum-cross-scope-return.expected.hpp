@@ -14,13 +14,14 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    ECategory__CAT_A = 0,
-    ECategory__CAT_B = 1
-} ECategory;
+    ECategoryCrossReturn__CAT_A = 0,
+    ECategoryCrossReturn__CAT_B = 1
+} ECategoryCrossReturn;
 
 /* Function prototypes */
-ECategory Provider__getCategory(void);
-uint32_t Consumer__test(void);
+ECategoryCrossReturn ProviderCrossReturn__getCategory(void);
+uint32_t ConsumerCrossReturn__test(void);
+uint32_t runCrossReturn(void);
 
 #ifdef __cplusplus
 }

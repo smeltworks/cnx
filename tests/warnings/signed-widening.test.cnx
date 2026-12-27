@@ -4,7 +4,7 @@
 // Validates: Implicit widening from smaller to larger signed types is safe
 // Coverage: i8 -> i16 -> i32 -> i64 widening chain
 
-u32 main() {
+u32 runSignedWidening() {
     // Test i8 -> i16 widening with positive value
     i8 small_pos <- 127;
     i16 medium_pos <- small_pos;

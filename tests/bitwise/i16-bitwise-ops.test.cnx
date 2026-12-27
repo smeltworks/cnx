@@ -2,7 +2,7 @@
 // test-execution
 // Test i16 bitwise operations: AND, OR, XOR, NOT
 // Coverage: Section 5.1-5.4 for i16 type
-u32 main() {
+u32 runOps() {
     // AND operations with positive values
     i16 a <- 0x7F00; // 32512
     i16 b <- 0x5555; // 21845

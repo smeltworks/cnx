@@ -10,22 +10,22 @@
 // Issue #797: Transpiler incorrectly infers const when function delegates mutation
 /* Scope: TransMutation */
 
-/* Scope: Test */
+/* Scope: TestMutation */
 
-void Test__fillData(TransMutation__Data* d) {
+void TestMutation__fillData(TransMutation__Data* d) {
     d->value = 42U;
 }
 
-void Test__loadData(TransMutation__Data* d) {
-    Test__fillData(d);
+void TestMutation__loadData(TransMutation__Data* d) {
+    TestMutation__fillData(d);
 }
 
-int main(void) {
+uint32_t entryMutation(void) {
     TransMutation__Data d = { .value = 0U };
     if (d.value != 0) {
         return 1U;
     }
-    Test__loadData(&d);
+    TestMutation__loadData(&d);
     if (d.value != 42) {
         return 2U;
     }

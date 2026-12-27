@@ -63,11 +63,11 @@ extern const uint8_t GLOBAL_MAX = 100U;
 
 extern const uint16_t GLOBAL_THRESHOLD = 1000U;
 
-extern const uint8_t globalCounter = 50U;
+extern const uint8_t globalCounterMethodContexts = 50U;
 
 extern const bool globalEnabled = !false;
 
-extern const int16_t globalOffset = -25;
+extern const int16_t globalOffsetMethodContexts = -25;
 
 extern const float globalScale = 2.5;
 
@@ -120,7 +120,7 @@ uint8_t Contexts__getGlobalMaxInternal(void) {
 }
 
 uint8_t Contexts__getGlobalCounterInternal(void) {
-    return globalCounter;
+    return globalCounterMethodContexts;
 }
 
 bool Contexts__getGlobalEnabledInternal(void) {
@@ -128,7 +128,7 @@ bool Contexts__getGlobalEnabledInternal(void) {
 }
 
 int16_t Contexts__getGlobalOffsetInternal(void) {
-    return globalOffset;
+    return globalOffsetMethodContexts;
 }
 
 float Contexts__getGlobalScaleInternal(void) {
@@ -136,7 +136,7 @@ float Contexts__getGlobalScaleInternal(void) {
 }
 
 uint8_t Contexts__computePrivateSum(void) {
-    return cnx_clamp_add_u8(Contexts__privateValue, globalCounter);
+    return cnx_clamp_add_u8(Contexts__privateValue, globalCounterMethodContexts);
 }
 
 bool Contexts__privateValueBelowMax(void) {
@@ -144,7 +144,7 @@ bool Contexts__privateValueBelowMax(void) {
 }
 
 int16_t Contexts__computePrivateWithOffset(void) {
-    return cnx_clamp_add_i16(Contexts__privateOffset, globalOffset);
+    return cnx_clamp_add_i16(Contexts__privateOffset, globalOffsetMethodContexts);
 }
 
 uint8_t Contexts__getPrivateValueExternal(void) {
@@ -204,7 +204,7 @@ uint16_t Contexts__getGlobalThreshold(void) {
 }
 
 uint8_t Contexts__getGlobalCounter(void) {
-    return globalCounter;
+    return globalCounterMethodContexts;
 }
 
 bool Contexts__getGlobalEnabled(void) {
@@ -212,7 +212,7 @@ bool Contexts__getGlobalEnabled(void) {
 }
 
 int16_t Contexts__getGlobalOffset(void) {
-    return globalOffset;
+    return globalOffsetMethodContexts;
 }
 
 float Contexts__getGlobalScale(void) {
@@ -220,7 +220,7 @@ float Contexts__getGlobalScale(void) {
 }
 
 uint8_t Contexts__computePublicSum(void) {
-    return cnx_clamp_add_u8(Contexts__publicValue, globalCounter);
+    return cnx_clamp_add_u8(Contexts__publicValue, globalCounterMethodContexts);
 }
 
 bool Contexts__publicValueBelowMax(void) {
@@ -228,7 +228,7 @@ bool Contexts__publicValueBelowMax(void) {
 }
 
 int32_t Contexts__computePublicWithOffset(void) {
-    return cnx_clamp_add_i32(Contexts__publicOffset, globalOffset);
+    return cnx_clamp_add_i32(Contexts__publicOffset, globalOffsetMethodContexts);
 }
 
 uint8_t Contexts__getPrivateSumViaInternal(void) {
@@ -267,7 +267,7 @@ bool Contexts__getAllFlags(void) {
     return Contexts__privateFlag && Contexts__publicFlag && globalEnabled;
 }
 
-int main(void) {
+uint32_t runMethodContexts(void) {
     const uint8_t res1 = Contexts__getPrivateValueExternal();
     if (res1 != 10) {
         return 1U;

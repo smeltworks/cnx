@@ -2,7 +2,7 @@
 // Tests: Bitwise operators
 // Demonstrates: &, |, ^, ~, <<, >>
 
-u32 main() {
+u32 runBitwise() {
     // Bitwise AND
     u8 a <- 0b11110000;
     u8 b <- 0b10101010;

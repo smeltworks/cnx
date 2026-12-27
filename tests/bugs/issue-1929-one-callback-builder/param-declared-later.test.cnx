@@ -3,7 +3,7 @@
 // Issue #1929: a callback typedef whose parameter names a function-as-type
 // declared LATER in the same file.
 //
-// `callIt` takes a `tickSource`, which is declared after it. C needs
+// `callItLater` takes a `tickSourceLater`, which is declared after it. C needs
 // `typedef uint32_t (*tickSource_fp)(void);` BEFORE
 // `typedef uint32_t (*callIt_fp)(tickSource_fp);`. The typedefs were emitted
 // in declaration order, so `callIt_fp` came first and named a type nothing
@@ -11,24 +11,24 @@
 // the header. They are now registered dependencies-first.
 //
 // param-from-include.test.cnx is the cross-file half: the same shape with
-// `tickSource` reached through an include.
+// `tickSourceLater` reached through an include.
 
-u32 callIt(tickSource source) {
+u32 callItLater(tickSourceLater source) {
     return source() + 1;
 }
 
-u32 tickSource() {
+u32 tickSourceLater() {
     return 3;
 }
 
-u32 useCaller(callIt c) {
-    return c(tickSource);
+u32 useCallerLater(callItLater c) {
+    return c(tickSourceLater);
 }
 
-u32 main() {
+u32 runLater() {
     // MISRA C:2012 Rule 13.5 forbids a call in an `if` condition, so the
     // result is bound first and then compared.
-    u32 result <- useCaller(callIt);
+    u32 result <- useCallerLater(callItLater);
     if (result != 4) {
         return 1;
     }

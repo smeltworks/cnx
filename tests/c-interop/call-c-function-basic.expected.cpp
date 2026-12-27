@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "call-c-function-basic.test.hpp"
+
 // test-execution
 // test-coverage: 30-call-c-function
 // Tests: Calling C functions from cnx code
@@ -12,7 +14,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-int main(void) {
+uint32_t runCallBasic(void) {
     const int32_t sum = add_integers(10, 20);
     if (sum != 30) {
         return 1U;

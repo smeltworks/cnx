@@ -3,17 +3,17 @@
 // Coverage: Parameters modified via compound assignment operators
 
 // Compound add - should NOT get const
-void addToValue(mut u32 val, u32 amount) {
+void addToValueAutoCompound(mut u32 val, u32 amount) {
     val +<- amount;
 }
 
 // Compound subtract - should NOT get const
-void subtractFromValue(mut i32 val, i32 amount) {
+void subtractFromValueAutoCompound(mut i32 val, i32 amount) {
     val -<- amount;
 }
 
 // Compound multiply - should NOT get const
-void multiplyValue(mut u32 val, u32 factor) {
+void multiplyValueAutoCompound(mut u32 val, u32 factor) {
     val *<- factor;
 }
 
@@ -36,24 +36,24 @@ u32 onlyReads(u32 a, u32 b) {
     return a + b * 2;
 }
 
-u32 main() {
+u32 runAutoCompound() {
     // Test compound add
     mut u32 x <- 100;
-    addToValue(x, 50);
+    addToValueAutoCompound(x, 50);
     if (x != 150) {
         return 1;
     }
 
     // Test compound subtract
     mut i32 y <- 100;
-    subtractFromValue(y, 30);
+    subtractFromValueAutoCompound(y, 30);
     if (y != 70) {
         return 2;
     }
 
     // Test compound multiply
     mut u32 z <- 10;
-    multiplyValue(z, 5);
+    multiplyValueAutoCompound(z, 5);
     if (z != 50) {
         return 3;
     }

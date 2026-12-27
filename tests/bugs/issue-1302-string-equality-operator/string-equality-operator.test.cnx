@@ -11,7 +11,7 @@
 // Every case pairs a literal that contains "!=" with one that does not, so a
 // fix keying on literal content rather than on the operator still fails here.
 
-i32 main() {
+u32 runEquality() {
     string<8> withOperator <- "a!=b";
     string<8> plain <- "aXXb";
     mut i32 hits <- 0;

@@ -55,7 +55,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeAtomicExclusive[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -78,18 +78,18 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // sees 3, no Mode, in MODE. The host form is enum-field-compound-clamp.
 // NEGATIVE CONTROL: a bitmap with no enum-typed field computes its result
 // unclamped.
-volatile Control shared = 0x02;
+volatile ControlAtomicExclusive sharedAtomicExclusive = 0x02;
 
-volatile Plain counts = 0;
+volatile PlainAtomicExclusive countsAtomicExclusive = 0;
 
-void tick(const uint8_t raw) {
+void tickAtomicExclusive(const uint8_t raw) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1;
         do {
-            uint8_t __old = __LDREXB(&shared);
-            uint8_t __new = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(__old, __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-            if (__STREXB(__new, &shared) == 0) {
+            uint8_t __old = __LDREXB(&sharedAtomicExclusive);
+            uint8_t __new = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(__old, __operand), 0x3U, 0U, cnx_enum_runs_ModeAtomicExclusive, 2U);
+            if (__STREXB(__new, &sharedAtomicExclusive) == 0) {
                 break;
             }
         } while (1);
@@ -98,9 +98,9 @@ void tick(const uint8_t raw) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = raw;
         do {
-            uint8_t __old = __LDREXB(&shared);
-            uint8_t __new = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(__old) | static_cast<uint32_t>(__operand)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-            if (__STREXB(__new, &shared) == 0) {
+            uint8_t __old = __LDREXB(&sharedAtomicExclusive);
+            uint8_t __new = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(__old) | static_cast<uint32_t>(__operand)), 0x3U, 0U, cnx_enum_runs_ModeAtomicExclusive, 2U);
+            if (__STREXB(__new, &sharedAtomicExclusive) == 0) {
                 break;
             }
         } while (1);
@@ -109,9 +109,9 @@ void tick(const uint8_t raw) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1;
         do {
-            uint8_t __old = __LDREXB(&counts);
+            uint8_t __old = __LDREXB(&countsAtomicExclusive);
             uint8_t __new = cnx_clamp_add_u8(__old, __operand);
-            if (__STREXB(__new, &counts) == 0) {
+            if (__STREXB(__new, &countsAtomicExclusive) == 0) {
                 break;
             }
         } while (1);

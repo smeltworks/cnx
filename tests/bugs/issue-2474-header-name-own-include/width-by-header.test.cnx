@@ -5,12 +5,12 @@
 #include "lib/width-a.cnx"
 #include "lib/width-b.cnx"
 
-u32 main() {
-    u32 a <- aWidest();
+u32 runWidthBy() {
+    u32 a <- aWidestWidth();
     if (a != 7) {
         return 1;
     }
-    u32 b <- bWidest();
+    u32 b <- bWidestWidthB();
     if (b != 31) {
         return 2;
     }

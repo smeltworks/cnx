@@ -2,31 +2,31 @@
 // ADR-025: Switch with different literal formats
 // Tests: hex, binary, and char literals in case labels
 // Coverage: Section 7 (Control Flow) - case label literal types
-mut u32 result;
+mut u32 resultLiteralTypes;
 
 // Hex literal cases
 void testHexCases(u8 val) {
     switch (val) {
         case 0x00 {
-            result <- 1;
+            resultLiteralTypes <- 1;
         }
         case 0x0F {
-            result <- 2;
+            resultLiteralTypes <- 2;
         }
         case 0x10 {
-            result <- 3;
+            resultLiteralTypes <- 3;
         }
         case 0x7F {
-            result <- 4;
+            resultLiteralTypes <- 4;
         }
         case 0x80 {
-            result <- 5;
+            resultLiteralTypes <- 5;
         }
         case 0xFF {
-            result <- 6;
+            resultLiteralTypes <- 6;
         }
         default {
-            result <- 99;
+            resultLiteralTypes <- 99;
         }
     }
 }
@@ -35,25 +35,25 @@ void testHexCases(u8 val) {
 void testBinaryCases(u8 val) {
     switch (val) {
         case 0b00000000 {
-            result <- 10;
+            resultLiteralTypes <- 10;
         }
         case 0b00000001 {
-            result <- 11;
+            resultLiteralTypes <- 11;
         }
         case 0b00001111 {
-            result <- 12;
+            resultLiteralTypes <- 12;
         }
         case 0b01111111 {
-            result <- 13;
+            resultLiteralTypes <- 13;
         }
         case 0b10000000 {
-            result <- 14;
+            resultLiteralTypes <- 14;
         }
         case 0b11111111 {
-            result <- 15;
+            resultLiteralTypes <- 15;
         }
         default {
-            result <- 99;
+            resultLiteralTypes <- 99;
         }
     }
 }
@@ -62,25 +62,25 @@ void testBinaryCases(u8 val) {
 void testCharCases(u8 val) {
     switch (val) {
         case 'A' {
-            result <- 20;
+            resultLiteralTypes <- 20;
         }
         case 'Z' {
-            result <- 21;
+            resultLiteralTypes <- 21;
         }
         case 'a' {
-            result <- 22;
+            resultLiteralTypes <- 22;
         }
         case 'z' {
-            result <- 23;
+            resultLiteralTypes <- 23;
         }
         case '0' {
-            result <- 24;
+            resultLiteralTypes <- 24;
         }
         case '9' {
-            result <- 25;
+            resultLiteralTypes <- 25;
         }
         default {
-            result <- 99;
+            resultLiteralTypes <- 99;
         }
     }
 }
@@ -89,19 +89,19 @@ void testCharCases(u8 val) {
 void testMixedLiterals(u8 val) {
     switch (val) {
         case 0 {
-            result <- 30;
+            resultLiteralTypes <- 30;
         }
         case 0x0A {
-            result <- 31;
+            resultLiteralTypes <- 31;
         }
         case 0b00010100 {
-            result <- 32;
+            resultLiteralTypes <- 32;
         }
         case 'X' {
-            result <- 33;
+            resultLiteralTypes <- 33;
         }
         default {
-            result <- 99;
+            resultLiteralTypes <- 99;
         }
     }
 }
@@ -110,30 +110,30 @@ void testMixedLiterals(u8 val) {
 void testLargeHex(u16 val) {
     switch (val) {
         case 0x0000 {
-            result <- 40;
+            resultLiteralTypes <- 40;
         }
         case 0x00FF {
-            result <- 41;
+            resultLiteralTypes <- 41;
         }
         case 0x0100 {
-            result <- 42;
+            resultLiteralTypes <- 42;
         }
         case 0x7FFF {
-            result <- 43;
+            resultLiteralTypes <- 43;
         }
         case 0x8000 {
-            result <- 44;
+            resultLiteralTypes <- 44;
         }
         case 0xFFFF {
-            result <- 45;
+            resultLiteralTypes <- 45;
         }
         default {
-            result <- 99;
+            resultLiteralTypes <- 99;
         }
     }
 }
 
-u32 main() {
+u32 runLiteralTypes() {
     // === HEX CASES TESTS (7 validations: codes 1-7) ===
     u8 h00 <- 0x00;
     u8 h0F <- 0x0F;
@@ -144,31 +144,31 @@ u32 main() {
     u8 hOther <- 0x50;
 
     testHexCases(h00);
-    if (result != 1) {
+    if (resultLiteralTypes != 1) {
         return 1;
     }
     testHexCases(h0F);
-    if (result != 2) {
+    if (resultLiteralTypes != 2) {
         return 2;
     }
     testHexCases(h10);
-    if (result != 3) {
+    if (resultLiteralTypes != 3) {
         return 3;
     }
     testHexCases(h7F);
-    if (result != 4) {
+    if (resultLiteralTypes != 4) {
         return 4;
     }
     testHexCases(h80);
-    if (result != 5) {
+    if (resultLiteralTypes != 5) {
         return 5;
     }
     testHexCases(hFF);
-    if (result != 6) {
+    if (resultLiteralTypes != 6) {
         return 6;
     }
     testHexCases(hOther);
-    if (result != 99) {
+    if (resultLiteralTypes != 99) {
         return 7;
     }
 
@@ -182,31 +182,31 @@ u32 main() {
     u8 bOther <- 0b00100000;
 
     testBinaryCases(b00);
-    if (result != 10) {
+    if (resultLiteralTypes != 10) {
         return 8;
     }
     testBinaryCases(b01);
-    if (result != 11) {
+    if (resultLiteralTypes != 11) {
         return 9;
     }
     testBinaryCases(b0F);
-    if (result != 12) {
+    if (resultLiteralTypes != 12) {
         return 10;
     }
     testBinaryCases(b7F);
-    if (result != 13) {
+    if (resultLiteralTypes != 13) {
         return 11;
     }
     testBinaryCases(b80);
-    if (result != 14) {
+    if (resultLiteralTypes != 14) {
         return 12;
     }
     testBinaryCases(bFF);
-    if (result != 15) {
+    if (resultLiteralTypes != 15) {
         return 13;
     }
     testBinaryCases(bOther);
-    if (result != 99) {
+    if (resultLiteralTypes != 99) {
         return 14;
     }
 
@@ -220,31 +220,31 @@ u32 main() {
     u8 cOther <- (u8)'X';
 
     testCharCases(cA);
-    if (result != 20) {
+    if (resultLiteralTypes != 20) {
         return 15;
     }
     testCharCases(cZ);
-    if (result != 21) {
+    if (resultLiteralTypes != 21) {
         return 16;
     }
     testCharCases(ca);
-    if (result != 22) {
+    if (resultLiteralTypes != 22) {
         return 17;
     }
     testCharCases(cz);
-    if (result != 23) {
+    if (resultLiteralTypes != 23) {
         return 18;
     }
     testCharCases(c0);
-    if (result != 24) {
+    if (resultLiteralTypes != 24) {
         return 19;
     }
     testCharCases(c9);
-    if (result != 25) {
+    if (resultLiteralTypes != 25) {
         return 20;
     }
     testCharCases(cOther);
-    if (result != 99) {
+    if (resultLiteralTypes != 99) {
         return 21;
     }
 
@@ -256,23 +256,23 @@ u32 main() {
     u8 mOther <- 100;
 
     testMixedLiterals(m0);
-    if (result != 30) {
+    if (resultLiteralTypes != 30) {
         return 22;
     }
     testMixedLiterals(m10);
-    if (result != 31) {
+    if (resultLiteralTypes != 31) {
         return 23;
     }
     testMixedLiterals(m20);
-    if (result != 32) {
+    if (resultLiteralTypes != 32) {
         return 24;
     }
     testMixedLiterals(mX);
-    if (result != 33) {
+    if (resultLiteralTypes != 33) {
         return 25;
     }
     testMixedLiterals(mOther);
-    if (result != 99) {
+    if (resultLiteralTypes != 99) {
         return 26;
     }
 
@@ -286,31 +286,31 @@ u32 main() {
     u16 lOther <- 0x1234;
 
     testLargeHex(l0000);
-    if (result != 40) {
+    if (resultLiteralTypes != 40) {
         return 27;
     }
     testLargeHex(l00FF);
-    if (result != 41) {
+    if (resultLiteralTypes != 41) {
         return 28;
     }
     testLargeHex(l0100);
-    if (result != 42) {
+    if (resultLiteralTypes != 42) {
         return 29;
     }
     testLargeHex(l7FFF);
-    if (result != 43) {
+    if (resultLiteralTypes != 43) {
         return 30;
     }
     testLargeHex(l8000);
-    if (result != 44) {
+    if (resultLiteralTypes != 44) {
         return 31;
     }
     testLargeHex(lFFFF);
-    if (result != 45) {
+    if (resultLiteralTypes != 45) {
         return 32;
     }
     testLargeHex(lOther);
-    if (result != 99) {
+    if (resultLiteralTypes != 99) {
         return 33;
     }
 

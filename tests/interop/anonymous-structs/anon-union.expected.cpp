@@ -5,30 +5,32 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "anon-union.test.hpp"
+
 // test-cpp-only
 // test-execution
 // Test: Anonymous union inside struct
-#include "anon_types.h"
+#include "../../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runAnon(void) {
     const Variant v1 = { .type = 1, .data = { .int_val = 42 } };
     if (v1.type != 1) {
-        return 1;
+        return 1U;
     }
     if (v1.data.int_val != 42) {
-        return 2;
+        return 2U;
     }
     const Variant v2 = { .type = 3, .data = { .point = { .x = 100U, .y = 200U } } };
     if (v2.type != 3) {
-        return 3;
+        return 3U;
     }
     if (v2.data.point.x != 100) {
-        return 4;
+        return 4U;
     }
     if (v2.data.point.y != 200) {
-        return 5;
+        return 5U;
     }
-    return 0;
+    return 0U;
 }

@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void put(uint8_t p[16]);
+void putHexHeader(uint8_t p[16]);
+uint32_t runHexHeader(void);
 
 #ifdef __cplusplus
 }

@@ -30,26 +30,26 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // test-execution
 // Issue #1953: the other readers of a shadowing local's name end with its block too:
 // a for-loop variable, and .type_byte_length of a struct member through the shadowing name
-extern const Pair cfg = { .a = 0U, .b = 0U };
+extern const PairForMember cfgForMember = { .a = 0U, .b = 0U };
 
-extern const uint8_t i = 9U;
+extern const uint8_t iForMember = 9U;
 
-int main(void) {
+uint32_t runForMember(void) {
     const uint32_t flag = 1U;
     uint32_t sum = 0U;
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `i` emitted as `main__i` (a plain `i` would hide the file-scope `i` for the rest of its scope, so `global.i` would reach the local). */
-    for (uint8_t main__i = 0U; main__i < 3; main__i = cnx_clamp_add_u8(main__i, 1U)) {
-        sum = cnx_clamp_add_u32(sum, main__i);
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `iForMember` emitted as `runForMember__iForMember` (a plain `iForMember` would hide the file-scope `iForMember` for the rest of its scope, so `global.iForMember` would reach the local). */
+    for (uint8_t runForMember__iForMember = 0U; runForMember__iForMember < 3; runForMember__iForMember = cnx_clamp_add_u8(runForMember__iForMember, 1U)) {
+        sum = cnx_clamp_add_u32(sum, runForMember__iForMember);
     }
     if (sum != 3) {
         return 1U;
     }
-    if (i != 9) {
+    if (iForMember != 9) {
         return 2U;
     }
     if (flag == 1) {
-        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `cfg` emitted as `main__cfg` (a plain `cfg` would hide the file-scope `cfg` for the rest of its scope, so `global.cfg` would reach the local). */
-        const uint8_t main__cfg[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
+        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `cfgForMember` emitted as `runForMember__cfgForMember` (a plain `cfgForMember` would hide the file-scope `cfgForMember` for the rest of its scope, so `global.cfgForMember` would reach the local). */
+        const uint8_t runForMember__cfgForMember[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
         if (16 != 16) {
             return 3U;
         }

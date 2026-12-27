@@ -11,10 +11,10 @@
 // Tests: Edge cases for const-based array dimensions
 // Verifies comprehensive coverage for issue #455
 // Hex constant - should resolve to 16
-const uint8_t HEX_SIZE = 0x10U;
+const uint8_t HEX_SIZEEdgeCases = 0x10U;
 
 // Binary constant - should resolve to 10
-const uint8_t BIN_SIZE = 0b1010U;
+const uint8_t BIN_SIZEEdgeCases = 0b1010U;
 
 // Array using hex constant
 const bool hex_arr[16] = {0};
@@ -23,11 +23,11 @@ const bool hex_arr[16] = {0};
 const int16_t bin_arr[10] = {0};
 
 // Array inside a scope using top-level constant
-const uint8_t BUFFER_SIZE = 8U;
+const uint8_t BUFFER_SIZEEdgeCases = 8U;
 
-/* Scope: Device */
-uint8_t Device__buffer[8] = {0};
+/* Scope: DeviceEdgeCases */
+uint8_t DeviceEdgeCases__buffer[8] = {0};
 
-int main(void) {
-    Device__buffer[0] = 1U;
+void entryEdgeCases(void) {
+    DeviceEdgeCases__buffer[0] = 1U;
 }

@@ -2,7 +2,7 @@
 // Tests: wrap modifier for i8 type (-128 to 127)
 // Validates: overflow wraps to -128, underflow wraps to 127
 // Issue #19: Add wrap modifier tests for all integer types
-u32 main() {
+u32 runWrapI8() {
     // === OVERFLOW WRAPPING (wraps to negative) ===
 
     // Test 1: Basic overflow - add past max

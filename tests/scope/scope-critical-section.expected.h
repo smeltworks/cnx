@@ -20,25 +20,26 @@ extern uint32_t globalReadIndex;
 extern bool globalBufferLock;
 
 /* Function prototypes */
-void CriticalTest__internalEnqueue(const uint8_t data);
-uint8_t CriticalTest__internalDequeue(void);
-void CriticalTest__internalUpdateGlobal(void);
-void CriticalTest__internalTransfer(void);
-bool CriticalTest__internalTryLock(void);
-void CriticalTest__internalUnlock(void);
-void CriticalTest__enqueue(const uint8_t data);
-uint8_t CriticalTest__dequeue(void);
-void CriticalTest__updateGlobalIndex(void);
-void CriticalTest__transferToGlobal(void);
-uint8_t CriticalTest__getCount(void);
-bool CriticalTest__tryLock(void);
-void CriticalTest__unlock(void);
-bool CriticalTest__isLocked(void);
-void CriticalTest__resetAll(void);
-bool CriticalTest__isInSync(void);
-void CriticalTest__safeEnqueue(const uint8_t data);
-uint8_t CriticalTest__safeDequeue(void);
-void CriticalTest__lockedEnqueue(const uint8_t data);
+void CriticalTestCrit__internalEnqueue(const uint8_t data);
+uint8_t CriticalTestCrit__internalDequeue(void);
+void CriticalTestCrit__internalUpdateGlobal(void);
+void CriticalTestCrit__internalTransfer(void);
+bool CriticalTestCrit__internalTryLock(void);
+void CriticalTestCrit__internalUnlock(void);
+void CriticalTestCrit__enqueue(const uint8_t data);
+uint8_t CriticalTestCrit__dequeue(void);
+void CriticalTestCrit__updateGlobalIndex(void);
+void CriticalTestCrit__transferToGlobal(void);
+uint8_t CriticalTestCrit__getCount(void);
+bool CriticalTestCrit__tryLock(void);
+void CriticalTestCrit__unlock(void);
+bool CriticalTestCrit__isLocked(void);
+void CriticalTestCrit__resetAll(void);
+bool CriticalTestCrit__isInSync(void);
+void CriticalTestCrit__safeEnqueue(const uint8_t data);
+uint8_t CriticalTestCrit__safeDequeue(void);
+void CriticalTestCrit__lockedEnqueue(const uint8_t data);
+void entryCrit(void);
 
 #ifdef __cplusplus
 }

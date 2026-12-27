@@ -2,24 +2,24 @@
 // ADR-015: Counter pattern
 // Tests: a counter counts from the zero the program writes; its zero storage
 // is not a start (zero-storage-read-error counts before any write)
-mut u32 eventCount;
+mut u32 eventCountCounterFrom;
 
 u32 maxEvents <- 5;
 
-void recordEvent() {
-    eventCount +<- 1;
+void recordEventCounterFrom() {
+    eventCountCounterFrom +<- 1;
 }
 
-u32 main() {
-    eventCount <- 0;
+u32 runCounterFrom() {
+    eventCountCounterFrom <- 0;
     mut u32 i <- 0;
     while (i < maxEvents) {
-        recordEvent();
+        recordEventCounterFrom();
         i +<- 1;
     }
 
     // Should have counted 5 events from 0
-    if (eventCount = 5) {
+    if (eventCountCounterFrom = 5) {
         return 0;
     }
     return 1;

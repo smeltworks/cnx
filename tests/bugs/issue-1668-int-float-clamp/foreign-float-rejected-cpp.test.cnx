@@ -8,19 +8,19 @@
 
 #include "float_api.hpp"
 
-f32 globalFloat() {
+f32 globalFloatCpp() {
     u32 i <- 3;
     f32 x <- i * apiScaleCpp;
     return x;
 }
 
-f32 floatFunction() {
+f32 floatFunctionCpp() {
     u32 i <- 3;
     f32 x <- i * apiHalfCpp();
     return x;
 }
 
-f32 castInteger() {
+f32 castIntegerCpp() {
     u32 i <- 3;
     f32 x <- (f32)i * apiScaleCpp;
     return x;

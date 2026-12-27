@@ -14,17 +14,17 @@ bitmap8 TFlags {
     h
 }
 
-string<32> haystack <- "hello hello";
-TFlags flags <- 0;
+string<32> haystackBeside <- "hello hello";
+TFlags flagsBeside <- 0;
 
-void main() {
-    u32 address <- (u32)(haystack + 1);
-    i32 after <- strcmp(haystack + 1, "lo");
-    i32 before <- strcmp(2 + haystack, "lo");
+void entryBeside() {
+    u32 address <- (u32)(haystackBeside + 1);
+    i32 after <- strcmp(haystackBeside + 1, "lo");
+    i32 before <- strcmp(2 + haystackBeside, "lo");
     i32 literal <- strcmp("hello" + 1, "lo");
     i32 wrapped <- strcmp(("hello") + 1, "lo");
-    i32 masked <- strcmp(haystack + flags, "lo");
+    i32 masked <- strcmp(haystackBeside + flagsBeside, "lo");
     // Negative control: two strings join, and an element is a substring
-    string<40> joined <- haystack + "!";
-    string<40> first <- haystack[0] + "!";
+    string<40> joined <- haystackBeside + "!";
+    string<40> first <- haystackBeside[0] + "!";
 }

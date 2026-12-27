@@ -17,7 +17,7 @@ extern const uint8_t my_cnx_buffer = 1U;
 
 extern const uint8_t buffer_cnx = 2U;
 
-int main(void) {
+uint32_t runCnx(void) {
     if (my_cnx_buffer != 1) {
         return 1U;
     }

@@ -13,18 +13,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointScope {
     uint8_t x;
     uint8_t z;
-} Point;
+} PointScope;
 
 /* External variables */
-extern Point shared;
+extern PointScope sharedScope;
 
 /* Function prototypes */
-void S__store(void);
-void keep(const Point& p);
-void R__call(void);
+void SScope__store(void);
+void keepScope(const PointScope& p);
+void RScope__call(void);
 
 #ifdef __cplusplus
 }

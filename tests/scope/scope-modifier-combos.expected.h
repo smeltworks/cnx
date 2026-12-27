@@ -52,6 +52,7 @@ void Combos__decrementPrivateWrapByte(void);
 void Combos__decrementPrivateWrapWord(void);
 void Combos__adjustAllClamp(void);
 void Combos__adjustAllWrap(void);
+void entryCombos(void);
 
 #ifdef __cplusplus
 }

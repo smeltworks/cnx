@@ -10,7 +10,7 @@
        help: assign at the end of the loop body and write it as a while loop
 72:9 error[E0715]: a for-loop header cannot hold this assignment: an atomic store is more than one statement
        help: assign before the loop and leave the init clause empty
-72:36 error[E0715]: a for-loop header cannot hold this assignment: an atomic read-modify-write is more than one statement
+72:46 error[E0715]: a for-loop header cannot hold this assignment: an atomic read-modify-write is more than one statement
        help: assign at the end of the loop body and write it as a while loop
 88:9 error[E0715]: a for-loop header cannot hold this assignment: a float bit write is more than one statement
        help: assign before the loop and leave the init clause empty
@@ -24,7 +24,7 @@
        help: assign at the end of the loop body and write it as a while loop
 115:9 error[E0715]: a for-loop header cannot hold this assignment: an atomic read-modify-write is more than one statement
        help: assign before the loop and leave the init clause empty
-115:33 error[E0715]: a for-loop header cannot hold this assignment: an atomic read-modify-write is more than one statement
+115:38 error[E0715]: a for-loop header cannot hold this assignment: an atomic read-modify-write is more than one statement
        help: assign at the end of the loop body and write it as a while loop
 118:9 error[E0715]: a for-loop header cannot hold this assignment: an atomic read-modify-write is more than one statement
        help: assign before the loop and leave the init clause empty

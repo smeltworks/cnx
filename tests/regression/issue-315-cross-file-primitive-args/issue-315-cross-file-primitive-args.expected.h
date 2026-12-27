@@ -6,7 +6,8 @@
  * Header file for cross-language interoperability
  */
 
-#include <TestFunc.h>
+#include <stdint.h>
+#include <regression/issue-315-cross-file-primitive-args/TestFunc.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -21,6 +22,7 @@ typedef struct TestData {
 /* Function prototypes */
 void TestCaller__init(void);
 float TestCaller__test(void);
+uint32_t runCrossArgs(void);
 
 #ifdef __cplusplus
 }

@@ -4,7 +4,7 @@
 // Validates: Array initializers with various types are warning-free
 // Coverage: Integer arrays, partial init, zero init
 
-u32 main() {
+u32 runIni() {
     // Test fully initialized array
     u32[4] full <- [10, 20, 30, 40];
     if (full[0] != 10) {

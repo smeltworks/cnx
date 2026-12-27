@@ -5,6 +5,8 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "macro-parameter.test.hpp"
+
 // test-execution
 // test-no-warnings
 // test-link: lib/hand.c
@@ -13,11 +15,11 @@
 // list was read as a second type, so the function was never declared and the
 // call was E0422. Read without expanding the macro, its parameter is a type
 // named `HAND_ARGS`, so `pt` would be passed by value where C takes a pointer.
-#include "lib/hand.h"
+#include "../../../../../../tests/bugs/issue-header-typedef-name-parameter/lib/hand.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runMacroParameter(void) {
     const Point pt = { .x = 2, .y = 3 };
     const int32_t sum = hand_value(&pt);
     if (sum != 5) {

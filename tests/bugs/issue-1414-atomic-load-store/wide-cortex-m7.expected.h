@@ -15,26 +15,26 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__OFF = 0,
-    Mode__ON = 1
-} Mode;
+    ModeM7__OFF = 0,
+    ModeM7__ON = 1
+} ModeM7;
 
 /* External variables */
-extern volatile uint64_t wide;
+extern volatile uint64_t wideM7;
 extern volatile int64_t signedWide;
-extern volatile double real;
+extern volatile double realM7;
 extern volatile uint32_t natural;
-extern volatile Mode mode;
-extern uint64_t sink;
+extern volatile ModeM7 modeM7;
+extern uint64_t sinkM7;
 extern uint32_t narrowSink;
 
 /* Function prototypes */
-uint64_t Clock__now(void);
-void Clock__reset(void);
-void Clock__tick(void);
-uint64_t passThrough(const uint64_t value);
-void reads(const bool flag);
-void stores(void);
+uint64_t ClockM7__now(void);
+void ClockM7__reset(void);
+void ClockM7__tick(void);
+uint64_t passThroughM7(const uint64_t value);
+void readsM7(const bool flag);
+void storesM7(void);
 
 #ifdef __cplusplus
 }

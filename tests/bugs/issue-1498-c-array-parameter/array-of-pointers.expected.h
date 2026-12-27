@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t written(void);
+uint32_t writtenPointers(void);
 uint32_t shown(void);
 
 #ifdef __cplusplus

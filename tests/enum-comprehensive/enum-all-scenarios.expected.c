@@ -30,109 +30,109 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // === GLOBAL ENUM ===
 // === GLOBAL ENUM VARIABLE ===
-const EGlobalState globalState = EGlobalState__IDLE;
+const EGlobalStateScenarios globalStateScenarios = EGlobalStateScenarios__IDLE;
 
 // === SCOPE WITH ENUM ===
-/* Scope: Motor */
-static Motor__EMode Motor__mode = Motor__EMode__OFF;
-static volatile Motor__EMode Motor__atomicMode = Motor__EMode__OFF;
+/* Scope: MotorScenarios */
+static MotorScenarios__EMode MotorScenarios__mode = MotorScenarios__EMode__OFF;
+static volatile MotorScenarios__EMode MotorScenarios__atomicMode = MotorScenarios__EMode__OFF;
 
-Motor__EMode Motor__getMode(void) {
-    return Motor__mode;
+MotorScenarios__EMode MotorScenarios__getMode(void) {
+    return MotorScenarios__mode;
 }
 
-Motor__EMode Motor__getAtomicMode(void) {
-    return Motor__atomicMode;
+MotorScenarios__EMode MotorScenarios__getAtomicMode(void) {
+    return MotorScenarios__atomicMode;
 }
 
-void Motor__setMode(const Motor__EMode newMode) {
-    Motor__mode = newMode;
+void MotorScenarios__setMode(const MotorScenarios__EMode newMode) {
+    MotorScenarios__mode = newMode;
 }
 
-void Motor__setAtomicMode(const Motor__EMode newMode) {
-    Motor__atomicMode = newMode;
+void MotorScenarios__setAtomicMode(const MotorScenarios__EMode newMode) {
+    MotorScenarios__atomicMode = newMode;
 }
 
-bool Motor__testThisMethodEnum(void) {
-    const Motor__EMode currentMode = Motor__getMode();
-    return (currentMode == Motor__EMode__OFF);
+bool MotorScenarios__testThisMethodEnum(void) {
+    const MotorScenarios__EMode currentMode = MotorScenarios__getMode();
+    return (currentMode == MotorScenarios__EMode__OFF);
 }
 
-bool Motor__isOff(void) {
-    return (Motor__mode == Motor__EMode__OFF);
+bool MotorScenarios__isOff(void) {
+    return (MotorScenarios__mode == MotorScenarios__EMode__OFF);
 }
 
-bool Motor__isMode(const Motor__EMode checkMode) {
-    return (Motor__mode == checkMode);
+bool MotorScenarios__isMode(const MotorScenarios__EMode checkMode) {
+    return (MotorScenarios__mode == checkMode);
 }
 
-EGlobalState Motor__getGlobalState(void) {
-    return EGlobalState__IDLE;
+EGlobalStateScenarios MotorScenarios__getGlobalState(void) {
+    return EGlobalStateScenarios__IDLE;
 }
 
 // === SECOND SCOPE (for cross-scope testing) ===
-/* Scope: Controller */
+/* Scope: ControllerScenarios */
 
-void Controller__setMotorMode(void) {
-    Motor__setMode(Motor__EMode__HIGH);
+void ControllerScenarios__setMotorMode(void) {
+    MotorScenarios__setMode(MotorScenarios__EMode__HIGH);
 }
 
-Controller__EStatus Controller__getStatus(void) {
-    return Controller__EStatus__OK;
+ControllerScenarios__EStatus ControllerScenarios__getStatus(void) {
+    return ControllerScenarios__EStatus__OK;
 }
 
 // === MAIN TEST FUNCTION ===
-int main(void) {
+uint32_t runScenarios(void) {
     uint32_t errors = 0U;
-    EGlobalState state = EGlobalState__IDLE;
-    if (state != EGlobalState__IDLE) {
+    EGlobalStateScenarios state = EGlobalStateScenarios__IDLE;
+    if (state != EGlobalStateScenarios__IDLE) {
         errors = cnx_clamp_add_u32(errors, 1U);
     }
-    state = EGlobalState__RUNNING;
-    if (state != EGlobalState__RUNNING) {
+    state = EGlobalStateScenarios__RUNNING;
+    if (state != EGlobalStateScenarios__RUNNING) {
         errors = cnx_clamp_add_u32(errors, 2U);
     }
-    if (state != EGlobalState__RUNNING) {
+    if (state != EGlobalStateScenarios__RUNNING) {
         errors = cnx_clamp_add_u32(errors, 4U);
     }
-    Motor__setMode(Motor__EMode__LOW);
-    const Motor__EMode motorMode = Motor__getMode();
-    if (motorMode != Motor__EMode__LOW) {
+    MotorScenarios__setMode(MotorScenarios__EMode__LOW);
+    const MotorScenarios__EMode motorMode = MotorScenarios__getMode();
+    if (motorMode != MotorScenarios__EMode__LOW) {
         errors = cnx_clamp_add_u32(errors, 8U);
     }
-    const bool isOff = Motor__isOff();
+    const bool isOff = MotorScenarios__isOff();
     if (isOff == true) {
         errors = cnx_clamp_add_u32(errors, 16U);
     }
-    const bool isLow = Motor__isMode(Motor__EMode__LOW);
+    const bool isLow = MotorScenarios__isMode(MotorScenarios__EMode__LOW);
     if (isLow == false) {
         errors = cnx_clamp_add_u32(errors, 32U);
     }
-    Motor__setAtomicMode(Motor__EMode__HIGH);
-    const Motor__EMode atomicResult = Motor__getAtomicMode();
-    if (atomicResult != Motor__EMode__HIGH) {
+    MotorScenarios__setAtomicMode(MotorScenarios__EMode__HIGH);
+    const MotorScenarios__EMode atomicResult = MotorScenarios__getAtomicMode();
+    if (atomicResult != MotorScenarios__EMode__HIGH) {
         errors = cnx_clamp_add_u32(errors, 64U);
     }
-    Controller__setMotorMode();
-    EGlobalState loopState = EGlobalState__IDLE;
+    ControllerScenarios__setMotorMode();
+    EGlobalStateScenarios loopState = EGlobalStateScenarios__IDLE;
     uint32_t i = 0U;
     while (i < 3) {
-        if (loopState == EGlobalState__IDLE) {
-            loopState = EGlobalState__RUNNING;
+        if (loopState == EGlobalStateScenarios__IDLE) {
+            loopState = EGlobalStateScenarios__RUNNING;
         } else {
-            loopState = EGlobalState__STOPPED;
+            loopState = EGlobalStateScenarios__STOPPED;
         }
         i = cnx_clamp_add_u32(i, 1U);
     }
-    if (loopState != EGlobalState__STOPPED) {
+    if (loopState != EGlobalStateScenarios__STOPPED) {
         errors = cnx_clamp_add_u32(errors, 256U);
     }
-    const EGlobalState fromScope = Motor__getGlobalState();
-    if (fromScope != EGlobalState__IDLE) {
+    const EGlobalStateScenarios fromScope = MotorScenarios__getGlobalState();
+    if (fromScope != EGlobalStateScenarios__IDLE) {
         errors = cnx_clamp_add_u32(errors, 512U);
     }
-    const Controller__EStatus ctrlStatus = Controller__getStatus();
-    if (ctrlStatus != Controller__EStatus__OK) {
+    const ControllerScenarios__EStatus ctrlStatus = ControllerScenarios__getStatus();
+    if (ctrlStatus != ControllerScenarios__EStatus__OK) {
         errors = cnx_clamp_add_u32(errors, 1024U);
     }
     return errors;

@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "typedef-lists.h"
+#include "../../../../../../tests/bugs/issue-1609-typedef-lists/typedef-lists.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -15,6 +15,7 @@ extern "C" {
 
 /* Function prototypes */
 uint32_t idOf(const device_t* idOf__device);
+int32_t entryLater(void);
 
 #ifdef __cplusplus
 }

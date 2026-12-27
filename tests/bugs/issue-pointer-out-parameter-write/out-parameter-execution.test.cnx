@@ -8,7 +8,7 @@
 // and `fixed_first` through a pointer to a typedef of a const pointer.
 #include "lib/handles.h"
 
-i32 main() {
+u32 runOutExecution() {
     mut PointRef spot <- home_ref();
     point_away(spot);
     mut PointRef other <- away_ref();

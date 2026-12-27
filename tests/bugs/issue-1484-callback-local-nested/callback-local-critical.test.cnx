@@ -5,18 +5,18 @@
 // gets its `_fp` typedef. Its own fixture because a critical section has no
 // host lowering (E0916, #1147), so this one is pinned to an ARM target and
 // compiled, never executed; callback-local-nested covers every other kind.
-mut u32 total <- 0;
+mut u32 totalCritical <- 0;
 
 void onCritical(u32 n) {
-    total <- total + n;
+    totalCritical <- totalCritical + n;
 }
 
-u32 main() {
+u32 runCritical() {
     critical {
         onCritical guarded <- onCritical;
         guarded(1);
     }
-    if (total != 1) {
+    if (totalCritical != 1) {
         return 1;
     }
     return 0;

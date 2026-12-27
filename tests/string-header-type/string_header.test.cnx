@@ -1,11 +1,11 @@
 // Test: string<N> types should generate char[N+1] in headers
 // Bug #427: Headers emit string<N> instead of char[N+1]
 
-string<32> greeting <- "Hello";
+string<32> greetingStringHeader <- "Hello";
 // C-style allowed for string arrays (grammar limitation)
-string<16>[3] labels <- ["one", "two", "three"];
+string<16>[3] labelsStringHeader <- ["one", "two", "three"];
 
-void main() {
+void entryStringHeader() {
     // Access globals to ensure they're included in output
-    u32 len <- greeting.value_char_count;
+    u32 len <- greetingStringHeader.value_char_count;
 }

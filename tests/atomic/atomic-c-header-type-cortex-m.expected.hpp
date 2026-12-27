@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void bump(const uint8_t n);
+void bumpHeaderType(const uint8_t n);
+uint32_t entryHeaderType(void);
 
 #ifdef __cplusplus
 }

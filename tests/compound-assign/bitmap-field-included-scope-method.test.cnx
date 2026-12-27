@@ -1,23 +1,23 @@
 // test-execution
 // test-adr: 034
 // ADR-034's `scope method | imported direct` cell (#2155 review 9): a scope
-// method writes the fields of `shared`, a bitmap declared in an included
+// method writes the fields of `sharedCompoundFlags`, a bitmap declared in an included
 // file, and the writes land on its own bits.
 #include "lib/compound-flags.cnx"
 
-scope Sc {
+scope ScIncludedScope {
     public void set() {
-        shared.On <- true;
-        shared.Level <- 5;
+        sharedCompoundFlags.On <- true;
+        sharedCompoundFlags.Level <- 5;
     }
 }
 
-u32 main() {
-    Sc.set();
-    if (shared.On != true) {
+u32 runIncludedScope() {
+    ScIncludedScope.set();
+    if (sharedCompoundFlags.On != true) {
         return 1;
     }
-    if (shared.Level != 5) {
+    if (sharedCompoundFlags.Level != 5) {
         return 2;
     }
     return 0;

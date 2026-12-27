@@ -37,39 +37,39 @@ static inline uint8_t cnx_cast_sat_f32_u8(float value) {
 // The bounded ternary ADR-024 lowers a cast to reads its operand up to three
 // times, so a side-effecting operand -- a call, a callback, an element whose
 // index calls -- ran its side effect three times for an in-range value.
-uint32_t calls = 0U;
+uint32_t callsEvaluation = 0U;
 
-extern const float readings[4] = {100.0, 1.0, 2.0, 3.0};
+extern const float readingsEvaluation[4] = {100.0, 1.0, 2.0, 3.0};
 
-uint32_t nextIndex(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+uint32_t nextIndexEvaluation(void) {
+    callsEvaluation = cnx_clamp_add_u32(callsEvaluation, 1U);
     return 0U;
 }
 
-float measure(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+float measureEvaluation(void) {
+    callsEvaluation = cnx_clamp_add_u32(callsEvaluation, 1U);
     return 100.0;
 }
 
-Sensor Sensor_init(void) {
-    Sensor value = { measure };
+SensorEvaluation SensorEvaluation_init(void) {
+    SensorEvaluation value = { measureEvaluation };
     return value;
 }
 
-int main(void) {
-    const Sensor s = { .read = measure };
+uint32_t runEvaluation(void) {
+    const SensorEvaluation s = { .read = measureEvaluation };
     const uint8_t a = cnx_cast_sat_f32_u8(s.read());
     if (a != 100) {
         return 1U;
     }
-    if (calls != 1) {
+    if (callsEvaluation != 1) {
         return 2U;
     }
-    const uint8_t b = cnx_cast_sat_f32_u8(readings[nextIndex()]);
+    const uint8_t b = cnx_cast_sat_f32_u8(readingsEvaluation[nextIndexEvaluation()]);
     if (b != 100) {
         return 3U;
     }
-    if (calls != 2) {
+    if (callsEvaluation != 2) {
         return 4U;
     }
     const float k = 300.0;

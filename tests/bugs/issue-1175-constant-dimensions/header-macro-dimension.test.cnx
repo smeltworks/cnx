@@ -7,4 +7,4 @@
 
 u8[BUF_SIZE + 1] macroBuf;
 
-void main() {}
+void entryHeaderMacro() {}

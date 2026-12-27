@@ -10,7 +10,7 @@
 // Bug #937: Callback params dereferenced when forwarded to global. calls
 // When a scope function matches a callback typedef, its promoted pointer params
 // should be passed directly to global. function calls, not dereferenced.
-#include "widget.h"
+#include "../../../../../../tests/bugs/issue-937-callback-param-forwarding/widget.h"
 
 #include <stdint.h>
 

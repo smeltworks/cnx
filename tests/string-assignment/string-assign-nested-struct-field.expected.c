@@ -28,25 +28,25 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-no-warnings
 // #1898: a string written to a nested struct's string field is a bounded
 // copy, as a one-level field's is.
-Outer g = {0};
+OuterNestedField gNestedField = {0};
 
-int main(void) {
-    Outer o = {0};
+uint32_t runNestedField(void) {
+    OuterNestedField o = {0};
     o.id = 0U;
     cnx_string_copy(o.inner.name, "hi", 8U);
     if (strcmp(o.inner.name, "hi") != 0) {
         return 1U;
     }
-    g.id = 0U;
-    cnx_string_copy(g.inner.name, "glob", 8U);
-    if (strcmp(g.inner.name, "glob") != 0) {
+    gNestedField.id = 0U;
+    cnx_string_copy(gNestedField.inner.name, "glob", 8U);
+    if (strcmp(gNestedField.inner.name, "glob") != 0) {
         return 2U;
     }
-    const uint32_t n = (uint32_t) strlen(g.inner.name);
+    const uint32_t n = (uint32_t) strlen(gNestedField.inner.name);
     if (n != 4) {
         return 3U;
     }
-    Inner i = {0};
+    InnerNestedField i = {0};
     cnx_string_copy(i.name, "one", 8U);
     if (strcmp(i.name, "one") != 0) {
         return 4U;

@@ -213,7 +213,7 @@ uint32_t wrapProductThenDivide(const uint32_t x, const uint32_t o, const uint32_
     return wx * wf / wd;
 }
 
-int32_t identity(const int32_t v) {
+int32_t identityMixedChain(const int32_t v) {
     return v;
 }
 
@@ -225,7 +225,7 @@ int32_t remainderOf(const int32_t n, const int32_t d) {
     return cnx_clamp_mod_i32(n, d);
 }
 
-int32_t wrapQuotient(const int32_t n, const int32_t d) {
+int32_t wrapQuotientMixedChain(const int32_t n, const int32_t d) {
     const int32_t wn = n;
     const int32_t wd = d;
     return cnx_wrap_div_i32(wn, wd);
@@ -270,7 +270,7 @@ int64_t wrapWideQuotient(const int64_t n, const int64_t d) {
 }
 
 // safe_div and safe_mod report false: the divisor was not zero
-int32_t safeQuotient(const int32_t n, const int32_t d) {
+int32_t safeQuotientMixedChain(const int32_t n, const int32_t d) {
     int32_t q = 0;
     const bool failed = cnx_safe_div_i32(&q, n, d, 7);
     if (failed == true) {
@@ -334,7 +334,7 @@ int64_t wrapWideRemainder(const int64_t n, const int64_t d) {
     return cnx_wrap_mod_i64(wn, wd);
 }
 
-int32_t safeRemainder(const int32_t n, const int32_t d) {
+int32_t safeRemainderMixedChain(const int32_t n, const int32_t d) {
     int32_t r = 1;
     const bool failed = cnx_safe_mod_i32(&r, n, d, 7);
     if (failed == true) {
@@ -343,7 +343,7 @@ int32_t safeRemainder(const int32_t n, const int32_t d) {
     return r;
 }
 
-int main(void) {
+uint32_t runMixedChain(void) {
     const uint32_t r1 = productThenDivide(4000000000U, 2U, 2U);
     if (r1 != 2147483647) {
         return 1U;
@@ -392,7 +392,7 @@ int main(void) {
     if (r12 != 0) {
         return 12U;
     }
-    const int32_t r13 = wrapQuotient(-2147483648, -1);
+    const int32_t r13 = wrapQuotientMixedChain(-2147483648, -1);
     if (r13 != -2147483648) {
         return 13U;
     }
@@ -424,7 +424,7 @@ int main(void) {
     if (r20 != -9223372036854775807 - 1) {
         return 20U;
     }
-    const int32_t r21 = safeQuotient(-2147483648, -1);
+    const int32_t r21 = safeQuotientMixedChain(-2147483648, -1);
     if (r21 != 2147483647) {
         return 21U;
     }
@@ -432,21 +432,21 @@ int main(void) {
     if (r22 != -2147483648) {
         return 22U;
     }
-    const int32_t r23 = safeRemainder(-2147483648, -1);
+    const int32_t r23 = safeRemainderMixedChain(-2147483648, -1);
     if (r23 != 0) {
         return 23U;
     }
-    const int32_t r24 = safeQuotient(5, 0);
+    const int32_t r24 = safeQuotientMixedChain(5, 0);
     if (r24 != -1) {
         return 24U;
     }
-    const int32_t low = identity(-2147483648);
-    const int32_t minusOne = identity(-1);
+    const int32_t low = identityMixedChain(-2147483648);
+    const int32_t minusOne = identityMixedChain(-1);
     const int32_t inDeclaration = cnx_clamp_div_i32(low, minusOne);
     if (inDeclaration != 2147483647) {
         return 25U;
     }
-    const int32_t inArgument = identity(cnx_clamp_div_i32(low, minusOne));
+    const int32_t inArgument = identityMixedChain(cnx_clamp_div_i32(low, minusOne));
     if (inArgument != 2147483647) {
         return 26U;
     }

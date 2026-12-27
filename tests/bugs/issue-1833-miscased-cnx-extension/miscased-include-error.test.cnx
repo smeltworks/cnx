@@ -11,6 +11,6 @@
 #include "colors-lower.cnx"
 #include "Colors.CNX"
 
-void test() {
+void testMiscased() {
     ELowerColor c <- ELowerColor.CYAN;
 }

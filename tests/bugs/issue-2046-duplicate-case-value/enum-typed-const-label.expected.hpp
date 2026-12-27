@@ -14,21 +14,22 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EMode__IDLE = 0,
-    EMode__RUN = 1
-} EMode;
+    EModeTyped__IDLE = 0,
+    EModeTyped__RUN = 1
+} EModeTyped;
 typedef enum {
-    Panel__State__OFF = 0,
-    Panel__State__ON = 1
-} Panel__State;
+    PanelTyped__State__OFF = 0,
+    PanelTyped__State__ON = 1
+} PanelTyped__State;
 
 /* External variables */
-extern const EMode M;
+extern const EModeTyped MTyped;
 
 /* Function prototypes */
-uint32_t atFile(const EMode s);
-uint32_t Panel__rooted(const Panel__State s);
-uint32_t Panel__bare(const Panel__State s);
+uint32_t atFile(const EModeTyped s);
+uint32_t PanelTyped__rooted(const PanelTyped__State s);
+uint32_t PanelTyped__bare(const PanelTyped__State s);
+uint32_t runTyped(void);
 
 #ifdef __cplusplus
 }

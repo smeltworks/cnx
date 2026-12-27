@@ -1,7 +1,7 @@
 // test-execution
 // Tests: u8 comparison operations (<, >, <=, >=, =, !=)
 // Coverage: Section 3.3-3.6 for u8 type
-u32 main() {
+u32 runU8Comparison() {
     u8 a <- 100;
     u8 b <- 50;
     u8 c <- 100;

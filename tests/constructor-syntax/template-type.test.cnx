@@ -2,10 +2,10 @@
 // Issue #375: Template type with constructor
 #include "constructor-stubs.h"
 
-u8 canBus <- 1;
+u8 canBusTemplateType <- 1;
 u16 rxSize <- 256;
 u16 txSize <- 16;
 
-FlexCAN_T4<CAN1, 256, 16> canController(canBus);
+FlexCAN_T4<CAN1, 256, 16> canController(canBusTemplateType);
 
-void main() {}
+void entryTemplateType() {}

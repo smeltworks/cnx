@@ -6,11 +6,11 @@
 // NEGATIVE CONTROL -- okForms: every string form still lands.
 #include "non-string-to-string.h"
 
-struct Pt {
+struct PtNonString {
     u8 x;
 }
 
-enum EColor {
+enum EColorNonString {
     RED,
     GREEN
 }
@@ -27,12 +27,12 @@ void okForms() {
     takeName(t);
 }
 
-void main() {
+void entryNonString() {
     u8 n <- 5;
     f32 fv <- 1.5;
     bool b <- true;
-    EColor c <- EColor.RED;
-    Pt p <- { x: 1 };
+    EColorNonString c <- EColorNonString.RED;
+    PtNonString p <- { x: 1 };
     u8[4] bytes <- [1, 2, 3, 4];
     string<8> fromInteger <- n;
     string<8> fromLiteral <- 5;

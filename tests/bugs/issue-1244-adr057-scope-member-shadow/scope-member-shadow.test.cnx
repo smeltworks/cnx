@@ -9,39 +9,39 @@
 //   Other.member[4, 3] <- 5   ->  classified against Other__member (u8[16]),
 //                                 failing with "Cannot determine buffer size"
 //
-// Both tiers must keep the nearer variable, so `Reg.Other` wins over `Other`.
-struct Holder {
+// Both tiers must keep the nearer variable, so `RegShadow.OtherShadow` wins over `OtherShadow`.
+struct HolderShadow {
     u8 member;
 }
 
-scope Other {
+scope OtherShadow {
     public mut u8[16] member;
 }
 
-scope Reg {
-    mut Holder Other;
+scope RegShadow {
+    mut HolderShadow OtherShadow;
 
     public u8 useShadowed() {
-        Other.member <- 0;
-        Other.member[4, 3] <- 5;
-        return Other.member;
+        OtherShadow.member <- 0;
+        OtherShadow.member[4, 3] <- 5;
+        return OtherShadow.member;
     }
 }
 
-u32 main() {
+u32 runShadow() {
     // The scope's own array is written first, so a mis-resolution would be
     // visible as a changed element rather than only as a compile failure.
-    Other.member[0] <- 1;
+    OtherShadow.member[0] <- 1;
 
-    u8 shadowed <- Reg.useShadowed();
+    u8 shadowed <- RegShadow.useShadowed();
 
     // 3 bits of value 5 at offset 4 -> 0b01010000
     if (shadowed != 80) {
         return 1;
     }
 
-    // Scope `Other`'s array must be untouched by the shadowed write.
-    if (Other.member[0] != 1) {
+    // Scope `OtherShadow`'s array must be untouched by the shadowed write.
+    if (OtherShadow.member[0] != 1) {
         return 2;
     }
 

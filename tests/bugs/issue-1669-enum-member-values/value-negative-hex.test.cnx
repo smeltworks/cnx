@@ -14,4 +14,4 @@ enum EPos {
     B <- 0x1
 }
 
-void main() {}
+void entryNegativeHex() {}

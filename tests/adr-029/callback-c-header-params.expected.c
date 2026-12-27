@@ -19,21 +19,21 @@
 // contains `const` or `volatile` is not qualified. An array typedef's element
 // (`const mac_t macs[2]` is `const uint8_t (*)[6]`) and an unprototyped `f()`,
 // whose parameters C leaves open, are accepted here and gcc is the check.
-#include "callback-c-header-params.h"
+#include "../../../../../tests/adr-029/callback-c-header-params.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
 
-void valueSlot(const uint32_t v) {
+void valueSlotParams(const uint32_t v) {
     (void)v;
 }
 
-void mutSlot(uint32_t* v) {
+void mutSlotParams(uint32_t* v) {
     (*v) = 1U;
 }
 
-void sampleSlot(const Sample* s) {
+void sampleSlotParams(const Sample* s) {
     const int32_t x = s->value;
 }
 
@@ -53,11 +53,11 @@ float mixSlot(const double d, const bool b, const int8_t i) {
     return 0.0;
 }
 
-uint32_t tickSource(void) {
+uint32_t tickSourceParams(void) {
     return 0U;
 }
 
-void tickSink(tickSource_fp t) {
+void tickSink(tickSourceParams_fp t) {
     const uint32_t n = t();
 }
 
@@ -69,7 +69,7 @@ void consSlot(constraint_t* c) {
     c->v = 1U;
 }
 
-void gridSlot(const uint8_t g[4][4]) {
+void gridSlotParams(const uint8_t g[4][4]) {
     const uint8_t b = g[0U][0U];
 }
 
@@ -77,9 +77,9 @@ void macsSlot(const uint8_t macs[2][6]) {
     const uint8_t b = macs[0U][0U];
 }
 
-Slots Slots_init(void) {
-    Slots value = { .value = valueSlot, .mutValue = mutSlot, .sample = sampleSlot, .mutSample = mutSampleSlot, .bytes = bytesSlot, .text = textSlot, .mix = mixSlot, .mutSampleRef = mutSampleSlot, .mutRef = mutSlot, .tick = tickSink, .clockFn = tickSink, .grid = gridSlot, .least = tickSource, .cbytes = bytesSlot, .cbytePtr = bytesSlot, .name = textSlot, .cfg = cfgSlot, .cons = consSlot, .macs = macsSlot, .macPtr = macsSlot, .legacy = valueSlot };
+SlotsParams SlotsParams_init(void) {
+    SlotsParams value = { .value = valueSlotParams, .mutValue = mutSlotParams, .sample = sampleSlotParams, .mutSample = mutSampleSlot, .bytes = bytesSlot, .text = textSlot, .mix = mixSlot, .mutSampleRef = mutSampleSlot, .mutRef = mutSlotParams, .tick = tickSink, .clockFn = tickSink, .grid = gridSlotParams, .least = tickSourceParams, .cbytes = bytesSlot, .cbytePtr = bytesSlot, .name = textSlot, .cfg = cfgSlot, .cons = consSlot, .macs = macsSlot, .macPtr = macsSlot, .legacy = valueSlotParams };
     return value;
 }
 
-const Slots slots = { .value = onValue, .mutValue = onMut, .sample = onSample, .mutSample = onMutSample, .bytes = onBytes, .text = onText, .mix = onMix, .mutSampleRef = onMutSampleRef, .mutRef = onMutRef, .tick = onTick, .clockFn = onClockFn, .grid = onGrid, .least = leastClock, .cbytes = onCBytes, .cbytePtr = onCBytePtr, .name = onName, .cfg = onCfg, .cons = onCons, .macs = onMacs, .macPtr = onMacPtr, .legacy = legacySink };
+const SlotsParams slotsParams = { .value = onValue, .mutValue = onMut, .sample = onSample, .mutSample = onMutSample, .bytes = onBytes, .text = onText, .mix = onMix, .mutSampleRef = onMutSampleRef, .mutRef = onMutRef, .tick = onTick, .clockFn = onClockFn, .grid = onGrid, .least = leastClock, .cbytes = onCBytes, .cbytePtr = onCBytePtr, .name = onName, .cfg = onCfg, .cons = onCons, .macs = onMacs, .macPtr = onMacPtr, .legacy = legacySink };

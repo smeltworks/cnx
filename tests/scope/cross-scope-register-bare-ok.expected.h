@@ -11,12 +11,13 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: GPIO @ 0x40000000U */
-#define GPIO__DR (*(volatile uint32_t*)(0x40000000U))
-#define GPIO__DIR (*(volatile uint32_t*)(0x40000004U))
+/* Register: GPIOOk @ 0x40000000U */
+#define GPIOOk__DR (*(volatile uint32_t*)(0x40000000U))
+#define GPIOOk__DIR (*(volatile uint32_t*)(0x40000004U))
 
 /* Function prototypes */
-void Motor__configure(void);
+void MotorOk__configure(void);
+void entryOk(void);
 
 #ifdef __cplusplus
 }

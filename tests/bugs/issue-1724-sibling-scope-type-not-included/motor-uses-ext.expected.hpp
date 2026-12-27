@@ -7,14 +7,14 @@
  */
 
 #include <stdint.h>
-#include "ext_config.h"
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-int32_t Motor__useTheirs(const Config& c);
+int32_t MotorConfig__useTheirs(const Config& c);
 
 #ifdef __cplusplus
 }

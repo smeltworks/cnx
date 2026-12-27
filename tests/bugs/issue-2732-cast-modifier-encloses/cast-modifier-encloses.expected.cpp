@@ -46,51 +46,51 @@ static inline uint8_t cnx_wrap_bounds_add_u8(uint8_t a, uint8_t b, uint8_t low, 
 // test-adr: 044
 // ADR-024 "Overflow" and ADR-044 (#2732): a cast that names a modifier
 // gives it to every operand it encloses, whether or not the cast widens it.
-// - `(clamp u16)(c - d)` and `(clamp u8)(c - d)` over `wrap u8` operands
+// - `(clamp u16)(cEncloses - dEncloses)` and `(clamp u8)(cEncloses - dEncloses)` over `wrap u8` operands
 //   saturate, 200 - 201 being 0, not 65535 or 255
-// - `(wrap(0, 9) u8)(e + f)` reduces its link into 0 to 9: 200 + 100 is 300,
+// - `(wrap(0, 9) u8)(eEncloses + fEncloses)` reduces its link into 0 to 9: 200 + 100 is 300,
 //   which wraps to 0, not 255 narrowed to 5
 // - an arm of a ternary the cast encloses saturates as well
 // - a cast inside another gives its own modifier to what it encloses:
-//   `(wrap u8)((clamp u8)(c - d) - 1)` is 0 - 1, wrapped to 255
+//   `(wrap u8)((clamp u8)(cEncloses - dEncloses) - 1)` is 0 - 1, wrapped to 255
 // NEGATIVE CONTROL: an argument lands in its parameter, not in the cast, so
-// `(clamp u8)(passed(c - d))` passes the wrapped 255 through.
-uint8_t c = 200U;
+// `(clamp u8)(passedEncloses(cEncloses - dEncloses))` passes the wrapped 255 through.
+uint8_t cEncloses = 200U;
 
-uint8_t d = 201U;
+uint8_t dEncloses = 201U;
 
-uint8_t e = 200U;
+uint8_t eEncloses = 200U;
 
-uint8_t f = 100U;
+uint8_t fEncloses = 100U;
 
-uint8_t passed(const uint8_t value) {
+uint8_t passedEncloses(const uint8_t value) {
     return value;
 }
 
-int main(void) {
-    const uint16_t clamped = static_cast<uint16_t>((cnx_clamp_sub_u8(c, d)));
+uint32_t runEncloses(void) {
+    const uint16_t clamped = static_cast<uint16_t>((cnx_clamp_sub_u8(cEncloses, dEncloses)));
     if (clamped != 0) {
-        return 1;
+        return 1U;
     }
-    const uint8_t clampedNarrow = static_cast<uint8_t>((cnx_clamp_sub_u8(c, d)));
+    const uint8_t clampedNarrow = static_cast<uint8_t>((cnx_clamp_sub_u8(cEncloses, dEncloses)));
     if (clampedNarrow != 0) {
-        return 2;
+        return 2U;
     }
-    const uint8_t reduced = static_cast<uint8_t>((cnx_wrap_bounds_add_u8(e, f, 0U, 9U)));
+    const uint8_t reduced = static_cast<uint8_t>((cnx_wrap_bounds_add_u8(eEncloses, fEncloses, 0U, 9U)));
     if (reduced != 0) {
-        return 3;
+        return 3U;
     }
-    const uint8_t arm = static_cast<uint8_t>(((e > f) ? cnx_clamp_sub_u8(c, d) : d));
+    const uint8_t arm = static_cast<uint8_t>(((eEncloses > fEncloses) ? cnx_clamp_sub_u8(cEncloses, dEncloses) : dEncloses));
     if (arm != 0) {
-        return 4;
+        return 4U;
     }
-    const uint8_t nested = static_cast<uint8_t>((static_cast<uint8_t>((cnx_clamp_sub_u8(c, d))) - 1U));
+    const uint8_t nested = static_cast<uint8_t>((static_cast<uint8_t>((cnx_clamp_sub_u8(cEncloses, dEncloses))) - 1U));
     if (nested != 255) {
-        return 5;
+        return 5U;
     }
-    const uint8_t argument = static_cast<uint8_t>((passed(c - d)));
+    const uint8_t argument = static_cast<uint8_t>((passedEncloses(cEncloses - dEncloses)));
     if (argument != 255) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

@@ -13,18 +13,21 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Config {
+typedef struct ConfigDimensions {
     uint16_t data[6];
-} Config;
+} ConfigDimensions;
 
 /* External variables */
-extern const uint32_t N;
-extern const uint8_t src[3];
-extern const uint8_t sized[4];
-extern const Config cfg;
+extern const uint32_t NDimensions;
+extern const uint8_t srcDimensions[3];
+extern const uint8_t sizedDimensions[4];
+extern const ConfigDimensions cfgDimensions;
 extern const uint8_t byCount[3];
-extern const uint16_t byBytes[4];
+extern const uint16_t byBytesDimensions[4];
 extern const uint8_t byField[6];
+
+/* Function prototypes */
+uint32_t runDimensions(void);
 
 #ifdef __cplusplus
 }

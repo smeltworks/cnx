@@ -28,9 +28,9 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // the operation a mix, which saturates), so the header must wrap and emit no
 // clamp helper.
 // The header renders what the statement form renders -- the `u8` narrowed back
-// after integer promotion (MISRA C:2012 Rule 10.3) -- and `stepped` below is
+// after integer promotion (MISRA C:2012 Rule 10.3) -- and `steppedWrapControl` below is
 // that statement form, kept beside the loop so the two snapshots line up.
-uint8_t wrapPasses(void) {
+uint8_t wrapPassesWrapControl(void) {
     uint8_t n = 0U;
     const uint8_t step = 10U;
     uint8_t w = 0U;
@@ -43,19 +43,19 @@ uint8_t wrapPasses(void) {
     return n;
 }
 
-uint8_t stepped(void) {
+uint8_t steppedWrapControl(void) {
     const uint8_t step = 10U;
     uint8_t w = 250U;
     w = static_cast<uint8_t>((w + step));
     return w;
 }
 
-int main(void) {
-    const uint8_t wraps = wrapPasses();
+uint32_t runWrapControl(void) {
+    const uint8_t wraps = wrapPassesWrapControl();
     if (wraps != 1) {
         return 1U;
     }
-    const uint8_t w = stepped();
+    const uint8_t w = steppedWrapControl();
     if (w != 4) {
         return 2U;
     }

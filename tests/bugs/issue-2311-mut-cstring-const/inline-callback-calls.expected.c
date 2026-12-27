@@ -3,15 +3,17 @@
  * A safer C for embedded systems
  */
 
+#include "inline-callback-calls.test.h"
+
 // test-execution
 // #2348 review: a header's function-pointer variable written inline, and an
 // element of an array of them, is called like any C function pointer.
-#include "lib/callbacks.h"
+#include "../../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/callbacks.h"
 
 #include <stdint.h>
 #include <stddef.h>
 
-int main(void) {
+uint32_t runCalls(void) {
     if (g_op == NULL || g_ops[1U] == NULL || t_ops[0U] == NULL || g_ops[0U] == NULL) {
         return 4U;
     }

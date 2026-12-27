@@ -14,14 +14,15 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Person {
+typedef struct PersonFieldArg {
     char name[9];
     uint8_t age;
-} Person;
+} PersonFieldArg;
 
 /* Function prototypes */
-uint32_t lengthOf(const char* s);
+uint32_t lengthOfFieldArg(const char* s);
 bool isBob(const char* s);
+uint32_t runFieldArg(void);
 
 #ifdef __cplusplus
 }

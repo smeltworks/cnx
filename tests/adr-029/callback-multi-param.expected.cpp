@@ -31,7 +31,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Tests: Callbacks with multiple parameters
 // Validates: two-param and three-param callbacks work correctly
 // Two-parameter callback
-uint32_t addTwo(const uint32_t a, const uint32_t b) {
+uint32_t addTwoMulti(const uint32_t a, const uint32_t b) {
     return cnx_clamp_add_u32(a, b);
 }
 
@@ -46,7 +46,7 @@ uint32_t addThree(const uint32_t a, const uint32_t b, const uint32_t c) {
 }
 
 // Mixed type two-parameter callback
-uint32_t mixedParams(const uint32_t val, const bool flag) {
+uint32_t mixedParamsMulti(const uint32_t val, const bool flag) {
     if (flag == true) {
         return cnx_clamp_mul_u32(val, 2U);
     }
@@ -55,7 +55,7 @@ uint32_t mixedParams(const uint32_t val, const bool flag) {
 
 // Structs to hold callbacks
 TwoParamHandler TwoParamHandler_init(void) {
-    TwoParamHandler value = { addTwo };
+    TwoParamHandler value = { addTwoMulti };
     return value;
 }
 
@@ -65,13 +65,13 @@ ThreeParamHandler ThreeParamHandler_init(void) {
 }
 
 MixedHandler MixedHandler_init(void) {
-    MixedHandler value = { mixedParams };
+    MixedHandler value = { mixedParamsMulti };
     return value;
 }
 
-int main(void) {
-    TwoParamHandler tph = { addTwo };
-    tph.handler = addTwo;
+uint32_t runMulti(void) {
+    TwoParamHandler tph = { addTwoMulti };
+    tph.handler = addTwoMulti;
     uint32_t result = tph.handler(10U, 20U);
     if (result != 30) {
         return 1U;
@@ -95,8 +95,8 @@ int main(void) {
     if (result != 600) {
         return 5U;
     }
-    MixedHandler mh = { mixedParams };
-    mh.handler = mixedParams;
+    MixedHandler mh = { mixedParamsMulti };
+    mh.handler = mixedParamsMulti;
     result = mh.handler(50U, !false);
     if (result != 100) {
         return 6U;

@@ -4,7 +4,7 @@
 // A write-1 member takes a plain store of the bit at the field's offset
 // (5 for Mode[1]); an `rw` member a read-modify-write; an `atomic` bitmap's
 // field bit the member's __LDREXB loop.
-bitmap8 Pins {
+bitmap8 PinsBitRegister {
     A,
     B,
     C,
@@ -13,25 +13,25 @@ bitmap8 Pins {
     R7
 }
 
-register GpioPort {
-    0x00 rw Pins DATA,
-    0x04 wo Pins SET,
+register GpioPortBitRegister {
+    0x00 rw PinsBitRegister DATA,
+    0x04 wo PinsBitRegister SET,
 }
 
-GpioPort GPIO(0x40000000);
+GpioPortBitRegister GPIOBitRegister(0x40000000);
 
-atomic Pins ap;
+atomic PinsBitRegister apBitRegister;
 
-void set(u8 i) {
-    GPIO.SET.Mode[1] <- true;
-    GPIO.SET.Mode[0, 2] <- 3;
-    GPIO.DATA.Mode[i] <- true;
-    ap.Mode[1] <- true;
+void setBitRegister(u8 i) {
+    GPIOBitRegister.SET.Mode[1] <- true;
+    GPIOBitRegister.SET.Mode[0, 2] <- 3;
+    GPIOBitRegister.DATA.Mode[i] <- true;
+    apBitRegister.Mode[1] <- true;
 }
 
-u32 main() {
-    set(1);
-    bool b <- GPIO.DATA.Mode[2];
+u32 entryBitRegister() {
+    setBitRegister(1);
+    bool b <- GPIOBitRegister.DATA.Mode[2];
     if (b = true) {
         return 1;
     }

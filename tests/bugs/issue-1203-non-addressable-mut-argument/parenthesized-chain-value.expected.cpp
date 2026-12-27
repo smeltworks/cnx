@@ -30,29 +30,29 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // test-execution
 // test-adr: 006
 // ADR-006: a parenthesized field, element or callback chain read as a value
-// is the chain it wraps -- `(cfg.total)`, `(arr[1]) * 2`, `readIt((arr[2]))`,
+// is the chain it wraps -- `(cfg.total)`, `(arr[1]) * 2`, `readItParenthesized((arr[2]))`,
 // `(h.inner).cb(x)` and `this.bump((this.speed))` (#1203 review). An earlier
 // version of the fix lost the chain's ops at a bracket: an internal 2.2
 // error, and `(h.inner).cb(x)` passed `x` without its `&`.
-void handlerType(uint32_t& v) {
+void handlerTypeParenthesized(uint32_t& v) {
     v = cnx_clamp_add_u32(v, 1U);
 }
 
-void target(uint32_t& v) {
+void targetParenthesized(uint32_t& v) {
     v = cnx_clamp_add_u32(v, 2U);
 }
 
-Inner Inner_init(void) {
-    Inner value = { handlerType };
+InnerParenthesized InnerParenthesized_init(void) {
+    InnerParenthesized value = { handlerTypeParenthesized };
     return value;
 }
 
-Holder Holder_init(void) {
-    Holder value = { { handlerType } };
+HolderParenthesized HolderParenthesized_init(void) {
+    HolderParenthesized value = { { handlerTypeParenthesized } };
     return value;
 }
 
-uint32_t readIt(const uint32_t value) {
+uint32_t readItParenthesized(const uint32_t value) {
     return value;
 }
 
@@ -60,19 +60,19 @@ void addTo(uint32_t& sum, const uint32_t amount) {
     sum = cnx_clamp_add_u32(sum, amount);
 }
 
-/* Scope: Motor */
-static uint32_t Motor__total = 0U;
+/* Scope: MotorParenthesized */
+static uint32_t MotorParenthesized__total = 0U;
 
-void Motor__run(void) {
-    addTo(Motor__total, (5U));
+void MotorParenthesized__run(void) {
+    addTo(MotorParenthesized__total, (5U));
 }
 
-uint32_t Motor__totalNow(void) {
-    return Motor__total;
+uint32_t MotorParenthesized__totalNow(void) {
+    return MotorParenthesized__total;
 }
 
-int main(void) {
-    const Config cfg = { .total = 3U };
+uint32_t runParenthesized(void) {
+    const ConfigParenthesized cfg = { .total = 3U };
     const uint32_t a = (cfg.total);
     if (a != 3) {
         return 1U;
@@ -82,12 +82,12 @@ int main(void) {
     if (doubled != 10) {
         return 2U;
     }
-    const uint32_t read = readIt((arr[2U]));
+    const uint32_t read = readItParenthesized((arr[2U]));
     if (read != 6) {
         return 3U;
     }
     uint32_t x = 0U;
-    const Holder h = { .inner = { .cb = target } };
+    const HolderParenthesized h = { .inner = { .cb = targetParenthesized } };
     h.inner.cb(x);
     if (x != 2) {
         return 4U;
@@ -96,8 +96,8 @@ int main(void) {
     if (x != 4) {
         return 5U;
     }
-    Motor__run();
-    const uint32_t total = Motor__totalNow();
+    MotorParenthesized__run();
+    const uint32_t total = MotorParenthesized__totalNow();
     if (total != 5) {
         return 6U;
     }

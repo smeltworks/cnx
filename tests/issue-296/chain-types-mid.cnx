@@ -2,7 +2,7 @@
 // Level 2: Uses ChainTypesBase.Coordinate from base
 #include <chain-types-base.cnx>
 
-struct Waypoint {
+struct WaypointMid {
     ChainTypesBase.Coordinate position;
     u32 id;
 }

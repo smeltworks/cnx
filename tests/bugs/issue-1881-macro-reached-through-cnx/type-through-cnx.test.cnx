@@ -3,7 +3,7 @@
 // through lib/hw-user.cnx. It is not defined here.
 #include "lib/hw-user.cnx"
 
-u32 main() {
+u32 entryTypeThrough() {
     hw_dev_t dev <- { id: 1 };
     return 0;
 }

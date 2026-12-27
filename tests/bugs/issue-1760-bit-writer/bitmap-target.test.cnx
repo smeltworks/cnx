@@ -3,64 +3,64 @@
 // source spelling, not the renderer's. A local shadowing a global wrote the
 // global, and in C a bitmap parameter or a field reached through a struct
 // parameter was not dereferenced.
-bitmap8 Sm {
+bitmap8 SmBitmapTarget {
     A,
     B[3],
     C[4]
 }
 
-struct Holder {
-    Sm s;
+struct HolderBitmapTarget {
+    SmBitmapTarget s;
 }
 
-Sm fl <- 0;
+SmBitmapTarget flBitmapTarget <- 0;
 
-void wf(mut Sm s) {
+void wf(mut SmBitmapTarget s) {
     s.A <- true;
 }
 
-void wp(mut Holder p) {
+void wp(mut HolderBitmapTarget p) {
     p.s.C <- 0xF;
 }
 
-scope Sc {
+scope ScBitmapTarget {
     public u8 method() {
-        mut Sm fl <- 0;
-        fl.C <- 5;
-        return fl.C;
+        mut SmBitmapTarget flBitmapTarget <- 0;
+        flBitmapTarget.C <- 5;
+        return flBitmapTarget.C;
     }
 }
 
-u32 main() {
-    mut Sm fl <- 0;
-    fl.C <- 5;
-    u8 local <- fl.C;
+u32 runBitmapTarget() {
+    mut SmBitmapTarget flBitmapTarget <- 0;
+    flBitmapTarget.C <- 5;
+    u8 local <- flBitmapTarget.C;
     if (local != 5) {
         return 1;
     }
-    u8 outer <- global.fl.C;
+    u8 outer <- global.flBitmapTarget.C;
     if (outer != 0) {
         return 2;
     }
 
-    mut Sm[2] fa <- [0*];
+    mut SmBitmapTarget[2] fa <- [0*];
     fa[1].A <- true;
     if (fa[1].A != true) {
         return 3;
     }
 
-    u8 inScope <- Sc.method();
+    u8 inScope <- ScBitmapTarget.method();
     if (inScope != 5) {
         return 4;
     }
 
-    mut Sm byRef <- 0;
+    mut SmBitmapTarget byRef <- 0;
     wf(byRef);
     if (byRef.A != true) {
         return 5;
     }
 
-    mut Holder h <- { s: 0 };
+    mut HolderBitmapTarget h <- { s: 0 };
     wp(h);
     if (h.s.C != 0xF) {
         return 6;

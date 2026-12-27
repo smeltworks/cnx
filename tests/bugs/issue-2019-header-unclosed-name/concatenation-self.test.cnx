@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-u8 main() {
+u8 entryConcatenationSelf() {
     string<32> r <- "abc";
     string<32> t <- r + ""; // control
     string<32> s <- s + "x"; // ERROR: reads itself

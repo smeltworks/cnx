@@ -1,21 +1,21 @@
 // test-execution
 // test-no-warnings
 // Tests: #1257, #2237, #1954, #2223, #2232 - one decision for a value written whole into a string<N>, in a declaration and an assignment alike
-struct Cfg {
+struct CfgExec {
     string<8> name;
 }
-struct Box {
+struct BoxExec {
     string<40> name;
 }
 
-scope S {
+scope SExec {
     string<8> m <- "mm";
     public string<8> pm <- "pq";
 
     public u32 run() {
         string<8> a <- "ab";
         string<8> b <- "cd";
-        mut Cfg c;
+        mut CfgExec c;
         c.name <- "xy";
         string<8>[3] arr <- ["e0", "e1", "e2"];
 
@@ -62,7 +62,7 @@ scope S {
         if (t != "b") {
             return 7;
         }
-        mut Box x;
+        mut BoxExec x;
         x.name <- c.name + arr[0];
         if (x.name != "xye0") {
             return 8;
@@ -93,11 +93,11 @@ scope S {
     }
 }
 
-u32 main() {
+u32 runExec() {
     // A substring through a scope-qualified member (#2223)
-    string<8> q <- S.pm[0, 1];
+    string<8> q <- SExec.pm[0, 1];
     if (q != "p") {
         return 20;
     }
-    return S.run();
+    return SExec.run();
 }

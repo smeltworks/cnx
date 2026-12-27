@@ -5,7 +5,7 @@
 // scope's u8 width, 255 instead of 1300.
 #include "motor_speed.h"
 
-scope Motor {
+scope MotorBeside {
     u8 speed <- 1;
 
     public u8 get() {
@@ -13,13 +13,13 @@ scope Motor {
     }
 }
 
-u32 main() {
+u32 runBeside() {
     speed +<- 300;
     if (speed != 1300) {
         return 1;
     }
     // Control: the scope's own member is still its u8
-    u8 m <- Motor.get();
+    u8 m <- MotorBeside.get();
     if (m != 1) {
         return 2;
     }

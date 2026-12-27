@@ -14,32 +14,32 @@
 // different handler either: `GLOBAL_REGISTER_BIT` routed to a handler that
 // skips the MMIO byte-aligned-write optimization, so the two spellings of one
 // write to a write-only register emitted different C.
-register PortPins {
+register PortPinsRegister {
     0x08 wo u32 Set,
     0x00 rw u32 Mode,
 }
 
-PortPins PORT(0x40020000);
+PortPinsRegister PORTRegister(0x40020000);
 
-scope Driver {
+scope DriverRegister {
     // Byte-aligned write-only bit range: the MMIO form. Both spellings must
     // produce the identical volatile store.
     public void bareByteAligned() {
-        PORT.Set[8, 8] <- 255;
+        PORTRegister.Set[8, 8] <- 255;
     }
 
     public void globalByteAligned() {
-        global.PORT.Set[8, 8] <- 255;
+        global.PORTRegister.Set[8, 8] <- 255;
     }
 
     // Read-modify-write bit range on a read-write register, both spellings.
     public void bareReadModifyWrite() {
-        PORT.Mode[10, 2] <- 3;
-        PORT.Mode[5] <- true;
+        PORTRegister.Mode[10, 2] <- 3;
+        PORTRegister.Mode[5] <- true;
     }
 
     public void globalReadModifyWrite() {
-        global.PORT.Mode[10, 2] <- 3;
-        global.PORT.Mode[5] <- true;
+        global.PORTRegister.Mode[10, 2] <- 3;
+        global.PORTRegister.Mode[5] <- true;
     }
 }

@@ -6,15 +6,20 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const char VERSION[6];
-extern const char APP_NAME[8];
+extern const char VERSIONConstExec[6];
+extern const char APP_NAMEConstExec[8];
 extern const char EMPTY_CONST[1];
 extern const char LONG_CONST[45];
+
+/* Function prototypes */
+uint32_t runConstExec(void);
 
 #ifdef __cplusplus
 }

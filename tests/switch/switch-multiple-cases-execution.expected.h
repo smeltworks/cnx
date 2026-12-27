@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t result;
+extern uint32_t resultMultipleExecution;
 
 /* Function prototypes */
 void testMultiCase(const uint32_t val);
@@ -21,6 +21,7 @@ void testMultiCaseHex(const uint8_t val);
 void testMultiCaseBinary(const uint8_t val);
 void testMultiCaseSigned(const int8_t val);
 void testManyMultiCases(const uint16_t val);
+uint32_t runMultipleExecution(void);
 
 #ifdef __cplusplus
 }

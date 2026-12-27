@@ -7,24 +7,27 @@
  */
 
 #include <stdint.h>
-#include "dims.h"
+#include "../../../../../../tests/bugs/issue-2602-bitmap-zero-fill/dims.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsBitmapZero
  *   ready: bit 0
  *   error: bit 1
  *   mode: bits 2-3 (2 bits)
  *   spare: bits 4-7 (4 bits)
  */
-typedef uint8_t Flags;
+typedef uint8_t FlagsBitmapZero;
 
 /* External variables */
-extern const Flags NONE;
-extern Flags flags[NDIM];
+extern const FlagsBitmapZero NONEBitmapZero;
+extern FlagsBitmapZero flagsBitmapZero[NDIM];
+
+/* Function prototypes */
+uint32_t runBitmapZero(void);
 
 #ifdef __cplusplus
 }

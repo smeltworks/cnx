@@ -38,18 +38,18 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 const uint64_t timestamps[4] = {1000000000000ULL, 2000000000000ULL, 3000000000000ULL, 4000000000000ULL};
 
 // Size inference
-const uint64_t counters[5] = {100ULL, 200ULL, 300ULL, 400ULL, 500ULL};
+const uint64_t countersU64[5] = {100ULL, 200ULL, 300ULL, 400ULL, 500ULL};
 
 // Fill syntax - zero initialized buffer
-const uint64_t buffer[100] = {0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL};
+const uint64_t bufferU64[100] = {0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL};
 
 // Fill syntax - ones
-const uint64_t ones[50] = {1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL};
+const uint64_t onesU64[50] = {1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL, 1ULL};
 
 // Const lookup table (factorials)
 const uint64_t factorials[10] = {1ULL, 1ULL, 2ULL, 6ULL, 24ULL, 120ULL, 720ULL, 5040ULL, 40320ULL, 362880ULL};
 
-int main(void) {
+uint32_t runU64(void) {
     if (timestamps[0U] != 1000000000000) {
         return 1U;
     }
@@ -62,31 +62,31 @@ int main(void) {
     if (timestamps[3U] != 4000000000000) {
         return 4U;
     }
-    if (counters[0U] != 100) {
+    if (countersU64[0U] != 100) {
         return 5U;
     }
-    if (counters[2U] != 300) {
+    if (countersU64[2U] != 300) {
         return 6U;
     }
-    if (counters[4U] != 500) {
+    if (countersU64[4U] != 500) {
         return 7U;
     }
-    if (buffer[0U] != 0) {
+    if (bufferU64[0U] != 0) {
         return 8U;
     }
-    if (buffer[50U] != 0) {
+    if (bufferU64[50U] != 0) {
         return 9U;
     }
-    if (buffer[99U] != 0) {
+    if (bufferU64[99U] != 0) {
         return 10U;
     }
-    if (ones[0U] != 1) {
+    if (onesU64[0U] != 1) {
         return 11U;
     }
-    if (ones[25U] != 1) {
+    if (onesU64[25U] != 1) {
         return 12U;
     }
-    if (ones[49U] != 1) {
+    if (onesU64[49U] != 1) {
         return 13U;
     }
     uint64_t mutableArr[5] = {10ULL, 20ULL, 30ULL, 40ULL, 50ULL};
@@ -102,7 +102,7 @@ int main(void) {
     }
     uint64_t sum = 0ULL;
     for (uint32_t i = 0U; i < 5; i = cnx_clamp_add_u32(i, 1U)) {
-        sum = cnx_clamp_add_u64(sum, counters[i]);
+        sum = cnx_clamp_add_u64(sum, countersU64[i]);
     }
     if (sum != 1500) {
         return 17U;

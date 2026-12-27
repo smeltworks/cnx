@@ -3,15 +3,17 @@
  * A safer C for embedded systems
  */
 
+#include "grouped-function-pointer.test.hpp"
+
 // test-execution
 // A C typedef of a pointer to a function holds one when parentheses that only
 // group its name surround the pointer: `((*Grouped))` declares what
 // `(*Grouped)` does, so a variable of it is a value, not E0962
-#include "grouped-function-pointer.h"
+#include "../../../../../tests/value-types/grouped-function-pointer.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runGrouped(void) {
     Grouped grouped = twice;
     const Deeper deeper = thrice;
     const uint8_t doubled = apply(grouped, 3U);

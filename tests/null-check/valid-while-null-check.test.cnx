@@ -2,7 +2,7 @@
 // Tests that c_ variables checked in while condition are checked inside body
 #include <stdio.h>
 
-string<256> line;
+string<256> lineWhile;
 bool keepReading <- true;
 
 void testWhileNullCheck() {

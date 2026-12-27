@@ -5,8 +5,8 @@
 #include <stdint.h>
 #include "lib/respelled.h"
 
-mut spot_reg_t r;
+mut spot_reg_t rRedefinedSystem;
 
-void main() {
-    r.mode <- 1;
+void entryRedefinedSystem() {
+    rRedefinedSystem.mode <- 1;
 }

@@ -13,32 +13,33 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Config {
+typedef struct ConfigScopeGlobal {
     uint32_t x;
-} Config;
-typedef struct S__Holder {
-    Config c;
-} S__Holder;
-typedef struct Top {
-    S__Holder h;
-} Top;
-typedef struct Limits {
+} ConfigScopeGlobal;
+typedef struct SScopeGlobal__Holder {
+    ConfigScopeGlobal c;
+} SScopeGlobal__Holder;
+typedef struct TopScopeGlobal {
+    SScopeGlobal__Holder h;
+} TopScopeGlobal;
+typedef struct LimitsScopeGlobal {
     uint32_t max;
-} Limits;
-typedef struct S__Bounded {
-    Limits l;
-    S__Holder h;
-} S__Bounded;
-typedef struct A__Inner {
+} LimitsScopeGlobal;
+typedef struct SScopeGlobal__Bounded {
+    LimitsScopeGlobal l;
+    SScopeGlobal__Holder h;
+} SScopeGlobal__Bounded;
+typedef struct AScopeGlobal__Inner {
     uint32_t y;
-} A__Inner;
-typedef struct B__Outer {
-    A__Inner i;
-} B__Outer;
+} AScopeGlobal__Inner;
+typedef struct BScopeGlobal__Outer {
+    AScopeGlobal__Inner i;
+} BScopeGlobal__Outer;
 
 /* Function prototypes */
-uint32_t S__read(const S__Holder& h);
-uint32_t B__viaHidden(void);
+uint32_t SScopeGlobal__read(const SScopeGlobal__Holder& h);
+uint32_t BScopeGlobal__viaHidden(void);
+uint32_t runScopeGlobal(void);
 
 #ifdef __cplusplus
 }

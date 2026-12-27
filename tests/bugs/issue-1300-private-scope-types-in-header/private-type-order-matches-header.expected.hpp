@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 uint32_t Ord__use(void);
+int32_t entryOrder(void);
 
 #ifdef __cplusplus
 }

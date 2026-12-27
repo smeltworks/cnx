@@ -5,28 +5,28 @@
 // what every target agrees on: memory holds the type, bits are bytes * 8, and
 // a string's buffer holds its '\0'.
 
-struct Cfg {
+struct CfgRow {
     u32 a;
     u8 b;
 }
 
-enum Mode {
+enum ModeRow {
     A,
     B,
     C
 }
 
-bitmap8 Fl {
+bitmap8 FlRow {
     on,
     mode[3],
     rest[4]
 }
 
-u32 main() {
-    if (Cfg.memory_byte_length < Cfg.type_byte_length) {
+u32 runRow() {
+    if (CfgRow.memory_byte_length < CfgRow.type_byte_length) {
         return 1;
     }
-    if (Cfg.memory_bit_length != Cfg.memory_byte_length * 8) {
+    if (CfgRow.memory_bit_length != CfgRow.memory_byte_length * 8) {
         return 2;
     }
     if (bool.memory_byte_length != 1) {
@@ -38,10 +38,10 @@ u32 main() {
     if (u32.memory_byte_length != 4) {
         return 5;
     }
-    if (Mode.memory_byte_length < Mode.type_byte_length) {
+    if (ModeRow.memory_byte_length < ModeRow.type_byte_length) {
         return 6;
     }
-    Fl g;
+    FlRow g;
     if (g.memory_byte_length != 1) {
         return 7;
     }
@@ -59,11 +59,11 @@ u32 main() {
     if (arr.memory_element_count != 3) {
         return 11;
     }
-    Cfg[2] two <- [{ a: 0, b: 0 }, { a: 0, b: 0 }];
-    if (two.memory_byte_length != Cfg.memory_byte_length * 2) {
+    CfgRow[2] two <- [{ a: 0, b: 0 }, { a: 0, b: 0 }];
+    if (two.memory_byte_length != CfgRow.memory_byte_length * 2) {
         return 12;
     }
-    if (Cfg.memory_element_count != 2) {
+    if (CfgRow.memory_element_count != 2) {
         return 13;
     }
     return 0;

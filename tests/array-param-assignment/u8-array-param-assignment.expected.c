@@ -22,11 +22,11 @@ void writeFirst(uint8_t data[8], const uint8_t value) {
 }
 
 // Function that reads and writes array elements
-void copyElement(const uint8_t src[4], uint8_t dst[4], const uint32_t index) {
+void copyElementAssignment(const uint8_t src[4], uint8_t dst[4], const uint32_t index) {
     dst[index] = src[index];
 }
 
-int main(void) {
+uint32_t runAssignment(void) {
     uint8_t buffer[8] = {0};
     buffer[0] = 0U;
     buffer[1] = 0U;
@@ -53,7 +53,7 @@ int main(void) {
     dest[2] = 0U;
     dest[3] = 0U;
     source[2] = 200U;
-    copyElement(source, dest, 2U);
+    copyElementAssignment(source, dest, 2U);
     if (dest[2U] != 200) {
         return 4U;
     }

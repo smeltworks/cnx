@@ -13,24 +13,25 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Named {
+typedef struct NamedStale {
     char name[9];
-} Named;
+} NamedStale;
 
 /* External variables */
-extern char greeting[9];
-extern char other[9];
-extern Named named;
-extern Named longer;
+extern char greetingStale[9];
+extern char otherStale[9];
+extern NamedStale namedStale;
+extern NamedStale longer;
 
 /* Function prototypes */
-void grow(void);
-void fill(char* s);
+void growStale(void);
+void fillStale(char* s);
 void growOther(void);
 uint32_t readsAlias(const char* s);
 uint32_t writesAlias(char* t);
 uint32_t readsMember(const char* s);
 uint32_t callsAlias(const char* s);
+uint32_t runStale(void);
 
 #ifdef __cplusplus
 }

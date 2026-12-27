@@ -5,9 +5,9 @@
 //
 // NEGATIVE CONTROL: `B`, whose computed divisor is nonzero.
 
-enum E {
+enum EEnumZero {
     A <- 4 / (2 - 2),
     B <- 4 / (3 - 2)
 }
 
-void main() {}
+void entryEnumZero() {}

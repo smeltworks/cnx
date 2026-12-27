@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "fake_lib.h"
+#include "../../../../../../tests/bugs/issue-958-complete-struct-by-value/fake_lib.h"
 
 #ifdef __cplusplus
 extern "C" {

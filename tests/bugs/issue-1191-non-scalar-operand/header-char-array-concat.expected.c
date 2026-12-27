@@ -3,9 +3,11 @@
  * A safer C for embedded systems
  */
 
+#include "header-char-array-concat.test.h"
+
 // #2347 review: a header's char[N] is a string under '+' (ADR-045), as on
 // main, in either operand order and as a struct field
-#include "header-aggregates.h"
+#include "../../../../../../tests/bugs/issue-1191-non-scalar-operand/header-aggregates.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -26,7 +28,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-int main(void) {
+void entryConcat(void) {
     char r[33] = "";
     cnx_string_copy(r, cbuf, 32U);
     {

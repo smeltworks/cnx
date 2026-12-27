@@ -15,34 +15,34 @@
 
 #include <stdint.h>
 
-Holder Holder_init(void) {
-    Holder value = { tick };
+HolderNot HolderNot_init(void) {
+    HolderNot value = { tickLib };
     return value;
 }
 
-/* Scope: Timing */
+/* Scope: TimingNot */
 
-uint32_t Timing__Config(void) {
+uint32_t TimingNot__ConfigNot(void) {
     return 7U;
 }
 
-uint32_t Timing__read(Timing__Config_fp settings) {
+uint32_t TimingNot__read(TimingNot__ConfigNot_fp settings) {
     return settings();
 }
 
-uint32_t useField(const Holder& h) {
+uint32_t useFieldNot(const HolderNot& h) {
     return h.cb();
 }
 
-uint32_t useStruct(const Config& c) {
+uint32_t useStruct(const ConfigNot& c) {
     return c.marker;
 }
 
-int main(void) {
-    const Holder h = { .cb = tick };
-    const Config c = { .marker = 2U };
-    const uint32_t viaScope = Timing__read(Timing__Config);
-    const uint32_t viaField = useField(h);
+uint32_t runNot(void) {
+    const HolderNot h = { .cb = tickLib };
+    const ConfigNot c = { .marker = 2U };
+    const uint32_t viaScope = TimingNot__read(TimingNot__ConfigNot);
+    const uint32_t viaField = useFieldNot(h);
     const uint32_t viaStruct = useStruct(c);
     if (viaScope != 7) {
         return 1U;

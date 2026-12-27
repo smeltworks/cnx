@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "u8-shift-ops.test.h"
+
 #include <stdint.h>
 
 // test-coverage: 5.5-u8-left-shift, 5.6-u8-right-shift, 5.5-shift-by-variable
 // test-execution
 // Test u8 shift operations: left shift (<<) and right shift (>>)
 // Coverage: Section 5.5-5.6 for u8 type
-int main(void) {
+uint32_t runU8Ops(void) {
     const uint8_t a = 0b00000001U;
     const uint8_t left1 = a << 1U;
     const uint8_t left4 = a << 4U;

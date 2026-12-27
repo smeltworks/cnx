@@ -15,9 +15,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void SerialHandler__handleReset(Config& config);
-void SerialHandler__handlePreset(Config& config);
-void SerialHandler__handleSave(Config& config);
+void SerialHandlerSeri__handleReset(ConfigModeConfig& config);
+void SerialHandlerSeri__handlePreset(ConfigModeConfig& config);
+void SerialHandlerSeri__handleSave(ConfigModeConfig& config);
+void entrySeri(void);
 
 #ifdef __cplusplus
 }

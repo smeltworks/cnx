@@ -16,14 +16,14 @@
 
 #include <stdint.h>
 
-/* Scope: Handler */
+/* Scope: HandlerHandler */
 
-uint8_t Handler__reset(Config& cfg) {
-    Storage__loadDefaults(cfg);
+uint8_t HandlerHandler__reset(ConfigConf& cfg) {
+    StorageStorage__loadDefaults(cfg);
     return 0U;
 }
 
-int main(void) {
-    Config c = { .value = 0U };
-    static_cast<void>(Handler__reset(c));
+void entryHandler(void) {
+    ConfigConf c = { .value = 0U };
+    static_cast<void>(HandlerHandler__reset(c));
 }

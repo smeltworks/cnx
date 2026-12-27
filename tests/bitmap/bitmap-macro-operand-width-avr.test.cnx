@@ -13,15 +13,15 @@
 // NEGATIVE CONTROL: `0x10 + 0x20` fits any `int`; both operands fit the
 // bitmap, so it saturates through ADR-044's helper.
 
-bitmap32 Word {
+bitmap32 WordAvr {
     LOW[16],
     HIGH[16]
 }
 
-u32 total() {
-    Word wrapped <- BIG_A * BIG_B;
-    Word doubled <- HALF_WORD + HALF_WORD;
+u32 totalAvr() {
+    WordAvr wrapped <- BIG_A * BIG_B;
+    WordAvr doubled <- HALF_WORD + HALF_WORD;
     // NEGATIVE CONTROL
-    Word small <- 0x10 + 0x20;
+    WordAvr small <- 0x10 + 0x20;
     return wrapped.HIGH + doubled.HIGH + small.LOW;
 }

@@ -1,6 +1,6 @@
 /**
- * #2563: the harness runs the transpiler bundle, building a missing one, and
- * never falls back to the much slower `npx tsx` path.
+ * #2563: a run of the tests has the transpiler bundle, building a missing one,
+ * and never falls back to the much slower `tsx` path.
  */
 import {
   mkdtempSync,
@@ -22,38 +22,28 @@ describe("DistBundle.decide", () => {
   const cases: Array<[string, IDistBundleState, TDistBundleAction]> = [
     [
       "builds a missing bundle",
-      { exists: false, fresh: false, isWorker: false, skipRebuild: false },
+      { exists: false, fresh: false, skipRebuild: false },
       "build",
     ],
     [
       "builds a missing bundle even when a stale one would be accepted",
-      { exists: false, fresh: false, isWorker: false, skipRebuild: true },
+      { exists: false, fresh: false, skipRebuild: true },
       "build",
     ],
     [
       "rebuilds a stale bundle",
-      { exists: true, fresh: false, isWorker: false, skipRebuild: false },
+      { exists: true, fresh: false, skipRebuild: false },
       "build",
     ],
     [
       "uses a stale bundle under CNX_SKIP_DIST_REBUILD",
-      { exists: true, fresh: false, isWorker: false, skipRebuild: true },
+      { exists: true, fresh: false, skipRebuild: true },
       "use",
     ],
     [
       "uses a fresh bundle",
-      { exists: true, fresh: true, isWorker: false, skipRebuild: false },
+      { exists: true, fresh: true, skipRebuild: false },
       "use",
-    ],
-    [
-      "uses a stale bundle in a forked worker",
-      { exists: true, fresh: false, isWorker: true, skipRebuild: false },
-      "use",
-    ],
-    [
-      "stops a forked worker that finds no bundle",
-      { exists: false, fresh: false, isWorker: true, skipRebuild: false },
-      "missing",
     ],
   ];
 
@@ -97,7 +87,7 @@ describe("DistBundle.ensure", () => {
   it("builds a missing bundle and returns its path", () => {
     root = project(writesBundle);
 
-    const entry = DistBundle.ensure(root, false);
+    const entry = DistBundle.ensure(root);
 
     expect(entry).toBe(join(root, "dist", "index.js"));
     expect(existsSync(entry)).toBe(true);
@@ -106,7 +96,7 @@ describe("DistBundle.ensure", () => {
   it("fails with the build's output when the build fails", () => {
     root = project("echo build-broke-here && exit 3");
 
-    expect(() => DistBundle.ensure(root, false)).toThrow(
+    expect(() => DistBundle.ensure(root)).toThrow(
       /npm run build failed \(ended with exit status 3\)[\s\S]*build-broke-here/,
     );
   });
@@ -114,18 +104,9 @@ describe("DistBundle.ensure", () => {
   it("fails when the build succeeds but writes no bundle", () => {
     root = project("exit 0");
 
-    expect(() => DistBundle.ensure(root, false)).toThrow(
+    expect(() => DistBundle.ensure(root)).toThrow(
       /npm run build failed \(ended with exit status 0\)/,
     );
-  });
-
-  it("stops a forked process that finds no bundle, naming the command", () => {
-    root = project(writesBundle);
-
-    expect(() => DistBundle.ensure(root, true)).toThrow(
-      /does not exist, and a forked process does not build it\. Run `npm run build`/,
-    );
-    expect(existsSync(join(root, "dist", "index.js"))).toBe(false);
   });
 
   /**
@@ -169,7 +150,7 @@ describe("DistBundle.ensure", () => {
   it("does not rebuild a bundle newer than every input", () => {
     root = builtProject("echo must-not-run && exit 9");
 
-    expect(DistBundle.ensure(root, false)).toBe(join(root, "dist", "index.js"));
+    expect(DistBundle.ensure(root)).toBe(join(root, "dist", "index.js"));
   });
 
   it.each([
@@ -183,21 +164,21 @@ describe("DistBundle.ensure", () => {
     root = builtProject("echo rebuilt-stale && exit 4");
     touch(file);
 
-    expect(() => DistBundle.ensure(root, false)).toThrow(/rebuilt-stale/);
+    expect(() => DistBundle.ensure(root)).toThrow(/rebuilt-stale/);
   });
 
   it("rebuilds a bundle that has no sourcemap to list its inputs", () => {
     root = builtProject("echo rebuilt-no-map && exit 4");
     rmSync(join(root, "dist", "index.js.map"));
 
-    expect(() => DistBundle.ensure(root, false)).toThrow(/rebuilt-no-map/);
+    expect(() => DistBundle.ensure(root)).toThrow(/rebuilt-no-map/);
   });
 
   it("rebuilds a bundle whose listed source no longer exists", () => {
     root = builtProject("echo rebuilt-gone && exit 4");
     rmSync(join(root, "src", "index.ts"));
 
-    expect(() => DistBundle.ensure(root, false)).toThrow(/rebuilt-gone/);
+    expect(() => DistBundle.ensure(root)).toThrow(/rebuilt-gone/);
   });
 
   it("names the cause when npm cannot be started", () => {
@@ -205,7 +186,7 @@ describe("DistBundle.ensure", () => {
     const savedPath = process.env.PATH;
     process.env.PATH = join(root, "no-such-directory");
     try {
-      expect(() => DistBundle.ensure(root, false)).toThrow(
+      expect(() => DistBundle.ensure(root)).toThrow(
         /npm run build failed \(.*ENOENT/,
       );
     } finally {

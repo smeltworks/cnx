@@ -13,7 +13,7 @@
 // does -- a declaration, a struct field, a parameter and an assignment target
 // -- and each element lands in its slot. A fill-all list fills every slot the
 // typedef's size gives it, at file scope and in a function.
-#include "array-typedef.h"
+#include "../../../../../tests/adr-035/array-typedef.h"
 
 #include <stdint.h>
 
@@ -30,33 +30,33 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-extern const bytes_t table = {1U, 2U, 3U};
+extern const bytes_t tableTypedefValues = {1U, 2U, 3U};
 
-extern const bytes_t filled = {7U, 7U, 7U};
+extern const bytes_t filledTypedefValues = {7U, 7U, 7U};
 
-uint32_t sum(const bytes_t values) {
+uint32_t sumTypedefValues(const bytes_t values) {
     uint32_t total = values[0U];
     total = cnx_clamp_add_u32(total, values[1U]);
     total = cnx_clamp_add_u32(total, values[2U]);
     return total;
 }
 
-int main(void) {
-    if (table[2U] != 3) {
-        return 1;
+uint32_t runTypedefValues(void) {
+    if (tableTypedefValues[2U] != 3) {
+        return 1U;
     }
-    const Packet packet = { .data = {4U, 5U, 6U} };
+    const PacketTypedefValues packet = { .data = {4U, 5U, 6U} };
     if (packet.data[0U] != 4) {
-        return 2;
+        return 2U;
     }
     if (packet.data[2U] != 6) {
-        return 3;
+        return 3U;
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     typedef const uint8_t cnx_tmp0_t[3];
-    const uint32_t passed = sum(static_cast<cnx_tmp0_t&>(cnx_tmp0_t{7U, 8U, 9U}));
+    const uint32_t passed = sumTypedefValues(static_cast<cnx_tmp0_t&>(cnx_tmp0_t{7U, 8U, 9U}));
     if (passed != 24) {
-        return 4;
+        return 4U;
     }
     bytes_t target = {1U, 1U, 1U};
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
@@ -65,18 +65,18 @@ int main(void) {
         target[cnx_tmp2] = cnx_tmp1[cnx_tmp2];
     }
     if (target[1U] != 11) {
-        return 5;
+        return 5U;
     }
-    const uint32_t whole = sum(table);
+    const uint32_t whole = sumTypedefValues(tableTypedefValues);
     if (whole != 6) {
-        return 6;
+        return 6U;
     }
-    if (filled[2U] != 7) {
-        return 7;
+    if (filledTypedefValues[2U] != 7) {
+        return 7U;
     }
     const bytes_t local = {9U, 9U, 9U};
     if (local[2U] != 9) {
-        return 8;
+        return 8U;
     }
-    return 0;
+    return 0U;
 }

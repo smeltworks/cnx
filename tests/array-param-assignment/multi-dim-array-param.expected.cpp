@@ -42,7 +42,7 @@ uint32_t sumRow(const uint32_t arr[2][3], const uint32_t row) {
     return cnx_clamp_add_u32(cnx_clamp_add_u32(arr[row][0U], arr[row][1U]), arr[row][2U]);
 }
 
-int main(void) {
+uint32_t runDim(void) {
     uint32_t matrix[2][3] = {};
     matrix[0][0] = 0U;
     matrix[0][1] = 0U;

@@ -5,7 +5,7 @@
 // ADR-029 makes a function a type; ADR-030 makes an opaque parameter a pointer.
 // The callback typedef is that function's type, so it must say what the
 // prototype says. It said `typedef void (*aPoke_fp)(Dev);` beside
-// `void aPoke(Dev* d)`: every assignment of the function to its own type was an
+// `void aPokeTyp(Dev* d)`: every assignment of the function to its own type was an
 // incompatible pointer type, and a call through it passed an incomplete type
 // ("formal parameter 1 is incomplete"), while the transpiler exited 0.
 //
@@ -19,47 +19,47 @@
 #include "dev.h"
 #include "full.h"
 
-void aPoke(mut Dev d) {
-    dev_poke(d);
+void aPokeTyp(mut Dev d) {
+    device_poke(d);
 }
 
-void pokeBoth(mut Dev[2] ds) {
-    dev_poke(ds[0]);
-    dev_poke(ds[1]);
+void pokeBothTyp(mut Dev[2] ds) {
+    device_poke(ds[0]);
+    device_poke(ds[1]);
 }
 
 u32 fullPeek(Full f) {
     return f.pokes;
 }
 
-struct Handlers {
-    aPoke onDev;
-    pokeBoth onBoth;
+struct HandlersTyp {
+    aPokeTyp onDev;
+    pokeBothTyp onBoth;
     fullPeek onFull;
 }
 
-i32 main() {
-    mut Handlers h;
-    h.onDev <- aPoke;
-    h.onBoth <- pokeBoth;
+u32 runTyp() {
+    mut HandlersTyp h;
+    h.onDev <- aPokeTyp;
+    h.onBoth <- pokeBothTyp;
     h.onFull <- fullPeek;
 
-    mut Dev d <- dev_create();
+    mut Dev d <- device_create();
     h.onDev(d);
-    i32 viaHandle <- dev_pokes(d);
+    i32 viaHandle <- device_pokes(d);
     if (viaHandle != 1) {
         return 1;
     }
 
     mut Dev[2] pair;
-    pair[0] <- dev_create();
-    pair[1] <- dev_create();
+    pair[0] <- device_create();
+    pair[1] <- device_create();
     h.onBoth(pair);
-    i32 first <- dev_pokes(pair[0]);
+    i32 first <- device_pokes(pair[0]);
     if (first != 1) {
         return 2;
     }
-    i32 second <- dev_pokes(pair[1]);
+    i32 second <- device_pokes(pair[1]);
     if (second != 1) {
         return 3;
     }

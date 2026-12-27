@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint32_t value;
+extern volatile uint32_t valueOps;
+
+/* Function prototypes */
+void entryOps(void);
 
 #ifdef __cplusplus
 }

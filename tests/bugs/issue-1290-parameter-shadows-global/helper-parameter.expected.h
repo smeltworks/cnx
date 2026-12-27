@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t pass(const uint8_t raw);
+uint8_t passHelper(const uint8_t rawUnmoved);
 
 #ifdef __cplusplus
 }

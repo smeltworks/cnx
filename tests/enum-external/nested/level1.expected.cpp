@@ -10,6 +10,6 @@
 
 /* Scope: NestedExtEnum */
 
-void setMedium(NestedExtEnum__Config& cfg) {
-    cfg.level = ELevel__LEVEL_MEDIUM;
+void setMediumLevel1(NestedExtEnum__Config& cfg) {
+    cfg.level = ELevelLevel2__LEVEL_MEDIUM;
 }

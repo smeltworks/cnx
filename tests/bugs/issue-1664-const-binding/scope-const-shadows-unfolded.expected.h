@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t N;
-extern const uint32_t S__N;
+extern const uint32_t NScopeUnfolded;
+extern const uint32_t SScopeUnfolded__NScopeUnfolded;
 
 /* Function prototypes */
-uint8_t S__pick(void);
+uint8_t SScopeUnfolded__pick(void);
+uint32_t runScopeUnfolded(void);
 
 #ifdef __cplusplus
 }

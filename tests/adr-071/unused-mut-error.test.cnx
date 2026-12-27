@@ -9,7 +9,7 @@
 
 mut u32 gUnwritten <- 0;
 
-scope Board {
+scope BoardUnused {
     mut u32 hidden <- 0;
     public mut u32 shown <- 0;
     mut u32 used <- 0;
@@ -27,21 +27,21 @@ scope Board {
     }
 }
 
-void onTick(mut u32 v) {}
+void onTickUnused(mut u32 v) {}
 
-struct Handler {
-    onTick tick;
+struct HandlerUnused {
+    onTickUnused tick;
 }
 
-void show(mut u32 v) {
+void showUnused(mut u32 v) {
     u32 a <- v;
 }
 
-void bump(mut u32 v) {
+void bumpUnused(mut u32 v) {
     v <- v + 1;
 }
 
-void locals() {
+void localsUnused() {
     mut u32 never <- 0;
     mut u32 once <- 0;
     once <- 1;

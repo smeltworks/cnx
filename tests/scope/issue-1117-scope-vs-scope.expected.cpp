@@ -11,7 +11,7 @@
 // Issue #1117, collision class 2: two scopes whose members generate the same
 // C name because a scope name may itself contain an underscore.
 //
-// Before ADR-063, `scope A_B { c }` and `scope A { B_c }` both emitted `A_B_c`.
+// Before ADR-063, `scope A_B { c }` and `scope AVs { B_c }` both emitted `A_B_c`.
 // That was worse than a duplicate definition: `A_readIt()` was generated as
 // `return A_B_c;`, silently returning the OTHER scope's variable. Reading the
 // wrong storage is exactly the class of bug cnx exists to prevent.
@@ -24,18 +24,18 @@ uint8_t A_B__readIt(void) {
     return 11U;
 }
 
-/* Scope: A */
+/* Scope: AVs */
 
-uint8_t A__readIt(void) {
+uint8_t AVs__readIt(void) {
     return 22U;
 }
 
-int main(void) {
+uint32_t runVs(void) {
     const uint8_t fromA_B = A_B__readIt();
     if (fromA_B != 11) {
         return 1U;
     }
-    const uint8_t fromA = A__readIt();
+    const uint8_t fromA = AVs__readIt();
     if (fromA != 22) {
         return 2U;
     }

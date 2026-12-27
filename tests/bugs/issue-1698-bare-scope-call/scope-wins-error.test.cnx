@@ -1,17 +1,17 @@
 // test-error
-// #1698: the reverse pair. The scope's `u32 get()` shadows the global
-// `u8 get()`, so `u8 n <- get()` narrows (E0869). It read the global's u8 and
+// #1698: the reverse pair. The scope's `u32 getScope()` shadows the global
+// `u8 getScope()`, so `u8 n <- getScope()` narrows (E0869). It read the global's u8 and
 // passed, and returned 300 truncated to 44.
-u8 get() {
+u8 getScope() {
     return 3;
 }
 
-scope Gauge {
-    u32 get() {
+scope GaugeScope {
+    u32 getScope() {
         return 300;
     }
     public u8 narrow() {
-        u8 n <- get();
+        u8 n <- getScope();
         return n;
     }
 }

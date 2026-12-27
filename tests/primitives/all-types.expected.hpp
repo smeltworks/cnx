@@ -14,18 +14,18 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t byte;
-extern const uint16_t word;
-extern const uint32_t dword;
+extern const uint8_t byteTypes;
+extern const uint16_t wordTypes;
+extern const uint32_t dwordTypes;
 extern const uint64_t qword;
-extern const int8_t sbyte;
-extern const int16_t sword;
-extern const int32_t sdword;
+extern const int8_t sbyteTypes;
+extern const int16_t swordTypes;
+extern const int32_t sdwordTypes;
 extern const int64_t sqword;
-extern const float single;
+extern const float singleTypes;
 extern const double precise;
-extern const bool flag;
-extern const bool ready;
+extern const bool flagTypes;
+extern const bool readyTypes;
 
 #ifdef __cplusplus
 }

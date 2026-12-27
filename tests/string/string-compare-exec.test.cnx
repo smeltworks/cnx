@@ -1,6 +1,6 @@
 // test-execution
 // ADR-045: Validate string comparison operators at runtime
-i32 main() {
+u32 runCompare() {
 
     // Test 1-3: Equal strings
     string<32> a <- "Hello";

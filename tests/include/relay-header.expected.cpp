@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "relay-header.test.hpp"
+
 // test-execution
 // test-adr: 010
 // ADR-010, ADR-030: a relay -- a cnx file that declares nothing public, has no
@@ -18,15 +20,15 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t fromRelay = relayBase();
+uint32_t runRelay(void) {
+    const uint32_t fromRelay = relayBaseBase();
     if (fromRelay != 7) {
         return 1U;
     }
-    if (RELAY_BASE != 7) {
+    if (RELAY_BASEBase != 7) {
         return 2U;
     }
-    if (DECLARING_RELAY_OWN != 3) {
+    if (DECLARING_RELAY_OWNDeclaring != 3) {
         return 3U;
     }
     return 0U;

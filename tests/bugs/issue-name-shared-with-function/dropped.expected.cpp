@@ -13,7 +13,7 @@
 // returns nothing, though another function of that name returns a value: a
 // callback in a parameter, a local, a scope's variable or an ISR, and a scope's
 // own function. E0708 judged each call as the other function's.
-#include "levels.h"
+#include "../../../../../../tests/bugs/issue-name-shared-with-function/levels.h"
 
 #include <stdint.h>
 
@@ -30,82 +30,82 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-uint32_t count = 0U;
+uint32_t countDrop = 0U;
 
-uint32_t tick(void) {
+uint32_t tickDrop(void) {
     return 1U;
 }
 
-uint32_t step(void) {
+uint32_t stepDrop(void) {
     return 2U;
 }
 
-void advance(void) {
-    count = cnx_clamp_add_u32(count, 1U);
+void advanceDrop(void) {
+    countDrop = cnx_clamp_add_u32(countDrop, 1U);
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `tick` emitted as `callParameter__tick` (a plain `tick` would hide the file-scope `tick` for the rest of its scope, so `global.tick` would reach the local). */
-void callParameter(advance_fp callParameter__tick) {
-    callParameter__tick();
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `tickDrop` emitted as `callParameterDrop__tickDrop` (a plain `tickDrop` would hide the file-scope `tickDrop` for the rest of its scope, so `global.tickDrop` would reach the local). */
+void callParameterDrop(advanceDrop_fp callParameterDrop__tickDrop) {
+    callParameterDrop__tickDrop();
 }
 
 void callLocal(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `tick` emitted as `callLocal__tick` (a plain `tick` would hide the file-scope `tick` for the rest of its scope, so `global.tick` would reach the local). */
-    const advance_fp callLocal__tick = advance;
-    callLocal__tick();
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `tickDrop` emitted as `callLocal__tickDrop` (a plain `tickDrop` would hide the file-scope `tickDrop` for the rest of its scope, so `global.tickDrop` would reach the local). */
+    const advanceDrop_fp callLocal__tickDrop = advanceDrop;
+    callLocal__tickDrop();
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `tick` emitted as `callInterrupt__tick` (a plain `tick` would hide the file-scope `tick` for the rest of its scope, so `global.tick` would reach the local). */
-void callInterrupt(ISR callInterrupt__tick) {
-    callInterrupt__tick();
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `tickDrop` emitted as `callInterrupt__tickDrop` (a plain `tickDrop` would hide the file-scope `tickDrop` for the rest of its scope, so `global.tickDrop` would reach the local). */
+void callInterrupt(ISR callInterrupt__tickDrop) {
+    callInterrupt__tickDrop();
 }
 
 // A header's function has this name
 /* C11 6.2.1p4, C++ [basic.scope.hiding]: `read_level` emitted as `callHeaderName__read_level` (a plain `read_level` would hide the file-scope `read_level` for the rest of its scope, so `global.read_level` would reach the local). */
-void callHeaderName(advance_fp callHeaderName__read_level) {
+void callHeaderName(advanceDrop_fp callHeaderName__read_level) {
     callHeaderName__read_level();
 }
 
-/* Scope: Panel */
-const advance_fp Panel__tick = advance;
+/* Scope: PanelDrop */
+const advanceDrop_fp PanelDrop__tickDrop = advanceDrop;
 
-void Panel__step(void) {
-    count = cnx_clamp_add_u32(count, 10U);
+void PanelDrop__stepDrop(void) {
+    countDrop = cnx_clamp_add_u32(countDrop, 10U);
 }
 
-void Panel__run(void) {
-    Panel__tick();
-    Panel__tick();
-    Panel__step();
-    Panel__step();
+void PanelDrop__run(void) {
+    PanelDrop__tickDrop();
+    PanelDrop__tickDrop();
+    PanelDrop__stepDrop();
+    PanelDrop__stepDrop();
 }
 
-int main(void) {
-    callParameter(advance);
-    if (count != 1) {
+uint32_t runDrop(void) {
+    callParameterDrop(advanceDrop);
+    if (countDrop != 1) {
         return 1U;
     }
     callLocal();
-    if (count != 2) {
+    if (countDrop != 2) {
         return 2U;
     }
-    callInterrupt(advance);
-    if (count != 3) {
+    callInterrupt(advanceDrop);
+    if (countDrop != 3) {
         return 3U;
     }
-    callHeaderName(advance);
-    if (count != 4) {
+    callHeaderName(advanceDrop);
+    if (countDrop != 4) {
         return 4U;
     }
-    Panel__run();
-    if (count != 26) {
+    PanelDrop__run();
+    if (countDrop != 26) {
         return 5U;
     }
-    Panel__tick();
-    if (count != 27) {
+    PanelDrop__tickDrop();
+    if (countDrop != 27) {
         return 6U;
     }
-    const uint32_t ticked = cnx_clamp_add_u32(cnx_clamp_add_u32(tick(), step()), read_level());
+    const uint32_t ticked = cnx_clamp_add_u32(cnx_clamp_add_u32(tickDrop(), stepDrop()), read_level());
     if (ticked != 8) {
         return 7U;
     }

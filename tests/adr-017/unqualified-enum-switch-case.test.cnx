@@ -2,7 +2,7 @@
 // test-adr: 017
 // Tests: Unqualified enum values in switch cases on non-enum type should error
 
-enum Mode {
+enum ModeCase {
     OFF <- 0,
     ON <- 1,
     AUTO <- 2

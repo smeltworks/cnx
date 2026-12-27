@@ -10,7 +10,7 @@
 // overflow helper's wider type, so a header macro past the operand's type
 // divides whole, as `/` does, rather than narrowing first: 300 is not 44, and
 // 256 is not a zero divisor
-#include "wide_divisors.h"
+#include "../../../../../../tests/bugs/issue-2415-safe-division-wide-divisor/wide_divisors.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -146,7 +146,7 @@ uint32_t identityU32(const uint32_t v) {
     return v;
 }
 
-int main(void) {
+uint32_t runSafeDivision(void) {
     const int8_t a = identityI8(100);
     int8_t q = 5;
     const bool failed = cnx_safe_div_i8(&q, a, BIG, 7);

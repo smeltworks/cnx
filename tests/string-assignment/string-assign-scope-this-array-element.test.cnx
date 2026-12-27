@@ -2,7 +2,7 @@
 // test-no-warnings
 // #1903: a string written through `this.` into an element of the scope's own
 // string<N>[M] variable is a bounded copy into the scope-qualified variable.
-scope Lab {
+scope LabScopeElement {
     public mut string<8>[2] tags;
     public mut string<8> label;
 
@@ -19,19 +19,19 @@ scope Lab {
     }
 }
 
-u32 main() {
-    Lab.set();
-    if (Lab.tags[0] != "x") {
+u32 runScopeElement() {
+    LabScopeElement.set();
+    if (LabScopeElement.tags[0] != "x") {
         return 1;
     }
-    if (Lab.tags[1] != "second") {
+    if (LabScopeElement.tags[1] != "second") {
         return 2;
     }
-    u32 n <- Lab.firstLength();
+    u32 n <- LabScopeElement.firstLength();
     if (n != 1) {
         return 3;
     }
-    if (Lab.label != "ok") {
+    if (LabScopeElement.label != "ok") {
         return 4;
     }
     return 0;

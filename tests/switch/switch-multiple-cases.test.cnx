@@ -14,7 +14,7 @@ void doWrite() {}
 
 void doOther() {}
 
-void handleCommand(ECommand cmd) {
+void handleCommandMultiple(ECommand cmd) {
     switch (cmd) {
         case ECommand.READ || ECommand.PEEK {
             doRead();

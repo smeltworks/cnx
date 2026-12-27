@@ -6,15 +6,15 @@
 // header declares is (callback-c-landings-error).
 #include "callback-cpp-landings.hpp"
 
-void onCode(u32 code) {}
+void onCodeCpp(u32 code) {}
 
 // Differs from the parameter's type in its own parameter's type
-void onByte(u8 code) {}
+void onByteCpp(u8 code) {}
 
-void test() {
+void testCpp() {
     // CONTROL: accepted.
-    apply_code(onCode);
+    apply_code(onCodeCpp);
 
     // ASSERTION
-    apply_code(onByte);
+    apply_code(onByteCpp);
 }

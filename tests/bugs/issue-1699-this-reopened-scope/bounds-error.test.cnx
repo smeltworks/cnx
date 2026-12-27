@@ -3,7 +3,7 @@
 // and wrote past the array.
 #include "lib.cnx"
 
-scope Lib {
+scope LibLi {
     public void poke() {
         this.arr[9] <- 1;
     }

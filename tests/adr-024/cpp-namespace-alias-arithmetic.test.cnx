@@ -6,7 +6,7 @@
 // `Vendor::Word`, and `w + w` was E0925, "this operator takes numbers only".
 #include "cpp-namespace-alias.hpp"
 
-u32 main() {
+u32 runNamespace() {
     Vendor.Word w <- 3;
     u32 doubled <- w + w;
     if (doubled != 6) {

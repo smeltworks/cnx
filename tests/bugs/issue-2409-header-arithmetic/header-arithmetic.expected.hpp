@@ -22,6 +22,7 @@ int32_t headerMinimumQuotient(void);
 int32_t headerMinimumRemainder(void);
 int32_t headerNegatedMinimum(void);
 int32_t headerElementQuotient(void);
+uint32_t runHeaderArithmetic(void);
 
 #ifdef __cplusplus
 }

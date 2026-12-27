@@ -4,35 +4,35 @@
 // is, so it is no bool and no one-bit bitmap field (E0945). A macro whose
 // outermost operator is `&&` or `||` is a Boolean, so it stays accepted, and
 // so does a macro that expands to one; one that adds to such a result is a
-// number again. A Boolean macro is no number: `n <- READY` is rejected.
+// number again. A Boolean macro is no number: `nIntegerMacro <- READY` is rejected.
 // `&&` of a floating operand is still C's int 0 or 1, so FLT_LOGIC is a
 // Boolean, not a float.
 #include "integer-macro.h"
 
-bitmap8 Flags {
+bitmap8 FlagsIntegerMacro {
     Enable,
     Rest[7]
 }
 
-mut Flags f;
-mut bool b;
-mut u8 n;
+mut FlagsIntegerMacro fIntegerMacro;
+mut bool bIntegerMacro;
+mut u8 nIntegerMacro;
 
-void main() {
+void entryIntegerMacro() {
     // NEGATIVE CONTROLS -- each stays silent.
-    n <- MODE;
-    b <- MODE != 0;
-    f.Enable <- ON_FLAG != 0;
-    b <- READY;
-    f.Enable <- EITHER;
-    b <- READY_ALIAS;
-    b <- FLT_LOGIC;
+    nIntegerMacro <- MODE;
+    bIntegerMacro <- MODE != 0;
+    fIntegerMacro.Enable <- ON_FLAG != 0;
+    bIntegerMacro <- READY;
+    fIntegerMacro.Enable <- EITHER;
+    bIntegerMacro <- READY_ALIAS;
+    bIntegerMacro <- FLT_LOGIC;
 
     // ASSERTIONS
-    f.Enable <- MODE;
-    b <- MODE;
-    b <- ON_FLAG + 1;
-    b <- COUNT;
-    n <- READY;
-    n <- FLT_LOGIC;
+    fIntegerMacro.Enable <- MODE;
+    bIntegerMacro <- MODE;
+    bIntegerMacro <- ON_FLAG + 1;
+    bIntegerMacro <- COUNT;
+    nIntegerMacro <- READY;
+    nIntegerMacro <- FLT_LOGIC;
 }

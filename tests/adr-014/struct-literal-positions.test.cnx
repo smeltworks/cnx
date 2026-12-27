@@ -5,30 +5,30 @@
 // at the end were rejected as "Cannot infer struct type" until #1322, while the
 // identical literal assigned to a local first compiled.
 
-struct Point {
+struct PointPositions {
     u32 x;
     u32 y;
 }
 
-struct Box {
-    Point corner;
+struct BoxPositions {
+    PointPositions corner;
 }
 
-Point fromReturn() {
+PointPositions fromReturn() {
     return { x: 10, y: 20 };
 }
 
-scope Shapes {
-    public Point fromScopeMethod() {
+scope ShapesPositions {
+    public PointPositions fromScopeMethod() {
         return { x: 30, y: 40 };
     }
 }
 
-Point atFileScope <- { x: 1, y: 2 };
+PointPositions atFileScopePositions <- { x: 1, y: 2 };
 
-u32 main() {
+u32 runPositions() {
     // Declaration.
-    mut Point declared <- { x: 3, y: 4 };
+    mut PointPositions declared <- { x: 3, y: 4 };
     if (declared.x != 3) {
         return 1;
     }
@@ -43,7 +43,7 @@ u32 main() {
     }
 
     // Nested field.
-    Box box <- { corner: { x: 7, y: 8 } };
+    BoxPositions box <- { corner: { x: 7, y: 8 } };
     if (box.corner.y != 8) {
         return 4;
     }
@@ -53,12 +53,12 @@ u32 main() {
     // against ADR-006's pointer parameter and the C did not compile.
 
     // File-scope initializer.
-    if (atFileScope.y != 2) {
+    if (atFileScopePositions.y != 2) {
         return 6;
     }
 
     // #1277: a return statement.
-    Point r <- fromReturn();
+    PointPositions r <- fromReturn();
     if (r.x != 10) {
         return 7;
     }
@@ -68,7 +68,7 @@ u32 main() {
 
     // #1277: a return statement inside a scope method, where the return type
     // was never recorded at all.
-    Point s <- Shapes.fromScopeMethod();
+    PointPositions s <- ShapesPositions.fromScopeMethod();
     if (s.x != 30) {
         return 9;
     }
@@ -78,7 +78,7 @@ u32 main() {
 
     // #1277: a `for` header's declaration.
     mut u32 total <- 0;
-    for (mut Point p <- { x: 2, y: 3 }; p.x < 4; p.x +<- 1) {
+    for (mut PointPositions p <- { x: 2, y: 3 }; p.x < 4; p.x +<- 1) {
         total <- total + p.y;
     }
     if (total != 6) {

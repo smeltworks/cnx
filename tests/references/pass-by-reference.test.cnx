@@ -1,11 +1,11 @@
 // ADR-006: Pass-by-reference
 // Tests: function modifies caller's variable
-void increment(mut i32 value) {
+void incrementReference(mut i32 value) {
     value <- value + 1;
 }
 
-void main() {
+void entryReference() {
     mut i32 x <- 5;
-    increment(x);
+    incrementReference(x);
     // x is now 6 (pass-by-reference)
 }

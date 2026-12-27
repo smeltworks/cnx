@@ -9,15 +9,15 @@
 
 // test-execution
 // Tests: Global function returning enum
-extern const EState globalState = EState__OFF;
+extern const EStateGlobalFunction globalStateGlobalFunction = EStateGlobalFunction__OFF;
 
-EState getState(void) {
-    return globalState;
+EStateGlobalFunction getState(void) {
+    return globalStateGlobalFunction;
 }
 
-int main(void) {
-    const EState current = getState();
-    if (current != EState__OFF) {
+uint32_t runGlobalFunction(void) {
+    const EStateGlobalFunction current = getState();
+    if (current != EStateGlobalFunction__OFF) {
         return 1U;
     }
     return 0U;

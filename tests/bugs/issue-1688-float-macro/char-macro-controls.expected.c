@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "char-macro-controls.test.h"
+
 // test-execution
 // test-adr: 024
 // #1688 review (owner ruling 2026-10-05): a macro whose expansion is a
 // character constant, parenthesized or not, is typed as the constant written
 // inline, so `b + LETTER_A` is accepted as `b + 'A'` is.
-#include "char_macros.h"
+#include "../../../../../../tests/bugs/issue-1688-float-macro/char_macros.h"
 
 #include <stdint.h>
 
@@ -25,7 +27,7 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-int main(void) {
+uint32_t runCharControls(void) {
     const uint8_t b = 1U;
     const uint8_t r = cnx_clamp_add_u8(b, LETTER_A);
     if (r != 66) {

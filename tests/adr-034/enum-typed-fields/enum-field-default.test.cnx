@@ -11,44 +11,44 @@
 // NEGATIVE CONTROL: Mode starts at 0, so a Control still holds 0, and its C
 // is unchanged.
 
-enum Priority {
+enum PriorityDefault {
     Low <- 1,
     Medium,
     High
 }
-enum Mode {
+enum ModeDefault {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Task {
-    Priority PRIORITY[2],
+bitmap8 TaskDefault {
+    PriorityDefault PRIORITY[2],
     COUNT[6]
 }
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlDefault {
+    ModeDefault MODE[2],
     TALLY[6]
 }
 bitmap8 Shifted {
     FLAGS[3],
-    Priority LEVEL[2],
+    PriorityDefault LEVEL[2],
     REST[3]
 }
 
-struct Job {
-    Task task;
+struct JobDefault {
+    TaskDefault task;
     u8 id;
 }
 
-mut Task pending;
-mut Task[2] queue;
-mut Job job;
-mut Control control;
-mut Shifted shifted;
+mut TaskDefault pending;
+mut TaskDefault[2] queue;
+mut JobDefault job;
+mut ControlDefault controlDefault;
+mut Shifted shiftedDefault;
 
-u32 main() {
-    mut Task task;
+u32 entryDefault() {
+    mut TaskDefault task;
     task.COUNT <- 2;
     return task.COUNT;
 }

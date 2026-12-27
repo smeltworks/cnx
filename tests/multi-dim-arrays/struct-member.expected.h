@@ -20,7 +20,10 @@ typedef struct Image {
 } Image;
 
 /* External variables */
-extern Image screen;
+extern Image screenStr;
+
+/* Function prototypes */
+int32_t entryStr(void);
 
 #ifdef __cplusplus
 }

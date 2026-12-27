@@ -25,23 +25,23 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // condition, a cast or a shift's count, as it does when the volatile is the
 // subscript itself.
 //
-// CONTROL: `table[v]`, whose volatile read the side-effect test always found.
-// NEGATIVE CONTROL: `table[(u8)(plain > 0)]` reads nothing volatile, so it
+// CONTROL: `tableVolatile[vVolatile]`, whose volatile read the side-effect test always found.
+// NEGATIVE CONTROL: `tableVolatile[(u8)(plainVolatile > 0)]` reads nothing volatile, so it
 // writes the element in place.
-volatile uint8_t v = 0U;
+volatile uint8_t vVolatile = 0U;
 
-extern const uint8_t plain = 0U;
+extern const uint8_t plainVolatile = 0U;
 
-uint8_t table[4] = {0U, 0U, 0U, 0U};
+uint8_t tableVolatile[4] = {0U, 0U, 0U, 0U};
 
-void update(void) {
+void updateVolatile(void) {
     /* ADR-044 / Issue #1887: target reached once through a temp (its subscript has a side effect, and the overflow helper reads the element as well as writing it). */
-    { volatile uint8_t* cnx_tmp0 = &table[v]; *cnx_tmp0 = cnx_clamp_add_u8(*cnx_tmp0, 200U); }
+    { volatile uint8_t* cnx_tmp0 = &tableVolatile[vVolatile]; *cnx_tmp0 = cnx_clamp_add_u8(*cnx_tmp0, 200U); }
     /* ADR-044 / Issue #1887: target reached once through a temp (its subscript has a side effect, and the overflow helper reads the element as well as writing it). */
-    { volatile uint8_t* cnx_tmp1 = &table[(v > 0) ? 1 : 0]; *cnx_tmp1 = cnx_clamp_add_u8(*cnx_tmp1, 200U); }
+    { volatile uint8_t* cnx_tmp1 = &tableVolatile[(vVolatile > 0) ? 1 : 0]; *cnx_tmp1 = cnx_clamp_add_u8(*cnx_tmp1, 200U); }
     /* ADR-044 / Issue #1887: target reached once through a temp (its subscript has a side effect, and the overflow helper reads the element as well as writing it). */
-    { volatile uint8_t* cnx_tmp2 = &table[static_cast<uint8_t>((v > 0))]; *cnx_tmp2 = cnx_clamp_add_u8(*cnx_tmp2, 200U); }
+    { volatile uint8_t* cnx_tmp2 = &tableVolatile[static_cast<uint8_t>((vVolatile > 0))]; *cnx_tmp2 = cnx_clamp_add_u8(*cnx_tmp2, 200U); }
     /* ADR-044 / Issue #1887: target reached once through a temp (its subscript has a side effect, and the overflow helper reads the element as well as writing it). */
-    { volatile uint8_t* cnx_tmp3 = &table[1 << v]; *cnx_tmp3 = cnx_clamp_add_u8(*cnx_tmp3, 200U); }
-    table[static_cast<uint8_t>((plain > 0))] = cnx_clamp_add_u8(table[static_cast<uint8_t>((plain > 0))], 200U);
+    { volatile uint8_t* cnx_tmp3 = &tableVolatile[1 << vVolatile]; *cnx_tmp3 = cnx_clamp_add_u8(*cnx_tmp3, 200U); }
+    tableVolatile[static_cast<uint8_t>((plainVolatile > 0))] = cnx_clamp_add_u8(tableVolatile[static_cast<uint8_t>((plainVolatile > 0))], 200U);
 }

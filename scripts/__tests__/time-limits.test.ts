@@ -73,8 +73,6 @@ describe("the time limit of a tool", () => {
       // These two have the limit
       "scripts/utils/ProcessPool.ts": "execFile",
       "scripts/utils/ToolProcess.ts": "spawnSync",
-      // The workers, which live as long as the run
-      "scripts/test.ts": "fork",
     });
   });
 

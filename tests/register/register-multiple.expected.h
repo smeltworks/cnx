@@ -11,17 +11,20 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: GPIOA @ 0x40020000U */
-#define GPIOA__DR (*(volatile uint32_t*)(0x40020000U))
-#define GPIOA__GDIR (*(volatile uint32_t*)(0x40020004U))
+/* Register: GPIOARegisterMultiple @ 0x40020000U */
+#define GPIOARegisterMultiple__DR (*(volatile uint32_t*)(0x40020000U))
+#define GPIOARegisterMultiple__GDIR (*(volatile uint32_t*)(0x40020004U))
 
 /* Register: GPIOB @ 0x40020400U */
 #define GPIOB__DR (*(volatile uint32_t*)(0x40020400U))
 #define GPIOB__GDIR (*(volatile uint32_t*)(0x40020404U))
 
-/* Register: TIMER @ 0x40000000U */
-#define TIMER__CR (*(volatile uint32_t*)(0x40000000U))
-#define TIMER__CNT (*(volatile uint32_t const *)(0x40000004U))
+/* Register: TIMERRegisterMultiple @ 0x40000000U */
+#define TIMERRegisterMultiple__CR (*(volatile uint32_t*)(0x40000000U))
+#define TIMERRegisterMultiple__CNT (*(volatile uint32_t const *)(0x40000004U))
+
+/* Function prototypes */
+void entryRegisterMultiple(void);
 
 #ifdef __cplusplus
 }

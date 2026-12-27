@@ -26,44 +26,44 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // test-execution
 // Issue #139: Test string assignment inside switch cases
-char level[33] = "";
+char levelAssignSwitch[33] = "";
 
 void setLevel(const uint32_t code) {
     switch (code) {
         case 0: {
-            cnx_string_copy(level, "Low", 32U);
+            cnx_string_copy(levelAssignSwitch, "Low", 32U);
             break;
         }
         case 1: {
-            cnx_string_copy(level, "Medium", 32U);
+            cnx_string_copy(levelAssignSwitch, "Medium", 32U);
             break;
         }
         case 2: {
-            cnx_string_copy(level, "High", 32U);
+            cnx_string_copy(levelAssignSwitch, "High", 32U);
             break;
         }
         default: {
-            cnx_string_copy(level, "Unknown", 32U);
+            cnx_string_copy(levelAssignSwitch, "Unknown", 32U);
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runAssignSwitch(void) {
     setLevel(0U);
-    if ((uint32_t) strlen(level) != 3) {
+    if ((uint32_t) strlen(levelAssignSwitch) != 3) {
         return 1U;
     }
     setLevel(1U);
-    if ((uint32_t) strlen(level) != 6) {
+    if ((uint32_t) strlen(levelAssignSwitch) != 6) {
         return 2U;
     }
     setLevel(2U);
-    if ((uint32_t) strlen(level) != 4) {
+    if ((uint32_t) strlen(levelAssignSwitch) != 4) {
         return 3U;
     }
     setLevel(99U);
-    if ((uint32_t) strlen(level) != 7) {
+    if ((uint32_t) strlen(levelAssignSwitch) != 7) {
         return 4U;
     }
     return 0U;

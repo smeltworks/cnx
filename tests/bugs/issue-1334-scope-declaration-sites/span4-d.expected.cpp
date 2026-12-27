@@ -58,7 +58,7 @@ uint32_t Span__runAll(void) {
     return cnx_clamp_add_u32(viaC, static_cast<uint32_t>(m));
 }
 
-int main(void) {
+uint32_t runD(void) {
     const uint32_t result = Span__runAll();
     if (result != 9) {
         return 1U;

@@ -14,7 +14,8 @@ extern "C" {
 
 /* Function prototypes */
 uint8_t A_B__readIt(void);
-uint8_t A__readIt(void);
+uint8_t AVs__readIt(void);
+uint32_t runVs(void);
 
 #ifdef __cplusplus
 }

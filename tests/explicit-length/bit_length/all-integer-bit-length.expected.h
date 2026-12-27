@@ -13,14 +13,17 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t global_u8;
-extern const uint16_t global_u16;
-extern const uint32_t global_u32;
-extern const uint64_t global_u64;
-extern const int8_t global_i8;
-extern const int16_t global_i16;
-extern const int32_t global_i32;
-extern const int64_t global_i64;
+extern const uint8_t global_u8AllInteger;
+extern const uint16_t global_u16AllInteger;
+extern const uint32_t global_u32AllInteger;
+extern const uint64_t global_u64AllInteger;
+extern const int8_t global_i8AllInteger;
+extern const int16_t global_i16AllInteger;
+extern const int32_t global_i32AllInteger;
+extern const int64_t global_i64AllInteger;
+
+/* Function prototypes */
+uint32_t runAllInteger(void);
 
 #ifdef __cplusplus
 }

@@ -1,5 +1,3 @@
-import { join } from "node:path";
-
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
 import TargetPreflight from "../TargetPreflight";
@@ -9,7 +7,6 @@ import type IGeneratedFile from "../types/IGeneratedFile";
 import type IProcessRunner from "../types/IProcessRunner";
 import type IToolFailure from "../types/IToolFailure";
 import type IValidateOptions from "../types/IValidateOptions";
-import FileScanner from "../utils/FileScanner";
 import CheckReport from "./CheckReport";
 import ClangTidy from "./ClangTidy";
 import ClangTidyControl from "./ClangTidyControl";
@@ -38,12 +35,11 @@ class ValidateC {
     corpus: ICorpus,
     options: IValidateOptions,
   ): Promise<boolean> {
-    const cFiles = FileScanner.findFiles(corpus.dir, ".test.c");
-    const cppFiles = FileScanner.findFiles(corpus.dir, ".test.cpp");
+    const paths = corpus.generated.map((file) => file.path);
+    const cFiles = paths.filter((path) => path.endsWith(".c"));
     console.log(
-      `Found ${cFiles.length} C files and ${cppFiles.length} C++ files`,
+      `Found ${cFiles.length} C files and ${paths.length - cFiles.length} C++ files`,
     );
-    const paths = [...cFiles, ...cppFiles];
     if (paths.length === 0) {
       console.log(
         "No test files found — run integration tests first (npm test)",
@@ -63,7 +59,11 @@ class ValidateC {
         console.error(`Error: ${problem}`);
         return false;
       }
-      const { files, report } = GeneratedFiles.read(paths, matrix.catalog);
+      const { files, report } = GeneratedFiles.read(
+        corpus.generated,
+        matrix.catalog,
+        corpus.includeDir,
+      );
       checks.push(
         Promise.resolve(report),
         ...ValidateC.startOnFiles(runner, corpus, options, files),
@@ -83,7 +83,7 @@ class ValidateC {
     options: IValidateOptions,
     files: readonly IGeneratedFile[],
   ): Promise<ICheckReport>[] {
-    const includeDir = join(corpus.dir, "include");
+    const { includeDir } = corpus;
     const checks: Promise<ICheckReport>[] = [];
     if (options.tools.includes("cppcheck")) {
       console.log(`Running cppcheck on ${files.length} files...`);

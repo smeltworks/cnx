@@ -14,24 +14,24 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EValueId__VALUE_A = 0,
-    EValueId__VALUE_B = 1,
-    EValueId__VALUE_UNASSIGNED = 255
-} EValueId;
+    EValueIdZero__VALUE_A = 0,
+    EValueIdZero__VALUE_B = 1,
+    EValueIdZero__VALUE_UNASSIGNED = 255
+} EValueIdZero;
 
 /* Struct definitions */
-typedef struct TInput {
-    EValueId assignedValue;
+typedef struct TInputZero {
+    EValueIdZero assignedValue;
     uint32_t count;
-} TInput;
+} TInputZero;
 
 /* External variables */
-extern TInput input;
-extern TInput inputs[2];
+extern TInputZero inputZero;
+extern TInputZero inputsZero[2];
 
 /* Function prototypes */
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-TInput TInput_init(void);
+TInputZero TInputZero_init(void);
 
 #ifdef __cplusplus
 }

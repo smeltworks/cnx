@@ -4,22 +4,22 @@
 
 #include "relay.cnx"
 
-u32 globalDivide <- 10 / ZERO;
-u32 globalModulo <- 10 % ZERO;
+u32 globalDivideZero <- 10 / ZERODecl;
+u32 globalModuloZero <- 10 % ZERODecl;
 
-u32 topLevelFunction() {
-    u32 divided <- 10 / ZERO;
-    u32 remainder <- 10 % ZERO;
+u32 topLevelFunctionZero() {
+    u32 divided <- 10 / ZERODecl;
+    u32 remainder <- 10 % ZERODecl;
     return divided + remainder;
 }
 
-scope Widget {
-    u32 memberDivide <- 10 / ZERO;
-    u32 memberModulo <- 10 % ZERO;
+scope WidgetZero {
+    u32 memberDivide <- 10 / ZERODecl;
+    u32 memberModulo <- 10 % ZERODecl;
 
     u32 methodValue() {
-        u32 divided <- 10 / ZERO;
-        u32 remainder <- 10 % ZERO;
+        u32 divided <- 10 / ZERODecl;
+        u32 remainder <- 10 % ZERODecl;
         return divided + remainder;
     }
 }

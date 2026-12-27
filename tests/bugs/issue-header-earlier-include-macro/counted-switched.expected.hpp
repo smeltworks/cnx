@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t copy[3];
+extern uint8_t copyCounted[3];
+
+/* Function prototypes */
+uint32_t runCounted(void);
 
 #ifdef __cplusplus
 }

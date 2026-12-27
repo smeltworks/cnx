@@ -11,7 +11,7 @@
 // bitmap const set to 0 is one: a bitmap's value is the integer its fields
 // are packed into (ADR-034). It was E0866 for a size cnx does not fold, a C
 // macro, as a non-zero fill is. Every slot reads back as zero.
-#include "dims.h"
+#include "../../../../../../tests/bugs/issue-2602-bitmap-zero-fill/dims.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -29,21 +29,21 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-extern const Flags NONE = 0;
+extern const FlagsBitmapZero NONEBitmapZero = 0;
 
-Flags flags[NDIM] = {NONE};
+FlagsBitmapZero flagsBitmapZero[NDIM] = {NONEBitmapZero};
 
-int main(void) {
-    flags[0] = (uint8_t)((flags[0] & ~(1U << 0)) | (1U << 0));
+uint32_t runBitmapZero(void) {
+    flagsBitmapZero[0] = (uint8_t)((flagsBitmapZero[0] & ~(1U << 0)) | (1U << 0));
     for (uint8_t i = 1U; i < 4; i = cnx_clamp_add_u8(i, 1U)) {
-        if (((flags[i] >> 0) & 0x1U) != false) {
+        if (((flagsBitmapZero[i] >> 0) & 0x1U) != false) {
             return 1U;
         }
-        if (((flags[i] >> 2) & 0x3U) != 0) {
+        if (((flagsBitmapZero[i] >> 2) & 0x3U) != 0) {
             return 2U;
         }
     }
-    if (((flags[0U] >> 0) & 0x1U) != true) {
+    if (((flagsBitmapZero[0U] >> 0) & 0x1U) != true) {
         return 3U;
     }
     return 0U;

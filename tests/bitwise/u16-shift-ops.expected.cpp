@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "u16-shift-ops.test.hpp"
+
 #include <stdint.h>
 
 // test-coverage: 5.5-u16-left-shift, 5.6-u16-right-shift
 // test-execution
 // Test u16 shift operations: left shift (<<) and right shift (>>)
 // Coverage: Section 5.5-5.6 for u16 type
-int main(void) {
+uint32_t runU16Ops(void) {
     const uint16_t a = 0x0001U;
     const uint16_t left1 = a << 1U;
     const uint16_t left8 = a << 8U;

@@ -13,7 +13,7 @@
 // local on entry, and its body reads, writes and takes the address of that.
 // The last two are controls: a read-only parameter is used as it was passed,
 // and a `mut` integer is written through its pointer, so its caller sees it.
-#include "entry-copy.h"
+#include "../../../../../../tests/bugs/issue-1609-cstring-parameter/entry-copy.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -32,29 +32,29 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-const char* louder = "louder";
+const char* louderEntryCopy = "louder";
 
-const char* lastSeen = "init";
+const char* lastSeenEntryCopy = "init";
 
-const char* label = "global";
+const char* labelEntryCopy = "global";
 
 // Hides a file-scope name, so its C name moves, and its local's follows it
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `label` emitted as `hide__label` (a plain `label` would hide the file-scope `label` for the rest of its scope, so `global.label` would reach the local). */
-void hide(const char* hide__label) {
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `labelEntryCopy` emitted as `hide__labelEntryCopy` (a plain `labelEntryCopy` would hide the file-scope `labelEntryCopy` for the rest of its scope, so `global.labelEntryCopy` would reach the local). */
+void hide(const char* hide__labelEntryCopy) {
     /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
-    const char* cnx_copied_hide__label = hide__label;
-    cnx_copied_hide__label = louder;
-    lastSeen = cnx_copied_hide__label;
+    const char* cnx_copied_hide__labelEntryCopy = hide__labelEntryCopy;
+    cnx_copied_hide__labelEntryCopy = louderEntryCopy;
+    lastSeenEntryCopy = cnx_copied_hide__labelEntryCopy;
 }
 
 // Written on one path only
-void choose(const char* name, const bool loud) {
+void chooseEntryCopy(const char* name, const bool loud) {
     /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
     const char* cnx_copied_name = name;
     if (loud == true) {
-        cnx_copied_name = louder;
+        cnx_copied_name = louderEntryCopy;
     }
-    lastSeen = cnx_copied_name;
+    lastSeenEntryCopy = cnx_copied_name;
 }
 
 // Written by C, through its address
@@ -62,96 +62,96 @@ uint32_t retarget(const char* name) {
     /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
     const char* cnx_copied_name = name;
     const uint32_t length = point_elsewhere(&cnx_copied_name);
-    lastSeen = cnx_copied_name;
+    lastSeenEntryCopy = cnx_copied_name;
     return length;
 }
 
 // Passed on: the function called writes a copy of its own
-void forward(const char* name) {
+void forwardEntryCopy(const char* name) {
     /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
     const char* cnx_copied_name = name;
     hide(cnx_copied_name);
-    lastSeen = cnx_copied_name;
+    lastSeenEntryCopy = cnx_copied_name;
 }
 
 // A block's local of the same name is a variable of its own
 void shadow(const char* name) {
     /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
     const char* cnx_copied_name = name;
-    cnx_copied_name = louder;
+    cnx_copied_name = louderEntryCopy;
     if (strcmp(cnx_copied_name, "louder") == 0) {
         const char* name = "inner";
-        lastSeen = name;
+        lastSeenEntryCopy = name;
     }
 }
 
-/* Scope: Console */
+/* Scope: ConsoleEntryCopy */
 
-void Console__show(const char* text) {
+void ConsoleEntryCopy__show(const char* text) {
     /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
     const char* cnx_copied_text = text;
-    cnx_copied_text = louder;
-    lastSeen = cnx_copied_text;
+    cnx_copied_text = louderEntryCopy;
+    lastSeenEntryCopy = cnx_copied_text;
 }
 
 // CONTROL
-void note(const char* text) {
-    lastSeen = text;
+void noteEntryCopy(const char* text) {
+    lastSeenEntryCopy = text;
 }
 
 // CONTROL
-void grow(uint32_t* count) {
+void growEntryCopy(uint32_t* count) {
     (*count) = cnx_clamp_add_u32((*count), 1U);
 }
 
-int main(void) {
+uint32_t runEntryCopy(void) {
     const char* spoken = "ready";
     hide(spoken);
-    if (strcmp(lastSeen, "louder") != 0) {
-        return 1;
+    if (strcmp(lastSeenEntryCopy, "louder") != 0) {
+        return 1U;
     }
-    choose(spoken, !false);
-    if (strcmp(lastSeen, "louder") != 0) {
-        return 2;
+    chooseEntryCopy(spoken, !false);
+    if (strcmp(lastSeenEntryCopy, "louder") != 0) {
+        return 2U;
     }
-    choose(spoken, !true);
-    if (strcmp(lastSeen, "ready") != 0) {
-        return 3;
+    chooseEntryCopy(spoken, !true);
+    if (strcmp(lastSeenEntryCopy, "ready") != 0) {
+        return 3U;
     }
     const uint32_t length = retarget(spoken);
     if (length != 5) {
-        return 4;
+        return 4U;
     }
-    if (strcmp(lastSeen, "hello") != 0) {
-        return 5;
+    if (strcmp(lastSeenEntryCopy, "hello") != 0) {
+        return 5U;
     }
-    forward(spoken);
-    if (strcmp(lastSeen, "ready") != 0) {
-        return 6;
+    forwardEntryCopy(spoken);
+    if (strcmp(lastSeenEntryCopy, "ready") != 0) {
+        return 6U;
     }
     shadow(spoken);
-    if (strcmp(lastSeen, "inner") != 0) {
-        return 7;
+    if (strcmp(lastSeenEntryCopy, "inner") != 0) {
+        return 7U;
     }
-    Console__show(spoken);
-    if (strcmp(lastSeen, "louder") != 0) {
-        return 8;
+    ConsoleEntryCopy__show(spoken);
+    if (strcmp(lastSeenEntryCopy, "louder") != 0) {
+        return 8U;
     }
-    note(spoken);
-    if (strcmp(lastSeen, "ready") != 0) {
-        return 9;
+    noteEntryCopy(spoken);
+    if (strcmp(lastSeenEntryCopy, "ready") != 0) {
+        return 9U;
     }
-    if (strcmp(label, "global") != 0) {
-        return 10;
+    if (strcmp(labelEntryCopy, "global") != 0) {
+        return 10U;
     }
     uint32_t count = 1U;
-    grow(&count);
+    growEntryCopy(&count);
     if (count != 2) {
-        return 11;
+        return 11U;
     }
-    spoken = louder;
+    spoken = louderEntryCopy;
     if (strcmp(spoken, "louder") != 0) {
-        return 12;
+        return 12U;
     }
-    return 0;
+    return 0U;
 }

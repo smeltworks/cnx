@@ -12,7 +12,7 @@ i64 absConstI64(i64 value) {
     return value;
 }
 
-u32 main() {
+u32 runI64Parameter() {
 
     // Test 1: Read positive const parameter
     i64 result <- readConstI64(1000000000);

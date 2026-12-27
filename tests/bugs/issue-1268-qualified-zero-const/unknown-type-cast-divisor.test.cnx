@@ -7,8 +7,8 @@
 // typed-cast-divisor.test.cnx holds the casts to a known type, which E0800
 // rejects.
 
-u32 f(u32 n) {
+u32 fUnknownType(u32 n) {
     return n / (Nope)0;
 }
 
-void main() {}
+void entryUnknownType() {}

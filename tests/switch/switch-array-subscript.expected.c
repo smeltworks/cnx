@@ -10,49 +10,49 @@
 // test-execution
 // Tests: switch on array element subscript (bug fix)
 // Verifies that switch(array[index]) correctly resolves as element type, not bool
-uint32_t result = 0;
+uint32_t resultArraySubscript = 0;
 
 void handleByArray(const uint8_t data[4], const uint8_t idx) {
     switch (data[idx]) {
         case 1: {
-            result = 10U;
+            resultArraySubscript = 10U;
             break;
         }
         case 2: {
-            result = 20U;
+            resultArraySubscript = 20U;
             break;
         }
         case 3: {
-            result = 30U;
+            resultArraySubscript = 30U;
             break;
         }
         default: {
-            result = 99U;
+            resultArraySubscript = 99U;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runArraySubscript(void) {
     const uint8_t arr[4] = {1U, 2U, 3U, 4U};
     const uint8_t idx0 = 0U;
     const uint8_t idx1 = 1U;
     const uint8_t idx2 = 2U;
     const uint8_t idx3 = 3U;
     handleByArray(arr, idx0);
-    if (result != 10) {
+    if (resultArraySubscript != 10) {
         return 1U;
     }
     handleByArray(arr, idx1);
-    if (result != 20) {
+    if (resultArraySubscript != 20) {
         return 2U;
     }
     handleByArray(arr, idx2);
-    if (result != 30) {
+    if (resultArraySubscript != 30) {
         return 3U;
     }
     handleByArray(arr, idx3);
-    if (result != 99) {
+    if (resultArraySubscript != 99) {
         return 4U;
     }
     return 0U;

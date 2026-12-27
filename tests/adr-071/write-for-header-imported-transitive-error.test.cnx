@@ -7,27 +7,27 @@
 
 #include "imported-relay.cnx"
 
-u32 take(mut u32 v) {
+u32 takeForImported(mut u32 v) {
     v <- 1;
     return v;
 }
 
-void f() {
-    // ASSERTION 1: imported read-only `LIBG` passed to `take`.
-    for (u32 i <- take(LIBG); i < 3; ) {}
+void fForImported() {
+    // ASSERTION 1: imported read-only `LIBG` passed to `takeForImported`.
+    for (u32 i <- takeForImported(LIBG); i < 3; ) {}
     // ASSERTION 2: imported read-only `LIBG` as the safe_div output.
     for (bool ok <- safe_div(LIBG, 10, 2, 0); ok = true; ) {}
     // NEGATIVE CONTROL: the same two loops with `LIBG_M`, declared `mut`.
-    for (u32 iOk <- take(LIBG_M); iOk < 3; ) {}
+    for (u32 iOk <- takeForImported(LIBG_M); iOk < 3; ) {}
     for (bool okM <- safe_div(LIBG_M, 10, 2, 0); okM = true; ) {}
 }
 
-scope Board {
+scope BoardForImported {
     public void g() {
-        // ASSERTION 3: imported read-only `LIBG` passed to `take`, in a scope
+        // ASSERTION 3: imported read-only `LIBG` passed to `takeForImported`, in a scope
         // method.
-        for (u32 i <- take(global.LIBG); i < 3; ) {}
+        for (u32 i <- takeForImported(global.LIBG); i < 3; ) {}
         // NEGATIVE CONTROL: its `LIBG_M` twin.
-        for (u32 iOk <- take(global.LIBG_M); iOk < 3; ) {}
+        for (u32 iOk <- takeForImported(global.LIBG_M); iOk < 3; ) {}
     }
 }

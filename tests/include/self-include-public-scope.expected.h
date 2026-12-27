@@ -13,9 +13,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Calculator__square(const uint32_t x);
-uint32_t Calculator__add(const uint32_t a, const uint32_t b);
-uint32_t Calculator__multiply(const uint32_t a, const uint32_t b);
+uint32_t CalculatorPublic__square(const uint32_t x);
+uint32_t CalculatorPublic__add(const uint32_t a, const uint32_t b);
+uint32_t CalculatorPublic__multiply(const uint32_t a, const uint32_t b);
+uint32_t entryPublic(void);
 
 #ifdef __cplusplus
 }

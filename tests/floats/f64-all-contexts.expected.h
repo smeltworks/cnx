@@ -11,23 +11,24 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Vector {
+typedef struct VectorF64All {
     double x;
     double y;
     double z;
-} Vector;
+} VectorF64All;
 
 /* External variables */
 extern double global_d;
-extern const double global_uninit;
+extern const double global_uninitF64All;
 extern double measurements[8];
 
 /* Function prototypes */
-double multiply(const double a, const double b);
-void calculate(void);
-void arithmetic(void);
-void compare(void);
-double min(const double a, const double b);
+double multiplyF64All(const double a, const double b);
+void calculateF64All(void);
+void arithmeticF64All(void);
+void compareF64All(void);
+double minF64All(const double a, const double b);
+void entryF64All(void);
 
 #ifdef __cplusplus
 }

@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t globalCount;
+extern const uint32_t globalCountShadowing;
 
 /* Function prototypes */
-uint32_t Counter__testAllLevels(void);
+uint32_t CounterShadowing__testAllLevels(void);
+uint32_t runShadowing(void);
 
 #ifdef __cplusplus
 }

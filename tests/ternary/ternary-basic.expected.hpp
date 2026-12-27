@@ -13,9 +13,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t getMax(const uint32_t a, const uint32_t b);
-uint32_t getMin(const uint32_t a, const uint32_t b);
-int32_t getAbs(const int32_t x);
+uint32_t getMaxTernaryBasic(const uint32_t a, const uint32_t b);
+uint32_t getMinTernaryBasic(const uint32_t a, const uint32_t b);
+int32_t getAbsTernaryBasic(const int32_t x);
+uint32_t runTernaryBasic(void);
 
 #ifdef __cplusplus
 }

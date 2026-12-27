@@ -3,16 +3,18 @@
  * A safer C for embedded systems
  */
 
+#include "computed-include-c-text.test.hpp"
+
 // test-execution
 // lib/pins-by-string.h opens lib/hidden-pins.h through a computed name,
 // PINS_STRING(hidden-pins.h), which discovery cannot follow. Its class is
 // judged on the text C meets after hide-class-config.h, which hides it, so the
 // run is C, and a C run does not fail with E0507.
-#include "lib/hide-class-config.h"
-#include "lib/pins-by-string.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/hide-class-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/pins-by-string.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runText(void) {
     return 0U;
 }

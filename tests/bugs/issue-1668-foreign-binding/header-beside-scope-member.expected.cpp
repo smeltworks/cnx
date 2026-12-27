@@ -10,7 +10,7 @@
 // asked of a bare-name cnx lookup first, so a scope member of the same name
 // answered: `speed +<- 300` on the header's `uint32_t speed` was clamped at the
 // scope's u8 width, 255 instead of 1300.
-#include "motor_speed.h"
+#include "../../../../../../tests/bugs/issue-1668-foreign-binding/motor_speed.h"
 
 #include <stdint.h>
 
@@ -27,18 +27,18 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-/* Scope: Motor */
+/* Scope: MotorBeside */
 
-uint8_t Motor__get(void) {
+uint8_t MotorBeside__get(void) {
     return 1U;
 }
 
-int main(void) {
+uint32_t runBeside(void) {
     speed = cnx_clamp_add_u32(speed, 300U);
     if (speed != 1300) {
         return 1U;
     }
-    const uint8_t m = Motor__get();
+    const uint8_t m = MotorBeside__get();
     if (m != 1) {
         return 2U;
     }

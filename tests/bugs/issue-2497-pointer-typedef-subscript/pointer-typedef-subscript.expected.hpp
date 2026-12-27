@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "csi-rec.hpp"
-#include "csi-bytes.h"
+#include "../../../../../../tests/bugs/issue-2497-pointer-typedef-subscript/csi-bytes.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,18 +16,19 @@ extern "C" {
 
 /* External variables */
 extern CsiBytes gBytes;
-extern CsiBytes Buf__data;
+extern CsiBytes BufPointerTypedef__data;
 
 /* Function prototypes */
-void Buf__init(void);
-uint8_t Buf__at(const uint32_t i);
-uint8_t fromField(const Rec& r, const uint32_t i);
+void BufPointerTypedef__init(void);
+uint8_t BufPointerTypedef__at(const uint32_t i);
+uint8_t fromField(const RecCsi& r, const uint32_t i);
 uint8_t fromParam(const CsiBytes p, const uint32_t i);
 uint8_t fromAlias(const CsiBytesAlias p, const uint32_t i);
-uint8_t fromGlobal(const uint32_t i);
+uint8_t fromGlobalPointerTypedef(const uint32_t i);
 uint8_t fromHeaderStruct(const CsiRecord& h, const uint32_t i);
 CsiBytes giveBytes(void);
-void writeField(Rec& r, const uint32_t i, const uint8_t v);
+void writeFieldPointerTypedef(RecCsi& r, const uint32_t i, const uint8_t v);
+uint32_t runPointerTypedef(void);
 
 #ifdef __cplusplus
 }

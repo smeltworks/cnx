@@ -13,15 +13,15 @@ u32 tripleValue(u32 input) {
 }
 
 // Struct with callback member
-struct Processor {
+struct ProcessorStructMember {
     computeValue handler;
     u32 baseValue;
 }
 
-u32 main() {
+u32 runStructMember() {
 
     // Test 1: Struct initialization with default callback
-    mut Processor p;
+    mut ProcessorStructMember p;
     p.baseValue <- 10;
     p.handler <- computeValue;
 

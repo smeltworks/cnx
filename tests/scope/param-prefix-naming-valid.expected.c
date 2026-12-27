@@ -14,35 +14,35 @@
 // - "value" does not start with "calculate_"
 // - "calculate" without underscore is allowed
 // - "calc_value" does not start with "calculate_"
-void calculate(const uint32_t value) {
+void calculatePrefixValid(const uint32_t value) {
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `process` emitted as `process__process` (a plain `process` would hide the file-scope `process` for the rest of its scope, so `global.process` would reach the local). */
-void process(const uint32_t process__process) {
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `processPrefixValid` emitted as `processPrefixValid__processPrefixValid` (a plain `processPrefixValid` would hide the file-scope `processPrefixValid` for the rest of its scope, so `global.processPrefixValid` would reach the local). */
+void processPrefixValid(const uint32_t processPrefixValid__processPrefixValid) {
 }
 
-void update(const uint32_t upd_value) {
+void updatePrefixValid(const uint32_t upd_value) {
 }
 
 // Scope functions should also work correctly
-/* Scope: Math */
+/* Scope: MathPrefixValid */
 
-float Math__add(const float x, const float y) {
+float MathPrefixValid__add(const float x, const float y) {
     return x + y;
 }
 
-float Math__multiply(const float mult_factor, const float value) {
+float MathPrefixValid__multiply(const float mult_factor, const float value) {
     return mult_factor * value;
 }
 
 // NOTE (ADR-063 / #1117): these calls used to be written `Math_add(...)`,
 // spelling the generated C name directly. That only worked because the
 // symbol table was keyed by the qualified name, leaking generated naming
-// into the source namespace. `Math.add(...)` is the correct cnx syntax.
-int main(void) {
-    calculate(42U);
-    process(10U);
-    update(5U);
-    float result = Math__add(1.0, 2.0);
-    result = Math__multiply(3.0, 4.0);
+// into the source namespace. `MathPrefixValid.add(...)` is the correct cnx syntax.
+void entryPrefixValid(void) {
+    calculatePrefixValid(42U);
+    processPrefixValid(10U);
+    updatePrefixValid(5U);
+    float result = MathPrefixValid__add(1.0, 2.0);
+    result = MathPrefixValid__multiply(3.0, 4.0);
 }

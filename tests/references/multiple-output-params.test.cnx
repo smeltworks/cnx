@@ -33,7 +33,7 @@ void rotate3(mut u32 a, mut u32 b, mut u32 c) {
     c <- temp;
 }
 
-u32 main() {
+u32 runMultiple() {
 
     // Test divmod
     mut u32 q <- 0;

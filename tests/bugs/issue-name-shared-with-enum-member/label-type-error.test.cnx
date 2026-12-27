@@ -6,20 +6,20 @@
 
 #include "machine-kinds.cnx"
 
-enum Light {
+enum LightLabelType {
     dark,
-    dim,
+    dimLabelType,
     bright
 }
 
-u32 dim <- 7;
+u32 dimLabelType <- 7;
 
-MachineKind bright <- MachineKind.busy;
+MachineKindMachine bright <- MachineKindMachine.busy;
 
-scope Panel {
+scope PanelLabelType {
     u32 dark <- 9;
 
-    public u32 pick(Light light) {
+    public u32 pick(LightLabelType light) {
         switch (light) {
             case dark {
                 return 1;
@@ -31,12 +31,12 @@ scope Panel {
     }
 }
 
-u32 fileConst(Light light) {
+u32 fileConstLabelType(LightLabelType light) {
     switch (light) {
         case dark {
             return 1;
         }
-        case dim || bright {
+        case dimLabelType || bright {
             return 2;
         }
         default(0) {
@@ -45,10 +45,10 @@ u32 fileConst(Light light) {
     }
 }
 
-u32 localConst(Light light) {
+u32 localConstLabelType(LightLabelType light) {
     u8 dark <- 3;
     switch (light) {
-        case Light.dark {
+        case LightLabelType.dark {
             return 1;
         }
         case dark {
@@ -60,9 +60,9 @@ u32 localConst(Light light) {
     }
 }
 
-u32 number(u32 value) {
+u32 numberLabelType(u32 value) {
     switch (value) {
-        case dim {
+        case dimLabelType {
             return 1;
         }
         default {
@@ -71,6 +71,6 @@ u32 number(u32 value) {
     }
 }
 
-u32 main() {
-    return number(7);
+u32 entryLabelType() {
+    return numberLabelType(7);
 }

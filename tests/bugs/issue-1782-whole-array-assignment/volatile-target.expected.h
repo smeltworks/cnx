@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint8_t regs[2][2];
-extern volatile uint8_t flags[2];
-extern uint32_t rowCalls;
+extern volatile uint8_t regsVolatileTarget[2][2];
+extern volatile uint8_t flagsVolatileTarget[2];
+extern uint32_t rowCallsVolatileTarget;
 
 /* Function prototypes */
-uint32_t row(void);
+uint32_t rowVolatileTarget(void);
+uint32_t runVolatileTarget(void);
 
 #ifdef __cplusplus
 }

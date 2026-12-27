@@ -8,8 +8,8 @@
 #include <stdint.h>
 
 // A helper whose parameter shares its name with a global that only the file
-// including it declares. Nothing this file can see is named `raw`, so its
+// including it declares. Nothing this file can see is named `rawUnmoved`, so its
 // parameter keeps its name, whoever includes it.
-uint8_t pass(const uint8_t raw) {
-    return raw;
+uint8_t passHelper(const uint8_t rawUnmoved) {
+    return rawUnmoved;
 }

@@ -6,7 +6,7 @@
 // array of handles is an array of pointers for a scope member. A PARAMETER of
 // that type did not share the decision: `Dev[2] arr` emitted `Dev arr[2]`, an
 // array of an incomplete type, and each use of it compounded the error --
-// `dev_poke(&arr[0U])` took the address of an element that is already the
+// `device_poke(&arr[0U])` took the address of an element that is already the
 // handle, and forwarding the whole array emitted `pokeAll((*arr))`.
 //
 // Each element is the handle itself, whether the array is a parameter or a
@@ -19,25 +19,25 @@
 #include "dev.h"
 #include "full.h"
 
-void aPoke(mut Dev d) {
-    dev_poke(d);
+void aPokeArrayParam(mut Dev d) {
+    device_poke(d);
 }
 
-// The defect: `Dev arr[2]` and `dev_poke(&arr[0U])`.
+// The defect: `Dev arr[2]` and `device_poke(&arr[0U])`.
 void pokeAll(mut Dev[2] arr) {
-    dev_poke(arr[0]);
-    aPoke(arr[1]);
+    device_poke(arr[0]);
+    aPokeArrayParam(arr[1]);
 }
 
 // The whole array, forwarded: `pokeAll((*arr))` before the fix.
-void forward(mut Dev[2] arr) {
+void forwardArrayParam(mut Dev[2] arr) {
     pokeAll(arr);
 }
 
 // A whole-value use of one element.
 i32 firstPokes(mut Dev[2] arr) {
     mut Dev first <- arr[0];
-    i32 n <- dev_pokes(first);
+    i32 n <- device_pokes(first);
     return n;
 }
 
@@ -46,17 +46,17 @@ void bumpFirst(mut Full[2] fulls) {
     full_bump(fulls[0]);
 }
 
-i32 main() {
+u32 runArrayParam() {
     mut Dev[2] ds;
-    ds[0] <- dev_create();
-    ds[1] <- dev_create();
+    ds[0] <- device_create();
+    ds[1] <- device_create();
 
-    forward(ds);
-    i32 zero <- dev_pokes(ds[0]);
+    forwardArrayParam(ds);
+    i32 zero <- device_pokes(ds[0]);
     if (zero != 1) {
         return 1;
     }
-    i32 one <- dev_pokes(ds[1]);
+    i32 one <- device_pokes(ds[1]);
     if (one != 1) {
         return 2;
     }

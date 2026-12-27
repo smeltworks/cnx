@@ -15,26 +15,26 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EDeviceState__STATE_OFF = 0,
-    EDeviceState__STATE_IDLE = 1,
-    EDeviceState__STATE_ACTIVE = 2,
-    EDeviceState__STATE_ERROR = 3
-} EDeviceState;
+    EDeviceStateMulti__STATE_OFF = 0,
+    EDeviceStateMulti__STATE_IDLE = 1,
+    EDeviceStateMulti__STATE_ACTIVE = 2,
+    EDeviceStateMulti__STATE_ERROR = 3
+} EDeviceStateMulti;
 
 /* Struct definitions */
-typedef struct DeviceConfig {
+typedef struct DeviceConfigMulti {
     uint32_t baudRate;
     uint8_t address;
-} DeviceConfig;
-typedef struct DeviceStatus {
-    EDeviceState state;
+} DeviceConfigMulti;
+typedef struct DeviceStatusMulti {
+    EDeviceStateMulti state;
     uint32_t errorCount;
     bool connected;
-} DeviceStatus;
+} DeviceStatusMulti;
 
 /* Function prototypes */
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-DeviceStatus DeviceStatus_init(void);
+DeviceStatusMulti DeviceStatusMulti_init(void);
 
 #ifdef __cplusplus
 }

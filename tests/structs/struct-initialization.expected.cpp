@@ -11,7 +11,7 @@
 
 // ADR-014: Named field initialization
 // Tests: struct initialization with named fields
-int main(void) {
-    const Point origin = { .x = 0, .y = 0 };
-    const Point p = { .x = 100, .y = 200 };
+void entryInitialization(void) {
+    const PointInitialization origin = { .x = 0, .y = 0 };
+    const PointInitialization p = { .x = 100, .y = 200 };
 }

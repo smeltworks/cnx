@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-in-control-flow.test.hpp"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -38,39 +40,39 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // ADR-045: Test strings in control flow structures
 // Validates: string operations in if, while, for conditions
-int main(void) {
+uint32_t runFlow(void) {
     const char name[33] = "Alice";
     uint32_t result = 0U;
     if (strcmp(name, "Alice") == 0) {
         result = 1U;
     }
     if (result != 1) {
-        return 1;
+        return 1U;
     }
     if (strcmp(name, "Bob") == 0) {
         result = 2U;
     }
     if (result != 1) {
-        return 2;
+        return 2U;
     }
     if (strcmp(name, "Bob") != 0) {
         result = 3U;
     }
     if (result != 3) {
-        return 3;
+        return 3U;
     }
     const char text[65] = "Hello";
     if ((uint32_t) strlen(text) == 5) {
         result = 4U;
     }
     if (result != 4) {
-        return 4;
+        return 4U;
     }
     if ((uint32_t) strlen(text) > 3) {
         result = 5U;
     }
     if (result != 5) {
-        return 5;
+        return 5U;
     }
     char items[4][33] = {0};
     cnx_string_copy(items[0], "One", 32U);
@@ -84,21 +86,21 @@ int main(void) {
         i = cnx_clamp_add_u32(i, 1U);
     }
     if (totalLen != 15) {
-        return 6;
+        return 6U;
     }
     char maybeEmpty[33] = "";
     if ((uint32_t) strlen(maybeEmpty) == 0) {
         result = 6U;
     }
     if (result != 6) {
-        return 7;
+        return 7U;
     }
     cnx_string_copy(maybeEmpty, "NotEmpty", 32U);
     if ((uint32_t) strlen(maybeEmpty) != 0) {
         result = 7U;
     }
     if (result != 7) {
-        return 8;
+        return 8U;
     }
     const char status[33] = "active";
     if (strcmp(status, "active") == 0) {
@@ -107,7 +109,7 @@ int main(void) {
         }
     }
     if (result != 8) {
-        return 9;
+        return 9U;
     }
-    return 0;
+    return 0U;
 }

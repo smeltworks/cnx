@@ -2,7 +2,7 @@
 // test-adr: 029
 // Issue #1491 / #1511: a cross-file function-as-type with a `string<N>` parameter.
 //
-// WHAT THIS PINS. `describe` is reached through an include, so its callback
+// WHAT THIS PINS. `describeString` is reached through an include, so its callback
 // typedef is built from its SYMBOL rather than from a parse tree. That path
 // rendered the parameter by looking the written type name up in a 14-entry
 // map and falling through to the identity, so it emitted:
@@ -15,7 +15,7 @@
 //
 // THE SECOND HALF, RESOLVED BY #1552. This fixture was transpile-only because
 // the snapshot read `(char*)` while the prototype in string-param-lib.h read
-// `const char*` -- incompatible pointer types, so assigning `describe` to a
+// `const char*` -- incompatible pointer types, so assigning `describeString` to a
 // variable of its own type warned under gcc and was an error in C++ mode.
 //
 // The missing `const` was auto-const (#268): `label` is never modified, so the
@@ -35,8 +35,8 @@
 // fixture is the execution test it said it would become.
 #include "string-param-lib.cnx"
 
-u32 main() {
-    describe viaInclude <- describe;
+u32 runCrossString() {
+    describeString viaInclude <- describeString;
     string<8> text <- "abcd";
     u32 length <- viaInclude(text);
     if (length != 4) {

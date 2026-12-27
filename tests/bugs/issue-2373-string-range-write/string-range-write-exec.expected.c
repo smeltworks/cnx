@@ -29,56 +29,56 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // (owner ruling, 2026-10-30). A string is copied in character by character;
 // an integer is split into bytes, as ADR-007's slice write does. Each result
 // is checked with its own return code.
-char s[9] = "";
+char sRangeExec[9] = "";
 
-char b[9] = "";
+char bRangeExec[9] = "";
 
-const char t[9] = "QRS";
+const char tRangeExec[9] = "QRS";
 
-int main(void) {
-    cnx_string_copy(s, "hello", 8U);
-    s[0] = 'A';
-    s[1] = 'B';
-    s[2] = 'x';
+uint32_t runRangeExec(void) {
+    cnx_string_copy(sRangeExec, "hello", 8U);
+    sRangeExec[0] = 'A';
+    sRangeExec[1] = 'B';
+    sRangeExec[2] = 'x';
     /* MISRA C:2012 Rule 19.1: string range source built in a temporary, then its characters written (writing a character at a time would overwrite characters a later write still reads when the source overlaps the range). */
     {
         char cnx_tmp0[3] = "";
-        cnx_string_copy(cnx_tmp0, t + 0U, 2U);
+        cnx_string_copy(cnx_tmp0, tRangeExec + 0U, 2U);
         const uint32_t cnx_tmp1 = (uint32_t) strlen(cnx_tmp0);
         for (uint32_t cnx_tmp2 = 0U; cnx_tmp2 < cnx_tmp1; cnx_tmp2++) {
-            s[3U + cnx_tmp2] = cnx_tmp0[cnx_tmp2];
+            sRangeExec[3U + cnx_tmp2] = cnx_tmp0[cnx_tmp2];
         }
     }
-    cnx_string_copy(b, "hello", 8U);
+    cnx_string_copy(bRangeExec, "hello", 8U);
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: char* vs uint16_t*). */
     const uint16_t cnx_tmp3 = (uint16_t)(0x4241);
-    b[0] = (char)(uint8_t)(cnx_tmp3);
-    b[1] = (char)(uint8_t)(cnx_tmp3 >> 8U);
-    if (s[0U] != 'A') {
+    bRangeExec[0] = (char)(uint8_t)(cnx_tmp3);
+    bRangeExec[1] = (char)(uint8_t)(cnx_tmp3 >> 8U);
+    if (sRangeExec[0U] != 'A') {
         return 1U;
     }
-    if (s[1U] != 'B') {
+    if (sRangeExec[1U] != 'B') {
         return 2U;
     }
-    if (s[2U] != 'x') {
+    if (sRangeExec[2U] != 'x') {
         return 3U;
     }
-    if (s[3U] != 'Q') {
+    if (sRangeExec[3U] != 'Q') {
         return 4U;
     }
-    if (s[4U] != 'R') {
+    if (sRangeExec[4U] != 'R') {
         return 5U;
     }
-    if ((uint32_t) strlen(s) != 5) {
+    if ((uint32_t) strlen(sRangeExec) != 5) {
         return 6U;
     }
-    if (b[0U] != 'A') {
+    if (bRangeExec[0U] != 'A') {
         return 7U;
     }
-    if (b[1U] != 'B') {
+    if (bRangeExec[1U] != 'B') {
         return 8U;
     }
-    if (b[2U] != 'l') {
+    if (bRangeExec[2U] != 'l') {
         return 9U;
     }
     return 0U;

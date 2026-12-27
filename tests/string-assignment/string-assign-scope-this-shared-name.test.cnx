@@ -12,7 +12,7 @@
 // neither scope bare; the bare name still RESOLVES, through the symbol-table
 // fallback `getVariableTypeInfo` falls back to, and that fallback answers with
 // whichever `message` it finds. Replacing the qualified key with the bare one
-// therefore does not fail -- it silently sizes `Narrow`'s copy from `Wide`'s
+// therefore does not fail -- it silently sizes `NarrowSharedName`'s copy from `WideSharedName`'s
 // capacity:
 //
 //     (void) strncpy(Narrow__message, "narrow", 64); Narrow__message[64] = '\0';
@@ -26,14 +26,14 @@
 // `Unique.banner` is the negative control: a scope member whose name no other
 // scope shares. A change that stopped qualifying, or one that over-qualified
 // into a key nothing holds, has to keep this one working too.
-scope Wide {
+scope WideSharedName {
     public mut string<64> message <- "";
     public void set() {
         this.message <- "wide";
     }
 }
 
-scope Narrow {
+scope NarrowSharedName {
     public mut string<8> message <- "";
     public void set() {
         this.message <- "narrow";
@@ -47,17 +47,17 @@ scope Unique {
     }
 }
 
-u32 main() {
-    Wide.set();
-    if (Wide.message.value_char_count != 4) {
+u32 runSharedName() {
+    WideSharedName.set();
+    if (WideSharedName.message.value_char_count != 4) {
         return 1;
     }
 
-    Narrow.set();
-    if (Narrow.message.value_char_count != 6) {
+    NarrowSharedName.set();
+    if (NarrowSharedName.message.value_char_count != 6) {
         return 2;
     }
-    if (Wide.message.value_char_count != 4) {
+    if (WideSharedName.message.value_char_count != 4) {
         return 3;
     }
 

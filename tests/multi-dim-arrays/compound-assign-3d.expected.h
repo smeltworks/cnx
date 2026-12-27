@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t cube[3][3][3];
+extern uint32_t cubeAss[3][3][3];
+
+/* Function prototypes */
+int32_t entryAss(void);
 
 #ifdef __cplusplus
 }

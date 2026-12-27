@@ -13,36 +13,36 @@
 #include <stdint.h>
 
 DeviceState DeviceState_init(void) {
-    DeviceState value = { .pressure = EPressureType__PRESSURE_TYPE_PSIA, .status = EStatus__STATUS_IDLE };
+    DeviceState value = { .pressure = EPressureTypeTypes__PRESSURE_TYPE_PSIA, .status = EStatusStatus__STATUS_IDLE };
     return value;
 }
 
-void configure(DeviceState* state) {
-    state->pressure = EPressureType__PRESSURE_TYPE_PSIG;
-    state->status = EStatus__STATUS_ACTIVE;
+void configureMultiple(DeviceState* state) {
+    state->pressure = EPressureTypeTypes__PRESSURE_TYPE_PSIG;
+    state->status = EStatusStatus__STATUS_ACTIVE;
 }
 
-int main(void) {
-    DeviceState dev = { .pressure = EPressureType__PRESSURE_TYPE_PSIA, .status = EStatus__STATUS_IDLE };
-    if (dev.pressure != EPressureType__PRESSURE_TYPE_PSIA) {
+uint32_t entryMultiple(void) {
+    DeviceState dev = { .pressure = EPressureTypeTypes__PRESSURE_TYPE_PSIA, .status = EStatusStatus__STATUS_IDLE };
+    if (dev.pressure != EPressureTypeTypes__PRESSURE_TYPE_PSIA) {
         return 1U;
     }
-    if (dev.status != EStatus__STATUS_IDLE) {
+    if (dev.status != EStatusStatus__STATUS_IDLE) {
         return 2U;
     }
-    configure(&dev);
-    if (dev.pressure != EPressureType__PRESSURE_TYPE_PSIG) {
+    configureMultiple(&dev);
+    if (dev.pressure != EPressureTypeTypes__PRESSURE_TYPE_PSIG) {
         return 3U;
     }
-    if (dev.status != EStatus__STATUS_ACTIVE) {
+    if (dev.status != EStatusStatus__STATUS_ACTIVE) {
         return 4U;
     }
-    dev.pressure = EPressureType__PRESSURE_TYPE_PSIA;
-    dev.status = EStatus__STATUS_ERROR;
-    if (dev.pressure != EPressureType__PRESSURE_TYPE_PSIA) {
+    dev.pressure = EPressureTypeTypes__PRESSURE_TYPE_PSIA;
+    dev.status = EStatusStatus__STATUS_ERROR;
+    if (dev.pressure != EPressureTypeTypes__PRESSURE_TYPE_PSIA) {
         return 5U;
     }
-    if (dev.status != EStatus__STATUS_ERROR) {
+    if (dev.status != EStatusStatus__STATUS_ERROR) {
         return 6U;
     }
     return 0U;

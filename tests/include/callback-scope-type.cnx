@@ -1,4 +1,4 @@
-scope Clock {
+scope ClockCallback {
     public u32 tickSource() {
         return 0;
     }

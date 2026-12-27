@@ -8,7 +8,7 @@
 // test-execution
 // test-adr: 044
 // ADR-044 "Bounded `clamp` and `wrap`" (#2602): a whole array copied into a
-// bounded array is narrowed element by element, here into `sharedRing`
+// bounded array is narrowed element by element, here into `sharedRingAdr`
 // (`wrap(10, 20)`), declared two includes away, through
 // adr-044-bounded-relay.cnx. 21 and 9 copied into it are 10 and 20.
 // NEGATIVE CONTROL: `plain`, a `u8[2]` with no bounds, keeps 21.
@@ -38,25 +38,25 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
     return result;
 }
 
-uint8_t pair[2] = {0U, 0U};
+uint8_t pairArrayCopies[2] = {0U, 0U};
 
-uint32_t copies(const uint8_t high, const uint8_t low) {
-    pair[0] = high;
-    pair[1] = low;
+uint32_t copiesArrayCopies(const uint8_t high, const uint8_t low) {
+    pairArrayCopies[0] = high;
+    pairArrayCopies[1] = low;
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 2U; cnx_tmp0++) {
-        sharedRing[cnx_tmp0] = cnx_wrap_bounds_u8(pair[cnx_tmp0], 10U, 20U);
+        sharedRingAdr[cnx_tmp0] = cnx_wrap_bounds_u8(pairArrayCopies[cnx_tmp0], 10U, 20U);
     }
-    if (sharedRing[0U] != 10) {
+    if (sharedRingAdr[0U] != 10) {
         return 1U;
     }
-    if (sharedRing[1U] != 20) {
+    if (sharedRingAdr[1U] != 20) {
         return 2U;
     }
     uint8_t plain[2] = {};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 2U; cnx_tmp1++) {
-        plain[cnx_tmp1] = pair[cnx_tmp1];
+        plain[cnx_tmp1] = pairArrayCopies[cnx_tmp1];
     }
     if (plain[0U] != 21) {
         return 3U;
@@ -64,6 +64,6 @@ uint32_t copies(const uint8_t high, const uint8_t low) {
     return 0U;
 }
 
-int main(void) {
-    return copies(21U, 9U);
+uint32_t runArrayCopies(void) {
+    return copiesArrayCopies(21U, 9U);
 }

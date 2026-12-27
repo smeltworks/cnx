@@ -2,7 +2,7 @@
 // Tests: a private scope const whose initializer reads another scope const,
 // bare and as this.N, compiles and has its value.
 
-scope S {
+scope SThisQualified {
     u32 N <- 10;
     u32 M <- N * 2;
     u32 Q <- this.N + 1;
@@ -12,8 +12,8 @@ scope S {
     }
 }
 
-u32 main() {
-    u32 size <- S.size();
+u32 runThisQualified() {
+    u32 size <- SThisQualified.size();
     if (size != 31) {
         return 1;
     }

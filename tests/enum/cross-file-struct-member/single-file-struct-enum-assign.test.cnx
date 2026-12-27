@@ -2,7 +2,7 @@
 // test-execution
 // Tests: single-file version of struct member enum assignment
 
-enum MyEnum {
+enum MyEnumSingleStruct {
     A <- 0,
     B <- 1,
     NONE <- 0xFF
@@ -10,7 +10,7 @@ enum MyEnum {
 
 scope SingleFileEnum {
     public struct TItem {
-        MyEnum assigned;
+        MyEnumSingleStruct assigned;
         u8 padding;
     }
 
@@ -19,29 +19,32 @@ scope SingleFileEnum {
     }
 }
 
-u8 COUNT <- 4;
+u8 COUNTSingleStruct <- 4;
 
-mut SingleFileEnum.Config config;
+mut SingleFileEnum.Config configSingleStruct;
 
-u32 main() {
+u32 runSingleStruct() {
     // Initialize config
-    config.items <- [{ assigned: MyEnum.A, padding: 0 }*];
-    config.items[0].assigned <- MyEnum.A;
-    config.items[1].assigned <- MyEnum.B;
-    config.items[2].assigned <- MyEnum.NONE;
-    config.items[3].assigned <- MyEnum.A;
+    configSingleStruct.items <- [{
+        assigned: MyEnumSingleStruct.A,
+        padding: 0
+    }*];
+    configSingleStruct.items[0].assigned <- MyEnumSingleStruct.A;
+    configSingleStruct.items[1].assigned <- MyEnumSingleStruct.B;
+    configSingleStruct.items[2].assigned <- MyEnumSingleStruct.NONE;
+    configSingleStruct.items[3].assigned <- MyEnumSingleStruct.A;
 
     // This should work in single-file
-    MyEnum val <- config.items[0].assigned;
-    if (val != MyEnum.A) {
+    MyEnumSingleStruct val <- configSingleStruct.items[0].assigned;
+    if (val != MyEnumSingleStruct.A) {
         return 1;
     }
 
     // Test in a loop
     mut u8 countAssigned <- 0;
-    for (mut u8 i <- 0; i < COUNT; i +<- 1) {
-        MyEnum current <- config.items[i].assigned;
-        if (current != MyEnum.NONE) {
+    for (mut u8 i <- 0; i < COUNTSingleStruct; i +<- 1) {
+        MyEnumSingleStruct current <- configSingleStruct.items[i].assigned;
+        if (current != MyEnumSingleStruct.NONE) {
             countAssigned +<- 1;
         }
     }

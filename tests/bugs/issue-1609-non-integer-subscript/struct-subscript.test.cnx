@@ -7,22 +7,22 @@
 // NEGATIVE CONTROLS: a field, an array element's field, and a `u8`'s own bit.
 #include "shape-holder.cnx"
 
-struct Point {
+struct PointSubscript {
     u8 x;
 }
 
-mut Shared imported;
+mut SharedShape importedSubscript;
 
-i32 main() {
-    Point local <- { x: 1 };
-    mut Point[2] box;
+i32 entrySubscript() {
+    PointSubscript local <- { x: 1 };
+    mut PointSubscript[2] box;
     u8 flag <- 3;
     mut u8 v <- 0;
     box[0].x <- 1;
-    imported.lean <- 1;
+    importedSubscript.lean <- 1;
     v <- local[0];
     v <- box[0][0];
-    v <- imported[0];
+    v <- importedSubscript[0];
     v <- local.x;
     v <- box[0].x;
     v <- flag[2];

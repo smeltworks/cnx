@@ -7,11 +7,11 @@
 
 // test-cpp-only
 // #1760 review: a C++ `operator[]` result is not a character. `fv[1]` was
-// typed `char`, so `fv[1] * k` was a false E0810 "character and floating".
-#include "float_vec.hpp"
+// typed `char`, so `fv[1] * kCpp` was a false E0810 "character and floating".
+#include "../../../../../../tests/bugs/issue-1668-subscript-typing/float_vec.hpp"
 
-extern const float k = 2.0;
+extern const float kCpp = 2.0;
 
-void scale(void) {
-    const float v = fv[1U] * k;
+void scaleCpp(void) {
+    const float v = fv[1U] * kCpp;
 }

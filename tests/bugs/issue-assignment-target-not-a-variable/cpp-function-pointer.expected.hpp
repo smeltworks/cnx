@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t triple(const uint32_t code);
+uint32_t tripleCppPointer(const uint32_t code);
+uint32_t runCppPointer(void);
 
 #ifdef __cplusplus
 }

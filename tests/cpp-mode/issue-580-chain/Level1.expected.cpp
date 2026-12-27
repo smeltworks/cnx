@@ -13,13 +13,13 @@
 #include "Config.hpp"
 #include "Level2.hpp"
 
-/* Scope: Level1 */
+/* Scope: Level1Level1 */
 
-void Level1__entry(Config& config) {
-    Level2__passToLevel3(config);
+void Level1Level1__entry(ConfigCon& config) {
+    Level2Level2__passToLevel3(config);
 }
 
-int main(void) {
-    Config c = { .value = 0U };
-    Level1__entry(c);
+void entryLevel1(void) {
+    ConfigCon c = { .value = 0U };
+    Level1Level1__entry(c);
 }

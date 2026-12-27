@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "string-declarations.h"
 
 #ifdef __cplusplus
@@ -13,8 +14,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void fill(void);
-void Writer__go(void);
+void fillCopy(void);
+void WriterCopy__go(void);
+uint32_t runCopy(void);
 
 #ifdef __cplusplus
 }

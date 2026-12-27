@@ -7,5 +7,5 @@
 atomic u32 counter <- 0;
 
 void increment() {
-    counter +<- pinnedValue;
+    counter +<- pinnedValueTeensy;
 }

@@ -9,38 +9,38 @@
 // Tests: a private scope const named in a scope variable's initializer is a
 // C constant expression there (C99 6.7.8p4), whatever its type -- a char
 // literal and a header macro included
-#include "limit.h"
+#include "../../../../../../tests/bugs/issue-1739-private-scope-const/limit.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-/* Scope: S */
-static const uint8_t S__first = static_cast<uint8_t>('A');
-static const uint32_t S__fromMacro = (LIMIT);
+/* Scope: SStaticInitializer */
+static const uint8_t SStaticInitializer__first = static_cast<uint8_t>('A');
+static const uint32_t SStaticInitializer__fromMacro = (LIMIT);
 
-uint32_t S__check(void) {
+uint32_t SStaticInitializer__check(void) {
     if (!false != true) {
         return 1U;
     }
     if (1.0f != 1.0) {
         return 2U;
     }
-    if (EMode__RUN != EMode__RUN) {
+    if (EModeStaticInitializer__RUN != EModeStaticInitializer__RUN) {
         return 3U;
     }
     if (!false != true) {
         return 4U;
     }
-    if (S__first != 65) {
+    if (SStaticInitializer__first != 65) {
         return 5U;
     }
-    if (S__fromMacro != 10) {
+    if (SStaticInitializer__fromMacro != 10) {
         return 6U;
     }
     return 0U;
 }
 
-int main(void) {
-    const uint32_t r = S__check();
+uint32_t runStaticInitializer(void) {
+    const uint32_t r = SStaticInitializer__check();
     return r;
 }

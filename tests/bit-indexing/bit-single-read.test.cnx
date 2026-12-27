@@ -2,7 +2,7 @@
 // ADR-007: Single bit read
 // Tests: reading individual bits from integer
 
-u32 main() {
+u32 runSingle() {
     u8 flags <- 0b01010101; // Binary: 01010101
     bool b0 <- flags[0]; // true (bit 0 = 1)
     bool b1 <- flags[1]; // false (bit 1 = 0)

@@ -7,41 +7,41 @@
 
 #include "dims.h"
 
-enum Color {
+enum ColorZeroFill {
     RED,
     GREEN
 }
 
-struct Packet {
+struct PacketZeroFill {
     u8[NDIM] data;
 }
 
-mut u8[NDIM] bytes <- [0*];
-mut Color[NDIM] colors <- [Color.RED*];
-mut bool[NDIM] flags <- [false*];
-mut u8[NDIM][2] rows <- [[0*]*];
-mut Packet packet <- { data: [0*] };
+mut u8[NDIM] bytesZeroFill <- [0*];
+mut ColorZeroFill[NDIM] colorsZeroFill <- [ColorZeroFill.RED*];
+mut bool[NDIM] flagsZeroFill <- [false*];
+mut u8[NDIM][2] rowsZeroFill <- [[0*]*];
+mut PacketZeroFill packetZeroFill <- { data: [0*] };
 
-u8 main() {
-    bytes[0] <- 1;
-    colors[0] <- Color.GREEN;
-    flags[0] <- true;
-    rows[0][1] <- 1;
-    packet.data[0] <- 1;
+u32 runZeroFill() {
+    bytesZeroFill[0] <- 1;
+    colorsZeroFill[0] <- ColorZeroFill.GREEN;
+    flagsZeroFill[0] <- true;
+    rowsZeroFill[0][1] <- 1;
+    packetZeroFill.data[0] <- 1;
     for (mut u8 i <- 1; i < 4; i +<- 1) {
-        if (bytes[i] != 0) {
+        if (bytesZeroFill[i] != 0) {
             return 1;
         }
-        if (colors[i] != Color.RED) {
+        if (colorsZeroFill[i] != ColorZeroFill.RED) {
             return 2;
         }
-        if (flags[i] != false) {
+        if (flagsZeroFill[i] != false) {
             return 3;
         }
-        if (rows[i][1] != 0) {
+        if (rowsZeroFill[i][1] != 0) {
             return 4;
         }
-        if (packet.data[i] != 0) {
+        if (packetZeroFill.data[i] != 0) {
             return 5;
         }
     }

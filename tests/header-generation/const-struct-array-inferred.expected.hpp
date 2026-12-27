@@ -25,6 +25,9 @@ extern const uint8_t SIZES[4];
 extern const int32_t EXPLICIT[2];
 extern const uint8_t ITEM_COUNT;
 
+/* Function prototypes */
+void entryInferred(void);
+
 #ifdef __cplusplus
 }
 #endif

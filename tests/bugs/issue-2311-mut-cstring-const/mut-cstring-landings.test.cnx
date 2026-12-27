@@ -6,18 +6,18 @@
 // return. mut-cstring-return-landings has the functions.
 #include "lib/places.h"
 
-mut string<8> stored <- "abc";
+mut string<8> storedLandings <- "abc";
 
-text_ptr give() {
-    cstring text <- stored;
+text_ptr giveLandings() {
+    cstring text <- storedLandings;
     return text;
 }
 
-u32 main() {
-    cstring text <- stored;
+u32 entryLandings() {
+    cstring text <- storedLandings;
     g_name <- text;
     g_names[0] <- text;
-    mut Names n <- { names: [stored, stored], id: 1 };
+    mut Names n <- { names: [storedLandings, storedLandings], id: 1 };
     n.names[0] <- text;
     Customer[2] cs <- [{ name: text, id: 1 }, { name: text, id: 2 }];
     u32 a <- ptr_len(text);
@@ -27,7 +27,7 @@ u32 main() {
     g_name <- (a = 1) ? text : text;
     // An assignment lands in the variable's own type: a cstring variable
     // takes it, and a text_ptr one is E0900, as its declaration is
-    mut cstring kept <- stored;
+    mut cstring kept <- storedLandings;
     kept <- text;
     mut text_ptr q <- g_name;
     q <- text;

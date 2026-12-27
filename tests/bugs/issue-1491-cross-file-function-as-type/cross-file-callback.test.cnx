@@ -20,14 +20,14 @@
 // already accepted before the fix, so a fixture that only declared the variable
 // would pass while the bug was live -- presence is not proof (#1222).
 //
-// `sharedNotify` covers the void case deliberately: the visible-here set the
+// `sharedNotifyLib` covers the void case deliberately: the visible-here set the
 // fix reads is `functionReturnTypes`, and a reader could reasonably assume a
 // map named for return types skips functions that return none. It does not.
 //
 // The PARAMETER axis is covered here too, and it is the axis that matters: a
 // callback typedef's parameter list is the only place the symbol path and the
 // parse-tree path can disagree, because it is the only place either consults a
-// type renderer. Every function here took zero parameters until `sharedWithCount`
+// type renderer. Every function here took zero parameters until `sharedWithCountLib`
 // and `localWithText` were added, so `(void)` was the only typedef shape this
 // fixture ever produced and the two renderers were never asked the same question.
 //
@@ -39,7 +39,7 @@
 
 #include "func-lib.cnx"
 
-u32 localHelper() {
+u32 localHelperCrossCallback() {
     return 5;
 }
 
@@ -51,11 +51,11 @@ u32 localWithText(string<8> label) {
     return label.value_char_count;
 }
 
-u32 main() {
+u32 runCrossCallback() {
     // Control: same-file function-as-type, declared and called.
     // MISRA C:2012 Rule 13.5 forbids a call in an `if` condition, so every
     // result is bound first and then compared.
-    localHelper ownRef <- localHelper;
+    localHelperCrossCallback ownRef <- localHelperCrossCallback;
     u32 ownResult <- ownRef();
     if (ownResult != 5) {
         return 1;
@@ -63,7 +63,7 @@ u32 main() {
 
     // The assertion: cross-file function-as-type. The declaration was accepted
     // before the fix; the call was not.
-    sharedHelper viaInclude <- sharedHelper;
+    sharedHelperLib viaInclude <- sharedHelperLib;
     u32 includedResult <- viaInclude();
     if (includedResult != 7) {
         return 2;
@@ -77,7 +77,7 @@ u32 main() {
     }
 
     // A void function is a type too, and is callable through a variable.
-    sharedNotify viaVoid <- sharedNotify;
+    sharedNotifyLib viaVoid <- sharedNotifyLib;
     viaVoid();
 
     // The parameter axis, same-file: `string<8>` must reach `const char*`.
@@ -91,7 +91,7 @@ u32 main() {
     // The parameter axis across the include boundary. `u32` is a type both
     // renderers agree on, so this pins that parameters SURVIVE the symbol path
     // at all -- which they did not have to, since nothing exercised them.
-    sharedWithCount viaCount <- sharedWithCount;
+    sharedWithCountLib viaCount <- sharedWithCountLib;
     u32 counted <- viaCount(41);
     if (counted != 42) {
         return 5;

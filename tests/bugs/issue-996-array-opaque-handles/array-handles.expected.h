@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void UI__run(void);
+void UIArray__run(void);
 
 #ifdef __cplusplus
 }

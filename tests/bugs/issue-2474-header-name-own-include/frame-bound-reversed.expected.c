@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "frame-bound-reversed.test.h"
+
 // test-execution
 // Issue #2474 review: a-struct.h's Frame holds 4 bytes and b-struct.h's 8,
 // and each helper sizes an array from its own frame.data, with
@@ -13,12 +15,12 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t a = aCopyCount();
+uint32_t runFrame(void) {
+    const uint32_t a = aCopyCountBound();
     if (a != 4) {
         return 1U;
     }
-    const uint32_t b = bCopyCount();
+    const uint32_t b = bCopyCountFrame();
     if (b != 8) {
         return 2U;
     }

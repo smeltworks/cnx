@@ -56,7 +56,7 @@ uint32_t testParam(const AllTypes& data) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runEdgeCases(void) {
     AllTypes data = {};
     data.field_u8 = 1U;
     data.field_u16 = 2U;

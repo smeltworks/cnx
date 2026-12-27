@@ -13,16 +13,16 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Word
+/* Bitmap: WordComputed
  *   LOW: bits 0-15 (16 bits)
  *   HIGH: bits 16-31 (16 bits)
  */
-typedef uint32_t Word;
-/* Bitmap: Byte
+typedef uint32_t WordComputed;
+/* Bitmap: ByteComputed
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Byte;
+typedef uint8_t ByteComputed;
 
 /* External variables */
 extern const uint16_t HALF_A;
@@ -30,8 +30,9 @@ extern const uint16_t HALF_B;
 
 /* Function prototypes */
 uint16_t halfAtRunTime(const uint16_t value);
-uint8_t atRunTime(const uint8_t value);
-int64_t wideAtRunTime(const int64_t value);
+uint8_t atRunTimeComputed(const uint8_t value);
+int64_t wideAtRunTimeComputed(const int64_t value);
+uint32_t runComputed(void);
 
 #ifdef __cplusplus
 }

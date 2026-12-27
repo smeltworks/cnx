@@ -14,42 +14,31 @@
  * header that only works in one of those orders is a header whose includes are
  * the caller's problem.
  *
- * ## Nothing is excluded for being a mode orphan
+ * ## It compiles what the test run wrote, never the snapshots
  *
- * It used to skip a `.h` beside a `// test-cpp-only` fixture, because such a
- * file is never regenerated and compiling one reports a defect in output
- * nothing produces (#1149). That exclusion is gone: 90 of them were deleted and
- * `scripts/__tests__/snapshot-modes.test.ts` now forbids another, so there is
- * nothing to exclude. Keeping the skip would have been a second mechanism for
- * one property -- and the silent kind, which is how they accumulated to 90
- * while CLAUDE.md recorded 30.
- *
- * ## It compiles the GENERATED files, never the snapshots
- *
- * `.expected.*` would be the wrong input: 48 of them are stale and 60 are
- * compared by nothing (#1521). Pointed at those, this gate reports a live
- * codegen bug for `chain-types-mid.expected.h` that does not exist -- the
- * committed `chain-types-mid.h` compiles clean. The generated file is what the
- * transpiler currently claims, so the generated file is what gets compiled.
+ * The headers are the ones in the test runner's list of what it wrote
+ * (`WrittenFiles`), so this check runs after the tests, and it fails when
+ * there is no list. A header is in the list only for a mode its test runs in.
+ * An `.expected.*` file is not a header that cnx claims now: the test run
+ * compares each with what cnx wrote, and that is where a stale one fails.
  *
  * Usage:
  *   npm run headers:standalone        -- report
  *   npm run headers:standalone:check  -- fail on any unexpected result
  */
 
-import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname } from "node:path";
 
 import chalk from "chalk";
 
 import CompileCheck from "./utils/CompileCheck";
-import FileScanner from "./utils/FileScanner";
 import LANGUAGE_STANDARDS from "./utils/LANGUAGE_STANDARDS";
-import FixtureFiles from "./headers/FixtureFiles";
+import TestPlace from "./runner/TestPlace";
+import WrittenFiles from "./runner/WrittenFiles";
+import type IWrittenFile from "./types/IWrittenFile";
 
-const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
-const testsDir = join(rootDir, "tests");
+/** The tests of the project that this is run in */
+const PLACE = TestPlace.ofProject(process.cwd());
 
 /**
  * Headers that do not compile alone, and the reason each is allowed to.
@@ -70,8 +59,8 @@ interface IOutcome {
   readonly error: string;
 }
 
-function compileAlone(header: string): IOutcome {
-  const isCpp = header.endsWith(".hpp");
+function compileAlone({ path, folders }: IWrittenFile): IOutcome {
+  const isCpp = path.endsWith(".hpp");
   const compiler = isCpp ? "g++" : "gcc";
   const args = [
     "-fsyntax-only",
@@ -79,42 +68,37 @@ function compileAlone(header: string): IOutcome {
     "-x",
     isCpp ? "c++" : "c",
     "-I",
-    join(rootDir, "tests/include"),
-    "-I",
-    dirname(header),
-    header,
+    dirname(path),
+    ...folders.flatMap((folder) => ["-I", folder]),
+    path,
   ];
   const problems = CompileCheck.problems(compiler, args);
   return {
-    path: header,
+    path,
     compiled: problems.length === 0,
     error: problems.join("\n    "),
   };
 }
 
-function generatedHeaders(): string[] {
-  const headers: string[] = [];
-  for (const suffix of [".h", ".hpp"]) {
-    for (const full of FileScanner.findFiles(testsDir, suffix)) {
-      if (full.includes(".expected.")) continue;
-      // Null means the transpiler did not write this file -- a hand-authored
-      // interop fixture, or a vendored header.
-      if (FixtureFiles.sourceOf(full, existsSync) === null) continue;
-      headers.push(full);
-    }
-  }
-  return headers.sort();
-}
-
 function main(): void {
   const check = process.argv.includes("check");
-  const headers = generatedHeaders();
+  // Every header that the tests' last run generated, a test's or not
+  const headers = WrittenFiles.read(PLACE, ".h", ".hpp");
+  if (headers.length === 0) {
+    console.log(
+      chalk.red(
+        "There is no generated header. Run the tests first (npm test).",
+      ),
+    );
+    process.exitCode = 1;
+    return;
+  }
   const failures = new Map<string, string>();
 
   for (const header of headers) {
     const outcome = compileAlone(header);
     if (!outcome.compiled) {
-      failures.set(header.slice(rootDir.length + 1), outcome.error);
+      failures.set(PLACE.nameOf(header.source), outcome.error);
     }
   }
 

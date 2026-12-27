@@ -39,26 +39,26 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // test-execution
 // Issue #139: Test string assignment inside for loop body
-char result[17] = "";
+char resultAssignFor[17] = "";
 
-int main(void) {
+uint32_t runAssignFor(void) {
     uint32_t i = 0U;
     for (i = 0U; i < 3; i = cnx_clamp_add_u32(i, 1U)) {
-        cnx_string_copy(result, "ForLoop", 16U);
+        cnx_string_copy(resultAssignFor, "ForLoop", 16U);
     }
-    if ((uint32_t) strlen(result) != 7) {
+    if ((uint32_t) strlen(resultAssignFor) != 7) {
         return 1U;
     }
     for (i = 0U; i < 3; i = cnx_clamp_add_u32(i, 1U)) {
         if (i == 0) {
-            cnx_string_copy(result, "Zero", 16U);
+            cnx_string_copy(resultAssignFor, "Zero", 16U);
         } else if (i == 1) {
-            cnx_string_copy(result, "One", 16U);
+            cnx_string_copy(resultAssignFor, "One", 16U);
         } else {
-            cnx_string_copy(result, "Two", 16U);
+            cnx_string_copy(resultAssignFor, "Two", 16U);
         }
     }
-    if ((uint32_t) strlen(result) != 3) {
+    if ((uint32_t) strlen(resultAssignFor) != 3) {
         return 2U;
     }
     return 0U;

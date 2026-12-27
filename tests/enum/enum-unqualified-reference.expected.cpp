@@ -17,24 +17,24 @@
 // Issue: https://github.com/smeltworks/cnx/issues/452
 /* Scope: EnumUnqualRef */
 
-void setDefault(EnumUnqualRef__Config& config) {
-    config.pType = EPressureType__PRESSURE_TYPE_PSIG;
+void setDefaultUnqualified(EnumUnqualRef__Config& config) {
+    config.pType = EPressureTypeUnqualified__PRESSURE_TYPE_PSIG;
 }
 
-int main(void) {
-    EnumUnqualRef__Config cfg = { .pType = EPressureType__PRESSURE_TYPE_PSIA };
-    if (cfg.pType != EPressureType__PRESSURE_TYPE_PSIA) {
+uint32_t runUnqualified(void) {
+    EnumUnqualRef__Config cfg = { .pType = EPressureTypeUnqualified__PRESSURE_TYPE_PSIA };
+    if (cfg.pType != EPressureTypeUnqualified__PRESSURE_TYPE_PSIA) {
         return 1U;
     }
-    setDefault(cfg);
-    if (cfg.pType != EPressureType__PRESSURE_TYPE_PSIG) {
+    setDefaultUnqualified(cfg);
+    if (cfg.pType != EPressureTypeUnqualified__PRESSURE_TYPE_PSIG) {
         return 2U;
     }
-    cfg.pType = EPressureType__PRESSURE_TYPE_PSIA;
-    if (cfg.pType != EPressureType__PRESSURE_TYPE_PSIA) {
+    cfg.pType = EPressureTypeUnqualified__PRESSURE_TYPE_PSIA;
+    if (cfg.pType != EPressureTypeUnqualified__PRESSURE_TYPE_PSIA) {
         return 3U;
     }
-    if (cfg.pType != EPressureType__PRESSURE_TYPE_PSIA) {
+    if (cfg.pType != EPressureTypeUnqualified__PRESSURE_TYPE_PSIA) {
         return 4U;
     }
     return 0U;

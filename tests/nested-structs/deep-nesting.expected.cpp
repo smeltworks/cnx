@@ -12,12 +12,12 @@
 // ADR-032: Deep Nested Struct Test
 // Tests: 3+ levels of nesting
 // 3-level deep initialization
-extern const Mesh cube = { .material = { .ambient = { .r = 50U, .g = 50U, .b = 50U }, .diffuse = { .r = 200U, .g = 100U, .b = 50U }, .specular = { .r = 255U, .g = 255U, .b = 255U }, .shininess = 32.0 }, .vertexCount = 36U };
+extern const Mesh cubeDeep = { .material = { .ambient = { .r = 50U, .g = 50U, .b = 50U }, .diffuse = { .r = 200U, .g = 100U, .b = 50U }, .specular = { .r = 255U, .g = 255U, .b = 255U }, .shininess = 32.0 }, .vertexCount = 36U };
 
-int main(void) {
-    const uint8_t ambientRed = cube.material.ambient.r;
-    const uint8_t diffuseGreen = cube.material.diffuse.g;
-    const uint8_t specularBlue = cube.material.specular.b;
-    const float shine = cube.material.shininess;
+int32_t entryDeep(void) {
+    const uint8_t ambientRed = cubeDeep.material.ambient.r;
+    const uint8_t diffuseGreen = cubeDeep.material.diffuse.g;
+    const uint8_t specularBlue = cubeDeep.material.specular.b;
+    const float shine = cubeDeep.material.shininess;
     return 0;
 }

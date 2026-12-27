@@ -5,14 +5,14 @@
 #include "Config.cnx"
 #include "Level2.cnx"
 
-scope Level1 {
+scope Level1Level1 {
     // Just passes through to Level2 (which passes to Level3)
-    public void entry(mut Config config) {
-        global.Level2.passToLevel3(config);
+    public void entry(mut ConfigCon config) {
+        global.Level2Level2.passToLevel3(config);
     }
 }
 
-void main() {
-    mut Config c <- { value: 0 };
-    global.Level1.entry(c);
+void entryLevel1() {
+    mut ConfigCon c <- { value: 0 };
+    global.Level1Level1.entry(c);
 }

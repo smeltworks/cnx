@@ -7,30 +7,30 @@
 // written as if it were a value. ADR-040's `ISR` names no value either
 // (#1975 review: `ISR.foo` reached the C as written).
 //
-// NEGATIVE CONTROL: `p.x` reads a value's field, and `Point.y.type_byte_length`
+// NEGATIVE CONTROL: `pTypeNamed.x` reads a value's field, and `PointTypeNamed.y.type_byte_length`
 // a length of a field's type.
 #include "shapes.h"
 
-struct Point {
+struct PointTypeNamed {
     u32 x;
     u8 y;
 }
 
-struct A {
+struct ATypeNamed {
     u8[3] d;
 }
 
-Point p <- { x: 0, y: 0 };
+PointTypeNamed pTypeNamed <- { x: 0, y: 0 };
 
-u32 main() {
-    u32 ok <- p.x + Point.y.type_byte_length;
+u32 entryTypeNamed() {
+    u32 ok <- pTypeNamed.x + PointTypeNamed.y.type_byte_length;
     u32 a <- u32.foo;
-    u32 b <- Point.z.type_byte_length;
-    u32 c <- Point.y.foo;
+    u32 b <- PointTypeNamed.z.type_byte_length;
+    u32 c <- PointTypeNamed.y.foo;
     u32 d <- Cfg.zz.type_byte_length;
-    u32 e <- A.d[0].type_byte_length;
-    u32 f <- Point.x;
-    Point.x <- 5;
+    u32 e <- ATypeNamed.d[0].type_byte_length;
+    u32 f <- PointTypeNamed.x;
+    PointTypeNamed.x <- 5;
     u32 g <- ISR.foo;
     return ok + a + b + c + d + e + f + g;
 }

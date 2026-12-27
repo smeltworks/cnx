@@ -12,7 +12,7 @@
 // ADR-029 makes a function a type; ADR-030 makes an opaque parameter a pointer.
 // The callback typedef is that function's type, so it must say what the
 // prototype says. It said `typedef void (*aPoke_fp)(Dev);` beside
-// `void aPoke(Dev* d)`: every assignment of the function to its own type was an
+// `void aPokeTyp(Dev* d)`: every assignment of the function to its own type was an
 // incompatible pointer type, and a call through it passed an incomplete type
 // ("formal parameter 1 is incomplete"), while the transpiler exited 0.
 //
@@ -23,51 +23,51 @@
 // the opaque-handle decision, not on struct-ness. It is checked by the
 // assignment alone: under test-no-warnings an incompatible typedef fails the
 // build. A call through a callback-typed value is issue-callback-call-args'.
-#include "dev.h"
-#include "full.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/full.h"
 
 #include <stdint.h>
 
-void aPoke(Dev* d) {
-    dev_poke(d);
+void aPokeTyp(Dev* d) {
+    device_poke(d);
 }
 
-void pokeBoth(Dev* ds[2]) {
-    dev_poke(ds[0U]);
-    dev_poke(ds[1U]);
+void pokeBothTyp(Dev* ds[2]) {
+    device_poke(ds[0U]);
+    device_poke(ds[1U]);
 }
 
 uint32_t fullPeek(const Full* f) {
     return f->pokes;
 }
 
-Handlers Handlers_init(void) {
-    Handlers value = { .onDev = aPoke, .onBoth = pokeBoth, .onFull = fullPeek };
+HandlersTyp HandlersTyp_init(void) {
+    HandlersTyp value = { .onDev = aPokeTyp, .onBoth = pokeBothTyp, .onFull = fullPeek };
     return value;
 }
 
-int main(void) {
-    Handlers h = { .onDev = aPoke, .onBoth = pokeBoth, .onFull = fullPeek };
-    h.onDev = aPoke;
-    h.onBoth = pokeBoth;
+uint32_t runTyp(void) {
+    HandlersTyp h = { .onDev = aPokeTyp, .onBoth = pokeBothTyp, .onFull = fullPeek };
+    h.onDev = aPokeTyp;
+    h.onBoth = pokeBothTyp;
     h.onFull = fullPeek;
-    Dev* d = dev_create();
+    Dev* d = device_create();
     h.onDev(d);
-    const int32_t viaHandle = dev_pokes(d);
+    const int32_t viaHandle = device_pokes(d);
     if (viaHandle != 1) {
-        return 1;
+        return 1U;
     }
     Dev* pair[2] = {0};
-    pair[0] = dev_create();
-    pair[1] = dev_create();
+    pair[0] = device_create();
+    pair[1] = device_create();
     h.onBoth(pair);
-    const int32_t first = dev_pokes(pair[0U]);
+    const int32_t first = device_pokes(pair[0U]);
     if (first != 1) {
-        return 2;
+        return 2U;
     }
-    const int32_t second = dev_pokes(pair[1U]);
+    const int32_t second = device_pokes(pair[1U]);
     if (second != 1) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

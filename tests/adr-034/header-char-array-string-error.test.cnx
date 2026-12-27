@@ -5,7 +5,7 @@
 // comparison then reads past the field (E0864).
 #include "header-bit-field.h"
 
-void main() {
+void entryChar() {
     // NEGATIVE CONTROLS -- each stays silent.
     CNamed fits <- { tag: "cf", octal: [0*], name: "" };
     CNamed escaped <- { tag: "\n", octal: [0*], name: "" };

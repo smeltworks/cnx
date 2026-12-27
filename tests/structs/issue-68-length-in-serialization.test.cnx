@@ -8,7 +8,7 @@ scope SerialLength {
     }
 }
 
-u32 main() {
+u32 runSerialization() {
     mut SerialLength.Config config;
     config.magic <- 0x12345678;
     config.version <- 0x42;

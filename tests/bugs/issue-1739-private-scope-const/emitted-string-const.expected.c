@@ -11,15 +11,15 @@
 // test-execution
 // Tests: a private const with no value to inline -- a string -- is emitted as
 // its object and named where it is used
-/* Scope: S */
-static const char S__NAME[9] = "abc";
+/* Scope: SEmitted */
+static const char SEmitted__NAME[9] = "abc";
 
-uint32_t S__length(void) {
-    return (uint32_t) strlen(S__NAME);
+uint32_t SEmitted__length(void) {
+    return (uint32_t) strlen(SEmitted__NAME);
 }
 
-int main(void) {
-    const uint32_t n = S__length();
+uint32_t runEmitted(void) {
+    const uint32_t n = SEmitted__length();
     if (n != 3) {
         return 1U;
     }

@@ -2,7 +2,7 @@
 // Issue #954: Single bit write on scope variables not lowered to C
 // Tests: scope variable LHS single bit write should use read-modify-write pattern
 
-scope Flags {
+scope FlagsScopeSingle {
     mut u8 status;
 
     public void setReady() {
@@ -26,27 +26,27 @@ scope Flags {
     }
 }
 
-u32 main() {
+u32 runScopeSingle() {
     mut u8 result;
 
     // Test 1: Set bit 0
-    Flags.reset();
-    Flags.setReady();
-    result <- Flags.getStatus();
+    FlagsScopeSingle.reset();
+    FlagsScopeSingle.setReady();
+    result <- FlagsScopeSingle.getStatus();
     if (result != 0x01) {
         return 1;
     }
 
     // Test 2: Set bit 7 (preserves bit 0)
-    Flags.setError();
-    result <- Flags.getStatus();
+    FlagsScopeSingle.setError();
+    result <- FlagsScopeSingle.getStatus();
     if (result != 0x81) {
         return 2;
     }
 
     // Test 3: Clear bit 0 (preserves bit 7)
-    Flags.clearReady();
-    result <- Flags.getStatus();
+    FlagsScopeSingle.clearReady();
+    result <- FlagsScopeSingle.getStatus();
     if (result != 0x80) {
         return 3;
     }

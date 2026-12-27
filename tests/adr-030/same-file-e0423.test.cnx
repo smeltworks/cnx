@@ -2,22 +2,22 @@
 // test-adr: 030
 // ADR-030 E0423 in every context it can fire in, with no cnx include.
 
-void top(u32 n) {
+void topSameE0423(u32 n) {
     u32 seen <- 1;
     if (n = 0) {
         return;
     }
-    top(n - 1);
+    topSameE0423(n - 1);
 }
 
-u32 count(u32 n) {
-    for (u32 i <- count(n - 1); i < 3; i +<- 1) {
+u32 countSameE0423(u32 n) {
+    for (u32 i <- countSameE0423(n - 1); i < 3; i +<- 1) {
         u32 c <- i;
     }
     return n;
 }
 
-scope S {
+scope SSameE0423 {
     public void go(u32 n) {
         u32 seen <- 1;
         if (n = 0) {

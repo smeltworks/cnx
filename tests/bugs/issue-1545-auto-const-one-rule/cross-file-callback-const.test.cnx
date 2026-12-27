@@ -12,16 +12,16 @@
 #include "log_api.h"
 #include "cross-file-handlers.cnx"
 
-u32 main() {
-    xwitness <- 0;
-    register_log_handler(xOnLog);
-    if (xwitness != 104) {
+u32 runCrossConst() {
+    xwitnessHandlers <- 0;
+    register_log_handler(xOnLogHandlers);
+    if (xwitnessHandlers != 104) {
         return 1;
     }
 
-    xwitness <- 0;
-    xPlainRead("hi");
-    if (xwitness != 104) {
+    xwitnessHandlers <- 0;
+    xPlainReadHandlers("hi");
+    if (xwitnessHandlers != 104) {
         return 2;
     }
 

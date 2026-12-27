@@ -2,7 +2,7 @@
 // Tests: All bit range widths 1-32 on u32 type
 // Verifies correct mask generation and bit operations for every width
 
-u32 main() {
+u32 runWidthU32() {
     mut u32 value <- 0;
 
     // Width 1: mask 0x1

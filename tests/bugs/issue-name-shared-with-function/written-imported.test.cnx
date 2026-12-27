@@ -1,39 +1,39 @@
 // test-execution
 // test-no-warnings
 // test-adr: 057
-// `written`, with the functions in included files: `next` one include away
-// and `step` two. A local, a parameter and a scope's member of either name
+// `written`, with the functions in included files: `nextShared` one include away
+// and `stepBase` two. A local, a parameter and a scope's member of either name
 // are the variables they bind to (ADR-057). The calls are the controls.
 #include "shared-names.cnx"
 
-u32 writeLocal() {
-    mut u32 next <- 0;
-    next <- 1;
-    return next;
+u32 writeLocalWrittenImported() {
+    mut u32 nextShared <- 0;
+    nextShared <- 1;
+    return nextShared;
 }
 
 u32 writeTransitiveLocal() {
-    mut u32 step <- 0;
-    step <- 2;
-    return step;
+    mut u32 stepBase <- 0;
+    stepBase <- 2;
+    return stepBase;
 }
 
-u32 writeParameter(mut u32 step) {
-    step <- 3;
-    return step;
+u32 writeParameterWrittenImported(mut u32 stepBase) {
+    stepBase <- 3;
+    return stepBase;
 }
 
-scope Panel {
-    mut u32 next <- 0;
+scope PanelWrittenImported {
+    mut u32 nextShared <- 0;
 
     public u32 writeMember() {
-        next <- 4;
-        return next;
+        nextShared <- 4;
+        return nextShared;
     }
 }
 
-i32 main() {
-    u32 local <- writeLocal();
+u32 runWrittenImported() {
+    u32 local <- writeLocalWrittenImported();
     if (local != 1) {
         return 1;
     }
@@ -42,21 +42,21 @@ i32 main() {
         return 2;
     }
     mut u32 given <- 0;
-    u32 parameter <- writeParameter(given);
+    u32 parameter <- writeParameterWrittenImported(given);
     if (parameter != 3 || given != 3) {
         return 3;
     }
-    u32 member <- Panel.writeMember();
+    u32 member <- PanelWrittenImported.writeMember();
     if (member != 4) {
         return 4;
     }
 
     // Controls: the functions, called where nothing else has their names.
-    u32 direct <- next();
+    u32 direct <- nextShared();
     if (direct != 40) {
         return 5;
     }
-    u32 imported <- step();
+    u32 imported <- stepBase();
     if (imported != 41) {
         return 6;
     }

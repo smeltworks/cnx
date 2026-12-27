@@ -1,9 +1,9 @@
 // ADR-045: Test string equality comparison
-string<64> name <- "Alice";
-string<64> other <- "Bob";
+string<64> nameEq <- "Alice";
+string<64> otherEq <- "Bob";
 
-void test() {
-    if (name = other) {
+void testEq() {
+    if (nameEq = otherEq) {
         // Equal
     }
 }

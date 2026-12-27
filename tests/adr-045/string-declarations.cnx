@@ -1,8 +1,8 @@
 // Helper (not a test): the wide string the cross-file fixtures narrow from.
 // A capacity crosses the include boundary, so the fit rules have to reach it.
-string<16> wideShared <- "wide";
+string<16> wideSharedString <- "wide";
 
-u32 STRING_MARKER <- 1;
+u32 STRING_MARKERString <- 1;
 
 // #1402: a narrow destination the cross-file fixtures write into
-mut string<4> narrowShared <- "ab";
+mut string<4> narrowSharedString <- "ab";

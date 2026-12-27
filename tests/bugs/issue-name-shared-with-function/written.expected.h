@@ -13,30 +13,31 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointWrit {
     uint32_t x;
-} Point;
+} PointWrit;
 
 /* External variables */
-extern uint32_t level;
+extern uint32_t levelWrit;
 
 /* Function prototypes */
-uint32_t next(void);
-uint32_t writeLocal(void);
-uint32_t writeParameter(uint32_t* writeParameter__next);
-uint32_t writeField(void);
+uint32_t nextWrit(void);
+uint32_t writeLocalWrit(void);
+uint32_t writeParameterWrit(uint32_t* writeParameterWrit__nextWrit);
+uint32_t writeFieldWrit(void);
 uint32_t writeStruct(void);
 uint32_t writeLoop(void);
 uint32_t writeElement(void);
 uint32_t writeBit(void);
 uint32_t writeCompound(void);
-uint32_t writeOutput(void);
-uint32_t Panel__level(void);
-uint32_t Panel__writeMember(void);
-uint32_t Panel__writeQualified(void);
-uint32_t Panel__writeLocal(void);
-uint32_t Panel__writeGlobal(void);
-uint32_t Panel__callOwn(void);
+uint32_t writeOutputWrit(void);
+uint32_t PanelWrit__levelWrit(void);
+uint32_t PanelWrit__writeMember(void);
+uint32_t PanelWrit__writeQualified(void);
+uint32_t PanelWrit__writeLocalWrit(void);
+uint32_t PanelWrit__writeGlobal(void);
+uint32_t PanelWrit__callOwn(void);
+uint32_t runWrit(void);
 
 #ifdef __cplusplus
 }

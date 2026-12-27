@@ -6,37 +6,37 @@
 #include "float-arithmetic.test.h"
 
 // Test all float arithmetic operations
-float result_f32 = 0.0f;
+float result_f32FloatArithmetic = 0.0f;
 
-double result_f64 = 0.0;
+double result_f64FloatArithmetic = 0.0;
 
 void test_f32_arithmetic(void) {
     const float a = 10.5;
     const float b = 3.2;
-    result_f32 = a + b;
-    result_f32 = a - b;
-    result_f32 = a * b;
-    result_f32 = a / b;
-    result_f32 = a + 5.0;
-    result_f32 = 100.0 - a;
-    result_f32 = a * 2.0;
-    result_f32 = a / 2.0;
-    result_f32 = -a;
+    result_f32FloatArithmetic = a + b;
+    result_f32FloatArithmetic = a - b;
+    result_f32FloatArithmetic = a * b;
+    result_f32FloatArithmetic = a / b;
+    result_f32FloatArithmetic = a + 5.0;
+    result_f32FloatArithmetic = 100.0 - a;
+    result_f32FloatArithmetic = a * 2.0;
+    result_f32FloatArithmetic = a / 2.0;
+    result_f32FloatArithmetic = -a;
     const float neg = -10.5;
 }
 
 void test_f64_arithmetic(void) {
     const double x = 100.25;
     const double y = 50.75;
-    result_f64 = x + y;
-    result_f64 = x - y;
-    result_f64 = x * y;
-    result_f64 = x / y;
-    result_f64 = x + 10.0;
-    result_f64 = 500.0 - x;
-    result_f64 = x * 1.5;
-    result_f64 = x / 4.0;
-    result_f64 = -x;
+    result_f64FloatArithmetic = x + y;
+    result_f64FloatArithmetic = x - y;
+    result_f64FloatArithmetic = x * y;
+    result_f64FloatArithmetic = x / y;
+    result_f64FloatArithmetic = x + 10.0;
+    result_f64FloatArithmetic = 500.0 - x;
+    result_f64FloatArithmetic = x * 1.5;
+    result_f64FloatArithmetic = x / 4.0;
+    result_f64FloatArithmetic = -x;
     const double neg = -99.99;
 }
 
@@ -44,13 +44,13 @@ void test_complex_expressions(void) {
     const float a = 5.0;
     const float b = 3.0;
     const float c = 2.0;
-    result_f32 = a + b * c;
-    result_f32 = (a + b) * c;
-    result_f32 = a / b + c;
-    result_f32 = a - b / c;
+    result_f32FloatArithmetic = a + b * c;
+    result_f32FloatArithmetic = (a + b) * c;
+    result_f32FloatArithmetic = a / b + c;
+    result_f32FloatArithmetic = a - b / c;
 }
 
-int main(void) {
+void entryFloatArithmetic(void) {
     test_f32_arithmetic();
     test_f64_arithmetic();
     test_complex_expressions();

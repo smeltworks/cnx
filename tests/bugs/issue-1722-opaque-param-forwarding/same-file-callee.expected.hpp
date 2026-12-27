@@ -7,17 +7,18 @@
  */
 
 #include <stdint.h>
-#include "dev.h"
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void aPoke(Dev* d);
-void configure(Dev* d);
+void aPokeSameFile(Dev* d);
+void configureSameFile(Dev* d);
 void cForward(Dev* d);
 int32_t localForward(void);
+uint32_t runSameFile(void);
 
 #ifdef __cplusplus
 }

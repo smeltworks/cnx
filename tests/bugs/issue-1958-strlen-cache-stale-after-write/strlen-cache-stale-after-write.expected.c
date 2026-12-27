@@ -27,26 +27,26 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // Issue #1958: a length read after the string is written in the same `if`
 // measures the string as written, not the length cached before the condition.
-char greeting[9] = "ab";
+char greetingStale[9] = "ab";
 
-void grow(void) {
-    cnx_string_copy(greeting, "abcd", 8U);
+void growStale(void) {
+    cnx_string_copy(greetingStale, "abcd", 8U);
 }
 
-void fill(char* s) {
+void fillStale(char* s) {
     cnx_string_copy(s, "abcd", 8U);
 }
 
-char other[9] = "ab";
+char otherStale[9] = "ab";
 
 void growOther(void) {
-    cnx_string_copy(other, "abcd", 8U);
+    cnx_string_copy(otherStale, "abcd", 8U);
 }
 
 // A parameter can be the global another name writes, with no call between.
 uint32_t readsAlias(const char* s) {
     if ((uint32_t) strlen(s) == 2) {
-        cnx_string_copy(other, "abcd", 8U);
+        cnx_string_copy(otherStale, "abcd", 8U);
         const uint32_t n = (uint32_t) strlen(s);
         if (n != 4) {
             return 7U;
@@ -56,9 +56,9 @@ uint32_t readsAlias(const char* s) {
 }
 
 uint32_t writesAlias(char* t) {
-    if ((uint32_t) strlen(other) == 2) {
+    if ((uint32_t) strlen(otherStale) == 2) {
         cnx_string_copy(t, "abcd", 8U);
-        const uint32_t n = (uint32_t) strlen(other);
+        const uint32_t n = (uint32_t) strlen(otherStale);
         if (n != 4) {
             return 8U;
         }
@@ -67,14 +67,14 @@ uint32_t writesAlias(char* t) {
 }
 
 // Set in main: a file-scope initializer with a string field is #2259.
-Named named = {0};
+NamedStale namedStale = {0};
 
-Named longer = {0};
+NamedStale longer = {0};
 
 // A whole-struct write changes the strings it holds.
 uint32_t readsMember(const char* s) {
     if ((uint32_t) strlen(s) == 2) {
-        named = longer;
+        namedStale = longer;
         const uint32_t n = (uint32_t) strlen(s);
         if (n != 4) {
             return 12U;
@@ -95,7 +95,7 @@ uint32_t callsAlias(const char* s) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runStale(void) {
     char label[9] = "ab";
     if ((uint32_t) strlen(label) == 2) {
         cnx_string_copy(label, "abcd", 8U);
@@ -116,15 +116,15 @@ int main(void) {
     }
     char passed[9] = "ab";
     if ((uint32_t) strlen(passed) == 2) {
-        fill(passed);
+        fillStale(passed);
         const uint32_t n = (uint32_t) strlen(passed);
         if (n != 4) {
             return 3U;
         }
     }
-    if ((uint32_t) strlen(greeting) == 2) {
-        grow();
-        const uint32_t n = (uint32_t) strlen(greeting);
+    if ((uint32_t) strlen(greetingStale) == 2) {
+        growStale();
+        const uint32_t n = (uint32_t) strlen(greetingStale);
         if (n != 4) {
             return 4U;
         }
@@ -151,22 +151,22 @@ int main(void) {
     } else {
         return 11U;
     }
-    cnx_string_copy(other, "ab", 8U);
-    const uint32_t viaRead = readsAlias(other);
+    cnx_string_copy(otherStale, "ab", 8U);
+    const uint32_t viaRead = readsAlias(otherStale);
     if (viaRead != 0) {
         return viaRead;
     }
-    cnx_string_copy(other, "ab", 8U);
-    const uint32_t viaWrite = writesAlias(other);
+    cnx_string_copy(otherStale, "ab", 8U);
+    const uint32_t viaWrite = writesAlias(otherStale);
     if (viaWrite != 0) {
         return viaWrite;
     }
-    cnx_string_copy(other, "ab", 8U);
-    const uint32_t viaCall = callsAlias(other);
+    cnx_string_copy(otherStale, "ab", 8U);
+    const uint32_t viaCall = callsAlias(otherStale);
     if (viaCall != 0) {
         return viaCall;
     }
-    cnx_string_copy(named.name, "ab", 8U);
+    cnx_string_copy(namedStale.name, "ab", 8U);
     cnx_string_copy(longer.name, "abcd", 8U);
-    return readsMember(named.name);
+    return readsMember(namedStale.name);
 }

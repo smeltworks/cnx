@@ -14,11 +14,12 @@ extern "C" {
 
 /* External variables */
 extern uint8_t percentage;
-extern uint8_t circle;
+extern uint8_t circleReproduction;
 
 /* Function prototypes */
-void set(const uint8_t reading);
-void place(const uint8_t value);
+void setReproduction(const uint8_t reading);
+void placeReproduction(const uint8_t value);
+uint32_t runReproduction(void);
 
 #ifdef __cplusplus
 }

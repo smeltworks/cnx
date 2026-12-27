@@ -5,26 +5,26 @@
 // type (ADR-029). A callback is called through a value; a register
 // parameter is bound to an instance at each call.
 
-register GpioPort {
+register GpioPortCallback {
     0x00 rw u32 DR,
 }
 
-GpioPort GPIO1(0x401B8000);
+GpioPortCallback GPIO1Callback(0x401B8000);
 
-void setHigh(GpioPort port) {
+void setHighCallback(GpioPortCallback port) {
     port.DR <- 0xFFFFFFFF;
 }
 
 // Negative control: a function without one is a callback type
-void tick(u32 n) {}
+void tickCallback(u32 n) {}
 
-struct Handlers {
-    setHigh onHigh;
-    tick onTick;
+struct HandlersCallback {
+    setHighCallback onHigh;
+    tickCallback onTick;
 }
 
-void takesCallback(setHigh cb) {}
+void takesCallback(setHighCallback cb) {}
 
-void main() {
-    setHigh(GPIO1);
+void entryCallback() {
+    setHighCallback(GPIO1Callback);
 }

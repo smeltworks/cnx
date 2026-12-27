@@ -8,15 +8,16 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "opaque-dev-write.h"
+#include "../../../../../tests/adr-071/opaque-dev-write.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t pickOne(Dev* a, Dev* b, const bool first);
-uint8_t viaArray(Dev* d);
+uint8_t pickOneOpaque(Dev* a, Dev* b, const bool first);
+uint8_t viaArrayOpaque(Dev* d);
+uint32_t runOpaque(void);
 
 #ifdef __cplusplus
 }

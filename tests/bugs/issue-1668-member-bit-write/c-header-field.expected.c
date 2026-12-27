@@ -8,23 +8,23 @@
 // test-execution
 // #1668 (C12): a C header struct's integer field takes a bit write like a
 // cnx one. The write path knew only cnx integer names, so `uint8_t`
-// was not an integer to it and `cs.flags[3] <- true` was emitted
-// `cs.flags[3] = true;`, which C rejects.
-#include "cf.h"
+// was not an integer to it and `csCHeader.flags[3] <- true` was emitted
+// `csCHeader.flags[3] = true;`, which C rejects.
+#include "../../../../../../tests/bugs/issue-1668-member-bit-write/cf.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-cf_t cs = { .flags = 0U, .bytes = {0U, 0U} };
+cf_t csCHeader = { .flags = 0U, .bytes = {0U, 0U} };
 
-int main(void) {
-    cs.flags = (uint8_t)((cs.flags & ~(1U << 3)) | (1U << 3));
-    const uint8_t f = cs.flags;
+uint32_t runCHeader(void) {
+    csCHeader.flags = (uint8_t)((csCHeader.flags & ~(1U << 3)) | (1U << 3));
+    const uint8_t f = csCHeader.flags;
     if (f != 8) {
         return 1U;
     }
-    cs.bytes[1] = 7U;
-    const uint8_t b = cs.bytes[1U];
+    csCHeader.bytes[1] = 7U;
+    const uint8_t b = csCHeader.bytes[1U];
     if (b != 7) {
         return 2U;
     }

@@ -1,18 +1,18 @@
 // test-execution
-// #1701: `global.x` is the file-scope `u32 x` wherever it is written, including
-// after a local `u8 x` shadows it. ADR-057 held for the emitted name but not
+// #1701: `global.xGlobalCompound` is the file-scope `u32 xGlobalCompound` wherever it is written, including
+// after a local `u8 xGlobalCompound` shadows it. ADR-057 held for the emitted name but not
 // the type: the write saturated as a u8 (255), the read clamped as a u8, and
 // `.type_bit_length` was 8. The card's checks, each with its own code: the minimal
-// program's write (1), the read `global.x + 1000` = 1000, taken before that
-// write (2), `.type_bit_length` (3), and the bare `x` still the local (4).
-mut u32 x <- 0;
+// program's write (1), the read `global.xGlobalCompound + 1000` = 1000, taken before that
+// write (2), `.type_bit_length` (3), and the bare `xGlobalCompound` still the local (4).
+mut u32 xGlobalCompound <- 0;
 
-u32 f() {
-    u8 x <- 1;
-    u32 r <- global.x + 1000;
-    global.x +<- 1000;
-    u32 n <- global.x.type_bit_length;
-    u32 local <- x;
+u32 fGlobalCompound() {
+    u8 xGlobalCompound <- 1;
+    u32 r <- global.xGlobalCompound + 1000;
+    global.xGlobalCompound +<- 1000;
+    u32 n <- global.xGlobalCompound.type_bit_length;
+    u32 local <- xGlobalCompound;
     if (r != 1000) {
         return 2;
     }
@@ -25,9 +25,9 @@ u32 f() {
     return 0;
 }
 
-u32 main() {
-    u32 checks <- f();
-    if (global.x != 1000) {
+u32 runGlobalCompound() {
+    u32 checks <- fGlobalCompound();
+    if (global.xGlobalCompound != 1000) {
         return 1;
     }
     if (checks != 0) {

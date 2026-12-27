@@ -1,13 +1,13 @@
 // test-error
 // test-adr: 024
-// #1699: `this.x` in a scope reopened in another file is the member it names.
-// It was untyped there, so `u8 n <- this.x` passed and returned 300 truncated
-// to 44. The message names u32, the member, not the file-scope f32 `x`.
+// #1699: `this.xLi` in a scope reopened in another file is the member it names.
+// It was untyped there, so `u8 n <- this.xLi` passed and returned 300 truncated
+// to 44. The message names u32, the member, not the file-scope f32 `xLi`.
 #include "lib.cnx"
 
-scope Lib {
+scope LibLi {
     public u8 narrow() {
-        u8 n <- this.x;
+        u8 n <- this.xLi;
         return n;
     }
 }

@@ -3,7 +3,7 @@
 // Test: Simple anonymous struct field initialization (issue #882)
 #include "anon_types.h"
 
-i32 main() {
+u32 runSimpleInit() {
     // Test 1: Basic anonymous struct field init
     SimpleConfig cfg <- {
         value: 42,

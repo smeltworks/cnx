@@ -10,13 +10,13 @@ mut string<16> LIBS_M <- "";
 u8[4] LIBA;
 mut u8[4] LIBA_M;
 
-scope Lib {
+scope LibLib {
     public u32 V <- 0;
     public mut u32 V_M <- 0;
 }
 
-void onWrite(mut u32 v) {}
+void onWriteLib(mut u32 v) {}
 
-struct Slot {
-    onWrite handler;
+struct SlotLib {
+    onWriteLib handler;
 }

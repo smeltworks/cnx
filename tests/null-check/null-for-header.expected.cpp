@@ -9,7 +9,7 @@
 // Tests: a `for` header's pointer declaration is planned the NULL it writes
 // (#1610 review 7): ADR-015's zero, as every declaration has (#2334), so the
 // file includes <stddef.h> for a NULL that is written.
-#include "user-pointer-typedefs.h"
+#include "../../../../../tests/null-check/user-pointer-typedefs.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -27,16 +27,16 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-uint8_t witness = 0U;
+uint8_t witnessNullFor = 0U;
 
-bool matched = !true;
+bool matchedNullFor = !true;
 
-int main(void) {
+uint32_t entryNullFor(void) {
     const vhandle_t first = user_handle();
-    for (vhandle_t h = nullptr; witness < 1; witness = cnx_clamp_add_u8(witness, 1U)) {
+    for (vhandle_t h = nullptr; witnessNullFor < 1; witnessNullFor = cnx_clamp_add_u8(witnessNullFor, 1U)) {
         h = user_handle();
         if (h == first) {
-            matched = !false;
+            matchedNullFor = !false;
         }
     }
     return 0U;

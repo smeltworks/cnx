@@ -2,34 +2,34 @@
 // #1760 review: a C cast binds tighter than a shift, so an integer shift
 // converted to float as `(float)x << 1` shifted a float, which C rejects.
 // The cast converts the whole shift, as static_cast does in C++. A value
-// needs no parentheses (the control in `plain`, which writes the cast
+// needs no parentheses (the control in `plainShiftInto`, which writes the cast
 // ADR-024 asks of a lone integer converted to a float, E0945).
 
-f32 doubled(u32 x) {
+f32 doubledShiftInto(u32 x) {
     f32 r <- x << 1;
     return r;
 }
 
-f32 halved(u32 x) {
+f32 halvedShiftInto(u32 x) {
     f32 r <- x >> 1;
     return r;
 }
 
-f32 plain(u32 x) {
+f32 plainShiftInto(u32 x) {
     f32 r <- (f32)x;
     return r;
 }
 
-u32 main() {
-    f32 d <- doubled(3);
+u32 runShiftInto() {
+    f32 d <- doubledShiftInto(3);
     if (d != 6.0) {
         return 1;
     }
-    f32 h <- halved(9);
+    f32 h <- halvedShiftInto(9);
     if (h != 4.0) {
         return 2;
     }
-    f32 p <- plain(5);
+    f32 p <- plainShiftInto(5);
     if (p != 5.0) {
         return 3;
     }

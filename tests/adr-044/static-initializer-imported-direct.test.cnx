@@ -9,16 +9,16 @@
 // fit, and must stay silent.
 #include "adr-044-values.cnx"
 
-u32 FromCounter <- counter;
-u16 Wide <- (u16)BASE + (u16)BASE;
+u32 FromCounterStaticInitializer <- counterValues;
+u16 WideStaticInitializer <- (u16)BASEValues + (u16)BASEValues;
 
-scope Holder {
-    u32 copied <- counter;
-    u8 fits <- BASE + 5;
+scope HolderStaticInitializer {
+    u32 copied <- counterValues;
+    u8 fits <- BASEValues + 5;
 
     public u32 total() {
         return copied + fits;
     }
 }
 
-void main() {}
+void entryStaticInitializer() {}

@@ -21,6 +21,9 @@ extern volatile const char unsizedVolatile[2];
 extern volatile uint32_t plainAtomic;
 extern const char unqualified[17];
 
+/* Function prototypes */
+uint8_t entryStringInit(void);
+
 #ifdef __cplusplus
 }
 #endif

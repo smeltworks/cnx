@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t result;
+extern uint32_t resultIntegerTypes;
 
 /* Function prototypes */
 void testSwitchU8(const uint8_t val);
@@ -24,6 +24,7 @@ void testSwitchI8(const int8_t val);
 void testSwitchI16(const int16_t val);
 void testSwitchI32(const int32_t val);
 void testSwitchI64(const int64_t val);
+uint32_t runIntegerTypes(void);
 
 #ifdef __cplusplus
 }

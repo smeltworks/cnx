@@ -2,22 +2,22 @@
 // ADR-025: Multiple cases execution test
 // Tests: case A || B syntax with result validation
 // Coverage: Section 7 (Control Flow) - multiple cases per block
-mut u32 result;
+mut u32 resultMultipleExecution;
 
 // Basic multiple case syntax
 void testMultiCase(u32 val) {
     switch (val) {
         case 0 || 1 || 2 {
-            result <- 100;
+            resultMultipleExecution <- 100;
         }
         case 10 || 20 {
-            result <- 200;
+            resultMultipleExecution <- 200;
         }
         case 100 {
-            result <- 300;
+            resultMultipleExecution <- 300;
         }
         default {
-            result <- 999;
+            resultMultipleExecution <- 999;
         }
     }
 }
@@ -26,16 +26,16 @@ void testMultiCase(u32 val) {
 void testMultiCaseHex(u8 val) {
     switch (val) {
         case 0x00 || 0x01 {
-            result <- 10;
+            resultMultipleExecution <- 10;
         }
         case 0x0A || 0x0B {
-            result <- 20;
+            resultMultipleExecution <- 20;
         }
         case 0xFF {
-            result <- 30;
+            resultMultipleExecution <- 30;
         }
         default {
-            result <- 99;
+            resultMultipleExecution <- 99;
         }
     }
 }
@@ -44,16 +44,16 @@ void testMultiCaseHex(u8 val) {
 void testMultiCaseBinary(u8 val) {
     switch (val) {
         case 0b00000000 || 0b00000001 {
-            result <- 40;
+            resultMultipleExecution <- 40;
         }
         case 0b00001010 || 0b00001011 {
-            result <- 50;
+            resultMultipleExecution <- 50;
         }
         case 0b11111111 {
-            result <- 60;
+            resultMultipleExecution <- 60;
         }
         default {
-            result <- 99;
+            resultMultipleExecution <- 99;
         }
     }
 }
@@ -62,16 +62,16 @@ void testMultiCaseBinary(u8 val) {
 void testMultiCaseSigned(i8 val) {
     switch (val) {
         case 0 || 1 || 2 {
-            result <- 1;
+            resultMultipleExecution <- 1;
         }
         case 50 || 51 || 52 {
-            result <- 2;
+            resultMultipleExecution <- 2;
         }
         case 126 || 127 {
-            result <- 3;
+            resultMultipleExecution <- 3;
         }
         default {
-            result <- 9;
+            resultMultipleExecution <- 9;
         }
     }
 }
@@ -80,18 +80,18 @@ void testMultiCaseSigned(i8 val) {
 void testManyMultiCases(u16 val) {
     switch (val) {
         case 1 || 2 || 3 || 4 || 5 {
-            result <- 500;
+            resultMultipleExecution <- 500;
         }
         case 100 || 200 || 300 {
-            result <- 600;
+            resultMultipleExecution <- 600;
         }
         default {
-            result <- 999;
+            resultMultipleExecution <- 999;
         }
     }
 }
 
-u32 main() {
+u32 runMultipleExecution() {
     // === BASIC MULTI-CASE TESTS (7 validations: codes 1-7) ===
     u32 val0 <- 0;
     u32 val1 <- 1;
@@ -102,37 +102,37 @@ u32 main() {
     u32 val50 <- 50;
 
     testMultiCase(val0);
-    if (result != 100) {
+    if (resultMultipleExecution != 100) {
         return 1;
     }
 
     testMultiCase(val1);
-    if (result != 100) {
+    if (resultMultipleExecution != 100) {
         return 2;
     }
 
     testMultiCase(val2);
-    if (result != 100) {
+    if (resultMultipleExecution != 100) {
         return 3;
     }
 
     testMultiCase(val10);
-    if (result != 200) {
+    if (resultMultipleExecution != 200) {
         return 4;
     }
 
     testMultiCase(val20);
-    if (result != 200) {
+    if (resultMultipleExecution != 200) {
         return 5;
     }
 
     testMultiCase(val100);
-    if (result != 300) {
+    if (resultMultipleExecution != 300) {
         return 6;
     }
 
     testMultiCase(val50);
-    if (result != 999) {
+    if (resultMultipleExecution != 999) {
         return 7;
     }
 
@@ -144,27 +144,27 @@ u32 main() {
     u8 hexOther <- 0x50;
 
     testMultiCaseHex(hex0);
-    if (result != 10) {
+    if (resultMultipleExecution != 10) {
         return 8;
     }
 
     testMultiCaseHex(hex1);
-    if (result != 10) {
+    if (resultMultipleExecution != 10) {
         return 9;
     }
 
     testMultiCaseHex(hexA);
-    if (result != 20) {
+    if (resultMultipleExecution != 20) {
         return 10;
     }
 
     testMultiCaseHex(hexFF);
-    if (result != 30) {
+    if (resultMultipleExecution != 30) {
         return 11;
     }
 
     testMultiCaseHex(hexOther);
-    if (result != 99) {
+    if (resultMultipleExecution != 99) {
         return 12;
     }
 
@@ -176,27 +176,27 @@ u32 main() {
     u8 binOther <- 0b00100000;
 
     testMultiCaseBinary(bin0);
-    if (result != 40) {
+    if (resultMultipleExecution != 40) {
         return 13;
     }
 
     testMultiCaseBinary(bin1);
-    if (result != 40) {
+    if (resultMultipleExecution != 40) {
         return 14;
     }
 
     testMultiCaseBinary(binA);
-    if (result != 50) {
+    if (resultMultipleExecution != 50) {
         return 15;
     }
 
     testMultiCaseBinary(binFF);
-    if (result != 60) {
+    if (resultMultipleExecution != 60) {
         return 16;
     }
 
     testMultiCaseBinary(binOther);
-    if (result != 99) {
+    if (resultMultipleExecution != 99) {
         return 17;
     }
 
@@ -212,42 +212,42 @@ u32 main() {
     i8 sNeg <- -50;
 
     testMultiCaseSigned(sZero);
-    if (result != 1) {
+    if (resultMultipleExecution != 1) {
         return 18;
     }
 
     testMultiCaseSigned(sOne);
-    if (result != 1) {
+    if (resultMultipleExecution != 1) {
         return 19;
     }
 
     testMultiCaseSigned(sTwo);
-    if (result != 1) {
+    if (resultMultipleExecution != 1) {
         return 20;
     }
 
     testMultiCaseSigned(sFifty);
-    if (result != 2) {
+    if (resultMultipleExecution != 2) {
         return 21;
     }
 
     testMultiCaseSigned(sFiftyOne);
-    if (result != 2) {
+    if (resultMultipleExecution != 2) {
         return 22;
     }
 
     testMultiCaseSigned(sMax1);
-    if (result != 3) {
+    if (resultMultipleExecution != 3) {
         return 23;
     }
 
     testMultiCaseSigned(sMax);
-    if (result != 3) {
+    if (resultMultipleExecution != 3) {
         return 24;
     }
 
     testMultiCaseSigned(sNeg);
-    if (result != 9) {
+    if (resultMultipleExecution != 9) {
         return 25;
     }
 
@@ -261,37 +261,37 @@ u32 main() {
     u16 mOther <- 999;
 
     testManyMultiCases(m1);
-    if (result != 500) {
+    if (resultMultipleExecution != 500) {
         return 26;
     }
 
     testManyMultiCases(m3);
-    if (result != 500) {
+    if (resultMultipleExecution != 500) {
         return 27;
     }
 
     testManyMultiCases(m5);
-    if (result != 500) {
+    if (resultMultipleExecution != 500) {
         return 28;
     }
 
     testManyMultiCases(m100);
-    if (result != 600) {
+    if (resultMultipleExecution != 600) {
         return 29;
     }
 
     testManyMultiCases(m200);
-    if (result != 600) {
+    if (resultMultipleExecution != 600) {
         return 30;
     }
 
     testManyMultiCases(m300);
-    if (result != 600) {
+    if (resultMultipleExecution != 600) {
         return 31;
     }
 
     testManyMultiCases(mOther);
-    if (result != 999) {
+    if (resultMultipleExecution != 999) {
         return 32;
     }
 

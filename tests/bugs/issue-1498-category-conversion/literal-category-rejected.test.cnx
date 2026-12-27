@@ -8,16 +8,16 @@
 // integer literal takes the place's type, and a cast says the conversion.
 #include "conversions.cnx"
 
-void rejected() {
+void rejectedLiteral() {
     f32 fromTrue <- true;
     f64 fromFalse <- false;
     f32 fromCharacter <- 'a';
     f32 fromCharacterSum <- 'a' + 1;
-    Byte fromFloat <- 1.5;
+    ByteConversions fromFloat <- 1.5;
 }
 
-void accepted() {
+void acceptedLiteral() {
     f32 fromInteger <- 1;
     f32 fromCast <- (f32)'a';
-    Byte fromCastFloat <- (u8)1.5;
+    ByteConversions fromCastFloat <- (u8)1.5;
 }

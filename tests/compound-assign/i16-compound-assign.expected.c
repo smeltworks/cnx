@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "i16-compound-assign.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -49,7 +51,7 @@ static inline int16_t cnx_clamp_sub_i16(int16_t a, int32_t b) {
 // Note: Shift operators (<<<-, >><-) are rejected on signed types per MISRA C:2012 Rule 10.1
 // Coverage: Issue #22 - Complete compound assignment operator coverage
 // Range: -32768 to 32767
-int main(void) {
+uint32_t runAssign(void) {
     int16_t val = 10000;
     val = cnx_clamp_add_i16(val, 5000);
     if (val != 15000) {

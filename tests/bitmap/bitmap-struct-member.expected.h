@@ -13,37 +13,40 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsBitmapStruct
  *   Active: bit 0
  *   Ready: bit 1
  *   Error: bit 2
  *   Mode: bits 3-7 (5 bits)
  */
-typedef uint8_t Flags;
-/* Bitmap: Status
+typedef uint8_t FlagsBitmapStruct;
+/* Bitmap: StatusBitmapStruct
  *   Running: bit 0
  *   Paused: bit 1
  *   Complete: bit 2
  *   Reserved: bits 3-7 (5 bits)
  *   Progress: bits 8-15 (8 bits)
  */
-typedef uint16_t Status;
+typedef uint16_t StatusBitmapStruct;
 
 /* Struct definitions */
 typedef struct BitmapMember__Device {
     uint32_t id;
-    Flags flags;
-    Status status;
+    FlagsBitmapStruct flags;
+    StatusBitmapStruct status;
     uint32_t value;
 } BitmapMember__Device;
 typedef struct BitmapMember__Controller {
-    Flags controlFlags;
+    FlagsBitmapStruct controlFlags;
     uint32_t counter;
 } BitmapMember__Controller;
 
 /* External variables */
-extern BitmapMember__Device device;
+extern BitmapMember__Device deviceBitmapStruct;
 extern BitmapMember__Controller ctrl;
+
+/* Function prototypes */
+uint32_t runBitmapStruct(void);
 
 #ifdef __cplusplus
 }

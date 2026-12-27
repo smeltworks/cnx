@@ -118,7 +118,7 @@ void subtractFromTick8(const uint8_t delta) {
     }
 }
 
-int main(void) {
+void entryWrap(void) {
     incrementTicks();
     nextSequence();
     nextFrame();

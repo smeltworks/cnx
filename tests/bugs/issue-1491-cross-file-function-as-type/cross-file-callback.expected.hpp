@@ -14,8 +14,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t localHelper(void);
+uint32_t localHelperCrossCallback(void);
 uint32_t localWithText(const char* label);
+uint32_t runCrossCallback(void);
 
 #ifdef __cplusplus
 }

@@ -29,7 +29,8 @@ uint8_t remainderPastU8(const uint8_t a);
 int8_t quotientPastI8(const int8_t a);
 uint32_t quotientPastU32(const uint32_t a);
 uint8_t bitwise(const uint8_t a, const uint8_t b);
-uint8_t mixed(const uint8_t a, const uint8_t b);
+uint8_t mixedOperations(const uint8_t a, const uint8_t b);
+uint32_t runOperations(void);
 
 #ifdef __cplusplus
 }

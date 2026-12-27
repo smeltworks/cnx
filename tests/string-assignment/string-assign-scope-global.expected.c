@@ -26,33 +26,33 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // test-execution
 // Issue #139: Test global.member string assignment inside scope (ADR-016)
-char globalBuffer[65] = "";
+char globalBufferAssignGlobal[65] = "";
 
-/* Scope: Handler */
+/* Scope: HandlerAssignGlobal */
 
-void Handler__updateGlobal(void) {
-    cnx_string_copy(globalBuffer, "FromScope", 64U);
+void HandlerAssignGlobal__updateGlobal(void) {
+    cnx_string_copy(globalBufferAssignGlobal, "FromScope", 64U);
 }
 
-void Handler__clearGlobal(void) {
-    cnx_string_copy(globalBuffer, "", 64U);
+void HandlerAssignGlobal__clearGlobal(void) {
+    cnx_string_copy(globalBufferAssignGlobal, "", 64U);
 }
 
-void Handler__setLongMessage(void) {
-    cnx_string_copy(globalBuffer, "This is a longer message from scope", 64U);
+void HandlerAssignGlobal__setLongMessage(void) {
+    cnx_string_copy(globalBufferAssignGlobal, "This is a longer message from scope", 64U);
 }
 
-int main(void) {
-    Handler__updateGlobal();
-    if ((uint32_t) strlen(globalBuffer) != 9) {
+uint32_t runAssignGlobal(void) {
+    HandlerAssignGlobal__updateGlobal();
+    if ((uint32_t) strlen(globalBufferAssignGlobal) != 9) {
         return 1U;
     }
-    Handler__clearGlobal();
-    if ((uint32_t) strlen(globalBuffer) != 0) {
+    HandlerAssignGlobal__clearGlobal();
+    if ((uint32_t) strlen(globalBufferAssignGlobal) != 0) {
         return 2U;
     }
-    Handler__setLongMessage();
-    if ((uint32_t) strlen(globalBuffer) != 35) {
+    HandlerAssignGlobal__setLongMessage();
+    if ((uint32_t) strlen(globalBufferAssignGlobal) != 35) {
         return 3U;
     }
     return 0U;

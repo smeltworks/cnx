@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 
-u8 main() {
+u8 entrySelfLocal() {
     u32 m <- 0;
     u32 k <- m + 1; // control
     u32 n <- n + 1; // ERROR: reads itself

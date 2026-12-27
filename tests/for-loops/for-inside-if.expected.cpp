@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "for-inside-if.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -23,7 +25,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Coverage: Section 7.4, 33.2 - for loop inside if statement
 // Tests: for loops nested inside if/else branches
-int main(void) {
+uint32_t runForIf(void) {
     uint32_t sum = 0U;
     bool condition = !false;
     if (condition == true) {

@@ -12,18 +12,18 @@
 // `HALF_WORD | 1` has no operator that can clamp or wrap, and is written as
 // its expression.
 
-bitmap32 Word {
+bitmap32 WordMacroAvr {
     LOW[16],
     HIGH[16]
 }
 
-u32 plain <- BIG_A * 2;
-Word wrapped <- BIG_A * BIG_B;
-Word doubled <- HALF_WORD + HALF_WORD;
+u32 plainMacroAvr <- BIG_A * 2;
+WordMacroAvr wrappedMacroAvr <- BIG_A * BIG_B;
+WordMacroAvr doubledMacroAvr <- HALF_WORD + HALF_WORD;
 // NEGATIVE CONTROL
-Word small <- 0x10 + 0x20;
-Word masked <- HALF_WORD | 1;
+WordMacroAvr smallMacroAvr <- 0x10 + 0x20;
+WordMacroAvr masked <- HALF_WORD | 1;
 
-u32 total() {
-    return plain + wrapped.HIGH + doubled.HIGH + small.LOW + masked.LOW;
+u32 totalMacroAvr() {
+    return plainMacroAvr + wrappedMacroAvr.HIGH + doubledMacroAvr.HIGH + smallMacroAvr.LOW + masked.LOW;
 }

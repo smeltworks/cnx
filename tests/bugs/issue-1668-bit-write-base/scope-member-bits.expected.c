@@ -14,58 +14,58 @@
 // member in the chain, a struct parameter through its pointer. The write
 // spelled the target as written: `pv.arr[1]` for `Sc__pv.arr[1]`, `S.cfg`,
 // `p.arr` on a pointer, and `this.pv.ws[1][0, 4]` dropped `.ws` altogether.
-/* Scope: Sc */
-static P Sc__pv = { .bits = 0U, .arr = {0U, 0U}, .ws = {0U, 0U} };
+/* Scope: ScScopeBits */
+static PScopeBits ScScopeBits__pv = { .bits = 0U, .arr = {0U, 0U}, .ws = {0U, 0U} };
 
-void Sc__viaThis(void) {
-    Sc__pv.ws[1] = (uint16_t)((Sc__pv.ws[1] & ~(1U << 2)) | (1U << 2));
-    Sc__pv.ws[0] = (uint16_t)((Sc__pv.ws[0] & ~(0xFU << 0)) | (9U << 0));
+void ScScopeBits__viaThis(void) {
+    ScScopeBits__pv.ws[1] = (uint16_t)((ScScopeBits__pv.ws[1] & ~(1U << 2)) | (1U << 2));
+    ScScopeBits__pv.ws[0] = (uint16_t)((ScScopeBits__pv.ws[0] & ~(0xFU << 0)) | (9U << 0));
 }
 
-void Sc__viaBareMember(void) {
-    Sc__pv.arr[1] = (uint8_t)((Sc__pv.arr[1] & ~(1U << 2)) | (1U << 2));
+void ScScopeBits__viaBareMember(void) {
+    ScScopeBits__pv.arr[1] = (uint8_t)((ScScopeBits__pv.arr[1] & ~(1U << 2)) | (1U << 2));
 }
 
-uint16_t Sc__ws(const uint32_t i) {
-    return Sc__pv.ws[i];
+uint16_t ScScopeBits__ws(const uint32_t i) {
+    return ScScopeBits__pv.ws[i];
 }
 
-uint8_t Sc__arr(const uint32_t i) {
-    return Sc__pv.arr[i];
+uint8_t ScScopeBits__arr(const uint32_t i) {
+    return ScScopeBits__pv.arr[i];
 }
 
-/* Scope: Cfg */
-P Cfg__cfg = { .bits = 0U, .arr = {0U, 0U}, .ws = {0U, 0U} };
+/* Scope: CfgScopeBits */
+PScopeBits CfgScopeBits__cfg = { .bits = 0U, .arr = {0U, 0U}, .ws = {0U, 0U} };
 
-void viaParameter(P* p) {
+void viaParameterScopeBits(PScopeBits* p) {
     p->arr[0] = (uint8_t)((p->arr[0] & ~(1U << 1)) | (1U << 1));
 }
 
-int main(void) {
-    Sc__viaThis();
-    const uint16_t w1 = Sc__ws(1U);
+uint32_t runScopeBits(void) {
+    ScScopeBits__viaThis();
+    const uint16_t w1 = ScScopeBits__ws(1U);
     if (w1 != 4) {
         return 1U;
     }
-    const uint16_t w0 = Sc__ws(0U);
+    const uint16_t w0 = ScScopeBits__ws(0U);
     if (w0 != 9) {
         return 2U;
     }
-    Sc__viaBareMember();
-    const uint8_t a1 = Sc__arr(1U);
+    ScScopeBits__viaBareMember();
+    const uint8_t a1 = ScScopeBits__arr(1U);
     if (a1 != 4) {
         return 3U;
     }
-    Cfg__cfg.bits = (uint8_t)((Cfg__cfg.bits & ~(1U << 3)) | (1U << 3));
-    if (Cfg__cfg.bits != 8) {
+    CfgScopeBits__cfg.bits = (uint8_t)((CfgScopeBits__cfg.bits & ~(1U << 3)) | (1U << 3));
+    if (CfgScopeBits__cfg.bits != 8) {
         return 4U;
     }
-    Cfg__cfg.arr[1] = (uint8_t)((Cfg__cfg.arr[1] & ~(1U << 0)) | (1U << 0));
-    if (Cfg__cfg.arr[1U] != 1) {
+    CfgScopeBits__cfg.arr[1] = (uint8_t)((CfgScopeBits__cfg.arr[1] & ~(1U << 0)) | (1U << 0));
+    if (CfgScopeBits__cfg.arr[1U] != 1) {
         return 5U;
     }
-    P local = { .bits = 0U, .arr = {0U, 0U}, .ws = {0U, 0U} };
-    viaParameter(&local);
+    PScopeBits local = { .bits = 0U, .arr = {0U, 0U}, .ws = {0U, 0U} };
+    viaParameterScopeBits(&local);
     if (local.arr[0U] != 2) {
         return 6U;
     }

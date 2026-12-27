@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t copy[4];
-extern uint8_t kept[4];
+extern uint8_t copyRedeclaredBound[4];
+extern uint8_t keptRedeclaredBound[4];
+
+/* Function prototypes */
+uint32_t runRedeclaredBound(void);
 
 #ifdef __cplusplus
 }

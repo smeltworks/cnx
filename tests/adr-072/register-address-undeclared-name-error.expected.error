@@ -1,2 +1,2 @@
-15:12 error[E0427]: 'MISSING' is not defined
-16:12 error[E0427]: 'LATER' is not defined
+15:22 error[E0427]: 'MISSING' is not defined
+16:22 error[E0427]: 'LATERUndeclared' is not defined

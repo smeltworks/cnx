@@ -6,14 +6,14 @@
  * Header file for cross-language interoperability
  */
 
-#include "word.h"
+#include "../../../../../../tests/bugs/issue-1713-target-headers/word.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const uword_t mask;
+extern const uword_t maskCortex;
 
 #ifdef __cplusplus
 }

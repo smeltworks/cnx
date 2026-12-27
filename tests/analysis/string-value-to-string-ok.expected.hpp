@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t lengthOf(const char* s);
+uint32_t lengthOfValue(const char* s);
+uint32_t runValue(void);
 
 #ifdef __cplusplus
 }

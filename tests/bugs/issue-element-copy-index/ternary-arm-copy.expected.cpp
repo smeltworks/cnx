@@ -15,22 +15,22 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-extern const float pattern[4] = {5.0, 6.0, 7.0, 8.0};
+extern const float patternTernary[4] = {5.0, 6.0, 7.0, 8.0};
 
-float first(const float values[4]) {
+float firstTernary(const float values[4]) {
     return values[0U];
 }
 
-float pick(const bool flag) {
+float pickTernary(const bool flag) {
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     float cnx_tmp0[4] = {};
     if (flag == true) {
-        give(cnx_tmp0);
+        giveArray(cnx_tmp0);
     } else {
         for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
-            cnx_tmp0[cnx_tmp1] = pattern[cnx_tmp1];
+            cnx_tmp0[cnx_tmp1] = patternTernary[cnx_tmp1];
         }
     }
-    return first(cnx_tmp0);
+    return firstTernary(cnx_tmp0);
 }

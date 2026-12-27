@@ -3,23 +3,23 @@
 // stopped the transpiler with an internal error, or wrote C that does not
 // compile.
 
-void next() {}
+void nextFu() {}
 
-void other() {}
+void otherFu() {}
 
-struct Slot {
-    next handler;
+struct SlotFu {
+    nextFu handler;
 }
 
-scope Panel {
+scope PanelFu {
     void draw() {}
 
     public void redraw() {}
 
     public void replace() {
-        draw <- other;
-        this.draw <- other;
-        global.next <- other;
+        draw <- otherFu;
+        this.draw <- otherFu;
+        global.nextFu <- otherFu;
     }
 
     // Stays silent: a local that shares its name with a function
@@ -31,25 +31,25 @@ scope Panel {
     }
 }
 
-u32 main() {
-    next <- 1;
-    next <- other;
-    next +<- 1;
-    next.count <- 1;
-    next[0] <- 1;
-    Panel.redraw <- next;
-    main <- 1;
-    for (next <- 0; Panel.count() < 3; other <- 1) {
-        Panel.replace();
+u32 entryFu() {
+    nextFu <- 1;
+    nextFu <- otherFu;
+    nextFu +<- 1;
+    nextFu.count <- 1;
+    nextFu[0] <- 1;
+    PanelFu.redraw <- nextFu;
+    entryFu <- 1;
+    for (nextFu <- 0; PanelFu.count() < 3; otherFu <- 1) {
+        PanelFu.replace();
     }
 
     // Stays silent: a variable, a field and an element that hold a function
-    mut next held <- next;
-    held <- next;
-    mut Slot slot <- { handler: next };
-    slot.handler <- next;
-    mut next[2] steps <- [next, next];
-    steps[1] <- next;
+    mut nextFu held <- nextFu;
+    held <- nextFu;
+    mut SlotFu slot <- { handler: nextFu };
+    slot.handler <- nextFu;
+    mut nextFu[2] steps <- [nextFu, nextFu];
+    steps[1] <- nextFu;
     held();
     slot.handler();
     steps[0]();

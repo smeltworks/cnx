@@ -17,11 +17,11 @@
 
 u32 main() {
     // Sample and Depth are samples.cnx's u8, so each fits a u8
-    u8 fromCall <- giveSample();
+    u8 fromCall <- giveSampleSamples();
     if (fromCall != 44) {
         return 1;
     }
-    SampleRecord sampleRecord <- { value: 5 };
+    SampleRecordSamples sampleRecord <- { value: 5 };
     u8 fromField <- sampleRecord.value;
     if (fromField != 5) {
         return 2;
@@ -30,19 +30,19 @@ u32 main() {
     if (fromScope != 0) {
         return 3;
     }
-    u8 fromGlobal <- sharedSample;
+    u8 fromGlobal <- sharedSampleSamples;
     if (fromGlobal != 7) {
         return 4;
     }
-    u8 fromChain <- giveDepth();
+    u8 fromChain <- giveDepthSamples();
     if (fromChain != 45) {
         return 5;
     }
-    u8 fromRow <- sampleRow[1];
+    u8 fromRow <- sampleRowSamples[1];
     if (fromRow != 2) {
         return 6;
     }
-    u8 fromReturned <- giveSampleRow()[1];
+    u8 fromReturned <- giveSampleRowSamples()[1];
     if (fromReturned != 4) {
         return 7;
     }
@@ -55,17 +55,17 @@ u32 main() {
     if (fieldCopy.type_element_count != 1) {
         return 9;
     }
-    u32 chainBits <- sharedDepth.type_bit_length;
+    u32 chainBits <- sharedDepthSamples.type_bit_length;
     if (chainBits != 8) {
         return 10;
     }
     // Handle is samples.cnx's pointer, so a subscript is an element
-    HandleRecord handleRecord <- makeHandleRecord();
+    HandleRecordSamples handleRecord <- makeHandleRecordSamples();
     u8 handleField <- handleRecord.data[1];
     if (handleField != 0x21) {
         return 11;
     }
-    u8 handleCall <- giveHandle()[2];
+    u8 handleCall <- giveHandleSamples()[2];
     if (handleCall != 0x32) {
         return 12;
     }
@@ -77,16 +77,16 @@ u32 main() {
 
     // Level and Height are levels.cnx's u32, so each holds 70000, and a
     // compound add saturates at a u32's limit, not a u8's
-    sharedLevel <- 200;
-    sharedLevel +<- 100;
-    if (sharedLevel != 300) {
+    sharedLevelLevels <- 200;
+    sharedLevelLevels +<- 100;
+    if (sharedLevelLevels != 300) {
         return 14;
     }
-    sharedLevel <- 70000;
-    if (sharedLevel != 70000) {
+    sharedLevelLevels <- 70000;
+    if (sharedLevelLevels != 70000) {
         return 15;
     }
-    mut LevelRecord levelRecord <- { value: 0 };
+    mut LevelRecordLevels levelRecord <- { value: 0 };
     levelRecord.value <- 70000;
     if (levelRecord.value != 70000) {
         return 16;
@@ -95,23 +95,23 @@ u32 main() {
     if (LevelBox.value != 70000) {
         return 17;
     }
-    u32 passed <- passLevel(70000);
+    u32 passed <- passLevelLevels(70000);
     if (passed != 70000) {
         return 18;
     }
-    u32 levelCall <- giveLevel();
+    u32 levelCall <- giveLevelLevels();
     if (levelCall != 70000) {
         return 19;
     }
-    sharedHeight <- 70001;
-    if (sharedHeight != 70001) {
+    sharedHeightLevels <- 70001;
+    if (sharedHeightLevels != 70001) {
         return 20;
     }
-    levelRow[1] <- 70000;
-    if (levelRow[1] != 70000) {
+    levelRowLevels[1] <- 70000;
+    if (levelRowLevels[1] != 70000) {
         return 21;
     }
-    u32 levelReturned <- giveLevelRow()[1];
+    u32 levelReturned <- giveLevelRowLevels()[1];
     if (levelReturned != 70001) {
         return 22;
     }
@@ -124,17 +124,17 @@ u32 main() {
     if (levelCopy.type_element_count != 4) {
         return 24;
     }
-    u32 heightBits <- sharedHeight.type_bit_length;
+    u32 heightBits <- sharedHeightLevels.type_bit_length;
     if (heightBits != 32) {
         return 25;
     }
     // Window is levels.cnx's pointer, so a subscript is an element
-    WindowRecord windowRecord <- makeWindowRecord();
+    WindowRecordLevels windowRecord <- makeWindowRecordLevels();
     u8 windowField <- windowRecord.data[1];
     if (windowField != 0x61) {
         return 26;
     }
-    u8 windowCall <- giveWindow()[2];
+    u8 windowCall <- giveWindowLevels()[2];
     if (windowCall != 0x72) {
         return 27;
     }

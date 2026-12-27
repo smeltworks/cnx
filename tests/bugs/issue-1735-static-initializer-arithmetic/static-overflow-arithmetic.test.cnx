@@ -9,14 +9,14 @@
 //
 // NEGATIVE CONTROL: W adds at u16, where 260 fits, and must stay silent.
 
-u8 D <- 250;
-u8 E <- D + 10;
-mut u8 M <- D + 10;
-u8[2] R <- [D, D + 10];
-u16 W <- (u16)D + 10;
+u8 DOverflowArithmetic <- 250;
+u8 EOverflowArithmetic <- DOverflowArithmetic + 10;
+mut u8 MOverflowArithmetic <- DOverflowArithmetic + 10;
+u8[2] ROverflowArithmetic <- [DOverflowArithmetic, DOverflowArithmetic + 10];
+u16 WOverflowArithmetic <- (u16)DOverflowArithmetic + 10;
 
-scope S {
-    public u8 Q <- D + 6;
+scope SOverflowArithmetic {
+    public u8 Q <- DOverflowArithmetic + 6;
 }
 
-void main() {}
+void entryOverflowArithmetic() {}

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "use-c-struct-nested.test.h"
+
 // test-execution
 // test-coverage: 30-use-c-struct-nested
 // Tests: Using C structs with nested struct members (Issue #196 fix)
@@ -24,7 +26,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-int main(void) {
+uint32_t runStructNested(void) {
     Rectangle rect = {0};
     rect.origin.x = 10;
     rect.origin.y = 20;

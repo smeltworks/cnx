@@ -14,25 +14,26 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Internal__ShownMode__LOW = 0,
-    Internal__ShownMode__HIGH = 1
-} Internal__ShownMode;
+    InternalStay__ShownMode__LOW = 0,
+    InternalStay__ShownMode__HIGH = 1
+} InternalStay__ShownMode;
 
 /* Bitmaps */
-/* Bitmap: Internal__ShownFlags
+/* Bitmap: InternalStay__ShownFlags
  *   Gamma: bit 0
  *   Spare: bits 1-7 (7 bits)
  */
-typedef uint8_t Internal__ShownFlags;
+typedef uint8_t InternalStay__ShownFlags;
 
 /* Struct definitions */
-typedef struct Internal__Shown {
+typedef struct InternalStay__Shown {
     uint32_t b;
-} Internal__Shown;
+} InternalStay__Shown;
 
 /* Function prototypes */
-uint32_t Internal__useHidden(void);
-uint32_t Internal__useShown(void);
+uint32_t InternalStay__useHidden(void);
+uint32_t InternalStay__useShown(void);
+int32_t entryStay(void);
 
 #ifdef __cplusplus
 }

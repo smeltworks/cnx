@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "width.test.h"
+
 // test-execution
 // test-adr: 024
 // #1668 (S23): a composite's ADR-044 clamp helper counts a C header's
 // integer at its C type's width. Before, 2.2 skipped the foreign leaf and
 // sized the helper by `b` alone, so `b + cU32` saturated at u8's 255.
-#include "c_int.h"
+#include "../../../../../../tests/bugs/issue-1668-c-integers/c_int.h"
 
 #include <stdint.h>
 
@@ -30,7 +32,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-int main(void) {
+uint32_t runWidt(void) {
     const uint8_t b = 200U;
     const uint32_t r = cnx_clamp_add_u32(b, cU32);
     if (r != 70200) {

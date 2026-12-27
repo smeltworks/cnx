@@ -3,22 +3,24 @@
  * A safer C for embedded systems
  */
 
+#include "config-hides-class-in-c.test.hpp"
+
 // test-cpp-only
 // test-execution
 // c-only-api-config.h hides HiddenCounter from C alone. A C++ build reads
 // counter-in-cpp.h as g++ does, class and constructor included, so the
 // initializer goes through the constructor, not a designated initializer.
-#include "lib/c-only-api-config.h"
-#include "lib/counter-in-cpp.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/c-only-api-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/counter-in-cpp.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runHidesClass(void) {
     HiddenCounter counter = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
     counter.value = 42;
     if (counter.value != 42) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

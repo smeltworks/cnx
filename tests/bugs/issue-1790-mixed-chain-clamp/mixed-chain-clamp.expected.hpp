@@ -20,10 +20,10 @@ uint32_t divideBetweenProducts(const uint32_t x, const uint32_t o, const uint32_
 uint8_t narrowProducts(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t d);
 int32_t signedProductThenDivide(const int32_t a, const int32_t b, const int32_t c);
 uint32_t wrapProductThenDivide(const uint32_t x, const uint32_t o, const uint32_t e);
-int32_t identity(const int32_t v);
+int32_t identityMixedChain(const int32_t v);
 int32_t quotientOf(const int32_t n, const int32_t d);
 int32_t remainderOf(const int32_t n, const int32_t d);
-int32_t wrapQuotient(const int32_t n, const int32_t d);
+int32_t wrapQuotientMixedChain(const int32_t n, const int32_t d);
 int32_t wrapRemainder(const int32_t n, const int32_t d);
 int32_t compoundQuotient(const int32_t n, const int32_t d);
 int32_t compoundRemainder(const int32_t n, const int32_t d);
@@ -31,7 +31,7 @@ int32_t wrapCompoundQuotient(const int32_t n, const int32_t d);
 int8_t narrowQuotient(const int8_t n, const int8_t d);
 int64_t wideQuotient(const int64_t n, const int64_t d);
 int64_t wrapWideQuotient(const int64_t n, const int64_t d);
-int32_t safeQuotient(const int32_t n, const int32_t d);
+int32_t safeQuotientMixedChain(const int32_t n, const int32_t d);
 int32_t wrapSafeQuotient(const int32_t n, const int32_t d);
 int32_t safeOutput(const int32_t n, const int32_t d);
 int32_t wrapSafeRemainder(const int32_t n, const int32_t d);
@@ -40,7 +40,8 @@ int8_t wrapNarrowQuotient(const int8_t n, const int8_t d);
 int16_t wrapShortQuotient(const int16_t n, const int16_t d);
 int64_t wideRemainder(const int64_t n, const int64_t d);
 int64_t wrapWideRemainder(const int64_t n, const int64_t d);
-int32_t safeRemainder(const int32_t n, const int32_t d);
+int32_t safeRemainderMixedChain(const int32_t n, const int32_t d);
+uint32_t runMixedChain(void);
 
 #ifdef __cplusplus
 }

@@ -14,24 +14,27 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__A = 0,
-    Mode__B = 1,
-    Mode__C = 2
-} Mode;
+    ModeRow__A = 0,
+    ModeRow__B = 1,
+    ModeRow__C = 2
+} ModeRow;
 
 /* Bitmaps */
-/* Bitmap: Fl
+/* Bitmap: FlRow
  *   on: bit 0
  *   mode: bits 1-3 (3 bits)
  *   rest: bits 4-7 (4 bits)
  */
-typedef uint8_t Fl;
+typedef uint8_t FlRow;
 
 /* Struct definitions */
-typedef struct Cfg {
+typedef struct CfgRow {
     uint32_t a;
     uint8_t b;
-} Cfg;
+} CfgRow;
+
+/* Function prototypes */
+uint32_t runRow(void);
 
 #ifdef __cplusplus
 }

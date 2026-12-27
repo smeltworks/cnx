@@ -1,8 +1,8 @@
-29:32 error[E0866]: Array size mismatch: declared [3] but the initializer has 2 element(s)
+29:37 error[E0866]: Array size mismatch: declared [3] but the initializer has 2 element(s)
        help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).
-31:34 error[E0866]: An array must be given a list, not '5'
+31:39 error[E0866]: An array must be given a list, not '5'
        help: Write the elements out in brackets, or set them one at a time (ADR-035).
-38:9 error[E0866]: Array size mismatch: declared [3] but the initializer has 2 element(s)
+38:14 error[E0866]: Array size mismatch: declared [3] but the initializer has 2 element(s)
        help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).
 46:14 error[E0866]: Array size mismatch: declared [3] but the initializer has 2 element(s)
        help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).

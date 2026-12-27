@@ -5,16 +5,18 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "blank-behind-backslash.test.hpp"
+
 // test-execution
 // test-no-warnings
 // A header's line that ends in a backslash goes on in the next one, blanks
 // behind the backslash or none. cnx read neither the file such an #include
 // names (a false E0422) nor the parameter such a #define adds (a false E0982).
-#include "vendor.h"
+#include "../../../../../../tests/bugs/issue-header-line-splice/vendor.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runBlank(void) {
     const vendor_size_t size = { .width = 3U, .height = 4U };
     const uint32_t area = vendor_area(size);
     if (area != 12) {

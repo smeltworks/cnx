@@ -3,7 +3,7 @@
 // An expression whose operands were all parameters counted none of them, so
 // it emitted plain C and wrapped (200 + 100 was 44), and a compound
 // assignment to a parameter wrapped because its target had no behavior.
-u8 add(u8 a, u8 b) {
+u8 addClamps(u8 a, u8 b) {
     u8 x <- a + b;
     return x;
 }
@@ -33,14 +33,14 @@ u8 addToLocal(u8 a) {
 
 // NEGATIVE CONTROL: a compound follows its operands' modifiers (ADR-044),
 // and with the target and the parameter both `wrap` this one wraps
-u8 wrapped(wrap u8 b) {
+u8 wrappedClamps(wrap u8 b) {
     mut wrap u8 w <- 200;
     w +<- b;
     return w;
 }
 
-u32 main() {
-    u8 s <- add(200, 100);
+u32 runClamps() {
+    u8 s <- addClamps(200, 100);
     if (s != 255) {
         return 1;
     }
@@ -61,7 +61,7 @@ u32 main() {
     if (l != 255) {
         return 5;
     }
-    u8 w <- wrapped(100);
+    u8 w <- wrappedClamps(100);
     if (w != 44) {
         return 6;
     }

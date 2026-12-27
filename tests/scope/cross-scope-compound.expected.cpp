@@ -25,28 +25,28 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 // test-execution
 // Test: Compound assignment with cross-scope access
 // Tests global.OtherScope.var +<- value pattern (ADR-016)
-/* Scope: Counter */
-int32_t Counter__value = 100;
-int32_t Counter__data[3] = {};
+/* Scope: CounterScop */
+int32_t CounterScop__value = 100;
+int32_t CounterScop__data[3] = {};
 
-/* Scope: Manager */
+/* Scope: ManagerScop */
 
-void Manager__incrementCounter(void) {
-    Counter__value = cnx_clamp_add_i32(Counter__value, 50);
+void ManagerScop__incrementCounter(void) {
+    CounterScop__value = cnx_clamp_add_i32(CounterScop__value, 50);
 }
 
-void Manager__incrementCounterArray(void) {
-    Counter__data[0] = 10;
-    Counter__data[0] = cnx_clamp_add_i32(Counter__data[0], 5);
+void ManagerScop__incrementCounterArray(void) {
+    CounterScop__data[0] = 10;
+    CounterScop__data[0] = cnx_clamp_add_i32(CounterScop__data[0], 5);
 }
 
-int main(void) {
-    Manager__incrementCounter();
-    Manager__incrementCounterArray();
-    if (Counter__value != 150) {
+uint32_t runScop(void) {
+    ManagerScop__incrementCounter();
+    ManagerScop__incrementCounterArray();
+    if (CounterScop__value != 150) {
         return 1U;
     }
-    if (Counter__data[0U] != 15) {
+    if (CounterScop__data[0U] != 15) {
         return 2U;
     }
     return 0U;

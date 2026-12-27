@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t LIMIT;
+extern const uint8_t LIMITLocalShadow;
 
 /* Function prototypes */
-uint32_t shadowed(const uint8_t s);
+uint32_t shadowedLocalShadow(const uint8_t s);
+uint32_t runLocalShadow(void);
 
 #ifdef __cplusplus
 }

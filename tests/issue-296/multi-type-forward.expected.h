@@ -6,18 +6,20 @@
  * Header file for cross-language interoperability
  */
 
-#include <multi-type-forward-types.h>
+#include <stdint.h>
+#include <issue-296/multi-type-forward-types.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void DeviceManager__configure(const DeviceConfig* newConfig);
-DeviceConfig DeviceManager__getConfig(void);
-void DeviceManager__setStatus(const DeviceStatus* newStatus);
-DeviceStatus DeviceManager__getStatus(void);
-EDeviceState DeviceManager__getState(void);
+void DeviceManager__configure(const DeviceConfigMulti* newConfig);
+DeviceConfigMulti DeviceManager__getConfig(void);
+void DeviceManager__setStatus(const DeviceStatusMulti* newStatus);
+DeviceStatusMulti DeviceManager__getStatus(void);
+EDeviceStateMulti DeviceManager__getState(void);
+uint32_t runMultiType(void);
 
 #ifdef __cplusplus
 }

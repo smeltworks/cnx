@@ -8,15 +8,15 @@
 
 void finished() {}
 
-i32 twice(i32 value) {
+i32 twiceC(i32 value) {
     return value * 2;
 }
 
-i32 call(i32 count) {
+i32 callC(i32 count) {
     on_done(0);
     i32 wrong <- apply(count, 3);
 
     on_done(finished);
-    i32 right <- apply(twice, 3);
+    i32 right <- apply(twiceC, 3);
     return wrong + right;
 }

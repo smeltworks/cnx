@@ -7,7 +7,7 @@
 #pragma target cortex-m7
 #include <Arduino.h>
 
-scope CriticalTest {
+scope CriticalTestArduino {
     atomic bool flag <- false;
     mut u8 value <- 0;
 

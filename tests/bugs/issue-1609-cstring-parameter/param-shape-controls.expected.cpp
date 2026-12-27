@@ -31,39 +31,39 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // `u32` local still bit-indexes (ADR-007, ADR-071, ADR-045). Asserted
 // by the snapshots beside this file; the marker holds every unit this
 // fixture generates to `-O3 -Wall -Wextra -Werror`.
-uint32_t total = 0U;
+uint32_t totalControls = 0U;
 
-void keep(const uint32_t value, uint32_t& counter, const char* name) {
+void keepControls(const uint32_t value, uint32_t& counter, const char* name) {
     counter = value;
-    total = counter;
+    totalControls = counter;
     if (strcmp(name, "ready") == 0) {
-        total = cnx_clamp_add_u32(total, 1U);
+        totalControls = cnx_clamp_add_u32(totalControls, 1U);
     }
 }
 
-void gather(const char* label) {
+void gatherControls(const char* label) {
     if (strcmp(label, "ready") == 0) {
-        total = cnx_clamp_add_u32(total, 2U);
+        totalControls = cnx_clamp_add_u32(totalControls, 2U);
     }
 }
 
-uint32_t pick(void) {
+uint32_t pickControls(void) {
     const uint32_t local = 5U;
     return ((local) & 0x1U);
 }
 
-int main(void) {
+uint32_t runControls(void) {
     uint32_t held = 0U;
     const char text[9] = "ready";
     const char* word = "ready";
-    keep(3U, held, text);
+    keepControls(3U, held, text);
     if (held != 3) {
-        return 2;
+        return 2U;
     }
-    gather(word);
-    total = cnx_clamp_add_u32(total, pick());
-    if (total != 7) {
-        return 1;
+    gatherControls(word);
+    totalControls = cnx_clamp_add_u32(totalControls, pickControls());
+    if (totalControls != 7) {
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

@@ -1,12 +1,12 @@
 // test-error
 // Tests: a quoted condition drops its comment (#1991 review); SourceSpelling.test pins the line break, which the formatter joins here
-u8 getLimit() {
+u8 getLimitMessage() {
     return 3;
 }
 
-void main() {
+void entryMessage() {
     u8 i <- 1;
-    if (i < /* the limit */ getLimit() && i > 0) {
+    if (i < /* the limit */ getLimitMessage() && i > 0) {
         i <- 2;
     }
 }

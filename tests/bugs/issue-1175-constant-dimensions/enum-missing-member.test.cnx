@@ -6,13 +6,13 @@
 //
 // NEGATIVE CONTROL: `C`, which names a member F has.
 
-enum F {
+enum FMissingMember {
     X
 }
-enum E {
+enum EMissingMember {
     A,
-    B <- F.NOPE,
-    C <- (i32)F.X + 1
+    B <- FMissingMember.NOPE,
+    C <- (i32)FMissingMember.X + 1
 }
 
-void main() {}
+void entryMissingMember() {}

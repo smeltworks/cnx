@@ -9,8 +9,8 @@
 #include <string.h>
 
 // ADR-045: Test string .capacity property (compile-time constant)
-extern const char message[65] = "Hello";
+extern const char messageCapacity[65] = "Hello";
 
-void test(void) {
+void testCapacity(void) {
     const uint32_t cap = 64;
 }

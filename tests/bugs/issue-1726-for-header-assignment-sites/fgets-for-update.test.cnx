@@ -2,12 +2,12 @@
 // same statement is: the condition checks it, so it is not E0901.
 #include <stdio.h>
 
-mut string<64> buffer;
+mut string<64> bufferFgets;
 
-u32 main() {
-    mut cstring c_line <- fgets(buffer, buffer.size, stdin);
+u32 entryFgets() {
+    mut cstring c_line <- fgets(bufferFgets, bufferFgets.size, stdin);
     mut u32 lines <- 0;
-    for (; c_line != C_NULL; c_line <- fgets(buffer, buffer.size, stdin)) {
+    for (; c_line != C_NULL; c_line <- fgets(bufferFgets, bufferFgets.size, stdin)) {
         lines +<- 1;
     }
     return 0;

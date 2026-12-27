@@ -7,33 +7,33 @@
  */
 
 #include <stdint.h>
-#include "handler_sizes.h"
+#include "../../../../../../tests/bugs/issue-1283-adr029-init-at-declaration/handler_sizes.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*onSample_fp)(const uint32_t);
+typedef uint32_t (*onSampleSized_fp)(const uint32_t);
 
 /* Struct definitions */
-typedef struct Inner {
-    onSample_fp handler;
-} Inner;
-typedef struct Bank {
-    onSample_fp handlers[N_HANDLERS];
-    Inner inners[N_INNERS];
-} Bank;
+typedef struct InnerSized {
+    onSampleSized_fp handler;
+} InnerSized;
+typedef struct BankSized {
+    onSampleSized_fp handlers[N_HANDLERS];
+    InnerSized inners[N_INNERS];
+} BankSized;
 
 /* External variables */
-extern Bank globalBank;
-extern Bank b;
+extern BankSized globalBankSized;
+extern BankSized bSized;
 
 /* Function prototypes */
-uint32_t onSample(const uint32_t input);
+uint32_t onSampleSized(const uint32_t input);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Inner Inner_init(void);
-Bank Bank_init(void);
+InnerSized InnerSized_init(void);
+BankSized BankSized_init(void);
 
 #ifdef __cplusplus
 }

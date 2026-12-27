@@ -5,11 +5,11 @@
 // is a value of its own callback type and no other (ADR-029), which says more
 // than that it is not a string (E0923). NEGATIVE CONTROL: a string into a
 // string<N> stays silent.
-u32 helper() {
+u32 helperReport() {
     return 7;
 }
 
-void main() {
-    string<8> named <- helper;
+void entryReport() {
+    string<8> named <- helperReport;
     string<8> greeting <- "hi";
 }

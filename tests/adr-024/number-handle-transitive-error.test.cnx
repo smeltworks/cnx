@@ -5,7 +5,7 @@
 
 Dev noDevice <- 0;
 
-scope Port {
+scope PortHandle {
     Dev member <- 0;
 
     public void reset() {
@@ -13,7 +13,7 @@ scope Port {
     }
 }
 
-void run() {
+void runHandle() {
     Dev zero <- 0;
     // A handle from C, and then a number made from it
     Dev opened <- dev_open();

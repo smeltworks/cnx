@@ -23,12 +23,12 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // test-execution
 // ADR-013 + ADR-044: Const clamp u8 combination
 // Tests: const clamp u8 declaration and read access
-extern const uint8_t MAX_VALUE = 255U;
+extern const uint8_t MAX_VALUEU8 = 255U;
 
 extern const uint8_t MID_VALUE = 128U;
 
-int main(void) {
-    const uint8_t maxVal = MAX_VALUE;
+uint32_t runU8(void) {
+    const uint8_t maxVal = MAX_VALUEU8;
     if (maxVal != 255) {
         return 1U;
     }
@@ -36,7 +36,7 @@ int main(void) {
     if (midVal != 128) {
         return 2U;
     }
-    const uint8_t diff = cnx_clamp_sub_u8(MAX_VALUE, MID_VALUE);
+    const uint8_t diff = cnx_clamp_sub_u8(MAX_VALUEU8, MID_VALUE);
     if (diff != 127) {
         return 3U;
     }

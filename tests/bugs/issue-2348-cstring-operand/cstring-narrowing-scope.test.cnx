@@ -4,22 +4,22 @@
 // branch and after the if.
 #include <string.h>
 
-string<32> haystack <- "hello hello";
-mut u64 n;
-mut bool b;
+string<32> haystackNarrowingScope <- "hello hello";
+mut u64 nNarrowingScope;
+mut bool bNarrowingScope;
 
-void main() {
-    cstring c_pos <- strstr(haystack, "lo");
+void entryNarrowingScope() {
+    cstring c_pos <- strstr(haystackNarrowingScope, "lo");
     if (c_pos != C_NULL) {
-        n <- strlen(c_pos);
+        nNarrowingScope <- strlen(c_pos);
     } else {
-        n <- strlen(c_pos);
+        nNarrowingScope <- strlen(c_pos);
     }
-    n <- strlen(c_pos);
-    b <- c_pos != C_NULL || strlen(c_pos) > 0;
-    b <- c_pos = C_NULL && strlen(c_pos) > 0;
-    n <- (c_pos != C_NULL) ? 0 : strlen(c_pos);
-    if (c_pos != C_NULL || n > 0) {
-        n <- strlen(c_pos);
+    nNarrowingScope <- strlen(c_pos);
+    bNarrowingScope <- c_pos != C_NULL || strlen(c_pos) > 0;
+    bNarrowingScope <- c_pos = C_NULL && strlen(c_pos) > 0;
+    nNarrowingScope <- (c_pos != C_NULL) ? 0 : strlen(c_pos);
+    if (c_pos != C_NULL || nNarrowingScope > 0) {
+        nNarrowingScope <- strlen(c_pos);
     }
 }

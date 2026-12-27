@@ -11,117 +11,117 @@
 
 // NEGATIVE CONTROL -- the same imported names used correctly: distinct
 // imported const values and an imported enum covered completely.
-void okImported(u8 v, ELevel l) {
+void okImportedCodes(u8 v, ELevelDeclarations l) {
     switch (v) {
-        case LEVEL_A {}
-        case LEVEL_C {}
+        case LEVEL_ADeclarations {}
+        case LEVEL_CDeclarations {}
         default {}
     }
     switch (l) {
-        case ELevel.LOW {}
-        case ELevel.MID {}
-        case ELevel.HIGH {}
+        case ELevelDeclarations.LOW {}
+        case ELevelDeclarations.MID {}
+        case ELevelDeclarations.HIGH {}
     }
 }
 
-void fnBool() {
-    switch (levelFlag) {
+void fnBoolCodes() {
+    switch (levelFlagDeclarations) {
         case 0 {}
         case 1 {}
     }
 }
 
-void fnSingle(ELevel l) {
+void fnSingleCodes(ELevelDeclarations l) {
     switch (l) {
-        case ELevel.LOW {}
+        case ELevelDeclarations.LOW {}
     }
 }
 
-void fnDuplicate(u8 v) {
+void fnDuplicateCodes(u8 v) {
     switch (v) {
-        case LEVEL_A {}
-        case LEVEL_B {}
+        case LEVEL_ADeclarations {}
+        case LEVEL_BDeclarations {}
         default {}
     }
 }
 
-void fnNonExhaustive(ELevel l) {
+void fnNonExhaustiveCodes(ELevelDeclarations l) {
     switch (l) {
-        case ELevel.LOW {}
-        case ELevel.MID {}
+        case ELevelDeclarations.LOW {}
+        case ELevelDeclarations.MID {}
     }
 }
 
-void fnNotConstant(u8 v) {
+void fnNotConstantCodes(u8 v) {
     switch (v) {
-        case levelSetting {}
+        case levelSettingDeclarations {}
         case 2 {}
         default {}
     }
 }
 
-scope Panel {
+scope PanelCodes {
     public void mBool() {
-        switch (global.levelFlag) {
+        switch (global.levelFlagDeclarations) {
             case 0 {}
             case 1 {}
         }
     }
 
-    public void mSingle(ELevel l) {
+    public void mSingle(ELevelDeclarations l) {
         switch (l) {
-            case ELevel.LOW {}
+            case ELevelDeclarations.LOW {}
         }
     }
 
     public void mDuplicate(u8 v) {
         switch (v) {
-            case global.LEVEL_A {}
-            case global.LEVEL_B {}
+            case global.LEVEL_ADeclarations {}
+            case global.LEVEL_BDeclarations {}
             default {}
         }
     }
 
-    public void mNonExhaustive(ELevel l) {
+    public void mNonExhaustive(ELevelDeclarations l) {
         switch (l) {
-            case ELevel.LOW {}
-            case ELevel.MID {}
+            case ELevelDeclarations.LOW {}
+            case ELevelDeclarations.MID {}
         }
     }
 
     public void mNotConstant(u8 v) {
         switch (v) {
-            case global.levelSetting {}
+            case global.levelSettingDeclarations {}
             case 2 {}
             default {}
         }
     }
 }
 
-void fnNoDefault() {
-    switch (levelSetting) {
+void fnNoDefaultCodes() {
+    switch (levelSettingDeclarations) {
         case 1 {}
         case 2 {}
     }
 }
 
-void fnCountedDefault() {
-    switch (levelSetting) {
+void fnCountedDefaultCodes() {
+    switch (levelSettingDeclarations) {
         case 1 {}
         default(1) {}
     }
 }
 
-scope Board {
+scope BoardCodes {
     public void mNoDefault() {
-        switch (global.levelSetting) {
+        switch (global.levelSettingDeclarations) {
             case 1 {}
             case 2 {}
         }
     }
 
     public void mCountedDefault() {
-        switch (global.levelSetting) {
+        switch (global.levelSettingDeclarations) {
             case 1 {}
             default(1) {}
         }

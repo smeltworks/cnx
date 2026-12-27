@@ -5,19 +5,19 @@
 // rejected both; four fixtures caught it. This one is here so that cannot
 // silently return: it EXECUTES, and asserts the widths.
 
-enum Color {
+enum ColorEnumBitmap {
     RED,
     GREEN
 }
 
-bitmap16 Flags {
+bitmap16 FlagsEnumBitmap {
     Mode[4],
     Status[4],
     Counter[8]
 }
 
-u32 main() {
-    Color c <- Color.RED;
+u32 runEnumBitmap() {
+    ColorEnumBitmap c <- ColorEnumBitmap.RED;
     if (c.type_bit_length != 1) {
         return 1;
     }
@@ -25,7 +25,7 @@ u32 main() {
         return 2;
     }
 
-    mut Flags f;
+    mut FlagsEnumBitmap f;
     f.Mode <- 1;
     if (f.type_bit_length != 16) {
         return 3;

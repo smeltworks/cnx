@@ -31,7 +31,7 @@ void updateContainer(mut PtrCast.Container c, u32 newCount) {
     c.inner.value <- newCount * 10;
 }
 
-u32 main() {
+u32 runPointerCast() {
     // Test struct parameter passing
     mut PtrCast.Data d <- { value: 100, flags: 0x0F };
     modifyData(d);

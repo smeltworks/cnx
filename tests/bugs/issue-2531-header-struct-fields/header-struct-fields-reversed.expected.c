@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "header-struct-fields-reversed.test.h"
+
 // test-execution
 // Issue #2531: a header struct named in a cnx declaration has the fields its
 // declaring file's own headers give it, in a file that reads the declaration.
@@ -42,37 +44,37 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-int main(void) {
-    sharedPack = (Pack){ .level = 70000U, .named = 70001U, .inner = (Inner){ .low = 9U }, .flags = 4000U, .mode = 5U, .kind = 0U, .bytes = {0U, 0U, 0U, 0U}, .samples = {0U, 0U, 0U}, .reader = readNothing, .check = checkNothing };
-    if (sharedPack.level != 70000) {
+uint32_t runHeaderReversed(void) {
+    sharedPackPacks = (Pack){ .level = 70000U, .named = 70001U, .inner = (Inner){ .low = 9U }, .flags = 4000U, .mode = 5U, .kind = 0U, .bytes = {0U, 0U, 0U, 0U}, .samples = {0U, 0U, 0U}, .reader = readNothingPacks, .check = checkNothingPacks };
+    if (sharedPackPacks.level != 70000) {
         return 1U;
     }
-    if (sharedPack.named != 70001) {
+    if (sharedPackPacks.named != 70001) {
         return 2U;
     }
-    if (sharedPack.inner.low != 9) {
+    if (sharedPackPacks.inner.low != 9) {
         return 3U;
     }
-    if (sharedPack.flags != 4000) {
+    if (sharedPackPacks.flags != 4000) {
         return 4U;
     }
-    sharedPack.level = cnx_clamp_add_u32(sharedPack.level, 100U);
-    if (sharedPack.level != 70100) {
+    sharedPackPacks.level = cnx_clamp_add_u32(sharedPackPacks.level, 100U);
+    if (sharedPackPacks.level != 70100) {
         return 5U;
     }
-    sharedPack.mode = cnx_clamp_add_u8(sharedPack.mode, 50U);
-    if (sharedPack.mode != 55) {
+    sharedPackPacks.mode = cnx_clamp_add_u8(sharedPackPacks.mode, 50U);
+    if (sharedPackPacks.mode != 55) {
         return 6U;
     }
     PackBox__pack.level = 70002U;
     if (PackBox__pack.level != 70002) {
         return 7U;
     }
-    packRecord.pack.level = 70003U;
-    if (packRecord.pack.level != 70003) {
+    packRecordPacks.pack.level = 70003U;
+    if (packRecordPacks.pack.level != 70003) {
         return 8U;
     }
-    const uint32_t called = givePack().level;
+    const uint32_t called = givePackPacks().level;
     if (called != 70004) {
         return 9U;
     }
@@ -100,20 +102,20 @@ int main(void) {
     if (byteCount != 4) {
         return 15U;
     }
-    sharedCrate.level = 200U;
-    sharedCrate.level = cnx_clamp_add_u8(sharedCrate.level, 50U);
-    if (sharedCrate.level != 250) {
+    sharedCrateCrates.level = 200U;
+    sharedCrateCrates.level = cnx_clamp_add_u8(sharedCrateCrates.level, 50U);
+    if (sharedCrateCrates.level != 250) {
         return 16U;
     }
     CrateBox__crate.level = 201U;
     if (CrateBox__crate.level != 201) {
         return 17U;
     }
-    crateRecord.crate.level = 202U;
-    if (crateRecord.crate.level != 202) {
+    crateRecordCrates.crate.level = 202U;
+    if (crateRecordCrates.crate.level != 202) {
         return 18U;
     }
-    const uint32_t crateCalled = giveCrate().level;
+    const uint32_t crateCalled = giveCrateCrates().level;
     if (crateCalled != 203) {
         return 19U;
     }

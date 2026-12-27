@@ -13,26 +13,26 @@
 // instance fixes it at an address. The address and every offset are
 // compile-time constants, so the macros hold plain numbers -- no runtime
 // arithmetic -- and each instance gets its own `NAME__MEMBER` macros.
-const uint32_t GPIO_BASE = 0x401B8000U;
+const uint32_t GPIO_BASEInstances = 0x401B8000U;
 
 const uint32_t ISR_OFFSET = 0x18U;
 
 // A vendor-style (CMSIS) type name is allowed, not required
-/* Scope: Motor */
+/* Scope: MotorInstances */
 
 
 
-void Motor__stop(void) {
-    Motor__PWM__DUTY = 0U;
+void MotorInstances__stop(void) {
+    MotorInstances__PWM__DUTY = 0U;
 }
 
-int main(void) {
-    GPIO1__DR = 1U;
-    GPIO2__DR = 2U;
-    const uint32_t pins = GPIO1__PSR;
-    GPIO1__ISR = 0x01U;
-    GPIO2__DR_SET = pins;
-    UART0__DATA = 0x41U;
-    const uint8_t status = UART0__STATUS;
-    Motor__stop();
+void entryInstances(void) {
+    GPIO1Instances__DR = 1U;
+    GPIO2Instances__DR = 2U;
+    const uint32_t pins = GPIO1Instances__PSR;
+    GPIO1Instances__ISR = 0x01U;
+    GPIO2Instances__DR_SET = pins;
+    UART0Instances__DATA = 0x41U;
+    const uint8_t status = UART0Instances__STATUS;
+    MotorInstances__stop();
 }

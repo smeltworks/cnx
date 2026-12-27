@@ -4,16 +4,16 @@
 // parameter (ADR-071 Decision 2).
 #include "lib/chars.h"
 
-mut string<8> buffer <- "hello";
-mut i32 first;
+mut string<8> bufferBuiltWrite <- "hello";
+mut i32 firstBuiltWrite;
 
-u32 main() {
-    chars_upper(buffer + "!");
-    chars_upper(buffer[1, 3]);
+u32 entryBuiltWrite() {
+    chars_upper(bufferBuiltWrite + "!");
+    chars_upper(bufferBuiltWrite[1, 3]);
     // A typedef of char* is written through too
-    chars_lower(buffer + "!");
+    chars_lower(bufferBuiltWrite + "!");
     // Controls: a const char* is built, and a whole string is passed
-    first <- chars_first(buffer + "!");
-    chars_upper(buffer);
+    firstBuiltWrite <- chars_first(bufferBuiltWrite + "!");
+    chars_upper(bufferBuiltWrite);
     return 0;
 }

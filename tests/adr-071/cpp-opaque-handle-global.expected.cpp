@@ -12,6 +12,6 @@
 // g++ rejects beside an initializer ("initialized and declared 'extern'").
 // ADR-015 makes a read before any write E0381, so the snapshot asserts the
 // declaration and the C++ compile asserts g++ accepts it.
-#include "opaque-dev.h"
+#include "../../../../../tests/adr-071/opaque-dev.h"
 
-const Dev* G = nullptr;
+const Dev* GGlobal = nullptr;

@@ -6,7 +6,7 @@
 // E0895, `byte_of(plain)` for a `byte_t plain` included.
 #include "pointee-names.h"
 
-i32 main() {
+u32 runPointee() {
     byte_t plain <- 3;
     u32 plainValue <- byte_of(plain);
     if (plainValue != 3) {

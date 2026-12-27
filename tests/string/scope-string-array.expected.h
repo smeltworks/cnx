@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Lab__codeLength(const uint32_t i);
-uint32_t Lab__lengthOf(const uint32_t i);
+uint32_t LabScopeString__codeLength(const uint32_t i);
+uint32_t LabScopeString__lengthOf(const uint32_t i);
+uint32_t runScopeString(void);
 
 #ifdef __cplusplus
 }

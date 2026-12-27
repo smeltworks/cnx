@@ -5,7 +5,7 @@
 
 #include "bitmap-operation-computed-type.test.hpp"
 
-#include "wide_divisor.h"
+#include "../../../../../tests/bitmap/wide_divisor.h"
 
 
 #include <stdint.h>
@@ -48,77 +48,77 @@ uint16_t halfAtRunTime(const uint16_t value) {
     return value;
 }
 
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeComputed(const uint8_t value) {
     return value;
 }
 
-int64_t wideAtRunTime(const int64_t value) {
+int64_t wideAtRunTimeComputed(const int64_t value) {
     return value;
 }
 
-int main(void) {
-    const Word literal = cnx_clamp_mul_u32(0xFFFF, 0xFFFF);
+uint32_t runComputed(void) {
+    const WordComputed literal = cnx_clamp_mul_u32(0xFFFF, 0xFFFF);
     if (literal != 0xFFFE0001) {
         return 1U;
     }
-    const Word named = cnx_clamp_mul_u32(HALF_A, HALF_B);
+    const WordComputed named = cnx_clamp_mul_u32(HALF_A, HALF_B);
     if (named != 0xFFFE0001) {
         return 2U;
     }
     const uint16_t a = halfAtRunTime(0xFFFFU);
     const uint16_t b = halfAtRunTime(0xFFFFU);
-    const Word product = cnx_clamp_mul_u32(a, b);
+    const WordComputed product = cnx_clamp_mul_u32(a, b);
     if (product != 0xFFFE0001) {
         return 3U;
     }
-    const Byte p = atRunTime(0xFFU);
-    const int64_t negative = wideAtRunTime(-1);
-    const Byte quotient = static_cast<uint8_t>(static_cast<uint64_t>(p) / static_cast<uint64_t>(negative));
+    const ByteComputed p = atRunTimeComputed(0xFFU);
+    const int64_t negative = wideAtRunTimeComputed(-1);
+    const ByteComputed quotient = static_cast<uint8_t>(static_cast<uint64_t>(p) / static_cast<uint64_t>(negative));
     if (quotient != 0x00) {
         return 4U;
     }
-    Byte compound = atRunTime(0xFFU);
+    ByteComputed compound = atRunTimeComputed(0xFFU);
     compound = static_cast<uint8_t>(static_cast<uint64_t>(compound) / static_cast<uint64_t>(negative));
     if (compound != 0x00) {
         return 5U;
     }
-    const Byte called = static_cast<uint8_t>(static_cast<uint64_t>(p) / static_cast<uint64_t>(wideAtRunTime(-1)));
+    const ByteComputed called = static_cast<uint8_t>(static_cast<uint64_t>(p) / static_cast<uint64_t>(wideAtRunTimeComputed(-1)));
     if (called != 0x00) {
         return 6U;
     }
-    const int64_t above = wideAtRunTime(0x100000001);
-    const Byte uncut = static_cast<uint8_t>(static_cast<uint64_t>(p) / static_cast<uint64_t>(above));
+    const int64_t above = wideAtRunTimeComputed(0x100000001);
+    const ByteComputed uncut = static_cast<uint8_t>(static_cast<uint64_t>(p) / static_cast<uint64_t>(above));
     if (uncut != 0x00) {
         return 8U;
     }
-    const Byte literalQuotient = static_cast<uint8_t>(static_cast<uint64_t>(p) / static_cast<uint64_t>(0x100000001));
+    const ByteComputed literalQuotient = static_cast<uint8_t>(static_cast<uint64_t>(p) / static_cast<uint64_t>(0x100000001));
     if (literalQuotient != 0x00) {
         return 10U;
     }
-    const Byte literalRemainder = static_cast<uint8_t>(static_cast<uint64_t>(p) % static_cast<uint64_t>(0x100000000));
+    const ByteComputed literalRemainder = static_cast<uint8_t>(static_cast<uint64_t>(p) % static_cast<uint64_t>(0x100000000));
     if (literalRemainder != 0xFF) {
         return 11U;
     }
-    Byte literalCompound = atRunTime(0xFFU);
+    ByteComputed literalCompound = atRunTimeComputed(0xFFU);
     literalCompound = static_cast<uint8_t>(static_cast<uint64_t>(literalCompound) / static_cast<uint64_t>(0x100000001));
     if (literalCompound != 0x00) {
         return 12U;
     }
-    const Byte viaMacro = static_cast<uint8_t>(static_cast<uint64_t>(p) / static_cast<uint64_t>(WIDE_DIVISOR));
+    const ByteComputed viaMacro = static_cast<uint8_t>(static_cast<uint64_t>(p) / static_cast<uint64_t>(WIDE_DIVISOR));
     if (viaMacro != 0x00) {
         return 13U;
     }
-    const uint8_t count = atRunTime(4U);
-    const Byte shifted = static_cast<uint8_t>(static_cast<uint32_t>(p) << count);
+    const uint8_t count = atRunTimeComputed(4U);
+    const ByteComputed shifted = static_cast<uint8_t>(static_cast<uint32_t>(p) << count);
     if (shifted != 0xF0) {
         return 7U;
     }
     const uint64_t wideCount = 4ULL;
-    const Byte wideShifted = static_cast<uint8_t>(static_cast<uint32_t>(p) << wideCount);
+    const ByteComputed wideShifted = static_cast<uint8_t>(static_cast<uint32_t>(p) << wideCount);
     if (wideShifted != 0xF0) {
         return 14U;
     }
-    Byte compoundShifted = atRunTime(0xFFU);
+    ByteComputed compoundShifted = atRunTimeComputed(0xFFU);
     compoundShifted = static_cast<uint8_t>(static_cast<uint32_t>(compoundShifted) >> wideCount);
     if (compoundShifted != 0x0F) {
         return 9U;

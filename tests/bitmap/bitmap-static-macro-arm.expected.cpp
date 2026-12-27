@@ -5,7 +5,7 @@
 
 #include "bitmap-static-macro-arm.test.hpp"
 
-#include "unknown_width_macros.h"
+#include "../../../../../tests/bitmap/unknown_width_macros.h"
 
 #include <stdint.h>
 
@@ -53,7 +53,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeStaticArm[2U] = {0U, 2U};
 
 // test-execution
 // test-no-warnings
@@ -65,26 +65,26 @@ static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
 // arm folded, and C does not evaluate the other.
 // NEGATIVE CONTROL: `tests/bitmap/bitmap-static-operation-unknown-error`
 // has the same conditionals with the macro's arm selected, each E0909, and
-// `INTEGER` here is the `u8` that settles the same way.
-extern const uint8_t INTEGER = 3U;
+// `INTEGERStaticArm` here is the `u8` that settles the same way.
+extern const uint8_t INTEGERStaticArm = 3U;
 
-extern const Plain FIRST_KNOWN = (1 == 1) ? 0x3U : static_cast<uint8_t>(static_cast<uint64_t>(CAST_ONE) | static_cast<uint64_t>(0x01));
+extern const PlainStaticArm FIRST_KNOWNStaticArm = (1 == 1) ? 0x3U : static_cast<uint8_t>(static_cast<uint64_t>(CAST_ONE) | static_cast<uint64_t>(0x01));
 
-extern const Plain FIRST_ALONE = (1 == 1) ? 0x3U : CAST_ONE;
+extern const PlainStaticArm FIRST_ALONE = (1 == 1) ? 0x3U : CAST_ONE;
 
-extern const Plain SECOND_KNOWN = (1 == 0) ? static_cast<uint8_t>(static_cast<uint64_t>(CAST_ONE) | static_cast<uint64_t>(0x01)) : 0xCU;
+extern const PlainStaticArm SECOND_KNOWN = (1 == 0) ? static_cast<uint8_t>(static_cast<uint64_t>(CAST_ONE) | static_cast<uint64_t>(0x01)) : 0xCU;
 
-extern const Plain DEAD_SUM = (1 == 1) ? 0x01 : cnx_clamp_add_u8((static_cast<uint8_t>(static_cast<uint64_t>(CAST_ONE) << 2)), 1);
+extern const PlainStaticArm DEAD_SUMStaticArm = (1 == 1) ? 0x01 : cnx_clamp_add_u8((static_cast<uint8_t>(static_cast<uint64_t>(CAST_ONE) << 2)), 1);
 
-extern const Plain DEAD_CAST = (1 == 1) ? 0x01 : static_cast<uint8_t>(static_cast<uint32_t>(static_cast<uint8_t>((CAST_ONE + 1))) | static_cast<uint32_t>(0x02));
+extern const PlainStaticArm DEAD_CAST = (1 == 1) ? 0x01 : static_cast<uint8_t>(static_cast<uint32_t>(static_cast<uint8_t>((CAST_ONE + 1))) | static_cast<uint32_t>(0x02));
 
-extern const Control TYPED_KNOWN = (1 == 1) ? 0x5U : static_cast<uint8_t>(static_cast<uint32_t>((static_cast<uint8_t>(static_cast<uint64_t>(CAST_ONE) & static_cast<uint64_t>(0xFC)))) | static_cast<uint32_t>(0x01));
+extern const ControlStaticArm TYPED_KNOWN = (1 == 1) ? 0x5U : static_cast<uint8_t>(static_cast<uint32_t>((static_cast<uint8_t>(static_cast<uint64_t>(CAST_ONE) & static_cast<uint64_t>(0xFC)))) | static_cast<uint32_t>(0x01));
 
-int main(void) {
-    if (INTEGER != 3) {
+uint32_t runStaticArm(void) {
+    if (INTEGERStaticArm != 3) {
         return 1U;
     }
-    if (FIRST_KNOWN != 3) {
+    if (FIRST_KNOWNStaticArm != 3) {
         return 2U;
     }
     if (FIRST_ALONE != 3) {
@@ -93,13 +93,13 @@ int main(void) {
     if (SECOND_KNOWN != 12) {
         return 4U;
     }
-    if (DEAD_SUM != 0x01) {
+    if (DEAD_SUMStaticArm != 0x01) {
         return 5U;
     }
     if (DEAD_CAST != 0x01) {
         return 6U;
     }
-    if (static_cast<Mode>(cnx_clamp_enum(((static_cast<uint32_t>(TYPED_KNOWN) >> 0) & 0x3U), cnx_enum_runs_Mode, 2U)) != Mode__Run) {
+    if (static_cast<ModeStaticArm>(cnx_clamp_enum(((static_cast<uint32_t>(TYPED_KNOWN) >> 0) & 0x3U), cnx_enum_runs_ModeStaticArm, 2U)) != ModeStaticArm__Run) {
         return 7U;
     }
     if (((TYPED_KNOWN >> 2) & 0x3FU) != 1) {

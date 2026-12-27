@@ -6,7 +6,7 @@ struct NamedHolder {
     HeaderNamed n;
 }
 
-scope Named {
+scope NamedNamed {
     public i32 sum(NamedHolder holder) {
         return holder.n.value + holder.n.level;
     }

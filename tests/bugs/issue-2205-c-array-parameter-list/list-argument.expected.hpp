@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t third(const uint8_t buf[4]);
-uint8_t corner(const uint8_t grid[2][2]);
-uint8_t initial(const uint8_t text[6]);
+uint8_t thirdLis(const uint8_t buf[4]);
+uint8_t cornerLis(const uint8_t grid[2][2]);
+uint8_t initialLis(const uint8_t text[6]);
 uint32_t names_found(const char* const names[2]);
-uint32_t label_length(const char* name);
+uint32_t label_lengthLis(const char* name);
+uint32_t runLis(void);
 
 #ifdef __cplusplus
 }

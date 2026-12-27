@@ -2,7 +2,7 @@
 // Tests: clamp modifier for i64 type (-9223372036854775808 to 9223372036854775807)
 // Validates overflow clamps to INT64_MAX, underflow clamps to INT64_MIN
 // ADR-044: Per-variable overflow semantics
-u32 main() {
+u32 runClampI64() {
     // === OVERFLOW TESTS (clamp to INT64_MAX) ===
 
     // Test 1: Basic overflow - add past max

@@ -14,30 +14,33 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeConstPath__Idle = 0,
+    ModeConstPath__Run = 1,
+    ModeConstPath__Fault = 2
+} ModeConstPath;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlConstPath
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
+typedef uint8_t ControlConstPath;
 
 /* Struct definitions */
-typedef struct Holder {
-    Control c;
-} Holder;
+typedef struct HolderConstPath {
+    ControlConstPath c;
+} HolderConstPath;
 
 /* External variables */
-extern const Control Dev__BASE;
-extern const Control BASE;
-extern const Control viaScope;
-extern const Control viaBare;
-extern const Control LIST[2];
-extern const Holder held;
+extern const ControlConstPath DevConstPath__BASEConstPath;
+extern const ControlConstPath BASEConstPath;
+extern const ControlConstPath viaScopeConstPath;
+extern const ControlConstPath viaBareConstPath;
+extern const ControlConstPath LISTConstPath[2];
+extern const HolderConstPath heldConstPath;
+
+/* Function prototypes */
+uint32_t runConstPath(void);
 
 #ifdef __cplusplus
 }

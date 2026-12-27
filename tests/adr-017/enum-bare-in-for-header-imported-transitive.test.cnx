@@ -9,10 +9,10 @@
 
 void main(u8 limit) {
     mut u8 i <- 0;
-    ESpnCategory c <- ESpnCategory.SPN_CAT_PRESSURE;
+    ESpnCategoryCross c <- ESpnCategoryCross.SPN_CAT_PRESSURE;
 
     // NEGATIVE CONTROL -- the same comparison with the member qualified.
-    for (bool ok <- (c = ESpnCategory.SPN_CAT_UNKNOWN); i < limit; i +<- 1) {}
+    for (bool ok <- (c = ESpnCategoryCross.SPN_CAT_UNKNOWN); i < limit; i +<- 1) {}
 
     // ASSERTION 1 -- a comparison operand names no enum.
     for (bool b <- (c = SPN_CAT_UNKNOWN); i < limit; i +<- 1) {}

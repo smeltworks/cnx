@@ -24,6 +24,9 @@ typedef struct Dataset {
     uint8_t count;
 } Dataset;
 
+/* Function prototypes */
+uint32_t runPropertyMembers(void);
+
 #ifdef __cplusplus
 }
 #endif

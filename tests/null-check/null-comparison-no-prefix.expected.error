@@ -1,2 +1,2 @@
-8:18 error[E0907]: NULL comparison on non-nullable variable 'buffer'
+8:28 error[E0907]: NULL comparison on non-nullable variable 'bufferComparison'
        help: Only a 'c_' variable or a C function pointer can be compared to C_NULL. cnx variables are never null.

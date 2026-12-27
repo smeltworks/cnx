@@ -8,12 +8,12 @@
 // reached too.
 #include "replace.h"
 
-i32 main() {
+u32 runSlo() {
     i32 sum <- replace(1, 2);
     if (sum != 3) {
         return 1;
     }
-    mut Callback handler <- c_report;
+    mut Callback handler <- replace_report;
     i32 replaced <- replace(handler);
     if (replaced != 0) {
         return 2;

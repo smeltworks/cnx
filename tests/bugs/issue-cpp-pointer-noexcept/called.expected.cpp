@@ -10,7 +10,7 @@
 // test-adr: 046
 // Tests: a member of a C++ header that points to a `noexcept` function is a
 // pointer to a function: it is checked against C_NULL and called.
-#include "hooks.hpp"
+#include "../../../../../../tests/bugs/issue-cpp-pointer-noexcept/hooks.hpp"
 
 #include <stdint.h>
 
@@ -27,7 +27,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-uint32_t total(const Hooks& from) {
+uint32_t totalCalled(const Hooks& from) {
     uint32_t sum = 0U;
     if (from.plain != nullptr) {
         sum = cnx_clamp_add_u32(sum, from.plain(1U));
@@ -44,12 +44,12 @@ uint32_t total(const Hooks& from) {
     return sum;
 }
 
-int main(void) {
-    const uint32_t all = total(hooks);
+uint32_t runCalled(void) {
+    const uint32_t all = totalCalled(hooks);
     if (all != 14) {
         return 1U;
     }
-    const uint32_t none = total(no_hooks);
+    const uint32_t none = totalCalled(no_hooks);
     if (none != 0) {
         return 2U;
     }

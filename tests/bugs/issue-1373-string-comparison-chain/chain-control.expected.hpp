@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -15,6 +16,7 @@ extern "C" {
 /* Function prototypes */
 bool allSame(const bool p, const bool q, const bool r);
 bool apartChain(const bool p, const bool q, const bool r);
+uint32_t runChainControl(void);
 
 #ifdef __cplusplus
 }

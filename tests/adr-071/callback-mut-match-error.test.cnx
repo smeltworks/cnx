@@ -5,28 +5,28 @@
 // the type says `mut`, and `mut` where the type says read-only. CONTROL: the
 // two functions whose parameters match are silent.
 
-void onWrite(mut u32 v) {}
+void onWriteMatch(mut u32 v) {}
 
 void onRead(u32 v) {}
 
-void writes(mut u32 v) {
+void writesMatch(mut u32 v) {
     v <- 1;
 }
 
-void reads(u32 v) {
+void readsMatch(u32 v) {
     u32 a <- v;
 }
 
-struct Handler {
-    onWrite w;
+struct HandlerMatch {
+    onWriteMatch w;
     onRead r;
 }
 
-mut Handler h;
+mut HandlerMatch hMatch;
 
-void wire() {
-    h.w <- writes;
-    h.r <- reads;
-    h.w <- reads;
-    h.r <- writes;
+void wireMatch() {
+    hMatch.w <- writesMatch;
+    hMatch.r <- readsMatch;
+    hMatch.w <- readsMatch;
+    hMatch.r <- writesMatch;
 }

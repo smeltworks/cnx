@@ -19,18 +19,21 @@ typedef struct ConstExprChain__Sensor {
 } ConstExprChain__Sensor;
 
 /* Registers (ADR-072) */
-/* Register: GPIO @ 0x40000000U */
-#define GPIO__DR (*(volatile uint32_t*)(0x40000000U))
-#define GPIO__DR_SET (*(volatile uint32_t*)(0x40000084U))
+/* Register: GPIOExpression @ 0x40000000U */
+#define GPIOExpression__DR (*(volatile uint32_t*)(0x40000000U))
+#define GPIOExpression__DR_SET (*(volatile uint32_t*)(0x40000084U))
 
 /* External variables */
 extern const uint32_t INDEX_0;
 extern const uint32_t INDEX_1;
 extern const uint32_t INDEX_2;
-extern const uint32_t SENSOR_COUNT;
-extern const uint32_t LED_BIT;
+extern const uint32_t SENSOR_COUNTExpression;
+extern const uint32_t LED_BITExpression;
 extern const uint32_t STATUS_BIT;
-extern ConstExprChain__Sensor sensors[4];
+extern ConstExprChain__Sensor sensorsExpression[4];
+
+/* Function prototypes */
+void entryExpression(void);
 
 #ifdef __cplusplus
 }

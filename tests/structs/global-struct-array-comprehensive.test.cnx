@@ -20,7 +20,7 @@ scope GlobalStruct {
 // Global variables
 ExternalStruct globalExternal <- { data: [0*], count: 0 };
 CnxStruct globalCnx <- { buffer: [0*], values: [0*] };
-GlobalStruct.Outer globalOuter <- {
+GlobalStruct.Outer globalOuterComprehensive <- {
     inner: { data: [0*], count: 0 },
     direct: [0*]
 };
@@ -47,12 +47,12 @@ scope ArrayTests {
 
     // Test 4: Nested struct array access via global
     public u8 testNestedViaGlobal() {
-        return global.globalOuter.inner.data[4];
+        return global.globalOuterComprehensive.inner.data[4];
     }
 
     // Test 5: Direct array field on nested struct
     public u8 testNestedDirect() {
-        return global.globalOuter.direct[5];
+        return global.globalOuterComprehensive.direct[5];
     }
 
     // Test 6: Scope variable array access via this

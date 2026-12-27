@@ -3,7 +3,7 @@
 
 #include "SeaDash.hpp"
 
-void test() {
+void testLocal() {
     // Local variable with struct initializer
     SeaDash.Parse.ParseResult result <- {
         data: [0*],

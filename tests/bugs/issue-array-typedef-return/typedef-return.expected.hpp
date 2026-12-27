@@ -8,21 +8,22 @@
 
 #include <stdint.h>
 #include "typedef-source.hpp"
-#include "hw.h"
+#include "../../../../../../tests/bugs/issue-array-typedef-return/hw.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const hw_bytes_t pattern;
+extern const hw_bytes_t patternTypedefReturn;
 extern const uint8_t twinPattern[4];
 
 /* Function prototypes */
-void give(uint8_t cnx_return[4]);
+void giveTypedefReturn(uint8_t cnx_return[4]);
 void giveList(uint8_t cnx_return[4]);
 void giveTwin(uint8_t cnx_return[4]);
 uint8_t secondOf(const hw_bytes_t values);
+uint32_t runTypedefReturn(void);
 
 #ifdef __cplusplus
 }

@@ -4,9 +4,9 @@
 
 #include "adr-030-lib.cnx"
 
-u32 g <- nopeGlobal;
+u32 gE0427 <- nopeGlobal;
 
-void top() {
+void topE0427() {
     u32 seen <- libValue();
     u32 a <- nopeLocal;
     for (u32 i <- nopeFor; i < 3; i +<- 1) {
@@ -14,7 +14,7 @@ void top() {
     }
 }
 
-scope S {
+scope SE0427 {
     u32 m <- nopeMember;
 
     public void go() {

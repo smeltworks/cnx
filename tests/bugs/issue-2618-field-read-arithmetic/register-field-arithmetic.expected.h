@@ -21,16 +21,17 @@ extern "C" {
 typedef uint32_t DmaConfig;
 
 /* Registers (ADR-072) */
-typedef struct Dma {
+typedef struct DmaRegister {
     volatile DmaConfig CFG;
-} Dma;
+} DmaRegister;
 
-/* Register: DMA @ 0x40000000U */
-#define DMA__CFG (*(volatile DmaConfig*)(0x40000000U))
+/* Register: DMARegister @ 0x40000000U */
+#define DMARegister__CFG (*(volatile DmaConfig*)(0x40000000U))
 
 /* Function prototypes */
-uint8_t sum(Dma* d);
-uint8_t product(void);
+uint8_t sumRegister(DmaRegister* d);
+uint8_t productRegister(void);
+uint32_t runRegister(void);
 
 #ifdef __cplusplus
 }

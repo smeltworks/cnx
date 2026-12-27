@@ -13,5 +13,5 @@
 #include <stdint.h>
 
 void complement(void) {
-    val = (uint16_t)~val;
+    valValues = (uint16_t)~valValues;
 }

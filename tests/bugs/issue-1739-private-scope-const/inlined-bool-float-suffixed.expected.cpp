@@ -11,24 +11,24 @@
 // test-execution
 // Tests: a private bool, float-expression and suffixed-integer const is
 // inlined as a literal of its type -- `true`, `0.5f`, `9U` -- not emitted
-/* Scope: S */
+/* Scope: SInlined */
 
-bool S__ready(void) {
+bool SInlined__ready(void) {
     return !false;
 }
 
-float S__half(void) {
+float SInlined__half(void) {
     return 0.5f;
 }
 
-uint8_t S__nine(void) {
+uint8_t SInlined__nine(void) {
     return 9U;
 }
 
-int main(void) {
-    const bool ready = S__ready();
-    const float half = S__half();
-    const uint8_t nine = S__nine();
+uint32_t runInlined(void) {
+    const bool ready = SInlined__ready();
+    const float half = SInlined__half();
+    const uint8_t nine = SInlined__nine();
     if (ready != true) {
         return 1U;
     }

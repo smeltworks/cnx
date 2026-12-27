@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-int32_t Limits__product(void);
-int32_t Limits__quotient(void);
-int32_t Limits__remainder(void);
-int32_t Limits__lowRemainder(void);
-uint8_t Limits__sum(void);
+int32_t LimitsPrivateConst__product(void);
+int32_t LimitsPrivateConst__quotient(void);
+int32_t LimitsPrivateConst__remainder(void);
+int32_t LimitsPrivateConst__lowRemainder(void);
+uint8_t LimitsPrivateConst__sum(void);
+uint32_t runPrivateConst(void);
 
 #ifdef __cplusplus
 }

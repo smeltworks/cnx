@@ -7,21 +7,21 @@
 #include <string.h>
 #include "lib/text-measure.h"
 
-string<8> s <- "abc";
-i64 big <- 5000000000;
+string<8> sTernaryWidth <- "abc";
+i64 bigTernaryWidth <- 5000000000;
 
-u32 main() {
+u32 runTernaryWidth() {
     u32 pick <- 0;
-    bool wide <- ((pick = 1) ? strcmp(s + "!", "x") : big) > 4000000000;
+    bool wide <- ((pick = 1) ? strcmp(sTernaryWidth + "!", "x") : bigTernaryWidth) > 4000000000;
     if (wide != true) {
         return 1;
     }
-    bool built <- ((pick = 0) ? strcmp(s + "!", "abc!") : big) = 0;
+    bool built <- ((pick = 0) ? strcmp(sTernaryWidth + "!", "abc!") : bigTernaryWidth) = 0;
     if (built != true) {
         return 2;
     }
     u64 count <- 2;
-    bool fraction <- ((pick = 1) ? count[0, 64] : half_length(s + "!!")) > 2.25;
+    bool fraction <- ((pick = 1) ? count[0, 64] : half_length(sTernaryWidth + "!!")) > 2.25;
     if (fraction != true) {
         return 3;
     }

@@ -3,6 +3,6 @@
 
 #include <stdio.h>
 
-void test() {
+void testStdio() {
     // Using stdio functions is allowed when the include is present
 }

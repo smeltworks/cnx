@@ -5,7 +5,7 @@
 #include "c-strings.h"
 #pragma target host
 
-i32 main() {
+i32 entryCString() {
     string<8> a <- "x";
     string<8> b <- "x";
     string<16> buffer <- "";

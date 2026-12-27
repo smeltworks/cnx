@@ -3,7 +3,7 @@
 
 #include "SeaDash.hpp"
 
-void test() {
+void testAssignment() {
     // Declaration without init
     mut SeaDash.Parse.ParseResult result;
 

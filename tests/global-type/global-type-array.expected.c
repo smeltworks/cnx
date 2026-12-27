@@ -40,27 +40,27 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // Tests: arrays of a global type inside a scope that declares a type of the same
 // name, beside arrays of that one and of strings
-/* Scope: Board */
+/* Scope: BoardGlobalArray */
 
-typedef struct Board__Point {
+typedef struct BoardGlobalArray__PointGlobalArray {
     uint32_t height;
-} Board__Point;
-static Point Board__corners[2] = {0};
-static Point Board__grid[2][3] = {0};
-static Board__Point Board__peaks[2][3] = {0};
-static char Board__names[2][3][9] = {0};
+} BoardGlobalArray__PointGlobalArray;
+static PointGlobalArray BoardGlobalArray__corners[2] = {0};
+static PointGlobalArray BoardGlobalArray__grid[2][3] = {0};
+static BoardGlobalArray__PointGlobalArray BoardGlobalArray__peaks[2][3] = {0};
+static char BoardGlobalArray__names[2][3][9] = {0};
 
-uint32_t Board__fill(void) {
-    Board__corners[1] = (Point){ .x = 1U, .y = 0U };
-    Board__grid[1][2] = (Point){ .x = 0U, .y = 2U };
-    Board__peaks[1][2].height = 300U;
-    cnx_string_copy(Board__names[1][2], "peak", 8U);
-    const uint32_t length = (uint32_t) strlen(Board__names[1U][2U]);
-    return cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_add_u32(Board__corners[1U].x, Board__grid[1U][2U].y), Board__peaks[1U][2U].height), length);
+uint32_t BoardGlobalArray__fill(void) {
+    BoardGlobalArray__corners[1] = (PointGlobalArray){ .x = 1U, .y = 0U };
+    BoardGlobalArray__grid[1][2] = (PointGlobalArray){ .x = 0U, .y = 2U };
+    BoardGlobalArray__peaks[1][2].height = 300U;
+    cnx_string_copy(BoardGlobalArray__names[1][2], "peak", 8U);
+    const uint32_t length = (uint32_t) strlen(BoardGlobalArray__names[1U][2U]);
+    return cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_add_u32(BoardGlobalArray__corners[1U].x, BoardGlobalArray__grid[1U][2U].y), BoardGlobalArray__peaks[1U][2U].height), length);
 }
 
-int main(void) {
-    const uint32_t sum = Board__fill();
+uint32_t runGlobalArray(void) {
+    const uint32_t sum = BoardGlobalArray__fill();
     if (sum != 307) {
         return 1U;
     }

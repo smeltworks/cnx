@@ -4,7 +4,7 @@
 #include "Lib.hpp"
 
 // cnx scope with public variable - should appear in header
-scope MyScope {
+scope MyScopeMixed {
     public i32 scopeVar <- 10;
 }
 

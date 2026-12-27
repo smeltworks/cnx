@@ -19,7 +19,7 @@ extern const uint8_t doPin = 12U;
 
 extern const uint8_t clkPin = 13U;
 
-Adafruit_MAX31856 thermocouple(csPin, diPin, doPin, clkPin);
+Adafruit_MAX31856 thermocoupleMulti(csPin, diPin, doPin, clkPin);
 
-int main(void) {
+void entryMulti(void) {
 }

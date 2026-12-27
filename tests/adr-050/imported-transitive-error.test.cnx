@@ -12,25 +12,25 @@
 // NEGATIVE CONTROL -- the imported value captured inside the block and
 // returned after it. Declared first, so an over-broad check changes the
 // messages asserted below.
-u32 readSafely() {
+u32 readSafelyTransitive() {
     u32 captured <- 0;
     critical {
-        captured <- sharedTicks;
+        captured <- sharedTicksShared;
     }
     return captured;
 }
 
-u32 readBadly() {
+u32 readBadlyTransitive() {
     critical {
-        sharedTicks +<- 1;
-        return sharedTicks;
+        sharedTicksShared +<- 1;
+        return sharedTicksShared;
     }
 }
 
-scope Counter {
-    public u32 readBadly() {
+scope CounterTransitive {
+    public u32 readBadlyTransitive() {
         critical {
-            return sharedTicks;
+            return sharedTicksShared;
         }
     }
 }

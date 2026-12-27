@@ -31,7 +31,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // supplies, so a returned local is memory safe and every call site gets the
 // whole value: in place, through a temporary, in a concatenation, as an
 // argument, and as an operand of a length read.
-extern const char label[17] = "label";
+extern const char labelStringReturn[17] = "label";
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
 void greet(char cnx_return[17]) {
@@ -44,34 +44,34 @@ void greet(char cnx_return[17]) {
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
 void getLabel(char cnx_return[17]) {
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
-    cnx_string_copy(cnx_return, label, 16U);
+    cnx_string_copy(cnx_return, labelStringReturn, 16U);
     return;
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void pick(char cnx_return[17], const bool first) {
+void pickStringReturn(char cnx_return[17], const bool first) {
     if (first == true) {
         /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
         cnx_string_copy(cnx_return, "first", 16U);
         return;
     }
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
-    cnx_string_copy(cnx_return, label, 16U);
+    cnx_string_copy(cnx_return, labelStringReturn, 16U);
     return;
 }
 
-uint32_t lengthOf(const char* s) {
+uint32_t lengthOfStringReturn(const char* s) {
     return (uint32_t) strlen(s);
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void echo(char cnx_return[17], const char* s) {
+void echoStringReturn(char cnx_return[17], const char* s) {
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     cnx_string_copy(cnx_return, s, 16U);
     return;
 }
 
-int main(void) {
+uint32_t runStringReturn(void) {
     char a[17] = "";
     greet(a);
     if (strcmp(a, "hi") != 0) {
@@ -108,23 +108,23 @@ int main(void) {
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     char cnx_tmp3[17] = {};
     getLabel(cnx_tmp3);
-    const uint32_t n = lengthOf(cnx_tmp3);
+    const uint32_t n = lengthOfStringReturn(cnx_tmp3);
     if (n != 5) {
         return 5U;
     }
     char e[17] = "";
-    pick(e, !false);
+    pickStringReturn(e, !false);
     if (strcmp(e, "first") != 0) {
         return 6U;
     }
     char f[17] = "";
-    pick(f, !true);
+    pickStringReturn(f, !true);
     if (strcmp(f, "label") != 0) {
         return 7U;
     }
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     char cnx_tmp4[17] = {};
-    echo(cnx_tmp4, c);
+    echoStringReturn(cnx_tmp4, c);
     cnx_string_copy(c, cnx_tmp4, 16U);
     if (strcmp(c, "label") != 0) {
         return 8U;

@@ -1,67 +1,67 @@
 #pragma target host
 // test-execution
 // test-adr: 034
-// A bitmap const read through a scope (`Dev.BASE`) is a constant, as a bare
+// A bitmap const read through a scope (`DevConstPath.BASEConstPath`) is a constant, as a bare
 // one is: the fold binds the name by the walk every constant fold reads, so
 // an operation on it is judged at compile time and a static initializer is
-// written as its value. Before, only a bare name was read, so `Dev.BASE + 1`
+// written as its value. Before, only a bare name was read, so `DevConstPath.BASEConstPath + 1`
 // at file scope emitted a call to the field clamp, which C rejects there.
 // An element of a const array and a field of a const struct are read by no
 // constant fold yet (#2683), so in a function their operation is clamped
-// at run time: `LIST[0] + 2` would put 3, no Mode, in MODE and is clamped
+// at run time: `LISTConstPath[0] + 2` would put 3, no Mode, in MODE and is clamped
 // to Fault. A field of a bitmap const is no constant either: `BASE.COUNT +
 // 2` is 1 + 2, which puts 3 in MODE, clamped to Fault, and not BASE + 2.
-// TODO(#2683): `LIST[0] + 2` and `held.c + 2` are E0428 once the evaluator
+// TODO(#2683): `LISTConstPath[0] + 2` and `heldConstPath.c + 2` are E0428 once the evaluator
 // reads an element and a field.
 // NEGATIVE CONTROL: the bare const reads the same value as the scope's.
 
-enum Mode {
+enum ModeConstPath {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlConstPath {
+    ModeConstPath MODE[2],
     COUNT[6]
 }
 
-struct Holder {
-    Control c;
+struct HolderConstPath {
+    ControlConstPath c;
 }
 
-scope Dev {
-    public Control BASE <- 0x04;
+scope DevConstPath {
+    public ControlConstPath BASEConstPath <- 0x04;
 }
 
-Control BASE <- 0x04;
-Control viaScope <- Dev.BASE + 1;
-Control viaBare <- BASE + 1;
-Control[2] LIST <- [0x05, 0x04];
-Holder held <- { c: 0x05 };
+ControlConstPath BASEConstPath <- 0x04;
+ControlConstPath viaScopeConstPath <- DevConstPath.BASEConstPath + 1;
+ControlConstPath viaBareConstPath <- BASEConstPath + 1;
+ControlConstPath[2] LISTConstPath <- [0x05, 0x04];
+HolderConstPath heldConstPath <- { c: 0x05 };
 
-u32 main() {
-    if (viaScope != 0x05) {
+u32 runConstPath() {
+    if (viaScopeConstPath != 0x05) {
         return 1;
     }
-    Control local <- Dev.BASE + 2;
+    ControlConstPath local <- DevConstPath.BASEConstPath + 2;
     if (local != 0x06) {
         return 2;
     }
-    Control viaIndex <- LIST[0] + 2;
+    ControlConstPath viaIndex <- LISTConstPath[0] + 2;
     if (viaIndex != 0x06) {
         return 3;
     }
-    Control viaField <- held.c + 2;
+    ControlConstPath viaField <- heldConstPath.c + 2;
     if (viaField != 0x06) {
         return 4;
     }
-    Control fromField <- BASE.COUNT + 2;
+    ControlConstPath fromField <- BASEConstPath.COUNT + 2;
     if (fromField != 0x02) {
         return 6;
     }
     // NEGATIVE CONTROL
-    if (viaBare != viaScope) {
+    if (viaBareConstPath != viaScopeConstPath) {
         return 5;
     }
     return 0;

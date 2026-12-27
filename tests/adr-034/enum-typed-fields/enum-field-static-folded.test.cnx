@@ -12,59 +12,62 @@
 // declared. Its non-member forms are enum-field-static-folded-error.
 // TODO(#2680): constants above 0x7F once a bitmap constant gets its U suffix
 
-enum Mode {
+enum ModeStaticFolded {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlStaticFolded {
+    ModeStaticFolded MODE[2],
     COUNT[6]
 }
 
-struct Holder {
-    Control value;
+struct HolderStaticFolded {
+    ControlStaticFolded value;
 }
 
-Control ONE <- 0x01;
-Control SHIFTABLE <- 0x78;
-Control SUM <- ONE + 1;
-Control PRODUCT <- ONE * 2;
-Control SHIFTED <- SHIFTABLE >> 2;
-Control JOINED <- ONE | 0x40;
-Control FLIPPED <- ~ONE;
-Control PARENTHESIZED <- (ONE + 1);
-Control[2] LIST <- [ONE + 1, ONE * 2];
-Holder HELD <- { value: ONE + 1 };
+ControlStaticFolded ONEStaticFolded <- 0x01;
+ControlStaticFolded SHIFTABLE <- 0x78;
+ControlStaticFolded SUMStaticFolded <- ONEStaticFolded + 1;
+ControlStaticFolded PRODUCTStaticFolded <- ONEStaticFolded * 2;
+ControlStaticFolded SHIFTEDStaticFolded <- SHIFTABLE >> 2;
+ControlStaticFolded JOINEDStaticFolded <- ONEStaticFolded | 0x40;
+ControlStaticFolded FLIPPEDStaticFolded <- ~ONEStaticFolded;
+ControlStaticFolded PARENTHESIZED <- (ONEStaticFolded + 1);
+ControlStaticFolded[2] LISTStaticFolded <- [
+    ONEStaticFolded + 1,
+    ONEStaticFolded * 2
+];
+HolderStaticFolded HELDStaticFolded <- { value: ONEStaticFolded + 1 };
 
-u32 main() {
-    if (SUM != 0x02) {
+u32 runStaticFolded() {
+    if (SUMStaticFolded != 0x02) {
         return 1;
     }
-    if (PRODUCT != 0x02) {
+    if (PRODUCTStaticFolded != 0x02) {
         return 2;
     }
-    if (SHIFTED != 0x1E) {
+    if (SHIFTEDStaticFolded != 0x1E) {
         return 3;
     }
-    if (JOINED != 0x41) {
+    if (JOINEDStaticFolded != 0x41) {
         return 4;
     }
-    if (FLIPPED != 0xFE) {
+    if (FLIPPEDStaticFolded != 0xFE) {
         return 5;
     }
     if (PARENTHESIZED != 0x02) {
         return 7;
     }
-    if (LIST[1] != 0x02) {
+    if (LISTStaticFolded[1] != 0x02) {
         return 8;
     }
-    if (HELD.value != 0x02) {
+    if (HELDStaticFolded.value != 0x02) {
         return 9;
     }
     // NEGATIVE CONTROL
-    if (ONE != 0x01) {
+    if (ONEStaticFolded != 0x01) {
         return 6;
     }
     return 0;

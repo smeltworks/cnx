@@ -1,12 +1,12 @@
-23:27 error[E0881]: Value 9 exceeds 3-bit field 'Mode' maximum of 7
+23:33 error[E0881]: Value 9 exceeds 3-bit field 'Mode' maximum of 7
        help: A 3-bit field holds 0 through 7; widen the field in the bitmap declaration, or write a value that fits (ADR-034).
-37:14 error[E0881]: Value 8 exceeds 3-bit field 'Mode' maximum of 7
+37:20 error[E0881]: Value 8 exceeds 3-bit field 'Mode' maximum of 7
        help: A 3-bit field holds 0 through 7; widen the field in the bitmap declaration, or write a value that fits (ADR-034).
-38:14 error[E0881]: Value 8 exceeds 3-bit field 'Mode' maximum of 7
+38:20 error[E0881]: Value 8 exceeds 3-bit field 'Mode' maximum of 7
        help: A 3-bit field holds 0 through 7; widen the field in the bitmap declaration, or write a value that fits (ADR-034).
-39:14 error[E0881]: Value 8 exceeds 3-bit field 'Mode' maximum of 7
+39:20 error[E0881]: Value 8 exceeds 3-bit field 'Mode' maximum of 7
        help: A 3-bit field holds 0 through 7; widen the field in the bitmap declaration, or write a value that fits (ADR-034).
-40:18 error[E0881]: Value 16 exceeds 4-bit field 'Reserved' maximum of 15
+40:24 error[E0881]: Value 16 exceeds 4-bit field 'Reserved' maximum of 15
        help: A 4-bit field holds 0 through 15; widen the field in the bitmap declaration, or write a value that fits (ADR-034).
-41:14 error[E0881]: Value 8 exceeds 3-bit field 'Mode' maximum of 7
+41:20 error[E0881]: Value 8 exceeds 3-bit field 'Mode' maximum of 7
        help: A 3-bit field holds 0 through 7; widen the field in the bitmap declaration, or write a value that fits (ADR-034).

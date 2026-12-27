@@ -4,12 +4,12 @@
  *
  * The decision is the transpiler's own: 1.1 Discover finds the program's files,
  * and `RunTarget.resolve` settles the target from them, as in a run. The run is
- * the test runner's: it gets a target option and the shared include folder,
- * over the config file of the project the program is in, in the environment that
+ * the test runner's: it gets a target option and the include folder that the
+ * tests share, over the config file of the project the program is in, in the environment that
  * the test runner launches cnx with.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 
 import ConfigLoader from "../src/cli/ConfigLoader";
 import EffectiveConfig from "../src/cli/EffectiveConfig";
@@ -24,11 +24,9 @@ import type ITranspileError from "../src/cnx/types/ITranspileError";
 import type TResolvedTarget from "../src/cnx/types/TResolvedTarget";
 import BuildMachine from "../src/cnx/utils/BuildMachine";
 import TargetMatrix from "./TargetMatrix";
+import TestMarkers from "./TestMarkers";
 import type ITargetCompiler from "./types/ITargetCompiler";
-import SourceModule from "./utils/SourceModule";
 import TranspilerEnvironment from "./utils/TranspilerEnvironment";
-
-const INCLUDE_DIR = join(SourceModule.rootDir, "tests/include");
 
 /** Everything in a program and its project that can name its target. */
 type TTargetNames = Pick<IRunTargetInputs, "option" | "platformio" | "files">;
@@ -40,11 +38,14 @@ class ProgramTarget {
    * @param option - the target its run is given, which any `#pragma` outranks
    * @param catalog - `TargetCatalogFile.targets`. That reads the catalog on
    *   every call, so a caller with many programs calls it once.
+   * @param sharedInclude - the include folder that its run is given
+   *   (`TestPlace.sharedInclude`)
    */
   static of(
     entry: string,
     option: string | undefined,
     catalog: ReadonlyMap<string, ITargetDescription>,
+    sharedInclude: string,
   ): TResolvedTarget | string {
     if (!existsSync(entry)) return `there is no ${entry}`;
     const source = readFileSync(entry, "utf-8");
@@ -55,7 +56,7 @@ class ProgramTarget {
       option !== undefined && !source.includes(".cnx")
         ? { option, files: [ProgramTarget.pragmasOf(entry, source)] }
         : TranspilerEnvironment.within(() =>
-            ProgramTarget.discover(entry, option),
+            ProgramTarget.discover(entry, option, sharedInclude),
           );
     if (typeof names === "string") return names;
     const target = RunTarget.resolve({
@@ -69,31 +70,29 @@ class ProgramTarget {
   }
 
   /**
+   * The target option that every run of a test gets (#1668).
+   *
+   * ADR-049: every program names a target. A test that names none runs for the
+   * build machine; `// test-no-target` opts out, for tests about where the
+   * target comes from. A `#pragma` still decides, since source outranks the
+   * option. One function, so that the scripts which run a test cannot disagree.
+   */
+  static givenTo(source: string): string | undefined {
+    return TestMarkers.has("test-no-target", source)
+      ? undefined
+      : TargetMatrix.HOST;
+  }
+
+  /**
    * The include folders the program in `directory` gets from its project: its
    * config file's `include` and its compile database's `-I`, resolved by the
    * same discovery a run uses. Tests compile and analyze a fixture's generated
    * code with these, as the transpiler did.
    */
   static projectIncludeDirs(directory: string): readonly string[] {
-    return ProgramTarget.includeDirs(directory, []);
-  }
-
-  /**
-   * The include folders that a run of the test runner has for the program in
-   * `directory`, in their order: its project's and the shared one.
-   */
-  static runIncludeDirs(directory: string): readonly string[] {
-    return ProgramTarget.includeDirs(directory, [INCLUDE_DIR]);
-  }
-
-  /** @param given - the folders that a launch names in `--include` */
-  private static includeDirs(
-    directory: string,
-    given: string[],
-  ): readonly string[] {
     return TranspilerEnvironment.within(() => {
       const config = EffectiveConfig.of(
-        { inputFiles: [], includeDirs: given },
+        { inputFiles: [], includeDirs: [] },
         ConfigLoader.load(directory),
       );
       const settings = { ...config, outDir: directory, debugMode: false };
@@ -107,8 +106,9 @@ class ProgramTarget {
     entry: string,
     option: string | undefined,
     catalog: ReadonlyMap<string, ITargetDescription>,
+    sharedInclude: string,
   ): ITargetCompiler | string {
-    const target = ProgramTarget.of(entry, option, catalog);
+    const target = ProgramTarget.of(entry, option, catalog, sharedInclude);
     return typeof target === "string"
       ? target
       : TargetMatrix.compilerFor(target, catalog);
@@ -118,10 +118,15 @@ class ProgramTarget {
   private static discover(
     entry: string,
     option: string | undefined,
+    sharedInclude: string,
   ): TTargetNames | string {
     const directory = dirname(entry);
     const config = EffectiveConfig.of(
-      { inputFiles: [entry], includeDirs: [INCLUDE_DIR], target: option },
+      {
+        inputFiles: [entry],
+        includeDirs: [sharedInclude],
+        target: option,
+      },
       ConfigLoader.load(directory),
     );
     const settings = { ...config, outDir: directory, debugMode: false };

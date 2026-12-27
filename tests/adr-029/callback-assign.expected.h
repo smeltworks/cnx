@@ -12,25 +12,25 @@
 extern "C" {
 #endif
 
-typedef struct Message Message;
+typedef struct MessageAssign MessageAssign;
 
 /* Callback typedefs */
-typedef void (*onReceive_fp)(const Message*);
+typedef void (*onReceiveAssign_fp)(const MessageAssign*);
 
 /* Struct definitions */
-typedef struct Message {
+typedef struct MessageAssign {
     uint32_t id;
-} Message;
-typedef struct Controller {
-    onReceive_fp _handler;
-} Controller;
+} MessageAssign;
+typedef struct ControllerAssign {
+    onReceiveAssign_fp _handler;
+} ControllerAssign;
 
 /* Function prototypes */
-void onReceive(const Message* msg);
-void myHandler(const Message* msg);
-void test(void);
+void onReceiveAssign(const MessageAssign* msg);
+void myHandlerAssign(const MessageAssign* msg);
+void testAssign(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Controller Controller_init(void);
+ControllerAssign ControllerAssign_init(void);
 
 #ifdef __cplusplus
 }

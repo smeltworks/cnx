@@ -7,15 +7,18 @@
  */
 
 #include <stdint.h>
-#include "cpp-class-array-init.h"
+#include "../../../../../tests/array-initializers/cpp-class-array-init.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const CppTestClass items[4];
-extern const uint32_t counters[8];
+extern const CppTestClass itemsCppClass[4];
+extern const uint32_t countersCppClass[8];
+
+/* Function prototypes */
+void entryCppClass(void);
 
 #ifdef __cplusplus
 }

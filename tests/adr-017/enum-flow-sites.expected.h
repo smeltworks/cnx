@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -14,21 +15,22 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__M0 = 0,
-    Mode__M1 = 1,
-    Mode__M2 = 2
-} Mode;
+    ModeSites__M0 = 0,
+    ModeSites__M1 = 1,
+    ModeSites__M2 = 2
+} ModeSites;
 
 /* Struct definitions */
-typedef struct Holder {
-    Mode m;
-} Holder;
+typedef struct HolderSites {
+    ModeSites m;
+} HolderSites;
 
 /* Function prototypes */
-Mode echo(const Mode m);
-Mode pick(const bool c);
+ModeSites echoSites(const ModeSites m);
+ModeSites pickSites(const bool c);
+uint32_t runSites(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Holder Holder_init(void);
+HolderSites HolderSites_init(void);
 
 #ifdef __cplusplus
 }

@@ -25,7 +25,10 @@ typedef struct MixedData {
 } MixedData;
 
 /* External variables */
-extern MixedData matrix[2][2];
+extern MixedData matrixMixedTypes[2][2];
+
+/* Function prototypes */
+uint32_t runMixedTypes(void);
 
 #ifdef __cplusplus
 }

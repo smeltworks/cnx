@@ -16,7 +16,7 @@
 // mask cleared its upper half; it is now written in `uintmax_t` and cast back
 // (owner ruling). The u32 field and the float variable are controls that were
 // already right.
-#include "fast_bits.h"
+#include "../../../../../../tests/bugs/issue-1668-bit-write-value/fast_bits.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -26,11 +26,11 @@ _Static_assert(sizeof(double) == 8, "Float bit indexing requires 64-bit double")
 
 float fa[2] = {1.5, 2.0};
 
-Gauge gs = { .level = 0.0, .flags = 0U };
+GaugeUnfixed gsUnfixed = { .level = 0.0, .flags = 0U };
 
-float lone = 4.0;
+float loneUnfixed = 4.0;
 
-int main(void) {
+uint32_t runUnfixed(void) {
     {
         /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
         union { float f; uint32_t u; } __bits;
@@ -51,15 +51,15 @@ int main(void) {
     if (fa[0U] != 1.0) {
         return 2U;
     }
-    gs.level = 3.0;
+    gsUnfixed.level = 3.0;
     {
         /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
         union { float f; uint32_t u; } __bits;
-        __bits.f = gs.level;
+        __bits.f = gsUnfixed.level;
         __bits.u = (__bits.u & ~((uint32_t)1U << 31)) | ((uint32_t)1U << 31);
-        gs.level = __bits.f;
+        gsUnfixed.level = __bits.f;
     }
-    if (gs.level != -3.0) {
+    if (gsUnfixed.level != -3.0) {
         return 3U;
     }
     {
@@ -80,16 +80,16 @@ int main(void) {
     if (hf != -16) {
         return 6U;
     }
-    gs.flags = (gs.flags & ~((uint32_t)1U << 31)) | ((uint32_t)1U << 31);
-    if (gs.flags != 0x80000000) {
+    gsUnfixed.flags = (gsUnfixed.flags & ~((uint32_t)1U << 31)) | ((uint32_t)1U << 31);
+    if (gsUnfixed.flags != 0x80000000) {
         return 7U;
     }
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
-    union { float f; uint32_t u; } __bits_lone;
-    __bits_lone.f = lone;
-    __bits_lone.u = (__bits_lone.u & ~((uint32_t)1U << 31)) | ((uint32_t)1U << 31);
-    lone = __bits_lone.f;
-    if (lone != -4.0) {
+    union { float f; uint32_t u; } __bits_loneUnfixed;
+    __bits_loneUnfixed.f = loneUnfixed;
+    __bits_loneUnfixed.u = (__bits_loneUnfixed.u & ~((uint32_t)1U << 31)) | ((uint32_t)1U << 31);
+    loneUnfixed = __bits_loneUnfixed.f;
+    if (loneUnfixed != -4.0) {
         return 8U;
     }
     return 0U;

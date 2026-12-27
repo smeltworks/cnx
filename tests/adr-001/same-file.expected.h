@@ -14,13 +14,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t FIVE;
-extern const uint8_t ALSO_FIVE;
-extern const bool gEqual;
-extern const bool Cfg__mEqual;
+extern const uint8_t FIVESame;
+extern const uint8_t ALSO_FIVESame;
+extern const bool gEqualSame;
+extern const bool CfgSame__mEqual;
 
 /* Function prototypes */
-uint32_t Cfg__check(void);
+uint32_t CfgSame__check(void);
+uint32_t runSame(void);
 
 #ifdef __cplusplus
 }

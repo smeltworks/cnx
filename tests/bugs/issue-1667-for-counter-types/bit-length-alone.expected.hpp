@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t probe(void);
+uint32_t probeAlone(void);
+uint32_t runAlone(void);
 
 #ifdef __cplusplus
 }

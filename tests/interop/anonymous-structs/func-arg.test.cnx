@@ -8,7 +8,7 @@
 #include "anon_types.h"
 
 // Test function that takes struct with anonymous member
-i32 check_simple(SimpleConfig cfg) {
+u32 check_simple(SimpleConfig cfg) {
     if (cfg.value != 99) {
         return 1;
     }
@@ -18,7 +18,7 @@ i32 check_simple(SimpleConfig cfg) {
     return 0;
 }
 
-i32 check_display(DisplayConfig disp) {
+u32 check_display(DisplayConfig disp) {
     if (disp.resolution.width != 1024) {
         return 1;
     }
@@ -31,7 +31,7 @@ i32 check_display(DisplayConfig disp) {
     return 0;
 }
 
-i32 check_panel(PanelConfig panel) {
+u32 check_panel(PanelConfig panel) {
     if (panel.clk_src != 1) {
         return 1;
     }
@@ -44,13 +44,13 @@ i32 check_panel(PanelConfig panel) {
     return 0;
 }
 
-i32 main() {
+u32 runFuncArg() {
     // Test 1: Simple struct with anon member
     SimpleConfig cfg <- {
         value: 99,
         flags: { flag_a: 0, flag_b: 1, reserved: 0 }
     };
-    mut i32 result <- check_simple(cfg);
+    mut u32 result <- check_simple(cfg);
     if (result != 0) {
         return result;
     }

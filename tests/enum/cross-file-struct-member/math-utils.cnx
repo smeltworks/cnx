@@ -1,6 +1,6 @@
 // Helper file: math utilities for cross-file function test
 
-scope MathUtils {
+scope MathUtilsMath {
     public u32 add(u32 a, u32 b) {
         return a + b;
     }

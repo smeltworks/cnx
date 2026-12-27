@@ -11,16 +11,16 @@
 mut u32 lastCount <- 0;
 
 void retitle(mut cstring title) {
-    title <- fallback;
+    title <- fallbackLibrary;
     lastLabel <- title;
 }
 
 void fillRows(mut cstring[2] rows) {
-    rows[0] <- fallback;
-    rows[1] <- fallback;
+    rows[0] <- fallbackLibrary;
+    rows[1] <- fallbackLibrary;
 }
 
-void count(mut u32 total) {
+void countUndefinedArgument(mut u32 total) {
     total <- 4;
 }
 
@@ -28,25 +28,25 @@ void undefinedArguments() {
     mut cstring local;
     retitle(local);
     mut cstring included;
-    relabel(included);
+    relabelLibrary(included);
     mut cstring[2] rows;
-    rows[0] <- fallback;
+    rows[0] <- fallbackLibrary;
     retitle(rows[1]);
 }
 
 void definedArguments() {
     mut cstring label <- "ready";
     retitle(label);
-    relabel(label);
+    relabelLibrary(label);
     mut cstring[2] rows;
     fillRows(rows);
     retitle(rows[1]);
     mut u32 total;
-    count(total);
+    countUndefinedArgument(total);
     lastCount <- total;
 }
 
-i32 main() {
+i32 entryUndefinedArgument() {
     undefinedArguments();
     definedArguments();
     return 0;

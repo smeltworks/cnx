@@ -3,14 +3,14 @@
 // its C name declares -- `S__Cfg`, `S__Mode`, `S__Flags` -- as every other
 // type position reads it. Before, `sizeof` emitted the source spelling, which
 // C does not declare; since #1975 the size is ADR-058's `.type_byte_length`. A
-// global type is the control: `Pair.type_byte_length`.
+// global type is the control: `PairSizeofType.type_byte_length`.
 
-struct Pair {
+struct PairSizeofType {
     u8 a;
     u32 b;
 }
 
-scope S {
+scope SSizeofType {
     struct Cfg {
         u8 a;
         u32 b;
@@ -55,27 +55,27 @@ scope S {
     }
 
     public u32 pairSize() {
-        return Pair.type_byte_length;
+        return PairSizeofType.type_byte_length;
     }
 }
 
-u32 main() {
-    u32 cfg <- S.cfgSize();
-    u32 cfgValue <- S.cfgValueSize();
+u32 runSizeofType() {
+    u32 cfg <- SSizeofType.cfgSize();
+    u32 cfgValue <- SSizeofType.cfgValueSize();
     if (cfg != cfgValue) {
         return 1;
     }
-    u32 mode <- S.modeSize();
-    u32 modeValue <- S.modeValueSize();
+    u32 mode <- SSizeofType.modeSize();
+    u32 modeValue <- SSizeofType.modeValueSize();
     if (mode != modeValue) {
         return 2;
     }
-    u32 flags <- S.flagsSize();
+    u32 flags <- SSizeofType.flagsSize();
     if (flags != 1) {
         return 3;
     }
-    u32 pair <- S.pairSize();
-    if (pair != Pair.type_byte_length) {
+    u32 pair <- SSizeofType.pairSize();
+    if (pair != PairSizeofType.type_byte_length) {
         return 4;
     }
     return 0;

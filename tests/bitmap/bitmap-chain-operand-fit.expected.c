@@ -39,20 +39,20 @@ static inline uint8_t cnx_clamp_mul_u8(uint8_t a, uint32_t b) {
 // chain stored 0x0F where its parenthesized twin stored 0xFE.
 // NEGATIVE CONTROL: a chain that leaves the width nowhere is stored as
 // computed.
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeFit(const uint8_t value) {
     return value;
 }
 
-uint32_t wideAtRunTime(const uint32_t value) {
+uint32_t wideAtRunTimeFit(const uint32_t value) {
     return value;
 }
 
-int main(void) {
-    const uint8_t x = atRunTime(0x20U);
-    const uint32_t one = wideAtRunTime(1U);
-    const uint32_t two = wideAtRunTime(2U);
-    Plain chained = atRunTime(0xF0U);
-    Plain grouped = atRunTime(0xF0U);
+uint32_t runFit(void) {
+    const uint8_t x = atRunTimeFit(0x20U);
+    const uint32_t one = wideAtRunTimeFit(1U);
+    const uint32_t two = wideAtRunTimeFit(2U);
+    PlainFit chained = atRunTimeFit(0xF0U);
+    PlainFit grouped = atRunTimeFit(0xF0U);
     chained = (uint8_t)((uint32_t)cnx_clamp_add_u8(chained, x) - (uint32_t)one);
     grouped = (uint8_t)((uint32_t)(cnx_clamp_add_u8(grouped, x)) - (uint32_t)one);
     if (chained != 0xFE) {
@@ -61,13 +61,13 @@ int main(void) {
     if (grouped != 0xFE) {
         return 2U;
     }
-    Plain first = atRunTime(0xF0U);
+    PlainFit first = atRunTimeFit(0xF0U);
     first = cnx_clamp_add_u8((uint8_t)((uint32_t)one + (uint32_t)first), x);
     if (first != 0xFF) {
         return 3U;
     }
-    Plain scaled = atRunTime(0x80U);
-    Plain scaledGrouped = atRunTime(0x80U);
+    PlainFit scaled = atRunTimeFit(0x80U);
+    PlainFit scaledGrouped = atRunTimeFit(0x80U);
     scaled = (uint8_t)((uint32_t)cnx_clamp_mul_u8(scaled, x) / (uint32_t)two);
     scaledGrouped = (uint8_t)((uint32_t)(cnx_clamp_mul_u8(scaledGrouped, x)) / (uint32_t)two);
     if (scaled != 0x7F) {
@@ -76,7 +76,7 @@ int main(void) {
     if (scaledGrouped != 0x7F) {
         return 5U;
     }
-    Plain fits = atRunTime(0x10U);
+    PlainFit fits = atRunTimeFit(0x10U);
     fits = (uint8_t)((uint32_t)cnx_clamp_add_u8(fits, x) - (uint32_t)one);
     if (fits != 0x2F) {
         return 6U;

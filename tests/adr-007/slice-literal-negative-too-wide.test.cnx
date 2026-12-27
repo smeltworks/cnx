@@ -7,13 +7,13 @@
 // `buf[0, 1]` is `buf[0]`, an element, so the slice here is two elements wide.
 // NEGATIVE CONTROL -- the most negative value a 2-byte slice CAN hold. -40000
 // is rejected; -32768 is exactly the two's-complement lower bound and must not be.
-u32 fits() {
+u32 fitsNegative() {
     mut u8[8] ok;
     ok[0, 2] <- -32768;
     return 0;
 }
 
-u32 main() {
+u32 entryNegative() {
     mut u8[8] buf;
     buf[0, 2] <- -40000;
     return 0;

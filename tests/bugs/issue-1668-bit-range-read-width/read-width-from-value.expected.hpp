@@ -13,20 +13,21 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Pair {
+typedef struct PairReadWidth {
     uint32_t w;
     uint64_t big;
-} Pair;
+} PairReadWidth;
 
 /* External variables */
-extern const uint32_t WIDTH;
-extern const uint64_t g;
-extern Pair gs;
-extern const uint16_t h;
-extern const uint64_t Sc__v;
+extern const uint32_t WIDTHReadWidth;
+extern const uint64_t gReadWidth;
+extern PairReadWidth gsReadWidth;
+extern const uint16_t hReadWidth;
+extern const uint64_t ScReadWidth__v;
 
 /* Function prototypes */
-uint64_t Sc__low(const uint32_t n);
+uint64_t ScReadWidth__low(const uint32_t n);
+uint32_t runReadWidth(void);
 
 #ifdef __cplusplus
 }

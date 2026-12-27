@@ -18,6 +18,7 @@ uint32_t getLen(const char* s);
 uint32_t getCap(const char* s);
 bool isEqual(const char* a, const char* b);
 bool matchesLiteral(const char* s, const char* lit);
+uint32_t runFunctionExec(void);
 
 #ifdef __cplusplus
 }

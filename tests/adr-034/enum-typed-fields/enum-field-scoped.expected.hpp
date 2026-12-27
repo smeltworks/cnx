@@ -14,15 +14,16 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Speed__Slow = 0,
-    Speed__Medium = 1,
-    Speed__Fast = 2,
-    Speed__Fastest = 3
-} Speed;
+    SpeedScoped__Slow = 0,
+    SpeedScoped__Medium = 1,
+    SpeedScoped__Fast = 2,
+    SpeedScoped__Fastest = 3
+} SpeedScoped;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t bits);
-uint32_t Motor__run(void);
+uint8_t atRunTimeScoped(const uint8_t bits);
+uint32_t MotorScoped__run(void);
+uint32_t runScoped(void);
 
 #ifdef __cplusplus
 }

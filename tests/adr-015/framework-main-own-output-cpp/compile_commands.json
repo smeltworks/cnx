@@ -1,0 +1,22 @@
+[
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/main.cpp",
+    "file": "core/main.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -c ../../../.cnx/tests/tests.adr-015.framework-main-own-output-cpp.own-output-defines-host-cpp/tests/adr-015/framework-main-own-output-cpp/own-output-defines.test.c",
+    "file": "../../../.cnx/tests/tests.adr-015.framework-main-own-output-cpp.own-output-defines-host-cpp/tests/adr-015/framework-main-own-output-cpp/own-output-defines.test.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -c ../../../.cnx/tests/tests.adr-015.framework-main-own-output-cpp.own-output-defines-host-cpp/tests/adr-015/framework-main-own-output-cpp/own-output-defines.test.cpp",
+    "file": "../../../.cnx/tests/tests.adr-015.framework-main-own-output-cpp.own-output-defines-host-cpp/tests/adr-015/framework-main-own-output-cpp/own-output-defines.test.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -c old/own-output-defines.c",
+    "file": "old/own-output-defines.c"
+  }
+]

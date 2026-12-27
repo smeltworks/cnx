@@ -20,7 +20,7 @@
 #include <stddef.h>
 
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-FILE* c_shared = NULL;
+FILE* c_sharedWithout = NULL;
 
 /* Scope: Log */
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
@@ -35,7 +35,7 @@ uint32_t Log__open(void) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runWithout(void) {
     /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
     FILE* c_local = NULL;
     c_local = fopen("/nonexistent/cnx-local.txt", "r");
@@ -43,9 +43,9 @@ int main(void) {
         (void)fclose(c_local);
         return 4U;
     }
-    c_shared = fopen("/nonexistent/cnx-shared.txt", "r");
-    if (c_shared != NULL) {
-        (void)fclose(c_shared);
+    c_sharedWithout = fopen("/nonexistent/cnx-shared.txt", "r");
+    if (c_sharedWithout != NULL) {
+        (void)fclose(c_sharedWithout);
         return 6U;
     }
     const uint32_t opened = Log__open();

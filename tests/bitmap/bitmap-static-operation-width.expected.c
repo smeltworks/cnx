@@ -30,7 +30,7 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // test-adr: 034
 // A whole-bitmap operation in a static initializer is the operation it is
 // in a function, judged by the bitmap's width and not its operands' types
-// (derived): `HIGH_BIT + 0x80` of a u8 const is 0x100, which a bitmap16
+// (derived): `HIGH_BITStaticOperation + 0x80` of a u8 const is 0x100, which a bitmap16
 // holds though a u8 does not, and a static is written as the value it folds
 // to. A result that leaves the bitmap's width is E0910, in
 // bitmap-operation-overflow-error.
@@ -38,17 +38,17 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // wider operand shifted down into a bitmap8 is no E0873: `reg >> 8` of a u16
 // and `wide >> 24` of a u32.
 // NEGATIVE CONTROL: the same operations in a function give the same values.
-const uint8_t A = 5U;
+const uint8_t AStaticOperation = 5U;
 
-const uint8_t B = 1U;
+const uint8_t BStaticOperation = 1U;
 
-const uint8_t HIGH_BIT = 0x80U;
+const uint8_t HIGH_BITStaticOperation = 0x80U;
 
-const Control difference = 0x4U;
+const ControlStaticOperation difference = 0x4U;
 
-const Half carried = 0x100U;
+const HalfStaticOperation carried = 0x100U;
 
-const Plain full = 0xFFU;
+const PlainStaticOperation fullStaticOperation = 0xFFU;
 
 uint16_t atRunTime16(const uint16_t value) {
     return value;
@@ -58,31 +58,31 @@ uint32_t atRunTime32(const uint32_t value) {
     return value;
 }
 
-int main(void) {
+uint32_t runStaticOperation(void) {
     if (difference != 0x04) {
         return 1U;
     }
     if (carried != 0x0100) {
         return 2U;
     }
-    if (full != 0xFF) {
+    if (fullStaticOperation != 0xFF) {
         return 3U;
     }
     const uint16_t reg = atRunTime16(0xAB00U);
-    const Plain moved = (uint8_t)((uint32_t)reg >> 8);
+    const PlainStaticOperation moved = (uint8_t)((uint32_t)reg >> 8);
     if (moved != 0xAB) {
         return 4U;
     }
     const uint32_t wide = atRunTime32(0x12345678U);
-    const Plain top = (uint8_t)((uint32_t)wide >> 24);
+    const PlainStaticOperation top = (uint8_t)((uint32_t)wide >> 24);
     if (top != 0x12) {
         return 7U;
     }
-    const Control local = cnx_clamp_sub_u8(A, B);
+    const ControlStaticOperation local = cnx_clamp_sub_u8(AStaticOperation, BStaticOperation);
     if (local != difference) {
         return 5U;
     }
-    const Half localCarried = cnx_clamp_add_u16(HIGH_BIT, 0x80);
+    const HalfStaticOperation localCarried = cnx_clamp_add_u16(HIGH_BITStaticOperation, 0x80);
     if (localCarried != carried) {
         return 6U;
     }

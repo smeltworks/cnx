@@ -6,23 +6,26 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    EPressureType__PRESSURE_TYPE_PSIA = 0,
-    EPressureType__PRESSURE_TYPE_PSIG = 1
-} EPressureType;
+    EPressureTypeUnqualified__PRESSURE_TYPE_PSIA = 0,
+    EPressureTypeUnqualified__PRESSURE_TYPE_PSIG = 1
+} EPressureTypeUnqualified;
 
 /* Struct definitions */
 typedef struct EnumUnqualRef__Config {
-    EPressureType pType;
+    EPressureTypeUnqualified pType;
 } EnumUnqualRef__Config;
 
 /* Function prototypes */
-void setDefault(EnumUnqualRef__Config* config);
+void setDefaultUnqualified(EnumUnqualRef__Config* config);
+uint32_t runUnqualified(void);
 
 #ifdef __cplusplus
 }

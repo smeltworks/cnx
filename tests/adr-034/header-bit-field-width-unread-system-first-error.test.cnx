@@ -8,17 +8,17 @@
 #include <stdint.h>
 #include "header-bit-field-width-unread.h"
 
-mut UReg r;
-void main() {
+mut UReg rFirst;
+void entryFirst() {
     // NEGATIVE CONTROLS -- each stays silent: a field whose width cnx reads
     // is read and written as any other
-    r.mode <- 1;
-    r.rest <- 0;
-    u8 m <- r.mode;
+    rFirst.mode <- 1;
+    rFirst.rest <- 0;
+    u8 m <- rFirst.mode;
 
     // ASSERTIONS
-    r.sized <- 1;
-    u8 s <- r.sized;
+    rFirst.sized <- 1;
+    u8 s <- rFirst.sized;
     UReg init <- { sized: 1, mode: 0, late: 0, rest: 0 };
-    r.late <- 1;
+    rFirst.late <- 1;
 }

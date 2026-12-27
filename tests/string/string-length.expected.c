@@ -9,8 +9,8 @@
 #include <string.h>
 
 // ADR-045: Test string .length property (runtime strlen)
-const char message[65] = "Hello";
+const char messageLength[65] = "Hello";
 
-void test(void) {
-    const uint32_t len = (uint32_t) strlen(message);
+void testLength(void) {
+    const uint32_t len = (uint32_t) strlen(messageLength);
 }

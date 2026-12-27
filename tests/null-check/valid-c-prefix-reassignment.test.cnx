@@ -4,17 +4,17 @@
 #include <string.h>
 #include <stdio.h>
 
-mut string<64> haystack <- "hello world";
+mut string<64> haystackC <- "hello world";
 
-void testReassignment() {
+void testReassignmentC() {
     // First assignment - use cstring for C pointer returns
-    mut cstring c_found <- strstr(haystack, "hello");
+    mut cstring c_found <- strstr(haystackC, "hello");
     if (c_found != C_NULL) {
         (void)printf("Found: %s\n", c_found); // OK - checked
     }
 
     // Re-assignment is allowed for c_ prefixed variables
-    c_found <- strstr(haystack, "world");
+    c_found <- strstr(haystackC, "world");
 
     // Reassignment resets C_NULL-check state - new value could be C_NULL
     // Must check again before use

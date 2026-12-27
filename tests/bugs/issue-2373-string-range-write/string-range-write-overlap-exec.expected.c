@@ -44,92 +44,92 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // The source is evaluated once: a substring start that calls a function
 // calls it once, not once per character.
 // Each result is checked with its own return code.
-char s[9] = "";
+char sOverlap[9] = "";
 
-char b[9] = "";
+char bOverlap[9] = "";
 
-char c[9] = "";
+char cOverlap[9] = "";
 
-const char t[9] = "QRST";
+const char tOverlap[9] = "QRST";
 
-uint32_t calls = 0U;
+uint32_t callsOverlap = 0U;
 
 uint32_t nextStart(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+    callsOverlap = cnx_clamp_add_u32(callsOverlap, 1U);
     return 1U;
 }
 
-int main(void) {
-    cnx_string_copy(s, "abcdefgh", 8U);
+uint32_t runOverlap(void) {
+    cnx_string_copy(sOverlap, "abcdefgh", 8U);
     /* MISRA C:2012 Rule 19.1: string range source built in a temporary, then its characters written (writing a character at a time would overwrite characters a later write still reads when the source overlaps the range). */
     {
         char cnx_tmp0[4] = "";
-        cnx_string_copy(cnx_tmp0, s + 0U, 3U);
+        cnx_string_copy(cnx_tmp0, sOverlap + 0U, 3U);
         const uint32_t cnx_tmp1 = (uint32_t) strlen(cnx_tmp0);
         for (uint32_t cnx_tmp2 = 0U; cnx_tmp2 < cnx_tmp1; cnx_tmp2++) {
-            s[1U + cnx_tmp2] = cnx_tmp0[cnx_tmp2];
+            sOverlap[1U + cnx_tmp2] = cnx_tmp0[cnx_tmp2];
         }
     }
-    cnx_string_copy(b, "abcdefgh", 8U);
+    cnx_string_copy(bOverlap, "abcdefgh", 8U);
     /* MISRA C:2012 Rule 19.1: string range source built in a temporary, then its characters written (writing a character at a time would overwrite characters a later write still reads when the source overlaps the range). */
     {
         char cnx_tmp3[4] = "";
-        cnx_string_copy(cnx_tmp3, b + 1U, 3U);
+        cnx_string_copy(cnx_tmp3, bOverlap + 1U, 3U);
         const uint32_t cnx_tmp4 = (uint32_t) strlen(cnx_tmp3);
         for (uint32_t cnx_tmp5 = 0U; cnx_tmp5 < cnx_tmp4; cnx_tmp5++) {
-            b[cnx_tmp5] = cnx_tmp3[cnx_tmp5];
+            bOverlap[cnx_tmp5] = cnx_tmp3[cnx_tmp5];
         }
     }
-    cnx_string_copy(c, "abcdefgh", 8U);
+    cnx_string_copy(cOverlap, "abcdefgh", 8U);
     /* MISRA C:2012 Rule 19.1: string range source built in a temporary, then its characters written (writing a character at a time would overwrite characters a later write still reads when the source overlaps the range). */
     {
         char cnx_tmp6[4] = "";
-        cnx_string_copy(cnx_tmp6, t + nextStart(), 3U);
+        cnx_string_copy(cnx_tmp6, tOverlap + nextStart(), 3U);
         const uint32_t cnx_tmp7 = (uint32_t) strlen(cnx_tmp6);
         for (uint32_t cnx_tmp8 = 0U; cnx_tmp8 < cnx_tmp7; cnx_tmp8++) {
-            c[cnx_tmp8] = cnx_tmp6[cnx_tmp8];
+            cOverlap[cnx_tmp8] = cnx_tmp6[cnx_tmp8];
         }
     }
-    if (s[0U] != 'a') {
+    if (sOverlap[0U] != 'a') {
         return 1U;
     }
-    if (s[1U] != 'a') {
+    if (sOverlap[1U] != 'a') {
         return 2U;
     }
-    if (s[2U] != 'b') {
+    if (sOverlap[2U] != 'b') {
         return 3U;
     }
-    if (s[3U] != 'c') {
+    if (sOverlap[3U] != 'c') {
         return 4U;
     }
-    if (s[4U] != 'e') {
+    if (sOverlap[4U] != 'e') {
         return 5U;
     }
-    if (b[0U] != 'b') {
+    if (bOverlap[0U] != 'b') {
         return 6U;
     }
-    if (b[1U] != 'c') {
+    if (bOverlap[1U] != 'c') {
         return 7U;
     }
-    if (b[2U] != 'd') {
+    if (bOverlap[2U] != 'd') {
         return 8U;
     }
-    if (b[3U] != 'd') {
+    if (bOverlap[3U] != 'd') {
         return 9U;
     }
-    if (calls != 1) {
+    if (callsOverlap != 1) {
         return 10U;
     }
-    if (c[0U] != 'R') {
+    if (cOverlap[0U] != 'R') {
         return 11U;
     }
-    if (c[1U] != 'S') {
+    if (cOverlap[1U] != 'S') {
         return 12U;
     }
-    if (c[2U] != 'T') {
+    if (cOverlap[2U] != 'T') {
         return 13U;
     }
-    if (c[3U] != 'd') {
+    if (cOverlap[3U] != 'd') {
         return 14U;
     }
     return 0U;

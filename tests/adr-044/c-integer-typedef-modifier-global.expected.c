@@ -31,51 +31,51 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-/* Scope: Counter */
-static uint8_t Counter__wrapped = 250U;
-static uint8_t Counter__clamped = 250U;
-static uint8_t Counter__wrappedBare = 250U;
-static uint8_t Counter__clampedBare = 250U;
+/* Scope: CounterGlobal */
+static uint8_t CounterGlobal__wrapped = 250U;
+static uint8_t CounterGlobal__clamped = 250U;
+static uint8_t CounterGlobal__wrappedBare = 250U;
+static uint8_t CounterGlobal__clampedBare = 250U;
 
-void Counter__bump(void) {
-    Counter__wrapped = (uint8_t)(Counter__wrapped + 10U);
-    Counter__clamped = cnx_clamp_add_u8(Counter__clamped, 10U);
-    Counter__wrappedBare = (uint8_t)(Counter__wrappedBare + 10U);
-    Counter__clampedBare = cnx_clamp_add_u8(Counter__clampedBare, 10U);
+void CounterGlobal__bump(void) {
+    CounterGlobal__wrapped = (uint8_t)(CounterGlobal__wrapped + 10U);
+    CounterGlobal__clamped = cnx_clamp_add_u8(CounterGlobal__clamped, 10U);
+    CounterGlobal__wrappedBare = (uint8_t)(CounterGlobal__wrappedBare + 10U);
+    CounterGlobal__clampedBare = cnx_clamp_add_u8(CounterGlobal__clampedBare, 10U);
 }
 
-uint8_t Counter__wrappedValue(void) {
-    return Counter__wrapped;
+uint8_t CounterGlobal__wrappedValue(void) {
+    return CounterGlobal__wrapped;
 }
 
-uint8_t Counter__clampedValue(void) {
-    return Counter__clamped;
+uint8_t CounterGlobal__clampedValue(void) {
+    return CounterGlobal__clamped;
 }
 
-uint8_t Counter__wrappedBareValue(void) {
-    return Counter__wrappedBare;
+uint8_t CounterGlobal__wrappedBareValue(void) {
+    return CounterGlobal__wrappedBare;
 }
 
-uint8_t Counter__clampedBareValue(void) {
-    return Counter__clampedBare;
+uint8_t CounterGlobal__clampedBareValue(void) {
+    return CounterGlobal__clampedBare;
 }
 
-uint8_t Counter__summed(const uint8_t a, const uint8_t b) {
+uint8_t CounterGlobal__summed(const uint8_t a, const uint8_t b) {
     return (uint8_t)(a + b);
 }
 
-uint8_t Counter__summedBare(const uint8_t a, const uint8_t b) {
+uint8_t CounterGlobal__summedBare(const uint8_t a, const uint8_t b) {
     return (uint8_t)(a + b);
 }
 
-int main(void) {
-    Counter__bump();
-    const uint8_t wrapped = Counter__wrappedValue();
-    const uint8_t clamped = Counter__clampedValue();
-    const uint8_t wrappedBare = Counter__wrappedBareValue();
-    const uint8_t clampedBare = Counter__clampedBareValue();
-    const uint8_t summed = Counter__summed(250U, 10U);
-    const uint8_t summedBare = Counter__summedBare(250U, 10U);
+uint32_t runGlobal(void) {
+    CounterGlobal__bump();
+    const uint8_t wrapped = CounterGlobal__wrappedValue();
+    const uint8_t clamped = CounterGlobal__clampedValue();
+    const uint8_t wrappedBare = CounterGlobal__wrappedBareValue();
+    const uint8_t clampedBare = CounterGlobal__clampedBareValue();
+    const uint8_t summed = CounterGlobal__summed(250U, 10U);
+    const uint8_t summedBare = CounterGlobal__summedBare(250U, 10U);
     if (wrapped != 4) {
         return 1U;
     }

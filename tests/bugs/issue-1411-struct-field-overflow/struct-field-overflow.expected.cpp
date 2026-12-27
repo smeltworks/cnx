@@ -43,63 +43,63 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a - (uint8_t)b);
 }
 
-int main(void) {
-    Reading r = { .level = 250U, .explicitLevel = 250U, .checksum = 250U };
+uint32_t runStructField(void) {
+    ReadingStructField r = { .level = 250U, .explicitLevel = 250U, .checksum = 250U };
     r.level = cnx_clamp_add_u8(r.level, 10U);
     if (r.level != 255) {
-        return 1;
+        return 1U;
     }
     r.explicitLevel = cnx_clamp_add_u8(r.explicitLevel, 10U);
     if (r.explicitLevel != 255) {
-        return 2;
+        return 2U;
     }
     r.checksum = r.checksum + 10U;
     if (r.checksum != 4) {
-        return 3;
+        return 3U;
     }
-    Reading c = { .level = 250U, .explicitLevel = 250U, .checksum = 250U };
+    ReadingStructField c = { .level = 250U, .explicitLevel = 250U, .checksum = 250U };
     c.level = cnx_clamp_add_u8(c.level, 10U);
     if (c.level != 255) {
-        return 4;
+        return 4U;
     }
     c.explicitLevel = cnx_clamp_add_u8(c.explicitLevel, 10U);
     if (c.explicitLevel != 255) {
-        return 5;
+        return 5U;
     }
     c.checksum += 10U;
     if (c.checksum != 4) {
-        return 6;
+        return 6U;
     }
-    Reading low = { .level = 5U, .explicitLevel = 5U, .checksum = 5U };
+    ReadingStructField low = { .level = 5U, .explicitLevel = 5U, .checksum = 5U };
     low.level = cnx_clamp_sub_u8(low.level, 10U);
     if (low.level != 0) {
-        return 7;
+        return 7U;
     }
     low.checksum -= 10U;
     if (low.checksum != 251) {
-        return 8;
+        return 8U;
     }
     Station s = { .inner = { .level = 250U, .explicitLevel = 250U, .checksum = 250U } };
     s.inner.level = cnx_clamp_add_u8(s.inner.level, 10U);
     if (s.inner.level != 255) {
-        return 9;
+        return 9U;
     }
     s.inner.checksum += 10U;
     if (s.inner.checksum != 4) {
-        return 10;
+        return 10U;
     }
-    ImportedReading i = { .level = 250U, .explicitLevel = 250U, .checksum = 250U };
+    ImportedReadingDeclarations i = { .level = 250U, .explicitLevel = 250U, .checksum = 250U };
     i.level = cnx_clamp_add_u8(i.level, 10U);
     if (i.level != 255) {
-        return 11;
+        return 11U;
     }
     i.explicitLevel = cnx_clamp_add_u8(i.explicitLevel, 10U);
     if (i.explicitLevel != 255) {
-        return 12;
+        return 12U;
     }
     i.checksum = i.checksum + 10U;
     if (i.checksum != 4) {
-        return 13;
+        return 13U;
     }
-    return 0;
+    return 0U;
 }

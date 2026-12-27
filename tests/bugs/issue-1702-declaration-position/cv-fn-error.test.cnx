@@ -1,4 +1,4 @@
-u8 probe(bool c) {
+u8 probeCv(bool c) {
     u32 v <- 300;
     u8 w <- 0;
     if (c = true) {

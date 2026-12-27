@@ -16,81 +16,81 @@
 
 #include <stdint.h>
 
-Job Job_init(void) {
-    Job value = { Kind__idle };
+JobValu JobValu_init(void) {
+    JobValu value = { KindValu__idle };
     return value;
 }
 
-Kind done = Kind__idle;
+KindValu doneValu = KindValu__idle;
 
-Kind current(void) {
-    return done;
+KindValu currentValu(void) {
+    return doneValu;
 }
 
-/* Scope: Worker */
-static Kind Worker__failed = Kind__idle;
+/* Scope: WorkerValu */
+static KindValu WorkerValu__failed = KindValu__idle;
 
-Kind Worker__state(void) {
-    Worker__failed = Kind__busy;
-    const Kind copied = Worker__failed;
-    if (copied != Kind__busy) {
-        return Kind__failed;
+KindValu WorkerValu__state(void) {
+    WorkerValu__failed = KindValu__busy;
+    const KindValu copied = WorkerValu__failed;
+    if (copied != KindValu__busy) {
+        return KindValu__failed;
     }
-    return Worker__failed;
+    return WorkerValu__failed;
 }
 
-Kind Worker__outer(void) {
-    return done;
+KindValu WorkerValu__outer(void) {
+    return doneValu;
 }
 
-int main(void) {
-    const Kind busy = Kind__idle;
-    const Kind declared = busy;
-    if (declared != Kind__idle) {
+uint32_t runValu(void) {
+    const KindValu busy = KindValu__idle;
+    const KindValu declared = busy;
+    if (declared != KindValu__idle) {
         return 1U;
     }
-    Kind assigned = Kind__failed;
+    KindValu assigned = KindValu__failed;
     assigned = busy;
-    if (assigned != Kind__idle) {
+    if (assigned != KindValu__idle) {
         return 2U;
     }
-    const Job job = { .kind = busy };
-    if (job.kind != Kind__idle) {
+    const JobValu job = { .kind = busy };
+    if (job.kind != KindValu__idle) {
         return 3U;
     }
-    const Kind kinds[2] = {busy, done};
-    if (kinds[0U] != Kind__idle) {
+    const KindValu kinds[2] = {busy, doneValu};
+    if (kinds[0U] != KindValu__idle) {
         return 4U;
     }
-    if (kinds[1U] != Kind__idle) {
+    if (kinds[1U] != KindValu__idle) {
         return 5U;
     }
-    const Kind chosen = (job.kind == Kind__idle) ? busy : Kind__failed;
-    if (chosen != Kind__idle) {
+    const KindValu chosen = (job.kind == KindValu__idle) ? busy : KindValu__failed;
+    if (chosen != KindValu__idle) {
         return 6U;
     }
-    const Kind returned = current();
-    if (returned != Kind__idle) {
+    const KindValu returned = currentValu();
+    if (returned != KindValu__idle) {
         return 7U;
     }
-    const Kind state = Worker__state();
-    if (state != Kind__busy) {
+    const KindValu state = WorkerValu__state();
+    if (state != KindValu__busy) {
         return 8U;
     }
-    const Kind outer = Worker__outer();
-    if (outer != Kind__idle) {
+    const KindValu outer = WorkerValu__outer();
+    if (outer != KindValu__idle) {
         return 9U;
     }
-    const HeaderKind included = header_first;
-    if (included != HeaderKind__header_idle) {
+    const HeaderKindShared included = header_firstShared;
+    if (included != HeaderKindShared__header_idle) {
         return 10U;
     }
-    const BaseKind reached = base_first;
-    if (reached != BaseKind__kept) {
+    const BaseKindBase reached = base_firstBase;
+    if (reached != BaseKindBase__keptShared) {
         return 11U;
     }
-    const Kind bare = Kind__failed;
-    if (bare != Kind__failed) {
+    const KindValu bare = KindValu__failed;
+    if (bare != KindValu__failed) {
         return 12U;
     }
     return 0U;

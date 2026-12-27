@@ -1,9 +1,9 @@
 // Types named as what every object of the transpiler's own language has
-struct toString {
+struct toStringInherited {
     u32 count;
 }
 
-enum constructor {
+enum constructorInherited {
     FIRST,
     SECOND
 }

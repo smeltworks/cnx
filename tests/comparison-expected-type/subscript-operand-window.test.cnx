@@ -31,7 +31,7 @@
 // change that cleared expectedType too widely drops their suffixes and fails
 // here; one that cleared it too narrowly adds a suffix to the comparison operand
 // and also fails here.
-u32 main() {
+u32 runWindow() {
     u8[4] arr <- [5, 6, 7, 8];
     u8 flags <- 9;
 

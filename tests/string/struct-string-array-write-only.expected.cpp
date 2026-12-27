@@ -28,8 +28,8 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-no-warnings
 // #1569: a file whose only string is a struct's string<N>[M] field, written
 // and never read, still includes <string.h> for the strncpy the write emits
-int main(void) {
-    Config cfg = {};
+uint32_t runWriteOnly(void) {
+    ConfigWriteOnly cfg = {};
     cnx_string_copy(cfg.items[2], "hi", 8U);
-    return 0;
+    return 0U;
 }

@@ -6,19 +6,19 @@
 // Each struct is `mut`: a read-only struct is given every field where it
 // is declared (E0966), and that declaration would assert nothing here.
 
-enum EValueId {
+enum EValueIdZero {
     VALUE_A,
     VALUE_B,
     VALUE_UNASSIGNED <- 0xFF
 }
 
-struct TInput {
-    EValueId assignedValue;
+struct TInputZero {
+    EValueIdZero assignedValue;
     u32 count;
 }
 
 // No initializer -> generator emits the zero initializer for the struct.
-mut TInput input;
+mut TInputZero inputZero;
 
 // Array of enum-first structs: same zero-init path, same C++ {0} bug.
-mut TInput[2] inputs;
+mut TInputZero[2] inputsZero;

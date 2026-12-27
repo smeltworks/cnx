@@ -6,13 +6,18 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: Control @ 0x40000000U */
-#define Control__DR (*(volatile uint32_t*)(0x40000000U))
+/* Register: ControlRegisterValue @ 0x40000000U */
+#define ControlRegisterValue__DR (*(volatile uint32_t*)(0x40000000U))
+
+/* Function prototypes */
+uint32_t entryRegisterValue(void);
 
 #ifdef __cplusplus
 }

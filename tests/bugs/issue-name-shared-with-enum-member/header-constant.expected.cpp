@@ -13,7 +13,7 @@
 // A C header's enum constant has the name of a cnx enum's member. Where the
 // position names the cnx enum, the name is its member, as it is without the
 // header; everywhere else it is the header's constant
-#include "states.h"
+#include "../../../../../../tests/bugs/issue-name-shared-with-enum-member/states.h"
 #include "machine-kinds.hpp"
 
 #include <stdint.h>
@@ -31,116 +31,116 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-Job Job_init(void) {
-    Job value = { MachineKind__idle, {} };
+JobHead JobHead_init(void) {
+    JobHead value = { MachineKindMachine__idle, {} };
     return value;
 }
 
-extern const MachineKind first = MachineKind__busy;
+extern const MachineKindMachine firstHead = MachineKindMachine__busy;
 
-MachineKind latest = MachineKind__idle;
+MachineKindMachine latestHead = MachineKindMachine__idle;
 
-MachineKind picked(void) {
-    return MachineKind__busy;
+MachineKindMachine pickedHead(void) {
+    return MachineKindMachine__busy;
 }
 
-uint32_t rankOf(const Job& job) {
-    if (job.kind != MachineKind__busy) {
+uint32_t rankOf(const JobHead& job) {
+    if (job.kind != MachineKindMachine__busy) {
         return 0U;
     }
     return job.rank;
 }
 
-uint32_t doubled(const uint32_t value) {
+uint32_t doubledHead(const uint32_t value) {
     return cnx_clamp_mul_u32(value, 2U);
 }
 
-/* Scope: Motor */
-static const MachineKind Motor__held = MachineKind__busy;
-MachineKind Motor__seen = MachineKind__off;
+/* Scope: MotorHead */
+static const MachineKindMachine MotorHead__held = MachineKindMachine__busy;
+MachineKindMachine MotorHead__seen = MachineKindMachine__off;
 
-MachineKind Motor__current(void) {
-    return MachineKind__busy;
+MachineKindMachine MotorHead__current(void) {
+    return MachineKindMachine__busy;
 }
 
-MachineKind Motor__kept(void) {
-    return Motor__held;
+MachineKindMachine MotorHead__kept(void) {
+    return MotorHead__held;
 }
 
-void Motor__note(void) {
-    const MachineKind now = MachineKind__busy;
-    Motor__seen = now;
+void MotorHead__note(void) {
+    const MachineKindMachine now = MachineKindMachine__busy;
+    MotorHead__seen = now;
 }
 
-int main(void) {
-    if (first != MachineKind__busy) {
+uint32_t runHead(void) {
+    if (firstHead != MachineKindMachine__busy) {
         return 1U;
     }
-    latest = MachineKind__busy;
-    if (latest != MachineKind__busy) {
+    latestHead = MachineKindMachine__busy;
+    if (latestHead != MachineKindMachine__busy) {
         return 2U;
     }
-    const MachineKind returned = picked();
-    if (returned != MachineKind__busy) {
+    const MachineKindMachine returned = pickedHead();
+    if (returned != MachineKindMachine__busy) {
         return 3U;
     }
     const uint32_t choice = 1U;
-    const MachineKind chosen = (choice == 1) ? MachineKind__busy : MachineKind__off;
-    if (chosen != MachineKind__busy) {
+    const MachineKindMachine chosen = (choice == 1) ? MachineKindMachine__busy : MachineKindMachine__off;
+    if (chosen != MachineKindMachine__busy) {
         return 4U;
     }
-    const MachineKind listed[2] = {MachineKind__off, MachineKind__busy};
-    if (listed[0U] != MachineKind__off || listed[1U] != MachineKind__busy) {
+    const MachineKindMachine listed[2] = {MachineKindMachine__off, MachineKindMachine__busy};
+    if (listed[0U] != MachineKindMachine__off || listed[1U] != MachineKindMachine__busy) {
         return 5U;
     }
-    const Job job = { .kind = MachineKind__busy, .rank = busy };
-    if (job.kind != MachineKind__busy || job.rank != 3) {
+    const JobHead job = { .kind = MachineKindMachine__busy, .rank = busy };
+    if (job.kind != MachineKindMachine__busy || job.rank != 3) {
         return 6U;
     }
-    const uint32_t ranked = rankOf((Job){ .kind = MachineKind__busy, .rank = off });
+    const uint32_t ranked = rankOf((JobHead){ .kind = MachineKindMachine__busy, .rank = off });
     if (ranked != 9) {
         return 7U;
     }
-    const MachineKind current = Motor__current();
-    if (current != MachineKind__busy) {
+    const MachineKindMachine current = MotorHead__current();
+    if (current != MachineKindMachine__busy) {
         return 8U;
     }
-    const MachineKind kept = Motor__kept();
-    if (kept != MachineKind__busy) {
+    const MachineKindMachine kept = MotorHead__kept();
+    if (kept != MachineKindMachine__busy) {
         return 9U;
     }
-    if (Motor__seen != MachineKind__off) {
+    if (MotorHead__seen != MachineKindMachine__off) {
         return 10U;
     }
-    Motor__note();
-    if (Motor__seen != MachineKind__busy) {
+    MotorHead__note();
+    if (MotorHead__seen != MachineKindMachine__busy) {
         return 11U;
     }
     const uint32_t number = busy;
     if (number != 3) {
         return 12U;
     }
-    const uint32_t twice = doubled(busy);
+    const uint32_t twice = doubledHead(busy);
     if (twice != 6) {
         return 13U;
     }
-    const MachineKind kinds[4] = {MachineKind__off, MachineKind__off, MachineKind__off, MachineKind__busy};
-    const MachineKind indexed = kinds[busy];
-    if (indexed != MachineKind__busy) {
+    const MachineKindMachine kinds[4] = {MachineKindMachine__off, MachineKindMachine__off, MachineKindMachine__off, MachineKindMachine__busy};
+    const MachineKindMachine indexed = kinds[busy];
+    if (indexed != MachineKindMachine__busy) {
         return 14U;
     }
-    const MachineKind compared = (number == busy) ? MachineKind__busy : MachineKind__off;
-    if (compared != MachineKind__busy) {
+    const MachineKindMachine compared = (number == busy) ? MachineKindMachine__busy : MachineKindMachine__off;
+    if (compared != MachineKindMachine__busy) {
         return 15U;
     }
     const state_t state = busy;
     if (static_cast<uint32_t>(state) != 3) {
         return 16U;
     }
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `busy` emitted as `main__busy` (a plain `busy` would hide the file-scope `busy` for the rest of its scope, so `global.busy` would reach the local). */
-    const MachineKind main__busy = MachineKind__idle;
-    const MachineKind shadowed = main__busy;
-    if (shadowed != MachineKind__idle) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `busy` emitted as `runHead__busy` (a plain `busy` would hide the file-scope `busy` for the rest of its scope, so `global.busy` would reach the local). */
+    const MachineKindMachine runHead__busy = MachineKindMachine__idle;
+    const MachineKindMachine shadowed = runHead__busy;
+    if (shadowed != MachineKindMachine__idle) {
         return 17U;
     }
     return 0U;

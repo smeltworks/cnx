@@ -6,7 +6,7 @@
 // macro of 4, so cnx reads none of them (#2546).
 #include "lib/wbased.hpp"
 
-void main() {
+void entryBaseEnum() {
     wbased.mode <- 1;
     twbased.mode <- 1;
     iwbased.mode <- 1;

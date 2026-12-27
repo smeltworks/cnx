@@ -16,6 +16,7 @@ import type IAnsweringToolchain from "./types/IAnsweringToolchain";
 import type IToolchain from "./types/IToolchain";
 import IPreprocessResult from "./types/IPreprocessResult";
 import IPreprocessOptions from "./types/IPreprocessOptions";
+import DependencyList from "../../../utils/DependencyList";
 import ExecFailure from "../../../utils/ExecFailure";
 import type IPreprocessCacheEntry from "./types/IPreprocessCacheEntry";
 import type IStandIn from "./types/IStandIn";
@@ -613,7 +614,7 @@ class Preprocessor implements IHeaderPreprocessor {
     );
     const read: string[] = [];
     const missing: string[] = [];
-    for (const name of Preprocessor.listedOf(outcome.stdout)) {
+    for (const name of DependencyList.namesOf(outcome.stdout, DEPS_TARGET)) {
       const path = this.openedAs(name, cwd);
       const through =
         path === null ? null : MissingHeaderStandIns.throughRoot(placed, path);
@@ -723,27 +724,6 @@ class Preprocessor implements IHeaderPreprocessor {
       });
     }
     return [...absent];
-  }
-
-  /**
-   * The names a `-M -MT ${DEPS_TARGET}` dependency list holds after the
-   * target, unescaped: backslash-newline continuations, `\ ` for a space and
-   * `\#` for a `#` in a path
-   */
-  private static listedOf(text: string): string[] {
-    const body = text.replaceAll(/\\\r?\n/g, " ").trim();
-    if (!body.startsWith(`${DEPS_TARGET}:`)) return [];
-    return body
-      .slice(DEPS_TARGET.length + 1)
-      .trim()
-      .split(/(?<!\\)\s+/)
-      .filter((path) => path !== "")
-      .map((path) =>
-        path
-          .replaceAll(String.raw`\ `, " ")
-          .replaceAll(String.raw`\#`, "#")
-          .replaceAll("$$", "$"),
-      );
   }
 
   private resultOf(

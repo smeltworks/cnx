@@ -11,12 +11,12 @@ u32 onSend(u32 count) {
     return count + 10;
 }
 
-struct Handlers {
+struct HandlersHeaderNamespace {
     onSend send;
 }
 
-i32 main() {
-    Handlers hardware <- { send: onSend };
+u32 runHeaderNamespace() {
+    HandlersHeaderNamespace hardware <- { send: onSend };
     u32 sent <- hardware.send(4);
     if (sent != 14) {
         return 1;

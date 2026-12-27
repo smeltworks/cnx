@@ -49,15 +49,15 @@ struct TStatusRegister {
     u32 value;
 }
 
-mut TStatusRegister status <- { enabled: 0, value: 0 };
+mut TStatusRegister statusSafety <- { enabled: 0, value: 0 };
 
 void testNullLikeCheck() {
-    status.enabled <- 0;
+    statusSafety.enabled <- 0;
     accessCount <- 0;
 
     // Pattern: check if peripheral is enabled before reading value
     // If not enabled, don't access value (might be hardware register)
-    bool shouldRead <- (status.enabled != 0) && (status.value > 0);
+    bool shouldRead <- (statusSafety.enabled != 0) && (statusSafety.value > 0);
 
     // Safe even if status.value would trigger hardware read
 }

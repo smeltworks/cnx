@@ -2,7 +2,7 @@
 // Tests: Fixed-size string type
 // Demonstrates: string<N> declaration, assignment, properties
 
-u32 main() {
+u32 runSimpleString() {
     // String declaration and initialization
     string<10> greeting <- "Hello";
 

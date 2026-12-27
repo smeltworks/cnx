@@ -5,7 +5,7 @@
 #include "miscounted.cnx"
 
 u32 main() {
-    u32 own <- twice(1, 2);
-    u32 right <- twice(1) + Counter.next();
+    u32 own <- twiceMiscounted(1, 2);
+    u32 right <- twiceMiscounted(1) + CounterMiscounted.next();
     return own + right;
 }

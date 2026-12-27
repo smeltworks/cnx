@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "control-flow.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -21,7 +23,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: Basic control flow structures
 // Demonstrates: if/else, while, for, do-while
-int main(void) {
+uint32_t runControl(void) {
     uint32_t result = 0U;
     const uint32_t x = 10U;
     if (x > 5) {

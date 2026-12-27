@@ -11,47 +11,47 @@
 // A one-bit field typed by an enum holds the enum, not a `bool`, so it is
 // stored as a field one bit wide, not as a flag.
 
-enum Mode {
+enum ModeW0cEnum {
     Idle,
     Run,
     Fault,
     Halt
 }
 
-enum Pick {
+enum PickW0cEnum {
     Off,
     On
 }
 
-bitmap32 Status {
-    Mode MODE[2],
-    Pick FLAG,
+bitmap32 StatusW0cEnum {
+    ModeW0cEnum MODE[2],
+    PickW0cEnum FLAG,
     Reserved[29]
 }
 
-register Dev {
-    0x00 w0c Status SR,
+register DevW0cEnum {
+    0x00 w0c StatusW0cEnum SR,
 }
 
-Dev DEV(0x40000000);
+DevW0cEnum DEVW0cEnum(0x40000000);
 
 void writeMember() {
-    DEV.SR.MODE <- Mode.Run;
+    DEVW0cEnum.SR.MODE <- ModeW0cEnum.Run;
 }
 
-void writeRuntime(Mode m) {
-    DEV.SR.MODE <- m;
+void writeRuntime(ModeW0cEnum m) {
+    DEVW0cEnum.SR.MODE <- m;
 }
 
-void writeLocal() {
-    Mode m <- Mode.Run;
-    DEV.SR.MODE <- m;
+void writeLocalW0cEnum() {
+    ModeW0cEnum m <- ModeW0cEnum.Run;
+    DEVW0cEnum.SR.MODE <- m;
 }
 
 void writeOneBitMember() {
-    DEV.SR.FLAG <- Pick.Off;
+    DEVW0cEnum.SR.FLAG <- PickW0cEnum.Off;
 }
 
-void writeOneBitRuntime(Pick p) {
-    DEV.SR.FLAG <- p;
+void writeOneBitRuntime(PickW0cEnum p) {
+    DEVW0cEnum.SR.FLAG <- p;
 }

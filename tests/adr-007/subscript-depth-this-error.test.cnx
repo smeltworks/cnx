@@ -5,7 +5,7 @@
 // single bit (ADR-007), so `[3]` indexes a value that is not an array. Without
 // this check the write silently dropped the second subscript and coerced 5 to
 // a bool. The correct spelling for a 3-bit field write is `this.flags[4, 3]`.
-scope Reg {
+scope RegThis {
     mut u8 flags <- 0;
 
     void setBits() {

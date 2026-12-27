@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "emitted-form-reset.test.h"
+
 // test-execution
 // Issue #1997: Render reports each form it emits (here a designated
 // initializer) as a per-file fact, and 2.2 Plan decides what it costs. The
@@ -14,8 +16,8 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const int32_t x = originX();
+uint32_t runForm(void) {
+    const int32_t x = originXOrigin();
     if (x != 0) {
         return 1U;
     }

@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t negations(const int8_t v);
+uint32_t negationsBounded(const int8_t v);
+uint32_t runBounded(void);
 
 #ifdef __cplusplus
 }

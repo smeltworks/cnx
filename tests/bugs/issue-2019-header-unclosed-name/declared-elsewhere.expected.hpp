@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t S__LIMIT;
+extern const uint32_t SElsewhere__LIMIT;
+
+/* Function prototypes */
+uint32_t runElsewhere(void);
 
 #ifdef __cplusplus
 }

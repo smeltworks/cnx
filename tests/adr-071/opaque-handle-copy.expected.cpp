@@ -10,25 +10,25 @@
 // The control: `mut` sources copied through a ternary and an array literal
 // compile, with no E0899, since the copy may write their object. The handle
 // comes from the C API, which defines it (ADR-015).
-#include "opaque-dev-write.h"
+#include "../../../../../tests/adr-071/opaque-dev-write.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-uint8_t pickOne(Dev* a, Dev* b, const bool first) {
+uint8_t pickOneOpaque(Dev* a, Dev* b, const bool first) {
     Dev* x = (first == true) ? a : b;
     return dev_write(x, 1U);
 }
 
-uint8_t viaArray(Dev* d) {
+uint8_t viaArrayOpaque(Dev* d) {
     Dev* all[1] = {d};
     return dev_write(all[0U], 2U);
 }
 
-int main(void) {
+uint32_t runOpaque(void) {
     Dev* none = dev_open();
-    const uint8_t one = pickOne(none, none, !false);
-    const uint8_t two = viaArray(none);
+    const uint8_t one = pickOneOpaque(none, none, !false);
+    const uint8_t two = viaArrayOpaque(none);
     if (one != 1) {
         return 1U;
     }

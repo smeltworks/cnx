@@ -15,14 +15,15 @@ extern "C" {
 
 /* External variables */
 extern const uint8_t SENSOR_CHIP_SELECT_PIN;
-extern const uint8_t pin;
+extern const uint8_t pinScopeGlobal;
 extern Adafruit_MAX31856 Fails__device;
-extern const uint8_t Shadowed__pin;
+extern const uint8_t Shadowed__pinScopeGlobal;
 extern Adafruit_MAX31856 Shadowed__device;
 
 /* Function prototypes */
 void Fails__init(void);
 void Shadowed__init(void);
+void entryScopeGlobal(void);
 
 #ifdef __cplusplus
 }

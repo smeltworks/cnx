@@ -14,12 +14,12 @@
 clamp(0, 100) u8 LEVEL <- 80;
 wrap(0, 9) u8 DIGIT <- 7;
 clamp(10, 20) u8 TEEN <- 15;
-u8 doubled <- LEVEL + LEVEL;
-u8 wrapped <- DIGIT + DIGIT;
-u8 stepped <- LEVEL + 30 - 20;
-u8 inside <- LEVEL + 10 - 5;
+u8 doubledOperation <- LEVEL + LEVEL;
+u8 wrappedOperation <- DIGIT + DIGIT;
+u8 steppedOperation <- LEVEL + 30 - 20;
+u8 insideOperation <- LEVEL + 10 - 5;
 
-u8 local(clamp(0, 100) u8 given) {
+u8 localOperation(clamp(0, 100) u8 given) {
     clamp(0, 100) u8 known <- 90;
     u8 over <- known * 2;
     u8 atRunTime <- given + known;
@@ -34,8 +34,8 @@ u8 local(clamp(0, 100) u8 given) {
 
 // A unary `-` is an operator of its own (#2418), so `-SWING` over a known
 // operand is E0910 where its exact value, 10, leaves -10 to 5.
-// NEGATIVE CONTROL: `-SMALL`, 3, stays inside them and folds.
+// NEGATIVE CONTROL: `-SMALLOperation`, 3, stays inside them and folds.
 clamp(-10, 5) i8 SWING <- -10;
-clamp(-10, 5) i8 SMALL <- -3;
-i8 negated <- -SWING;
-i8 negatedInside <- -SMALL;
+clamp(-10, 5) i8 SMALLOperation <- -3;
+i8 negatedOperation <- -SWING;
+i8 negatedInside <- -SMALLOperation;

@@ -21,7 +21,10 @@ typedef struct BoundaryTest__Data {
 } BoundaryTest__Data;
 
 /* External variables */
-extern BoundaryTest__Data items[16];
+extern BoundaryTest__Data itemsBoundary[16];
+
+/* Function prototypes */
+void entryBoundary(void);
 
 #ifdef __cplusplus
 }

@@ -1,39 +1,39 @@
 // test-execution
 // Tests: global.Enum from inside scope
 
-enum EGlobal {
+enum EGlobalGlobalFrom {
     A <- 0,
     B <- 1
 }
 
-EGlobal globalVar <- EGlobal.A;
+EGlobalGlobalFrom globalVarGlobalFrom <- EGlobalGlobalFrom.A;
 
-EGlobal getGlobal() {
-    return globalVar;
+EGlobalGlobalFrom getGlobal() {
+    return globalVarGlobalFrom;
 }
 
-scope Test {
+scope TestGlobalFrom {
     // Return global enum from scope method
-    public global.EGlobal getGlobalEnum() {
-        return global.EGlobal.A;
+    public global.EGlobalGlobalFrom getGlobalEnum() {
+        return global.EGlobalGlobalFrom.A;
     }
 
     // Use global function result
     public bool testGlobalFunction() {
-        global.EGlobal val <- global.getGlobal();
-        return (val = global.EGlobal.A);
+        global.EGlobalGlobalFrom val <- global.getGlobal();
+        return (val = global.EGlobalGlobalFrom.A);
     }
 }
 
-u32 main() {
+u32 runGlobalFrom() {
     // Test scope method returning global enum
-    EGlobal fromScope <- Test.getGlobalEnum();
-    if (fromScope != EGlobal.A) {
+    EGlobalGlobalFrom fromScope <- TestGlobalFrom.getGlobalEnum();
+    if (fromScope != EGlobalGlobalFrom.A) {
         return 1;
     }
 
     // Test using global function from scope
-    bool testResult <- Test.testGlobalFunction();
+    bool testResult <- TestGlobalFrom.testGlobalFunction();
     if (testResult = false) {
         return 2;
     }

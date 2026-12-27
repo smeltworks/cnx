@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "control.test.h"
+
 // test-execution
 // test-adr: 010
 // Negative control for #1508, in two directions at once.
@@ -27,8 +29,8 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t v = midOnly();
+uint32_t runCont(void) {
+    const uint32_t v = midOnlyMid();
     if (v != 7) {
         return 1U;
     }

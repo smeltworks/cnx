@@ -13,14 +13,14 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointOnly {
     int32_t x;
     int32_t y;
-} Point;
-typedef struct Rectangle {
-    Point topLeft;
-    Point bottomRight;
-} Rectangle;
+} PointOnly;
+typedef struct RectangleOnly {
+    PointOnly topLeft;
+    PointOnly bottomRight;
+} RectangleOnly;
 
 #ifdef __cplusplus
 }

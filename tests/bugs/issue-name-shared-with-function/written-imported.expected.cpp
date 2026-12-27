@@ -8,66 +8,66 @@
 // test-execution
 // test-no-warnings
 // test-adr: 057
-// `written`, with the functions in included files: `next` one include away
-// and `step` two. A local, a parameter and a scope's member of either name
+// `written`, with the functions in included files: `nextShared` one include away
+// and `stepBase` two. A local, a parameter and a scope's member of either name
 // are the variables they bind to (ADR-057). The calls are the controls.
 #include "shared-names.hpp"
 
 #include <stdint.h>
 
-uint32_t writeLocal(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `next` emitted as `writeLocal__next` (a plain `next` would hide the file-scope `next` for the rest of its scope, so `global.next` would reach the local). */
-    uint32_t writeLocal__next = 0U;
-    writeLocal__next = 1U;
-    return writeLocal__next;
+uint32_t writeLocalWrittenImported(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `nextShared` emitted as `writeLocalWrittenImported__nextShared` (a plain `nextShared` would hide the file-scope `nextShared` for the rest of its scope, so `global.nextShared` would reach the local). */
+    uint32_t writeLocalWrittenImported__nextShared = 0U;
+    writeLocalWrittenImported__nextShared = 1U;
+    return writeLocalWrittenImported__nextShared;
 }
 
 uint32_t writeTransitiveLocal(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `step` emitted as `writeTransitiveLocal__step` (a plain `step` would hide the file-scope `step` for the rest of its scope, so `global.step` would reach the local). */
-    uint32_t writeTransitiveLocal__step = 0U;
-    writeTransitiveLocal__step = 2U;
-    return writeTransitiveLocal__step;
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `stepBase` emitted as `writeTransitiveLocal__stepBase` (a plain `stepBase` would hide the file-scope `stepBase` for the rest of its scope, so `global.stepBase` would reach the local). */
+    uint32_t writeTransitiveLocal__stepBase = 0U;
+    writeTransitiveLocal__stepBase = 2U;
+    return writeTransitiveLocal__stepBase;
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `step` emitted as `writeParameter__step` (a plain `step` would hide the file-scope `step` for the rest of its scope, so `global.step` would reach the local). */
-uint32_t writeParameter(uint32_t& writeParameter__step) {
-    writeParameter__step = 3U;
-    return writeParameter__step;
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `stepBase` emitted as `writeParameterWrittenImported__stepBase` (a plain `stepBase` would hide the file-scope `stepBase` for the rest of its scope, so `global.stepBase` would reach the local). */
+uint32_t writeParameterWrittenImported(uint32_t& writeParameterWrittenImported__stepBase) {
+    writeParameterWrittenImported__stepBase = 3U;
+    return writeParameterWrittenImported__stepBase;
 }
 
-/* Scope: Panel */
-static uint32_t Panel__next = 0U;
+/* Scope: PanelWrittenImported */
+static uint32_t PanelWrittenImported__nextShared = 0U;
 
-uint32_t Panel__writeMember(void) {
-    Panel__next = 4U;
-    return Panel__next;
+uint32_t PanelWrittenImported__writeMember(void) {
+    PanelWrittenImported__nextShared = 4U;
+    return PanelWrittenImported__nextShared;
 }
 
-int main(void) {
-    const uint32_t local = writeLocal();
+uint32_t runWrittenImported(void) {
+    const uint32_t local = writeLocalWrittenImported();
     if (local != 1) {
-        return 1;
+        return 1U;
     }
     const uint32_t transitive = writeTransitiveLocal();
     if (transitive != 2) {
-        return 2;
+        return 2U;
     }
     uint32_t given = 0U;
-    const uint32_t parameter = writeParameter(given);
+    const uint32_t parameter = writeParameterWrittenImported(given);
     if (parameter != 3 || given != 3) {
-        return 3;
+        return 3U;
     }
-    const uint32_t member = Panel__writeMember();
+    const uint32_t member = PanelWrittenImported__writeMember();
     if (member != 4) {
-        return 4;
+        return 4U;
     }
-    const uint32_t direct = next();
+    const uint32_t direct = nextShared();
     if (direct != 40) {
-        return 5;
+        return 5U;
     }
-    const uint32_t imported = step();
+    const uint32_t imported = stepBase();
     if (imported != 41) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

@@ -14,12 +14,12 @@
 // was being skipped.
 #include <grid-source.cnx>
 
-u8 readIt() {
+u8 readItCrossFile() {
     u8 inBounds <- sharedGrid[10][0];
     u8 outOfBounds <- sharedGrid[10][9];
     return outOfBounds;
 }
 
-i32 main() {
+i32 entryCrossFile() {
     return 0;
 }

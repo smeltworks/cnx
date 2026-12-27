@@ -1,6 +1,6 @@
 #include "handle-port.h"
 
-struct Holder {
+struct HolderHolder {
     Port port;
 }
 

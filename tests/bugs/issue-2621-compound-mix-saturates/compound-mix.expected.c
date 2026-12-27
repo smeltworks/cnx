@@ -44,41 +44,41 @@ uint8_t viaCompound = 250U;
 
 uint8_t viaExpression = 250U;
 
-uint8_t ring[2] = {250U, 250U};
+uint8_t ringMix[2] = {250U, 250U};
 
 Ring holder = {0};
 
 uint8_t below = 5U;
 
-uint8_t product = 200U;
+uint8_t productMix = 200U;
 
 uint8_t literalOnly = 250U;
 
 uint8_t bothWrap = 250U;
 
-/* Scope: Meter */
-static uint8_t Meter__reading = 250U;
+/* Scope: MeterMix */
+static uint8_t MeterMix__reading = 250U;
 
-void Meter__add(const uint8_t k) {
-    Meter__reading = cnx_clamp_add_u8(Meter__reading, k);
+void MeterMix__add(const uint8_t k) {
+    MeterMix__reading = cnx_clamp_add_u8(MeterMix__reading, k);
 }
 
-uint8_t Meter__value(void) {
-    return Meter__reading;
+uint8_t MeterMix__value(void) {
+    return MeterMix__reading;
 }
 
 void mix(const uint8_t k, const uint8_t two, const uint8_t w) {
     viaCompound = cnx_clamp_add_u8(viaCompound, k);
     viaExpression = cnx_clamp_add_u8(viaExpression, k);
-    ring[1] = cnx_clamp_add_u8(ring[1], k);
+    ringMix[1] = cnx_clamp_add_u8(ringMix[1], k);
     holder.level = cnx_clamp_add_u8(holder.level, k);
     below = cnx_clamp_sub_u8(below, k);
-    product = cnx_clamp_mul_u8(product, two);
+    productMix = cnx_clamp_mul_u8(productMix, two);
     literalOnly = (uint8_t)(literalOnly + 10U);
     bothWrap = (uint8_t)(bothWrap + w);
 }
 
-int main(void) {
+uint32_t runMix(void) {
     holder.level = 250U;
     mix(10U, 2U, 10U);
     if (viaCompound != 255) {
@@ -87,7 +87,7 @@ int main(void) {
     if (viaExpression != 255) {
         return 2U;
     }
-    if (ring[1U] != 255) {
+    if (ringMix[1U] != 255) {
         return 3U;
     }
     if (holder.level != 255) {
@@ -96,11 +96,11 @@ int main(void) {
     if (below != 0) {
         return 5U;
     }
-    if (product != 255) {
+    if (productMix != 255) {
         return 6U;
     }
-    Meter__add(10U);
-    const uint8_t reading = Meter__value();
+    MeterMix__add(10U);
+    const uint8_t reading = MeterMix__value();
     if (reading != 255) {
         return 7U;
     }

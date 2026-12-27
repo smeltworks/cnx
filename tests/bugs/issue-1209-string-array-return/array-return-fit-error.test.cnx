@@ -4,7 +4,7 @@
 // have the return type's shape, element type and list count (ADR-035).
 
 // NEGATIVE CONTROLS -- the return type's shape and element type.
-u8[4] same() {
+u8[4] sameArrayFit() {
     u8[4] a <- [1, 2, 3, 4];
     return a;
 }
@@ -36,6 +36,6 @@ u8[4] shortList() {
     return [1, 2, 3];
 }
 
-u32 main() {
+u32 entryArrayFit() {
     return 0;
 }

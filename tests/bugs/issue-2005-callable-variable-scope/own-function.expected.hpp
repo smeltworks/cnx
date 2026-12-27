@@ -16,15 +16,16 @@ extern "C" {
 typedef void (*ISR)(void);
 
 /* Callback typedefs */
-typedef uint32_t (*Timing__Config_fp)(void);
+typedef uint32_t (*TimingOwn__Config_fp)(void);
 
 /* Function prototypes */
-uint32_t Timing__Config(void);
-void tick(void);
-void a(void);
-void b(void);
-uint32_t c(Timing__Config_fp cb);
-uint32_t d(Timing__Config_fp cb);
+uint32_t TimingOwn__Config(void);
+void tickOwn(void);
+void aOwn(void);
+void bOwn(void);
+uint32_t cOwn(TimingOwn__Config_fp cb);
+uint32_t dOwn(TimingOwn__Config_fp cb);
+uint32_t runOwn(void);
 
 #ifdef __cplusplus
 }

@@ -3,22 +3,22 @@
 // its own type, as a member that is one pointer does. C rejects any other.
 #include "decoders.h"
 
-u32 triple(u32 raw) {
+u32 tripleStored(u32 raw) {
     return raw * 3;
 }
 
-u32 scaled(u32 raw, u32 scale) {
+u32 scaledStored(u32 raw, u32 scale) {
     return raw * scale;
 }
 
-u32 main() {
+u32 entryStored() {
     mut decoder_t decoder <- {
-        decode: [triple, scaled],
+        decode: [tripleStored, scaledStored],
         named: [decode_pair, decode_next],
-        grid: [[triple*], [triple*]],
+        grid: [[tripleStored*], [tripleStored*]],
         count: 2
     };
-    decoder.decode[0] <- scaled;
-    decoder.decode[1] <- triple;
+    decoder.decode[0] <- scaledStored;
+    decoder.decode[1] <- tripleStored;
     return decoder.count;
 }

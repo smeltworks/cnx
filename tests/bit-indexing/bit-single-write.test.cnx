@@ -2,7 +2,7 @@
 // ADR-007: Single bit write
 // Tests: setting individual bits in integer
 
-u32 main() {
+u32 runSingleWrite() {
     mut u8 flags <- 0;
     flags[0] <- true; // flags = 0x01
     flags[3] <- true; // flags = 0x09

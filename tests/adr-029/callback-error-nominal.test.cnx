@@ -25,13 +25,13 @@ void onMouseUp(CallbackErrNom.Point p) {
 // this line too.
 void plainHandler(CallbackErrNom.Point p) {}
 
-struct Handler {
+struct HandlerNominal {
     onMouseDown down;
     onMouseUp up;
 }
 
-void test() {
-    mut Handler h;
+void testNominal() {
+    mut HandlerNominal h;
 
     // CONTROL, continued: accepted.
     h.down <- plainHandler;

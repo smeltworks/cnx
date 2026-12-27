@@ -9,25 +9,25 @@
 //
 // When typedef is `typedef struct X *Y` and struct X is NEVER defined,
 // the type is ALREADY a pointer. No extra * should be added.
-#include "esp_style.h"
+#include "../../../../../../tests/bugs/issue-957-handle-typedef/esp_style.h"
 
 #include <stdint.h>
 #include <stddef.h>
 
-/* Scope: SPI */
+/* Scope: SPIEsp */
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-static spi_device_handle_t SPI__device = NULL;
+static spi_device_handle_t SPIEsp__device = NULL;
 
-void SPI__init(void) {
-    (void)spi_device_init(&SPI__device);
+void SPIEsp__init(void) {
+    (void)spi_device_init(&SPIEsp__device);
 }
 
-void SPI__write(const uint8_t data) {
-    spi_device_write(SPI__device, data);
+void SPIEsp__write(const uint8_t data) {
+    spi_device_write(SPIEsp__device, data);
 }
 
-int main(void) {
-    SPI__init();
-    SPI__write(42U);
+int32_t entryEsp(void) {
+    SPIEsp__init();
+    SPIEsp__write(42U);
     return 0;
 }

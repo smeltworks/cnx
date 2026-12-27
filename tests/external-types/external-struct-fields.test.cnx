@@ -21,7 +21,7 @@ u32 readBaudRate(ExternalSerialConfig cfg) {
     return cfg.baudRate;
 }
 
-void main() {
+void entryExternalFields() {
     mut ExternalSerialConfig serial;
     configureSerial(serial);
 

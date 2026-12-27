@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern int32_t result;
+extern int32_t resultPrecision;
 
 /* Function prototypes */
 void testDecimalPrecision(const int64_t val);
 void testHexPrecision(const int64_t val);
+uint32_t runPrecision(void);
 
 #ifdef __cplusplus
 }

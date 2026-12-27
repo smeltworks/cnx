@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "c-callback-api.h"
+#include "../../../../../tests/adr-071/c-callback-api.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,11 +18,11 @@ extern int32_t seenValue;
 extern uint8_t seenChar;
 
 /* Function prototypes */
-void writes(Reading* r);
-void reads(const Reading* r);
-void logs(char* msg);
-void readsLog(const char* msg);
-void wire(void);
+void writesMut(Reading* r);
+void readsMut(const Reading* r);
+void logsMut(char* msg);
+void readsLogMut(const char* msg);
+void wireMut(void);
 
 #ifdef __cplusplus
 }

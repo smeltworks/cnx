@@ -9,19 +9,19 @@
 // test-adr: 029
 // #2065: a C struct's function-pointer field takes a cnx function of its
 // signature, and is called through once it is checked against C_NULL.
-#include "driver-instance.h"
+#include "../../../../../../tests/bugs/issue-2065-function-pointer-field/driver-instance.h"
 
 #include <stdint.h>
 
-float sample(const int32_t channel) {
+float sampleFieldCall(const int32_t channel) {
     return 1.5 * static_cast<float>(channel);
 }
 
-int main(void) {
+uint32_t runFieldCall(void) {
     if (device.read != nullptr) {
         return 1U;
     }
-    device.read = sample;
+    device.read = sampleFieldCall;
     float value = 0.0;
     if (device.read != nullptr) {
         value = device.read(2);

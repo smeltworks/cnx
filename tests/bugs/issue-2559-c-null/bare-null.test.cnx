@@ -4,14 +4,14 @@
 // rejected (an enum value), so the error always names C_NULL.
 #include <string.h>
 
-string<16> haystack <- "hello";
+string<16> haystackNull <- "hello";
 
-enum Marker {
+enum MarkerNull {
     FIRST <- NULL
 }
 
-void main() {
-    cstring c_pos <- strstr(haystack, "l");
+void entryNull() {
+    cstring c_pos <- strstr(haystackNull, "l");
     if (c_pos != NULL) {
         u64 a <- strlen(c_pos);
     }

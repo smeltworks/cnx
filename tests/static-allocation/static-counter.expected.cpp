@@ -33,32 +33,32 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // test-execution
 // ADR-003: Static counter allocation
 // Tests: global counters with known sizes are valid
-uint32_t eventCount = 0U;
+uint32_t eventCountStaticCounter = 0U;
 
-uint16_t errorCount = 0U;
+uint16_t errorCountStaticCounter = 0U;
 
 uint8_t retryCount = 0U;
 
-void recordEvent(void) {
-    eventCount = cnx_clamp_add_u32(eventCount, 1U);
+void recordEventStaticCounter(void) {
+    eventCountStaticCounter = cnx_clamp_add_u32(eventCountStaticCounter, 1U);
 }
 
 void recordError(void) {
-    errorCount = cnx_clamp_add_u16(errorCount, 1U);
+    errorCountStaticCounter = cnx_clamp_add_u16(errorCountStaticCounter, 1U);
 }
 
 void recordRetry(void) {
     retryCount = cnx_clamp_add_u8(retryCount, 1U);
 }
 
-int main(void) {
-    recordEvent();
-    recordEvent();
-    recordEvent();
+uint32_t runStaticCounter(void) {
+    recordEventStaticCounter();
+    recordEventStaticCounter();
+    recordEventStaticCounter();
     recordError();
     recordError();
     recordRetry();
-    if (eventCount == 3 && errorCount == 2 && retryCount == 1) {
+    if (eventCountStaticCounter == 3 && errorCountStaticCounter == 2 && retryCount == 1) {
         return 0U;
     }
     return 1U;

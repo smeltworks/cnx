@@ -4,25 +4,25 @@
 // be the same size on both sides; a C macro agrees only with itself (ADR-035).
 #include "return-sizes.h"
 
-u8[N] src <- [1, 2, 3, 4];
+u8[N] srcSize <- [1, 2, 3, 4];
 
 // NEGATIVE CONTROL -- the same macro on both sides.
-u8[N] same() {
-    return src;
+u8[N] sameSize() {
+    return srcSize;
 }
 
 // ASSERTION 1 -- a return copy of another size.
-u8[8] widen() {
-    return src;
+u8[8] widenSize() {
+    return srcSize;
 }
 
-u32 main() {
+u32 entrySize() {
     // NEGATIVE CONTROL -- a declaration of the same macro size.
-    u8[N] kept <- src;
+    u8[N] kept <- srcSize;
     // ASSERTION 2 -- a declaration copy of another size.
-    u8[2] y <- src;
+    u8[2] y <- srcSize;
     mut u8[8] z <- [0*];
     // ASSERTION 3 -- an assignment copy of another size.
-    z <- src;
+    z <- srcSize;
     return 0;
 }

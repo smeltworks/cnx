@@ -14,12 +14,13 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EMode__IDLE = 0,
-    EMode__RUN = 1
-} EMode;
+    EModeStaticInitializer__IDLE = 0,
+    EModeStaticInitializer__RUN = 1
+} EModeStaticInitializer;
 
 /* Function prototypes */
-uint32_t S__check(void);
+uint32_t SStaticInitializer__check(void);
+uint32_t runStaticInitializer(void);
 
 #ifdef __cplusplus
 }

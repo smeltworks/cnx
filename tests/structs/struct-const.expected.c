@@ -9,11 +9,11 @@
 
 // ADR-014: Const struct
 // Tests: constant struct declaration
-const Point ORIGIN = { .x = 0, .y = 0 };
+const PointStructConst ORIGINStructConst = { .x = 0, .y = 0 };
 
-const Point UNIT = { .x = 1, .y = 1 };
+const PointStructConst UNITStructConst = { .x = 1, .y = 1 };
 
-int main(void) {
-    const int32_t x = ORIGIN.x;
-    const int32_t y = UNIT.y;
+void entryStructConst(void) {
+    const int32_t x = ORIGINStructConst.x;
+    const int32_t y = UNITStructConst.y;
 }

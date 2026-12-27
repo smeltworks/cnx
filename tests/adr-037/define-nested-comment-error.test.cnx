@@ -7,4 +7,4 @@
 #define SLOW // joins the next line \
 #define DEBUG // see https://example.com/flags
 
-void setup() {}
+void setupNested() {}

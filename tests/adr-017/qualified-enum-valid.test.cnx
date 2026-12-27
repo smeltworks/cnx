@@ -1,37 +1,37 @@
 // test-execution
 // Tests: Unqualified enum values work correctly when type context is enum
 
-enum Priority {
+enum PriorityQualifiedValid {
     LOW <- 1,
     MEDIUM <- 2,
     HIGH <- 3
 }
 
 // Valid: assignment to enum type
-Priority globalPriority <- LOW;
+PriorityQualifiedValid globalPriority <- LOW;
 
 // Valid: return type is Priority (enum)
-Priority getPriority() {
+PriorityQualifiedValid getPriority() {
     return HIGH;
 }
 
 // Valid: parameter has enum type - use qualified comparison for now
 // (Unqualified in comparison requires type inference from left operand - future enhancement)
-u32 priorityToValue(Priority p) {
-    if (p = Priority.LOW) {
+u32 priorityToValue(PriorityQualifiedValid p) {
+    if (p = PriorityQualifiedValid.LOW) {
         return 1;
     }
-    if (p = Priority.MEDIUM) {
+    if (p = PriorityQualifiedValid.MEDIUM) {
         return 2;
     }
-    if (p = Priority.HIGH) {
+    if (p = PriorityQualifiedValid.HIGH) {
         return 3;
     }
     return 0;
 }
 
 // Valid: switch on enum type with unqualified case labels
-u32 switchPriority(Priority p) {
+u32 switchPriority(PriorityQualifiedValid p) {
     switch (p) {
         case LOW {
             return 10;
@@ -46,42 +46,42 @@ u32 switchPriority(Priority p) {
     return 0;
 }
 
-u32 main() {
+u32 runQualifiedValid() {
     // Test global assignment worked
-    if (globalPriority != Priority.LOW) {
+    if (globalPriority != PriorityQualifiedValid.LOW) {
         return 1;
     }
 
     // Test return from enum function
-    Priority p <- getPriority();
-    if (p != Priority.HIGH) {
+    PriorityQualifiedValid p <- getPriority();
+    if (p != PriorityQualifiedValid.HIGH) {
         return 2;
     }
 
     // Test comparison with enum parameter (qualified)
-    u32 lowVal <- priorityToValue(Priority.LOW);
+    u32 lowVal <- priorityToValue(PriorityQualifiedValid.LOW);
     if (lowVal != 1) {
         return 3;
     }
-    u32 medVal <- priorityToValue(Priority.MEDIUM);
+    u32 medVal <- priorityToValue(PriorityQualifiedValid.MEDIUM);
     if (medVal != 2) {
         return 4;
     }
-    u32 highVal <- priorityToValue(Priority.HIGH);
+    u32 highVal <- priorityToValue(PriorityQualifiedValid.HIGH);
     if (highVal != 3) {
         return 5;
     }
 
     // Test switch on enum
-    u32 switchLow <- switchPriority(Priority.LOW);
+    u32 switchLow <- switchPriority(PriorityQualifiedValid.LOW);
     if (switchLow != 10) {
         return 6;
     }
-    u32 switchMed <- switchPriority(Priority.MEDIUM);
+    u32 switchMed <- switchPriority(PriorityQualifiedValid.MEDIUM);
     if (switchMed != 20) {
         return 7;
     }
-    u32 switchHigh <- switchPriority(Priority.HIGH);
+    u32 switchHigh <- switchPriority(PriorityQualifiedValid.HIGH);
     if (switchHigh != 30) {
         return 8;
     }

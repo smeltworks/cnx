@@ -6,28 +6,28 @@
 // passed. The second use below was E0908.
 #include <string.h>
 
-cstring fallback <- "fallback";
+cstring fallbackNull <- "fallback";
 mut u32 rebound <- 0;
-mut i32 order <- 1;
+mut i32 orderNull <- 1;
 mut cstring c_found;
 
-void relabel(mut cstring c_label) {
-    c_label <- fallback;
+void relabelNull(mut cstring c_label) {
+    c_label <- fallbackNull;
     if (c_label = "fallback") {
         rebound +<- 1;
     }
 }
 
-i32 main() {
+u32 runNull() {
     c_found <- strstr("hello", "llo");
     if (c_found != C_NULL) {
-        relabel(c_found);
-        order <- strcmp(c_found, "llo");
+        relabelNull(c_found);
+        orderNull <- strcmp(c_found, "llo");
     }
     if (rebound != 1) {
         return 1;
     }
-    if (order != 0) {
+    if (orderNull != 0) {
         return 2;
     }
     return 0;

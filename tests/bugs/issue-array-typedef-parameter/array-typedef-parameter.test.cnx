@@ -7,7 +7,7 @@
 // not be called at all.
 #include "array-typedefs.h"
 
-i32 main() {
+u32 runTypedefParameter() {
     mut u8[4] mac <- [1, 2, 3, 4];
     mac_fill(mac, 5);
     if (mac[3] != 5) {

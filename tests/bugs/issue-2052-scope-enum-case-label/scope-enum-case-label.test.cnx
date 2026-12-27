@@ -3,14 +3,14 @@
 // #2052: inside its scope, `State.STOPPED` names the scope's own enum, as it
 // does in any other value position, so the label is `Motor__State__STOPPED`;
 // it used to be `State__STOPPED`, which nothing declares. `this.State.RUNNING`
-// and `global.EMode.IDLE` (#147) take the same qualification, and the bare
-// `EMode.RUN` beside them is the file-scope control.
-enum EMode {
+// and `global.EModeScopeEnum.IDLE` (#147) take the same qualification, and the bare
+// `EModeScopeEnum.RUN` beside them is the file-scope control.
+enum EModeScopeEnum {
     IDLE,
     RUN
 }
 
-scope Motor {
+scope MotorScopeEnum {
     enum State {
         STOPPED,
         RUNNING
@@ -31,12 +31,12 @@ scope Motor {
         return 0;
     }
 
-    public u32 mode(EMode m) {
+    public u32 mode(EModeScopeEnum m) {
         switch (m) {
-            case global.EMode.IDLE {
+            case global.EModeScopeEnum.IDLE {
                 return 10;
             }
-            case EMode.RUN {
+            case EModeScopeEnum.RUN {
                 return 20;
             }
         }
@@ -44,21 +44,21 @@ scope Motor {
     }
 }
 
-u32 main() {
+u32 runScopeEnum() {
     mut u32 got <- 0;
-    got <- Motor.step();
+    got <- MotorScopeEnum.step();
     if (got != 1) {
         return 1;
     }
-    got <- Motor.step();
+    got <- MotorScopeEnum.step();
     if (got != 2) {
         return 2;
     }
-    got <- Motor.mode(EMode.IDLE);
+    got <- MotorScopeEnum.mode(EModeScopeEnum.IDLE);
     if (got != 10) {
         return 3;
     }
-    got <- Motor.mode(EMode.RUN);
+    got <- MotorScopeEnum.mode(EModeScopeEnum.RUN);
     if (got != 20) {
         return 4;
     }

@@ -11,75 +11,75 @@
 // test-execution
 // Tests: Enum as function parameter
 // Function that takes enum as parameter
-uint32_t getStatusCode(const Status s) {
-    if (s == Status__OK) {
+uint32_t getStatusCodeFunctionParam(const StatusFunctionParam s) {
+    if (s == StatusFunctionParam__OK) {
         return 0U;
     }
-    if (s == Status__WARNING) {
+    if (s == StatusFunctionParam__WARNING) {
         return 1U;
     }
-    if (s == Status__ERROR) {
+    if (s == StatusFunctionParam__ERROR) {
         return 2U;
     }
-    if (s == Status__CRITICAL) {
+    if (s == StatusFunctionParam__CRITICAL) {
         return 3U;
     }
     return 99U;
 }
 
 // Function that takes enum and returns modified value
-uint32_t getStatusPriority(const Status s) {
-    if (s == Status__CRITICAL) {
+uint32_t getStatusPriority(const StatusFunctionParam s) {
+    if (s == StatusFunctionParam__CRITICAL) {
         return 100U;
     }
-    if (s == Status__ERROR) {
+    if (s == StatusFunctionParam__ERROR) {
         return 50U;
     }
-    if (s == Status__WARNING) {
+    if (s == StatusFunctionParam__WARNING) {
         return 10U;
     }
     return 0U;
 }
 
-int main(void) {
-    uint32_t code = getStatusCode(Status__OK);
+uint32_t runFunctionParam(void) {
+    uint32_t code = getStatusCodeFunctionParam(StatusFunctionParam__OK);
     if (code != 0) {
         return 1U;
     }
-    code = getStatusCode(Status__WARNING);
+    code = getStatusCodeFunctionParam(StatusFunctionParam__WARNING);
     if (code != 1) {
         return 2U;
     }
-    code = getStatusCode(Status__ERROR);
+    code = getStatusCodeFunctionParam(StatusFunctionParam__ERROR);
     if (code != 2) {
         return 3U;
     }
-    code = getStatusCode(Status__CRITICAL);
+    code = getStatusCodeFunctionParam(StatusFunctionParam__CRITICAL);
     if (code != 3) {
         return 4U;
     }
-    Status current = Status__ERROR;
-    code = getStatusCode(current);
+    StatusFunctionParam current = StatusFunctionParam__ERROR;
+    code = getStatusCodeFunctionParam(current);
     if (code != 2) {
         return 5U;
     }
-    uint32_t priority = getStatusPriority(Status__OK);
+    uint32_t priority = getStatusPriority(StatusFunctionParam__OK);
     if (priority != 0) {
         return 6U;
     }
-    priority = getStatusPriority(Status__WARNING);
+    priority = getStatusPriority(StatusFunctionParam__WARNING);
     if (priority != 10) {
         return 7U;
     }
-    priority = getStatusPriority(Status__ERROR);
+    priority = getStatusPriority(StatusFunctionParam__ERROR);
     if (priority != 50) {
         return 8U;
     }
-    priority = getStatusPriority(Status__CRITICAL);
+    priority = getStatusPriority(StatusFunctionParam__CRITICAL);
     if (priority != 100) {
         return 9U;
     }
-    current = Status__CRITICAL;
+    current = StatusFunctionParam__CRITICAL;
     priority = getStatusPriority(current);
     if (priority != 100) {
         return 10U;

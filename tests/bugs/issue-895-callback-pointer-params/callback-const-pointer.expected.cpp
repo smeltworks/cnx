@@ -8,16 +8,16 @@
 // test-execution
 // #2348 review: a callback typedef's `uint8_t* const buf` is a const pointer
 // to a writable byte, so a `mut u8 buf` callback matches it.
-#include "const-pointer-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/const-pointer-cb.h"
 
 #include <stdint.h>
 
-void fill(uint8_t* buf) {
+void fillCallbackConst(uint8_t* buf) {
     (*buf) = 7U;
 }
 
-int main(void) {
-    set_fill(fill);
+uint32_t runCallbackConst(void) {
+    set_fill(fillCallbackConst);
     uint8_t b = 0U;
     run_fill(&b);
     if (b != 7) {

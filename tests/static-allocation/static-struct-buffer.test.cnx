@@ -1,22 +1,26 @@
 // test-execution
 // ADR-003: Static struct buffer allocation
 // Tests: array of structs with member access
-struct SensorReading {
+struct SensorReadingStructBuffer {
     u32 timestamp;
     i16 value;
     u8 sensorId;
 }
 
 // Fixed-size array of readings - no heap allocation
-mut SensorReading[10] readings <- [{ timestamp: 0, value: 0, sensorId: 0 }*];
+mut SensorReadingStructBuffer[10] readingsStructBuffer <- [{
+    timestamp: 0,
+    value: 0,
+    sensorId: 0
+}*];
 
 void addReading(u8 index, u32 ts, i16 val, u8 id) {
-    readings[index].timestamp <- ts;
-    readings[index].value <- val;
-    readings[index].sensorId <- id;
+    readingsStructBuffer[index].timestamp <- ts;
+    readingsStructBuffer[index].value <- val;
+    readingsStructBuffer[index].sensorId <- id;
 }
 
-u32 main() {
+u32 runStructBuffer() {
     u8 idx0 <- 0;
     u8 idx1 <- 1;
     u8 idx2 <- 2;
@@ -34,7 +38,7 @@ u32 main() {
     addReading(idx2, ts3, val3, id1);
 
     // Verify readings using array[index].member pattern
-    if (readings[0].value = 25 && readings[1].value = 30 && readings[2].value = -5) {
+    if (readingsStructBuffer[0].value = 25 && readingsStructBuffer[1].value = 30 && readingsStructBuffer[2].value = -5) {
         return 0;
     }
     return 1;

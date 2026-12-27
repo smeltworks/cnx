@@ -11,11 +11,11 @@
 // value for, and C does -- a char literal, a header macro -- is written as
 // that const is where it is used: the literal or the macro, never the const
 // object, which is not a C constant expression. A const a scope declares
-// (`S.CH`), in this file or across the include, is the same.
+// (`SNamedConst.CHNamedConst`), in this file or across the include, is the same.
 //
 // A value that mixes a header's name with a cnx const is C's to evaluate,
 // as a dimension is: the const is written as its value, never read.
-#include "static-limit.h"
+#include "../../../../../../tests/bugs/issue-1735-static-initializer-arithmetic/static-limit.h"
 #include "static-provider.h"
 
 #include <stdint.h>
@@ -33,21 +33,21 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-const uint8_t CH = (uint8_t)'A';
+const uint8_t CHNamedConst = (uint8_t)'A';
 
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const uint8_t first = (uint8_t)'A';
+const uint8_t firstNamedConst = (uint8_t)'A';
 
 const uint32_t FROM_MACRO = STATIC_LIMIT;
 
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const uint32_t fromMacro = (STATIC_LIMIT);
+const uint32_t fromMacroNamedConst = (STATIC_LIMIT);
 
-/* Scope: S */
-const uint8_t S__CH = (uint8_t)'B';
-const uint32_t S__LIMIT = STATIC_LIMIT;
-const uint32_t S__COUNT = 3U;
-const EColor S__COLOR = EColor__GREEN;
+/* Scope: SNamedConst */
+const uint8_t SNamedConst__CHNamedConst = (uint8_t)'B';
+const uint32_t SNamedConst__LIMIT = STATIC_LIMIT;
+const uint32_t SNamedConst__COUNT = 3U;
+const EColorNamedConst SNamedConst__COLOR = EColorNamedConst__GREEN;
 
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
 const uint8_t scoped = (uint8_t)'B';
@@ -61,27 +61,27 @@ const uint32_t scopedSum = 4U;
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
 const uint8_t provided = (uint8_t)'C';
 
-const uint32_t A = 4U;
+const uint32_t ANamedConst = 4U;
 
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const uint32_t mixed = STATIC_LIMIT + 4;
+const uint32_t mixedNamedConst = STATIC_LIMIT + 4;
 
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const uint32_t sized = (((uint32_t)sizeof(P))) + 4;
+const uint32_t sizedNamedConst = (((uint32_t)sizeof(PNamedConst))) + 4;
 
-const EColor K = EColor__GREEN;
-
-/* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const EColor color = EColor__GREEN;
+const EColorNamedConst KNamedConst = EColorNamedConst__GREEN;
 
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const EColor scopedColor = EColor__GREEN;
+const EColorNamedConst colorNamedConst = EColorNamedConst__GREEN;
 
-int main(void) {
-    if (first != 65) {
+/* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
+const EColorNamedConst scopedColor = EColorNamedConst__GREEN;
+
+uint32_t runNamedConst(void) {
+    if (firstNamedConst != 65) {
         return 1U;
     }
-    if (fromMacro != 10) {
+    if (fromMacroNamedConst != 10) {
         return 2U;
     }
     if (scoped != 66) {
@@ -96,16 +96,16 @@ int main(void) {
     if (provided != 67) {
         return 6U;
     }
-    if (mixed != 14) {
+    if (mixedNamedConst != 14) {
         return 7U;
     }
-    if (sized != cnx_clamp_add_u32(((uint32_t)sizeof(P)), 4)) {
+    if (sizedNamedConst != cnx_clamp_add_u32(((uint32_t)sizeof(PNamedConst)), 4)) {
         return 8U;
     }
-    if (color != EColor__GREEN) {
+    if (colorNamedConst != EColorNamedConst__GREEN) {
         return 9U;
     }
-    if (scopedColor != EColor__GREEN) {
+    if (scopedColor != EColorNamedConst__GREEN) {
         return 10U;
     }
     return 0U;

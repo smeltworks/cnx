@@ -60,10 +60,10 @@ void testOrSafetyPattern(void) {
     const bool shouldUseDefault = (invalidIndex >= 5) || (performDangerousOperation(invalidIndex) == 0);
 }
 
-TStatusRegister status = { .enabled = 0U, .value = 0U };
+TStatusRegister statusSafety = { .enabled = 0U, .value = 0U };
 
 void testNullLikeCheck(void) {
-    status.enabled = 0U;
+    statusSafety.enabled = 0U;
     accessCount = 0U;
-    const bool shouldRead = (status.enabled != 0) && (status.value > 0);
+    const bool shouldRead = (statusSafety.enabled != 0) && (statusSafety.value > 0);
 }

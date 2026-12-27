@@ -6,7 +6,7 @@
 // which the C compiler rejects.
 #include "c_int.h"
 
-u32 main() {
+u32 runSubs() {
     // NEGATIVE CONTROLS: element access.
     u8 a <- buf[3];
     if (a != 13) {

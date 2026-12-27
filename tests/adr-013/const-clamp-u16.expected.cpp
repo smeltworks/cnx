@@ -14,7 +14,7 @@ extern const uint16_t MAX_ADC = 4095U;
 
 extern const uint16_t THRESHOLD = 2048U;
 
-int main(void) {
+uint32_t runClamp(void) {
     const uint16_t maxAdc = MAX_ADC;
     if (maxAdc != 4095) {
         return 1U;

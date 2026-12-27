@@ -11,10 +11,11 @@
 // test-execution
 // #1927: the cast's uint8_t is the file's only fixed-width type, so
 // <stdint.h> must come from the cast alone
-float value = 3.75;
+float valueCastNo = 3.75;
 
-int main(void) {
-    if (((value) >= ((float)UINT8_MAX) ? static_cast<uint8_t>(UINT8_MAX) : (value) < 0.0f ? static_cast<uint8_t>(0) : static_cast<uint8_t>((value))) == 3) {
-        value = 1.5;
+uint32_t runCastNo(void) {
+    if (((valueCastNo) >= ((float)UINT8_MAX) ? static_cast<uint8_t>(UINT8_MAX) : (valueCastNo) < 0.0f ? static_cast<uint8_t>(0) : static_cast<uint8_t>((valueCastNo))) == 3) {
+        valueCastNo = 1.5;
     }
+    return 0U;
 }

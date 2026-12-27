@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint64_t Wide__shifted(void);
+uint64_t WideInlinedChar__shifted(void);
+uint32_t runInlinedChar(void);
 
 #ifdef __cplusplus
 }

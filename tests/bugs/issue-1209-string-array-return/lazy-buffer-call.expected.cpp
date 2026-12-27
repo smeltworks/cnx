@@ -43,11 +43,11 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-adr: 035, 045
 // Tests: #1209 - a call filling a buffer runs only when the `?:` arm or the
 // `&&`/`||` operand holding it runs (#2332), for an array and a string return
-uint32_t calls = 0U;
+uint32_t callsLazy = 0U;
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void make(uint8_t cnx_return[4]) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+void makeLazy(uint8_t cnx_return[4]) {
+    callsLazy = cnx_clamp_add_u32(callsLazy, 1U);
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     const uint8_t cnx_tmp0[4] = {1U, 2U, 3U, 4U};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
@@ -57,21 +57,21 @@ void make(uint8_t cnx_return[4]) {
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void name(char cnx_return[9]) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+void nameLazy(char cnx_return[9]) {
+    callsLazy = cnx_clamp_add_u32(callsLazy, 1U);
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     cnx_string_copy(cnx_return, "ab", 8U);
     return;
 }
 
-int main(void) {
+uint32_t runLazy(void) {
     const uint32_t z = 0U;
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
     uint8_t cnx_tmp3;
     if (z == 1) {
         /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
         uint8_t cnx_tmp2[4] = {};
-        make(cnx_tmp2);
+        makeLazy(cnx_tmp2);
         cnx_tmp3 = cnx_tmp2[1U];
     } else {
         cnx_tmp3 = 7U;
@@ -82,7 +82,7 @@ int main(void) {
     if (cnx_tmp5) {
         /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
         uint8_t cnx_tmp4[4] = {};
-        make(cnx_tmp4);
+        makeLazy(cnx_tmp4);
         cnx_tmp5 = (cnx_tmp4[0U] == 1);
     }
     const bool skippedAnd = cnx_tmp5;
@@ -91,7 +91,7 @@ int main(void) {
     if (!cnx_tmp7) {
         /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
         uint8_t cnx_tmp6[4] = {};
-        make(cnx_tmp6);
+        makeLazy(cnx_tmp6);
         cnx_tmp7 = (cnx_tmp6[0U] == 1);
     }
     const bool skippedOr = cnx_tmp7;
@@ -100,13 +100,13 @@ int main(void) {
     if (z == 1) {
         /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
         char cnx_tmp8[9] = {};
-        name(cnx_tmp8);
+        nameLazy(cnx_tmp8);
         cnx_tmp9 = (uint32_t) strlen(cnx_tmp8);
     } else {
         cnx_tmp9 = 0U;
     }
     const uint32_t skippedString = cnx_tmp9;
-    if (calls != 0) {
+    if (callsLazy != 0) {
         return 1U;
     }
     if (skippedArm != 7) {
@@ -126,7 +126,7 @@ int main(void) {
     if (z == 0) {
         /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
         uint8_t cnx_tmp10[4] = {};
-        make(cnx_tmp10);
+        makeLazy(cnx_tmp10);
         cnx_tmp11 = cnx_tmp10[1U];
     } else {
         cnx_tmp11 = 7U;
@@ -137,7 +137,7 @@ int main(void) {
     if (cnx_tmp13) {
         /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
         uint8_t cnx_tmp12[4] = {};
-        make(cnx_tmp12);
+        makeLazy(cnx_tmp12);
         cnx_tmp13 = (cnx_tmp12[0U] == 1);
     }
     const bool takenAnd = cnx_tmp13;
@@ -146,7 +146,7 @@ int main(void) {
     if (!cnx_tmp15) {
         /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
         uint8_t cnx_tmp14[4] = {};
-        make(cnx_tmp14);
+        makeLazy(cnx_tmp14);
         cnx_tmp15 = (cnx_tmp14[3U] == 4);
     }
     const bool takenOr = cnx_tmp15;
@@ -155,13 +155,13 @@ int main(void) {
     if (z == 0) {
         /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
         char cnx_tmp16[9] = {};
-        name(cnx_tmp16);
+        nameLazy(cnx_tmp16);
         cnx_tmp17 = (uint32_t) strlen(cnx_tmp16);
     } else {
         cnx_tmp17 = 0U;
     }
     const uint32_t takenString = cnx_tmp17;
-    if (calls != 4) {
+    if (callsLazy != 4) {
         return 6U;
     }
     if (takenArm != 2) {

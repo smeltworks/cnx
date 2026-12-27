@@ -3,18 +3,20 @@
  * A safer C for embedded systems
  */
 
+#include "mut-cstring-callback-headers.test.hpp"
+
 // test-execution
 // #2348 review: a callback type's return is the alias beside it in its own
-// header. writable-names.cnx defines stored_name and reads a header where
+// header. writable-names.cnx defines stored_nameWritable and reads a header where
 // name_text_t is char*, but name_fn's header makes it const char*, so the
 // cstring callback matches it.
-#include "lib/name-callback.h"
+#include "../../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/name-callback.h"
 #include "lib/writable-names.hpp"
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t length = name_length(stored_name);
+uint32_t runHeaders(void) {
+    const uint32_t length = name_length(stored_nameWritable);
     if (length != 3) {
         return 1U;
     }

@@ -1,7 +1,7 @@
 // test-execution
 // Tests: Scoped structs passed as function parameters
 
-scope Math {
+scope MathStructParams {
     public struct Vec2 {
         i32 x;
         i32 y;
@@ -34,10 +34,10 @@ scope Math {
     }
 }
 
-u32 main() {
-    mut Math.Vec2 v1;
-    mut Math.Vec2 v2;
-    mut Math.Vec2 result;
+u32 runStructParams() {
+    mut MathStructParams.Vec2 v1;
+    mut MathStructParams.Vec2 v2;
+    mut MathStructParams.Vec2 result;
 
     // Test 1: Initialize vectors
     v1.x <- 3;
@@ -46,7 +46,7 @@ u32 main() {
     v2.y <- 2;
 
     // Test 2: Add vectors
-    Math.add(result, v1, v2);
+    MathStructParams.add(result, v1, v2);
     if (result.x != 4) {
         return 1; // 3 + 1
     }
@@ -55,7 +55,7 @@ u32 main() {
     }
 
     // Test 3: Scale vector
-    Math.scale(v1, 2);
+    MathStructParams.scale(v1, 2);
     if (v1.x != 6) {
         return 3; // 3 * 2
     }
@@ -68,7 +68,7 @@ u32 main() {
     v1.y <- 3;
     v2.x <- 4;
     v2.y <- 5;
-    i32 dp <- Math.dot(v1, v2);
+    i32 dp <- MathStructParams.dot(v1, v2);
     if (dp != 23) {
         return 5; // 2*4 + 3*5 = 8 + 15 = 23
     }
@@ -78,19 +78,19 @@ u32 main() {
     v1.y <- 20;
     v2.x <- 10;
     v2.y <- 20;
-    mut bool eq <- Math.equals(v1, v2);
+    mut bool eq <- MathStructParams.equals(v1, v2);
     if (eq != true) {
         return 6;
     }
 
     v2.y <- 21;
-    eq <- Math.equals(v1, v2);
+    eq <- MathStructParams.equals(v1, v2);
     if (eq != false) {
         return 7;
     }
 
     // Test 6: Copy
-    Math.copy(result, v1);
+    MathStructParams.copy(result, v1);
     if (result.x != 10) {
         return 8;
     }

@@ -17,12 +17,12 @@
 // declaration, a field, a two-dimensional array, and a function's bounded
 // result. The values arrive as parameters, so they are known only at run
 // time.
-// - `raw` holds 11, 12, 3 and 19; into `wrap(0, 9)` elements they are 1,
+// - `rawArray` holds 11, 12, 3 and 19; into `wrap(0, 9)` elements they are 1,
 //   2, 3 and 9.
-// - `pair` holds 21 and 9; into `sharedRing` (`wrap(10, 20)`, one include
+// - `pairArray` holds 21 and 9; into `sharedRingAdr` (`wrap(10, 20)`, one include
 //   away) they are 10 and 20.
-// - `filled(15)` returns four 15s; into `wrap(0, 9)` elements each is 5.
-// NEGATIVE CONTROLS: `same`, whose elements carry the same bounds, is copied
+// - `filledArray(15)` returns four 15s; into `wrap(0, 9)` elements each is 5.
+// NEGATIVE CONTROLS: `sameArray`, whose elements carry the same bounds, is copied
 // as it is, and `plain`, a `u8[4]` with no bounds, keeps 11.
 #include "adr-044-bounded.hpp"
 
@@ -61,22 +61,22 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
     return result;
 }
 
-uint8_t raw[4] = {0U, 0U, 0U, 0U};
+uint8_t rawArray[4] = {0U, 0U, 0U, 0U};
 
-uint8_t pair[2] = {0U, 0U};
+uint8_t pairArray[2] = {0U, 0U};
 
-uint8_t digits[4] = {0U, 0U, 0U, 0U};
+uint8_t digitsArray[4] = {0U, 0U, 0U, 0U};
 
-uint8_t same[4] = {7U, 7U, 7U, 7U};
+uint8_t sameArray[4] = {7U, 7U, 7U, 7U};
 
 uint8_t rawGrid[2][2] = {{0U, 0U}, {0U, 0U}};
 
-uint8_t grid[2][2] = {{0U, 0U}, {0U, 0U}};
+uint8_t gridArray[2][2] = {{0U, 0U}, {0U, 0U}};
 
-Pad pad = { .keys = {0U, 0U, 0U, 0U} };
+PadArray padArray = { .keys = {0U, 0U, 0U, 0U} };
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void filled(uint8_t cnx_return[4], const uint8_t v) {
+void filledArray(uint8_t cnx_return[4], const uint8_t v) {
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     const uint8_t cnx_tmp0[4] = {v, v, v, v};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
@@ -94,61 +94,61 @@ void boundedCopy(uint8_t cnx_return[4], const uint8_t values[4]) {
     return;
 }
 
-uint32_t copies(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t d, const bool pick) {
-    raw[0] = a;
-    raw[1] = b;
-    raw[2] = c;
-    raw[3] = d;
+uint32_t copiesArray(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t d, const bool pick) {
+    rawArray[0] = a;
+    rawArray[1] = b;
+    rawArray[2] = c;
+    rawArray[3] = d;
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp3 = 0U; cnx_tmp3 < 4U; cnx_tmp3++) {
-        digits[cnx_tmp3] = cnx_wrap_bounds_u8(raw[cnx_tmp3], 0U, 9U);
+        digitsArray[cnx_tmp3] = cnx_wrap_bounds_u8(rawArray[cnx_tmp3], 0U, 9U);
     }
-    if (digits[0U] != 1) {
+    if (digitsArray[0U] != 1) {
         return 1U;
     }
-    if (digits[3U] != 9) {
+    if (digitsArray[3U] != 9) {
         return 2U;
     }
-    pair[0] = cnx_clamp_sub_u8(cnx_clamp_add_u8(21U, a), a);
-    pair[1] = cnx_clamp_add_u8(c, 6U);
+    pairArray[0] = cnx_clamp_sub_u8(cnx_clamp_add_u8(21U, a), a);
+    pairArray[1] = cnx_clamp_add_u8(c, 6U);
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp4 = 0U; cnx_tmp4 < 2U; cnx_tmp4++) {
-        sharedRing[cnx_tmp4] = cnx_wrap_bounds_u8(pair[cnx_tmp4], 10U, 20U);
+        sharedRingAdr[cnx_tmp4] = cnx_wrap_bounds_u8(pairArray[cnx_tmp4], 10U, 20U);
     }
-    if (sharedRing[0U] != 10) {
+    if (sharedRingAdr[0U] != 10) {
         return 3U;
     }
-    if (sharedRing[1U] != 20) {
+    if (sharedRingAdr[1U] != 20) {
         return 4U;
     }
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     uint8_t cnx_tmp5[4] = {};
-    filled(cnx_tmp5, cnx_clamp_add_u8(b, 3U));
+    filledArray(cnx_tmp5, cnx_clamp_add_u8(b, 3U));
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp6 = 0U; cnx_tmp6 < 4U; cnx_tmp6++) {
-        digits[cnx_tmp6] = cnx_wrap_bounds_u8(cnx_tmp5[cnx_tmp6], 0U, 9U);
+        digitsArray[cnx_tmp6] = cnx_wrap_bounds_u8(cnx_tmp5[cnx_tmp6], 0U, 9U);
     }
-    if (digits[2U] != 5) {
+    if (digitsArray[2U] != 5) {
         return 5U;
     }
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp7 = 0U; cnx_tmp7 < 4U; cnx_tmp7++) {
-        digits[cnx_tmp7] = cnx_wrap_bounds_u8(((pick == true) ? raw : same)[cnx_tmp7], 0U, 9U);
+        digitsArray[cnx_tmp7] = cnx_wrap_bounds_u8(((pick == true) ? rawArray : sameArray)[cnx_tmp7], 0U, 9U);
     }
-    if (digits[1U] != 2) {
+    if (digitsArray[1U] != 2) {
         return 6U;
     }
     uint8_t local[4] = {};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp8 = 0U; cnx_tmp8 < 4U; cnx_tmp8++) {
-        local[cnx_tmp8] = cnx_wrap_bounds_u8(raw[cnx_tmp8], 0U, 9U);
+        local[cnx_tmp8] = cnx_wrap_bounds_u8(rawArray[cnx_tmp8], 0U, 9U);
     }
     if (local[0U] != 1) {
         return 7U;
     }
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     uint8_t cnx_tmp9[4] = {};
-    filled(cnx_tmp9, cnx_clamp_add_u8(b, 3U));
+    filledArray(cnx_tmp9, cnx_clamp_add_u8(b, 3U));
     uint8_t fromCall[4] = {};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp10 = 0U; cnx_tmp10 < 4U; cnx_tmp10++) {
@@ -158,7 +158,7 @@ uint32_t copies(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t
         return 8U;
     }
     uint8_t returned[4] = {};
-    boundedCopy(returned, raw);
+    boundedCopy(returned, rawArray);
     if (returned[3U] != 9) {
         return 9U;
     }
@@ -166,30 +166,30 @@ uint32_t copies(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp11 = 0U; cnx_tmp11 < 2U; cnx_tmp11++) {
         for (uint32_t cnx_tmp12 = 0U; cnx_tmp12 < 2U; cnx_tmp12++) {
-            grid[cnx_tmp11][cnx_tmp12] = cnx_wrap_bounds_u8(rawGrid[cnx_tmp11][cnx_tmp12], 0U, 9U);
+            gridArray[cnx_tmp11][cnx_tmp12] = cnx_wrap_bounds_u8(rawGrid[cnx_tmp11][cnx_tmp12], 0U, 9U);
         }
     }
-    if (grid[1U][0U] != 1) {
+    if (gridArray[1U][0U] != 1) {
         return 10U;
     }
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp13 = 0U; cnx_tmp13 < 4U; cnx_tmp13++) {
-        pad.keys[cnx_tmp13] = cnx_wrap_bounds_u8(raw[cnx_tmp13], 0U, 9U);
+        padArray.keys[cnx_tmp13] = cnx_wrap_bounds_u8(rawArray[cnx_tmp13], 0U, 9U);
     }
-    if (pad.keys[1U] != 2) {
+    if (padArray.keys[1U] != 2) {
         return 11U;
     }
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp14 = 0U; cnx_tmp14 < 4U; cnx_tmp14++) {
-        digits[cnx_tmp14] = same[cnx_tmp14];
+        digitsArray[cnx_tmp14] = sameArray[cnx_tmp14];
     }
-    if (digits[0U] != 7) {
+    if (digitsArray[0U] != 7) {
         return 12U;
     }
     uint8_t plain[4] = {};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp15 = 0U; cnx_tmp15 < 4U; cnx_tmp15++) {
-        plain[cnx_tmp15] = raw[cnx_tmp15];
+        plain[cnx_tmp15] = rawArray[cnx_tmp15];
     }
     if (plain[0U] != 11) {
         return 13U;
@@ -197,6 +197,6 @@ uint32_t copies(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t
     return 0U;
 }
 
-int main(void) {
-    return copies(11U, 12U, 3U, 19U, !false);
+uint32_t runArray(void) {
+    return copiesArray(11U, 12U, 3U, 19U, !false);
 }

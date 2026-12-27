@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include <issue-332-cnx-types.hpp>
+#include <include/issue-332-cnx-types.hpp>
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,6 +16,7 @@ extern "C" {
 void Issue332Storage__setup(void);
 void Issue332Storage__processAll(void);
 void Issue332Storage__initFromConfig(void);
+void entryCnxPointer(void);
 
 #ifdef __cplusplus
 }

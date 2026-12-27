@@ -6,17 +6,22 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    EPerm__READ = 1,
-    EPerm__WRITE = 2,
-    EPerm__RW = 3,
-    EPerm__NEXT = 4
-} EPerm;
+    EPermValueControl__READ = 1,
+    EPermValueControl__WRITE = 2,
+    EPermValueControl__RW = 3,
+    EPermValueControl__NEXT = 4
+} EPermValueControl;
+
+/* Function prototypes */
+uint32_t runValueControl(void);
 
 #ifdef __cplusplus
 }

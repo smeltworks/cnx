@@ -13,7 +13,7 @@
 
 // External C++ template type (simulating FlexCAN_T4<CAN1, RX_SIZE_256, TX_SIZE_16>)
 // In real usage this would come from FlexCAN_T4.h
-extern const TemplateType<Param1,Param2,Param3> canBus = {};
+extern const TemplateType<Param1,Param2,Param3> canBusInterop = {};
 
 // cnx defined scope with its own types
 /* Scope: CANHandler */
@@ -21,6 +21,6 @@ extern const TemplateType<Param1,Param2,Param3> canBus = {};
 void CANHandler__init(void) {
 }
 
-int main(void) {
+void entryInterop(void) {
     CANHandler__init();
 }

@@ -3,9 +3,9 @@
 // type's definition closes, which ADR-030 forbids (define before use, zero
 // exceptions): E0426. It overflowed the transpiler's stack computing the
 // ADR-029 default. A plain field and an array field alike.
-struct Node {
+struct NodeDire {
     u32 value;
-    Node next;
+    NodeDire next;
 }
 
 struct Tree {
@@ -13,6 +13,6 @@ struct Tree {
     Tree[2] children;
 }
 
-u32 main() {
+u32 entryDire() {
     return 0;
 }

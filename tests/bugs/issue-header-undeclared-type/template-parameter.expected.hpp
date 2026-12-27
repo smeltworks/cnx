@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t measure(const Buffer<256,16> buffer);
+uint32_t measureTemplate(const Buffer<256,16> buffer);
 
 #ifdef __cplusplus
 }

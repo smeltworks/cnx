@@ -12,12 +12,12 @@
 // test-adr: 035
 // Issue #1209: a function returning an array fills a buffer the caller
 // supplies, so a returned local is memory safe.
-const uint8_t table[4] = {5U, 6U, 7U, 8U};
+const uint8_t tableArrayReturn[4] = {5U, 6U, 7U, 8U};
 
-const uint32_t SIZE = 4U;
+const uint32_t SIZEArrayReturn = 4U;
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void make(uint8_t cnx_return[4]) {
+void makeArrayReturn(uint8_t cnx_return[4]) {
     const uint8_t a[4] = {1U, 2U, 3U, 4U};
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 4U; cnx_tmp0++) {
@@ -30,7 +30,7 @@ void make(uint8_t cnx_return[4]) {
 void getTable(uint8_t cnx_return[4]) {
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
-        cnx_return[cnx_tmp1] = table[cnx_tmp1];
+        cnx_return[cnx_tmp1] = tableArrayReturn[cnx_tmp1];
     }
     return;
 }
@@ -47,7 +47,7 @@ void constant(uint8_t cnx_return[4]) {
 
 // A string array's return is a whole array too, copied a row at a time
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void pair(char cnx_return[2][9]) {
+void pairArrayReturn(char cnx_return[2][9]) {
     // cppcheck-suppress misra-c2012-9.3
     // cppcheck-suppress misra-c2012-9.4
     const char p[2][9] = {"a", "bc"};
@@ -62,7 +62,7 @@ void pair(char cnx_return[2][9]) {
 
 // A const's name sizes a return as it sizes a variable
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void sized(uint8_t cnx_return[4]) {
+void sizedArrayReturn(uint8_t cnx_return[4]) {
     const uint8_t a[4] = {1U, 2U, 3U, 4U};
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     for (uint32_t cnx_tmp6 = 0U; cnx_tmp6 < 4U; cnx_tmp6++) {
@@ -73,7 +73,7 @@ void sized(uint8_t cnx_return[4]) {
 
 // Every dimension of a two-dimensional return is the buffer's
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void grid(uint8_t cnx_return[2][3]) {
+void gridArrayReturn(uint8_t cnx_return[2][3]) {
     const uint8_t g[2][3] = {{1U, 2U, 3U}, {4U, 5U, 6U}};
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     for (uint32_t cnx_tmp7 = 0U; cnx_tmp7 < 2U; cnx_tmp7++) {
@@ -84,9 +84,9 @@ void grid(uint8_t cnx_return[2][3]) {
     return;
 }
 
-int main(void) {
+uint32_t runArrayReturn(void) {
     uint8_t a[4] = {0};
-    make(a);
+    makeArrayReturn(a);
     if (a[0U] != 1) {
         return 1U;
     }
@@ -113,24 +113,24 @@ int main(void) {
         return 5U;
     }
     char names[2][9] = {0};
-    pair(names);
+    pairArrayReturn(names);
     if (strcmp(names[1U], "bc") != 0) {
         return 6U;
     }
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     uint8_t cnx_tmp11[4] = {0};
-    sized(cnx_tmp11);
+    sizedArrayReturn(cnx_tmp11);
     const uint8_t last = cnx_tmp11[3U];
     if (last != 4) {
         return 7U;
     }
     uint8_t s[4] = {0};
-    sized(s);
+    sizedArrayReturn(s);
     if (s[0U] != 1) {
         return 8U;
     }
     uint8_t g[2][3] = {0};
-    grid(g);
+    gridArrayReturn(g);
     if (g[1U][2U] != 6) {
         return 9U;
     }

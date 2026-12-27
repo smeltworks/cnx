@@ -9,7 +9,7 @@ f32 doubleConstF32(f32 value) {
     return value * 2.0;
 }
 
-u32 main() {
+u32 runF32Parameter() {
 
     // Test 1: Read const parameter
     f32 result <- readConstF32(3.14);

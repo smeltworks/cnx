@@ -16,32 +16,32 @@
 // no cast. A write's constant width was not folded either (#1096): a 32-bit
 // range shifted `(uint32_t)1U << 32`. The bare root is the control, which
 // was already right.
-extern const uint32_t WIDTH = 32U;
+extern const uint32_t WIDTHReadWidth = 32U;
 
-extern const uint64_t g = 0x123456789AULL;
+extern const uint64_t gReadWidth = 0x123456789AULL;
 
-Pair gs = {};
+PairReadWidth gsReadWidth = {};
 
-extern const uint16_t h = 0x1234U;
+extern const uint16_t hReadWidth = 0x1234U;
 
-/* Scope: Sc */
-const uint64_t Sc__v = 0x123456789AULL;
+/* Scope: ScReadWidth */
+const uint64_t ScReadWidth__v = 0x123456789AULL;
 
-uint64_t Sc__low(const uint32_t n) {
-    return ((Sc__v) & (((uint64_t)1U << n) - 1U));
+uint64_t ScReadWidth__low(const uint32_t n) {
+    return ((ScReadWidth__v) & (((uint64_t)1U << n) - 1U));
 }
 
-int main(void) {
+uint32_t runReadWidth(void) {
     const uint32_t n = 40U;
-    gs.w = 0x12345678U;
-    gs.big = 0x123456789AULL;
-    const uint64_t a = ((g) & 0xFFFFFFFFFFU);
-    const uint64_t b = ((Sc__v) & 0xFFFFFFFFFFU);
-    const uint64_t c = ((gs.big) & 0xFFFFFFFFFFU);
-    const uint64_t d = ((g) & 0xFFFFFFFFFFU);
-    const uint64_t s = Sc__low(n);
-    const uint8_t e = static_cast<uint8_t>(((gs.w) & 0xFFU));
-    const uint8_t f = static_cast<uint8_t>(((h) & 0xFFU));
+    gsReadWidth.w = 0x12345678U;
+    gsReadWidth.big = 0x123456789AULL;
+    const uint64_t a = ((gReadWidth) & 0xFFFFFFFFFFU);
+    const uint64_t b = ((ScReadWidth__v) & 0xFFFFFFFFFFU);
+    const uint64_t c = ((gsReadWidth.big) & 0xFFFFFFFFFFU);
+    const uint64_t d = ((gReadWidth) & 0xFFFFFFFFFFU);
+    const uint64_t s = ScReadWidth__low(n);
+    const uint8_t e = static_cast<uint8_t>(((gsReadWidth.w) & 0xFFU));
+    const uint8_t f = static_cast<uint8_t>(((hReadWidth) & 0xFFU));
     uint32_t word = 0U;
     word = (word & ~((uint32_t)0xFFFFFFFFU << 0)) | ((uint32_t)0xFFFFFFFFU << 0);
     if (a != 0x123456789A) {

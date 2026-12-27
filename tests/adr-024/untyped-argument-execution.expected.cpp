@@ -12,7 +12,7 @@
 // evaluated on its own. A plain number in it takes the type of the widest typed
 // operand beside it, so MISRA C:2012 Rule 10.4 holds: no `U` meets a signed
 // number, and no number without one meets an unsigned value.
-#include "untyped-argument.h"
+#include "../../../../../tests/adr-024/untyped-argument.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -30,12 +30,12 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a - (uint32_t)b);
 }
 
-extern const uint32_t total = 4000000000U;
+extern const uint32_t totalExecution = 4000000000U;
 
-extern const int64_t wide = -5;
+extern const int64_t wideExecution = -5;
 
-uint32_t pick(const bool flag) {
-    return read_word(1, (flag == true) ? total : 1U);
+uint32_t pickExecution(const bool flag) {
+    return read_word(1, (flag == true) ? totalExecution : 1U);
 }
 
 uint32_t pickLarge(const bool flag, const uint32_t other) {
@@ -43,16 +43,16 @@ uint32_t pickLarge(const bool flag, const uint32_t other) {
 }
 
 int64_t pickWide(const bool flag) {
-    return read_double_word(1, (flag == true) ? 4000000000 : wide);
+    return read_double_word(1, (flag == true) ? 4000000000 : wideExecution);
 }
 
 int64_t pickCast(const bool flag) {
     return read_double_word(1, static_cast<int64_t>(((flag == true) ? 4000000000 : -1)));
 }
 
-int main(void) {
-    const uint32_t first = pick(!false);
-    const uint32_t second = pick(!true);
+uint32_t runExecution(void) {
+    const uint32_t first = pickExecution(!false);
+    const uint32_t second = pickExecution(!true);
     if (first != 4000000000 || second != 1) {
         return 1U;
     }
@@ -71,7 +71,7 @@ int main(void) {
     if (cast != 4000000000 || below != -1) {
         return 4U;
     }
-    const uint32_t masked = read_word(1, total & 0xFFFFU);
+    const uint32_t masked = read_word(1, totalExecution & 0xFFFFU);
     if (masked != 10240) {
         return 5U;
     }
@@ -79,7 +79,7 @@ int main(void) {
     if (written != 4000000000) {
         return 6U;
     }
-    const uint32_t nested = read_word(1, cnx_clamp_sub_u32(total, TWICE(2U)));
+    const uint32_t nested = read_word(1, cnx_clamp_sub_u32(totalExecution, TWICE(2U)));
     if (nested != 3999999996) {
         return 7U;
     }

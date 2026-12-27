@@ -6,54 +6,54 @@
 // rejects, at exit 0.
 #include "shared-arrays.cnx"
 
-struct H {
+struct HNon {
     u8[4] buf;
 }
 
-u8[4] source <- [1, 2, 3, 4];
-u8[8] wide <- [0*];
-u16 word <- 0x0102;
+u8[4] sourceNon <- [1, 2, 3, 4];
+u8[8] wideNon <- [0*];
+u16 wordNon <- 0x0102;
 
 struct Labels {
     string<8>[3] items;
     string<8>[2][3] cells;
 }
-mut Labels labelled;
+mut Labels labelledNon;
 
-void assignments() {
+void assignmentsNon() {
     mut u8[4] a <- [0*];
-    mut H h <- { buf: [0*] };
+    mut HNon h <- { buf: [0*] };
     mut u8[2][2] grid <- [[0, 0], [0, 0]];
     mut string<8>[2] names <- ["a", "b"];
     string<8>[2] others <- ["c", "d"];
     mut u8[6] text <- [0*];
-    mut Packet pk <- { payload: [0*], id: 1 };
+    mut PacketArrays pk <- { payload: [0*], id: 1 };
 
     // NEGATIVE CONTROLS -- a list, a fill-all, a row's list, and element writes.
     a <- [1, 2, 3, 4];
     a <- [0*];
     grid[0] <- [1, 2];
-    a[0] <- source[1];
+    a[0] <- sourceNon[1];
     h.buf[1] <- 2;
-    a[0, 2] <- word;
+    a[0, 2] <- wordNon;
     text <- "Hello";
 
     // NEGATIVE CONTROL (#1209) -- another array of the same type is copied.
-    a <- source;
+    a <- sourceNon;
     // ASSERTION 2 -- an array of another length.
-    a <- wide;
+    a <- wideNon;
     // ASSERTION 3 -- a scalar.
     a <- 5;
     // NEGATIVE CONTROL (#1209) -- so is one into a struct's array field.
-    h.buf <- source;
+    h.buf <- sourceNon;
     // ASSERTION 5 -- a row from an array of another length.
-    grid[1] <- source;
+    grid[1] <- sourceNon;
     // NEGATIVE CONTROL (#1209) -- so is a string array of the same shape.
     names <- others;
     // NEGATIVE CONTROL (#1209) -- so is one into an array declared across an include.
-    sharedBuf <- source;
+    sharedBufArrays <- sourceNon;
     // NEGATIVE CONTROL (#1209) -- so is one into a field of a struct declared across an include.
-    pk.payload <- source;
+    pk.payload <- sourceNon;
     // ASSERTION 9 -- too few elements.
     a <- [1, 2, 3];
     // ASSERTION 10 -- too many elements.
@@ -63,13 +63,13 @@ void assignments() {
     // ASSERTION 12 -- a field's list with the wrong count.
     h.buf <- [1, 2];
     // ASSERTION 13 -- a struct initializer's array field from another array.
-    H fromArray <- { buf: source };
+    HNon fromArray <- { buf: sourceNon };
     // ASSERTION 14 -- a struct initializer's array field with the wrong count.
-    H shortList <- { buf: [1, 2] };
+    HNon shortList <- { buf: [1, 2] };
     // ASSERTION 15 -- a string array from one string (#1899).
     names <- "x";
     // ASSERTION 16 -- a struct's string-array field from one string (#1899).
-    labelled.items <- "x";
+    labelledNon.items <- "x";
     // ASSERTION 17 -- a row of a string grid from one string (#1899).
-    labelled.cells[0] <- "x";
+    labelledNon.cells[0] <- "x";
 }

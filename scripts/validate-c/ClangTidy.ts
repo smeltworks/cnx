@@ -41,7 +41,10 @@ class ClangTidy {
       includeDir,
       "-I",
       dirname(file.path),
-      ...file.includeDirs.flatMap((folder) => ["-I", folder]),
+      ...[...file.includeDirs, ...file.folders].flatMap((folder) => [
+        "-I",
+        folder,
+      ]),
     ]);
     if (end === null) return CheckReport.CLEAN;
 

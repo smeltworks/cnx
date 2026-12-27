@@ -1,11 +1,11 @@
 // ADR-045: Test string .size property (buffer size = capacity + 1)
 // Use .size with C functions like fgets that need buffer size, not max length
-string<50> buffer <- "test";
+string<50> bufferString <- "test";
 
-void test() {
+void testString() {
     // .size returns capacity + 1 (includes null terminator space)
-    u32 bufferSize <- buffer.size;
+    u32 bufferSize <- bufferString.size;
 
     // .capacity returns max string length (50)
-    u32 maxLength <- buffer.capacity;
+    u32 maxLength <- bufferString.capacity;
 }

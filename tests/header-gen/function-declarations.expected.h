@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t globalCounter;
+extern uint32_t globalCounterDeclarations;
 
 /* Function prototypes */
-void incrementCounter(void);
+void incrementCounterDeclarations(void);
 uint32_t getCounter(void);
 void resetCounter(void);
+void entryDeclarations(void);
 
 #ifdef __cplusplus
 }

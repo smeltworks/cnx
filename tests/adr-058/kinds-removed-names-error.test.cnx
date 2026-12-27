@@ -3,14 +3,14 @@
 // E0886: the four unprefixed lengths are removed (#1975 review 2), each named
 // a length without saying which kind. Each error's help names its replacement.
 
-u32 n <- 0;
-u8[4] buf;
-string<8> s <- "ab";
+u32 nRemoved <- 0;
+u8[4] bufRemoved;
+string<8> sRemoved <- "ab";
 
 // NEGATIVE CONTROL -- the replacements compile.
-u32 ok <- n.type_bit_length + n.type_byte_length + s.value_char_count + buf.type_element_count;
+u32 okRemoved <- nRemoved.type_bit_length + nRemoved.type_byte_length + sRemoved.value_char_count + bufRemoved.type_element_count;
 
-u32 a <- n.bit_length;
-u32 b <- n.byte_length;
-u32 c <- s.char_count;
-u32 d <- buf.element_count;
+u32 aRemoved <- nRemoved.bit_length;
+u32 bRemoved <- nRemoved.byte_length;
+u32 cRemoved <- sRemoved.char_count;
+u32 dRemoved <- bufRemoved.element_count;

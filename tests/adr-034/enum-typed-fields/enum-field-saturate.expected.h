@@ -14,29 +14,30 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeSaturate__Idle = 0,
+    ModeSaturate__Run = 1,
+    ModeSaturate__Fault = 2
+} ModeSaturate;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlSaturate
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
-/* Bitmap: Wide
+typedef uint8_t ControlSaturate;
+/* Bitmap: WideSaturate
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-23 (22 bits)
  */
-typedef uint32_t Wide;
+typedef uint32_t WideSaturate;
 
 /* Function prototypes */
-uint32_t add(const uint8_t start, const uint8_t step);
+uint32_t addSaturate(const uint8_t start, const uint8_t step);
 uint32_t addWhole(const uint8_t start, const uint8_t step);
 uint32_t subtract(const uint8_t start, const uint8_t step);
-uint32_t multiply(const uint8_t start, const uint8_t step);
-uint32_t wideAdd(const uint16_t high, const uint16_t step);
+uint32_t multiplySaturate(const uint8_t start, const uint8_t step);
+uint32_t wideAddSaturate(const uint16_t high, const uint16_t step);
+uint32_t runSaturate(void);
 
 #ifdef __cplusplus
 }

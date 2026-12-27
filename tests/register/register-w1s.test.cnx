@@ -2,39 +2,39 @@
 #pragma target cortex-m7
 // Tests: Write-1-to-Set register access modifier
 // Writing 1 to a bit sets it, writing 0 has no effect
-register GpioPort {
+register GpioPortW1s {
     0x00 rw u32 DR,
     0x84 w1s u32 DR_SET, // Write-1-to-set
     0x88 w1c u32 DR_CLEAR, // Write-1-to-clear
     0x8C wo u32 DR_TOGGLE,
 }
 
-GpioPort GPIO(0x40000000);
+GpioPortW1s GPIOW1s(0x40000000);
 
-register ControlBlock {
+register ControlBlockW1s {
     0x00 w1s u32 ENABLE, // Write-1-to-set enable bits
     0x04 w1s u32 FLAGS, // Write-1-to-set flags
 }
 
-ControlBlock CTRL(0x40001000);
+ControlBlockW1s CTRLW1s(0x40001000);
 
 void setGpioBit(u8 pin) {
-    GPIO.DR_SET[pin] <- true; // Set specific pin
+    GPIOW1s.DR_SET[pin] <- true; // Set specific pin
 }
 
 void setGpioMask(u32 mask) {
-    GPIO.DR_SET <- mask; // Set multiple pins
+    GPIOW1s.DR_SET <- mask; // Set multiple pins
 }
 
 void enableFeature(u8 feature) {
-    CTRL.ENABLE[feature] <- true;
+    CTRLW1s.ENABLE[feature] <- true;
 }
 
 void setFlags(u32 flagMask) {
-    CTRL.FLAGS <- flagMask;
+    CTRLW1s.FLAGS <- flagMask;
 }
 
-void main() {
+void entryW1s() {
     // Set individual GPIO pins
     setGpioBit(0);
     setGpioBit(7);

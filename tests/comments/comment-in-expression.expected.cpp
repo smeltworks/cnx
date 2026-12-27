@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "comment-in-expression.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -22,7 +24,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-coverage: 25-comment-in-expression
 // test-execution
 // Tests: Comments within expressions
-int main(void) {
+uint32_t runCommentExpression(void) {
     const uint32_t a = 10U + 20U;
     if (a != 30) {
         return 1U;

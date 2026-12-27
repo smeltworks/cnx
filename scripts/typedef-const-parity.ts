@@ -50,6 +50,8 @@ import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
+import TestPlace from "./runner/TestPlace";
+import WrittenFiles from "./runner/WrittenFiles";
 import FileScanner from "./utils/FileScanner";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -152,6 +154,26 @@ const PROTOTYPE_PATTERN =
   /^\s*(?:extern\s+)?[A-Za-z_][\w\s*]*?\b([A-Za-z_]\w*)\s*\(/;
 
 /**
+ * The signature that starts at a parenthesis of a line, or null when no
+ * parameter list can be read there.
+ *
+ * @param open - where the parenthesis is, or -1 when the line has none
+ */
+function signatureAt(
+  file: string,
+  line: string,
+  index: number,
+  functionName: string,
+  open: number,
+): ISignature | null {
+  const list = open === -1 ? null : parameterListAt(line, open);
+  const constFlags = list === null ? null : constFlagsOf(list);
+  return constFlags === null
+    ? null
+    : { functionName, file, line: index + 1, constFlags, text: line.trim() };
+}
+
+/**
  * Collect every `_fp` typedef and every function prototype in one header.
  *
  * A typedef line is recognized first: `typedef void (*record_fp)(...)` also
@@ -174,39 +196,20 @@ function collectFrom(file: string): {
     const typedefMatch = TYPEDEF_PATTERN.exec(line);
     if (typedefMatch) {
       const open = line.indexOf("(", line.indexOf(`${typedefMatch[1]}_fp`));
-      const list = open === -1 ? null : parameterListAt(line, open);
-      const flags = list === null ? null : constFlagsOf(list);
-      if (flags) {
-        typedefs.push({
-          functionName: typedefMatch[1],
-          file,
-          line: index + 1,
-          constFlags: flags,
-          text: line.trim(),
-        });
-      }
+      const typedef = signatureAt(file, line, index, typedefMatch[1], open);
+      if (typedef !== null) typedefs.push(typedef);
       return;
     }
 
-    if (!line.trimEnd().endsWith(";")) {
-      return;
-    }
-    const prototypeMatch = PROTOTYPE_PATTERN.exec(line);
+    const prototypeMatch = line.trimEnd().endsWith(";")
+      ? PROTOTYPE_PATTERN.exec(line)
+      : null;
     if (!prototypeMatch) {
       return;
     }
     const open = line.indexOf("(");
-    const list = parameterListAt(line, open);
-    const flags = list === null ? null : constFlagsOf(list);
-    if (flags) {
-      prototypes.push({
-        functionName: prototypeMatch[1],
-        file,
-        line: index + 1,
-        constFlags: flags,
-        text: line.trim(),
-      });
-    }
+    const prototype = signatureAt(file, line, index, prototypeMatch[1], open);
+    if (prototype !== null) prototypes.push(prototype);
   });
 
   return { typedefs, prototypes };
@@ -277,11 +280,24 @@ function main(): void {
   // the `typedef uint32_t (*describe_fp)(const char*)` #1552 restores. Reading
   // headers alone, this gate could not see the typedef it exists for: reverting
   // that `const` by hand still printed `0 disagree`.
+  // What the tests' last run generated: a program's folder has a test's files
+  // and those of what it includes together, as the folder of the test has them
+  const ofTests = WrittenFiles.read(
+    TestPlace.ofProject(process.cwd()),
+    ".h",
+    ".hpp",
+    ".c",
+    ".cpp",
+  ).map((file) => file.path);
+  if (ofTests.length === 0) {
+    console.log(
+      chalk.red("There is no generated file. Run the tests first (npm test)."),
+    );
+    process.exitCode = 1;
+    return;
+  }
   const generated = [
-    ...FileScanner.findFiles(join(rootDir, "tests"), ".h"),
-    ...FileScanner.findFiles(join(rootDir, "tests"), ".hpp"),
-    ...FileScanner.findFiles(join(rootDir, "tests"), ".c"),
-    ...FileScanner.findFiles(join(rootDir, "tests"), ".cpp"),
+    ...ofTests,
     ...FileScanner.findFiles(join(rootDir, "examples"), ".h"),
     ...FileScanner.findFiles(join(rootDir, "examples"), ".hpp"),
     ...FileScanner.findFiles(join(rootDir, "examples"), ".c"),

@@ -3,11 +3,11 @@
 // other-samples.h, which declares it differently.
 #include "samples-interface.h"
 
-struct SampleRecord {
+struct SampleRecordSamples {
     Sample value;
 }
 
-struct HandleRecord {
+struct HandleRecordSamples {
     Handle data;
 }
 
@@ -23,33 +23,33 @@ scope HandleBox {
     }
 }
 
-mut Sample sharedSample <- 7;
-mut Depth sharedDepth <- 9;
-mut Sample[2] sampleRow <- [1, 2];
+mut Sample sharedSampleSamples <- 7;
+mut Depth sharedDepthSamples <- 9;
+mut Sample[2] sampleRowSamples <- [1, 2];
 
-Sample giveSample() {
+Sample giveSampleSamples() {
     Sample value <- 44;
     return value;
 }
 
-Depth giveDepth() {
+Depth giveDepthSamples() {
     Depth value <- 45;
     return value;
 }
 
-Sample[2] giveSampleRow() {
+Sample[2] giveSampleRowSamples() {
     return [3, 4];
 }
 
-Handle giveHandle() {
+Handle giveHandleSamples() {
     return handle_frame();
 }
 
-HandleRecord makeHandleRecord() {
-    HandleRecord record <- { data: handle_frame() };
+HandleRecordSamples makeHandleRecordSamples() {
+    HandleRecordSamples record <- { data: handle_frame() };
     return record;
 }
 
-u32 passSample(Sample value) {
+u32 passSampleSamples(Sample value) {
     return value;
 }

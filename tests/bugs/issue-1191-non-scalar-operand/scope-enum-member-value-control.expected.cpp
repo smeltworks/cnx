@@ -9,13 +9,13 @@
 
 // test-execution
 // Control for E0925: inside a scope, a member of the enum being declared is an i32 there too (ADR-017)
-/* Scope: Motor */
+/* Scope: MotorScopeValue */
 
-int main(void) {
-    if (static_cast<uint8_t>(Motor__Perm__RW) != 3) {
+uint32_t runScopeValue(void) {
+    if (static_cast<uint8_t>(MotorScopeValue__Perm__RW) != 3) {
         return 1U;
     }
-    if (static_cast<uint8_t>(Motor__Perm__ALL) != 7) {
+    if (static_cast<uint8_t>(MotorScopeValue__Perm__ALL) != 7) {
         return 2U;
     }
     return 0U;

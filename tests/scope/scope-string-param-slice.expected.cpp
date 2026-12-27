@@ -53,6 +53,6 @@ uint32_t StringSliceTest__testSliceAssignment(void) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runStringSlice(void) {
     return StringSliceTest__testSliceAssignment();
 }

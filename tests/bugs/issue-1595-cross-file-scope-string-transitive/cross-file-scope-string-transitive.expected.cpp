@@ -33,27 +33,27 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-/* Scope: Writer */
+/* Scope: WriterCrossScope */
 
-void Writer__relabel(void) {
-    cnx_string_copy(Store__label, "method", 16U);
+void WriterCrossScope__relabel(void) {
+    cnx_string_copy(StoreLeaf__label, "method", 16U);
 }
 
-int main(void) {
-    cnx_string_copy(Store__label, "hello", 16U);
-    if (strcmp(Store__label, "hello") != 0) {
+uint32_t runCrossScope(void) {
+    cnx_string_copy(StoreLeaf__label, "hello", 16U);
+    if (strcmp(StoreLeaf__label, "hello") != 0) {
         return 1U;
     }
-    cnx_string_copy(Store__tags[1], "tag", 8U);
-    if (strcmp(Store__tags[1U], "tag") != 0) {
+    cnx_string_copy(StoreLeaf__tags[1], "tag", 8U);
+    if (strcmp(StoreLeaf__tags[1U], "tag") != 0) {
         return 2U;
     }
-    cnx_string_copy(Store__structField.member, "fld", 12U);
-    if (strcmp(Store__structField.member, "fld") != 0) {
+    cnx_string_copy(StoreLeaf__structField.member, "fld", 12U);
+    if (strcmp(StoreLeaf__structField.member, "fld") != 0) {
         return 3U;
     }
-    Writer__relabel();
-    if (strcmp(Store__label, "method") != 0) {
+    WriterCrossScope__relabel();
+    if (strcmp(StoreLeaf__label, "method") != 0) {
         return 4U;
     }
     return 0U;

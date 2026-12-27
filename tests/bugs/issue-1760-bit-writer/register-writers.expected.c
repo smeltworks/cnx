@@ -10,16 +10,16 @@
 
 // #1760 second review: the register writers are the bit writer every other
 // write uses, and had its two defects. A register's bit range took its width
-// unfolded, so `[0, W]` at W == 32 masked with a run-time `1U << 32`, which
+// unfolded, so `[0, WRegister]` at W == 32 masked with a run-time `1U << 32`, which
 // is undefined; every writer folds the width now (#1096). And a value with an
 // operator was masked without parentheses, so `v | 1` wrote `v | (1 & mask)`.
-const uint8_t W = 32U;
+const uint8_t WRegister = 32U;
 
-const uint8_t H = 16U;
+const uint8_t HRegister = 16U;
 
-void configure(const uint32_t v) {
-    PERIPH__CTRL = (PERIPH__CTRL & ~((uint32_t)0xFFFFFFFFU << 0)) | ((v & (uint32_t)0xFFFFFFFFU) << 0);
+void configureRegister(const uint32_t v) {
+    PERIPHRegister__CTRL = (PERIPHRegister__CTRL & ~((uint32_t)0xFFFFFFFFU << 0)) | ((v & (uint32_t)0xFFFFFFFFU) << 0);
     *((volatile uint32_t*)(0x40000004U)) = (v);
-    PERIPH__SET = ((v & (uint32_t)0xFFFFU) << 4);
-    PERIPH__SET = (((v | 1U) & (uint32_t)0xFFFFU) << 4);
+    PERIPHRegister__SET = ((v & (uint32_t)0xFFFFU) << 4);
+    PERIPHRegister__SET = (((v | 1U) & (uint32_t)0xFFFFU) << 4);
 }

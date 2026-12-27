@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t g;
+extern const uint32_t gOuterBare;
 
 /* Function prototypes */
-uint32_t S__bump(void);
-uint32_t fromGlobal(void);
+uint32_t SOuterBare__bump(void);
+uint32_t fromGlobalOuterBare(void);
+uint32_t runOuterBare(void);
 
 #ifdef __cplusplus
 }

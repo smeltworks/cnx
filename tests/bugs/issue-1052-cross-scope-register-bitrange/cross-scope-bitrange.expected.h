@@ -11,12 +11,12 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: Hw__GPIO @ 0x40020000U */
-#define Hw__GPIO__Mode (*(volatile uint32_t*)(0x40020000U))
+/* Register: HwCross__GPIO @ 0x40020000U */
+#define HwCross__GPIO__Mode (*(volatile uint32_t*)(0x40020000U))
 
 /* Function prototypes */
-void App__configure(void);
-void App__configureBareScope(void);
+void AppCross__configure(void);
+void AppCross__configureBareScope(void);
 
 #ifdef __cplusplus
 }

@@ -5,46 +5,48 @@
 //      the generated C was missing the required EnumType_ prefix.
 // Issue: https://github.com/smeltworks/cnx/issues/452
 
-enum EPressureType {
+enum EPressureTypeUnqualified {
     PRESSURE_TYPE_PSIA <- 0,
     PRESSURE_TYPE_PSIG <- 1
 }
 
 scope EnumUnqualRef {
     public struct Config {
-        EPressureType pType;
+        EPressureTypeUnqualified pType;
     }
 }
 
-void setDefault(mut EnumUnqualRef.Config config) {
+void setDefaultUnqualified(mut EnumUnqualRef.Config config) {
     // Unqualified reference - should generate EPressureType_PRESSURE_TYPE_PSIG
     config.pType <- PRESSURE_TYPE_PSIG;
 }
 
-u32 main() {
-    mut EnumUnqualRef.Config cfg <- { pType: EPressureType.PRESSURE_TYPE_PSIA };
+u32 runUnqualified() {
+    mut EnumUnqualRef.Config cfg <- {
+        pType: EPressureTypeUnqualified.PRESSURE_TYPE_PSIA
+    };
 
     // Test 1: Verify initial value
-    if (cfg.pType != EPressureType.PRESSURE_TYPE_PSIA) {
+    if (cfg.pType != EPressureTypeUnqualified.PRESSURE_TYPE_PSIA) {
         return 1;
     }
 
     // Test 2: Call function that uses unqualified enum reference
-    setDefault(cfg);
+    setDefaultUnqualified(cfg);
 
     // Test 3: Verify the value was changed correctly
-    if (cfg.pType != EPressureType.PRESSURE_TYPE_PSIG) {
+    if (cfg.pType != EPressureTypeUnqualified.PRESSURE_TYPE_PSIG) {
         return 2;
     }
 
     // Test 4: Direct unqualified assignment
     cfg.pType <- PRESSURE_TYPE_PSIA;
-    if (cfg.pType != EPressureType.PRESSURE_TYPE_PSIA) {
+    if (cfg.pType != EPressureTypeUnqualified.PRESSURE_TYPE_PSIA) {
         return 3;
     }
 
     // Test 5: Qualified in comparison
-    if (cfg.pType != EPressureType.PRESSURE_TYPE_PSIA) {
+    if (cfg.pType != EPressureTypeUnqualified.PRESSURE_TYPE_PSIA) {
         return 4;
     }
 

@@ -1,6 +1,8 @@
 import { join } from "node:path";
 
+import type IPooledEnd from "../types/IPooledEnd";
 import type IToolResult from "../types/IToolResult";
+import type ProcessPool from "./ProcessPool";
 import SourceModule from "./SourceModule";
 import ToolProcess from "./ToolProcess";
 import TranspilerEnvironment from "./TranspilerEnvironment";
@@ -19,6 +21,23 @@ class TranspilerLaunch {
       cwd,
       env: TranspilerEnvironment.variables(),
     });
+  }
+
+  /**
+   * `COMMAND` as one of the processes of `pool`, for a process that starts
+   * many. The pool is made with the working folder and with the transpiler's
+   * environment (`TranspilerEnvironment.variables`): a pool's process has
+   * what its pool was given. It has the time limit of every tool.
+   */
+  static pooled(
+    pool: ProcessPool,
+    args: readonly string[],
+  ): Promise<IPooledEnd> {
+    return pool.end(
+      process.execPath,
+      [TranspilerLaunch.COMMAND, ...args],
+      ToolProcess.TIME_LIMIT,
+    );
   }
 }
 

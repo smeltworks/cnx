@@ -7,17 +7,17 @@
 #include "enum-types-relay.cnx"
 
 // NEGATIVE CONTROL -- the imported enum named by the declaration.
-ESpnCategory categoryOk <- SPN_CAT_UNKNOWN;
+ESpnCategoryCross categoryOkEnumTransitive <- SPN_CAT_UNKNOWN;
 
 // ASSERTION 1 -- global initializer of a non-enum type.
-u8 categoryBad <- SPN_CAT_PRESSURE;
+u8 categoryBadEnumTransitive <- SPN_CAT_PRESSURE;
 
 // ASSERTION 2 -- top-level function, non-enum return.
-u8 code() {
+u8 codeEnumTransitive() {
     return SPN_CAT_TEMPERATURE;
 }
 
-scope Sensor {
+scope SensorEnumTransitive {
     // ASSERTION 3 -- scope member initializer.
     u8 kind <- SPN_CAT_UNKNOWN;
 

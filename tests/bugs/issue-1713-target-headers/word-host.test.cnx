@@ -3,4 +3,4 @@
 #pragma target host
 #include "word.h"
 
-uword_t mask <- 255;
+uword_t maskHost <- 255;

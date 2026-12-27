@@ -16,25 +16,25 @@
 
 /* Scope: ExtEnumPrefix */
 
-void setDefault(ExtEnumPrefix__Config& config) {
-    config.pType = EPressureType__PRESSURE_TYPE_PSIG;
+void setDefaultExternal(ExtEnumPrefix__Config& config) {
+    config.pType = EPressureTypeTypes__PRESSURE_TYPE_PSIG;
 }
 
 void setExplicit(ExtEnumPrefix__Config& config) {
-    config.pType = EPressureType__PRESSURE_TYPE_PSIA;
+    config.pType = EPressureTypeTypes__PRESSURE_TYPE_PSIA;
 }
 
-int main(void) {
-    ExtEnumPrefix__Config cfg = { .pType = EPressureType__PRESSURE_TYPE_PSIA };
-    if (cfg.pType != EPressureType__PRESSURE_TYPE_PSIA) {
+uint32_t runExternal(void) {
+    ExtEnumPrefix__Config cfg = { .pType = EPressureTypeTypes__PRESSURE_TYPE_PSIA };
+    if (cfg.pType != EPressureTypeTypes__PRESSURE_TYPE_PSIA) {
         return 1U;
     }
-    setDefault(cfg);
-    if (cfg.pType != EPressureType__PRESSURE_TYPE_PSIG) {
+    setDefaultExternal(cfg);
+    if (cfg.pType != EPressureTypeTypes__PRESSURE_TYPE_PSIG) {
         return 2U;
     }
     setExplicit(cfg);
-    if (cfg.pType != EPressureType__PRESSURE_TYPE_PSIA) {
+    if (cfg.pType != EPressureTypeTypes__PRESSURE_TYPE_PSIA) {
         return 3U;
     }
     return 0U;

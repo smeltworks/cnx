@@ -10,75 +10,75 @@
 
 // test-execution
 // Tests: Basic scoped struct declaration, read and write operations
-/* Scope: Motor */
-Motor__Config Motor__current = { .speed = 0U, .direction = 0U, .enabled = !true };
+/* Scope: MotorBasicStruct */
+MotorBasicStruct__Config MotorBasicStruct__current = { .speed = 0U, .direction = 0U, .enabled = !true };
 
-void Motor__setSpeed(const uint8_t s) {
-    Motor__current.speed = s;
+void MotorBasicStruct__setSpeed(const uint8_t s) {
+    MotorBasicStruct__current.speed = s;
 }
 
-uint8_t Motor__getSpeed(void) {
-    return Motor__current.speed;
+uint8_t MotorBasicStruct__getSpeed(void) {
+    return MotorBasicStruct__current.speed;
 }
 
-void Motor__setDirection(const uint8_t d) {
-    Motor__current.direction = d;
+void MotorBasicStruct__setDirection(const uint8_t d) {
+    MotorBasicStruct__current.direction = d;
 }
 
-void Motor__enable(void) {
-    Motor__current.enabled = !false;
+void MotorBasicStruct__enable(void) {
+    MotorBasicStruct__current.enabled = !false;
 }
 
-void Motor__disable(void) {
-    Motor__current.enabled = !true;
+void MotorBasicStruct__disable(void) {
+    MotorBasicStruct__current.enabled = !true;
 }
 
-bool Motor__isEnabled(void) {
-    return Motor__current.enabled;
+bool MotorBasicStruct__isEnabled(void) {
+    return MotorBasicStruct__current.enabled;
 }
 
-int main(void) {
-    if (Motor__current.speed != 0) {
+uint32_t runBasicStruct(void) {
+    if (MotorBasicStruct__current.speed != 0) {
         return 1U;
     }
-    if (Motor__current.direction != 0) {
+    if (MotorBasicStruct__current.direction != 0) {
         return 2U;
     }
-    if (Motor__current.enabled != false) {
+    if (MotorBasicStruct__current.enabled != false) {
         return 3U;
     }
-    Motor__setSpeed(100U);
-    if (Motor__current.speed != 100) {
+    MotorBasicStruct__setSpeed(100U);
+    if (MotorBasicStruct__current.speed != 100) {
         return 4U;
     }
-    const uint8_t speed = Motor__getSpeed();
+    const uint8_t speed = MotorBasicStruct__getSpeed();
     if (speed != 100) {
         return 5U;
     }
-    Motor__setDirection(1U);
-    if (Motor__current.direction != 1) {
+    MotorBasicStruct__setDirection(1U);
+    if (MotorBasicStruct__current.direction != 1) {
         return 6U;
     }
-    Motor__enable();
-    bool enabled = Motor__isEnabled();
+    MotorBasicStruct__enable();
+    bool enabled = MotorBasicStruct__isEnabled();
     if (enabled != true) {
         return 7U;
     }
-    Motor__disable();
-    enabled = Motor__isEnabled();
+    MotorBasicStruct__disable();
+    enabled = MotorBasicStruct__isEnabled();
     if (enabled != false) {
         return 8U;
     }
-    Motor__current.speed = 50U;
-    if (Motor__current.speed != 50) {
+    MotorBasicStruct__current.speed = 50U;
+    if (MotorBasicStruct__current.speed != 50) {
         return 9U;
     }
-    Motor__current.direction = 2U;
-    if (Motor__current.direction != 2) {
+    MotorBasicStruct__current.direction = 2U;
+    if (MotorBasicStruct__current.direction != 2) {
         return 10U;
     }
-    Motor__current.enabled = !false;
-    if (Motor__current.enabled != true) {
+    MotorBasicStruct__current.enabled = !false;
+    if (MotorBasicStruct__current.enabled != true) {
         return 11U;
     }
     return 0U;

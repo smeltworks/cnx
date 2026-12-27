@@ -43,62 +43,62 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // in C, so a file-scope initializer built from it does not compile (#1218).
 // That is orthogonal to ADR-001, and the imported consts are still exercised by
 // the same `=` decision inside the function bodies, where C allows it.
-extern const uint8_t LOCAL_FIVE = 5U;
+extern const uint8_t LOCAL_FIVETransitive = 5U;
 
-extern const uint8_t LOCAL_ALSO_FIVE = 5U;
+extern const uint8_t LOCAL_ALSO_FIVETransitive = 5U;
 
 // global-variable context.
-extern const bool gEqual = !false;
+extern const bool gEqualTransitive = !false;
 
-/* Scope: Cfg */
-const bool Cfg__mEqual = !false;
+/* Scope: CfgTransitive */
+const bool CfgTransitive__mEqual = !false;
 
-uint32_t Cfg__check(void) {
+uint32_t CfgTransitive__check(void) {
     uint8_t seen = 0U;
-    seen = FIVE;
+    seen = FIVEConsts;
     uint32_t i = 0U;
     for (i = 0U; i < 1; i = cnx_clamp_add_u32(i, 1U)) {
-        seen = cnx_clamp_add_u8(seen, FIVE);
+        seen = cnx_clamp_add_u8(seen, FIVEConsts);
     }
-    if (seen == SIX) {
+    if (seen == SIXRelay) {
         return 8U;
     }
     if (seen != 10) {
         return 9U;
     }
-    if (strcmp(GREETING, "world") == 0) {
+    if (strcmp(GREETINGConsts, "world") == 0) {
         return 10U;
     }
-    if (strcmp(GREETING, "hello") != 0) {
+    if (strcmp(GREETINGConsts, "hello") != 0) {
         return 11U;
     }
     return 0U;
 }
 
-// top-level-function context. `ALSO_FIVE` crossed two hops, `SIX` one.
-int main(void) {
+// top-level-function context. `ALSO_FIVEConsts` crossed two hops, `SIXRelay` one.
+uint32_t runTransitive(void) {
     uint8_t count = 0U;
-    count = ALSO_FIVE;
-    count = cnx_clamp_add_u8(count, ALSO_FIVE);
-    if (gEqual != true) {
+    count = ALSO_FIVEConsts;
+    count = cnx_clamp_add_u8(count, ALSO_FIVEConsts);
+    if (gEqualTransitive != true) {
         return 1U;
     }
-    if (Cfg__mEqual != true) {
+    if (CfgTransitive__mEqual != true) {
         return 2U;
     }
-    if (count == SIX) {
+    if (count == SIXRelay) {
         return 3U;
     }
     if (count != 10) {
         return 4U;
     }
-    if (strcmp(GREETING, "world") == 0) {
+    if (strcmp(GREETINGConsts, "world") == 0) {
         return 6U;
     }
-    if (strcmp(GREETING, "hello") != 0) {
+    if (strcmp(GREETINGConsts, "hello") != 0) {
         return 7U;
     }
-    const uint32_t checked = Cfg__check();
+    const uint32_t checked = CfgTransitive__check();
     if (checked != 0) {
         return 5U;
     }

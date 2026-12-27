@@ -10,18 +10,18 @@
 // test-execution
 // Tests: Basic switch statement
 // Demonstrates: switch cases, default, enum with switch
-uint32_t colorToValue(const Color c) {
+uint32_t colorToValue(const ColorSwitch c) {
     uint32_t result = 0U;
     switch (c) {
-        case Color__RED: {
+        case ColorSwitch__RED: {
             result = 1U;
             break;
         }
-        case Color__GREEN: {
+        case ColorSwitch__GREEN: {
             result = 2U;
             break;
         }
-        case Color__BLUE: {
+        case ColorSwitch__BLUE: {
             result = 3U;
             break;
         }
@@ -51,18 +51,18 @@ uint32_t dayType(const uint32_t day) {
     return result;
 }
 
-int main(void) {
-    Color c = Color__RED;
+uint32_t runSwitch(void) {
+    ColorSwitch c = ColorSwitch__RED;
     uint32_t val = colorToValue(c);
     if (val != 1) {
         return 1U;
     }
-    c = Color__GREEN;
+    c = ColorSwitch__GREEN;
     val = colorToValue(c);
     if (val != 2) {
         return 2U;
     }
-    c = Color__BLUE;
+    c = ColorSwitch__BLUE;
     val = colorToValue(c);
     if (val != 3) {
         return 3U;

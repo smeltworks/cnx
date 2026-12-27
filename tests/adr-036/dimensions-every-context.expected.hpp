@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t ROWS;
-extern const uint8_t grid[2][3];
+extern const uint32_t ROWSEvery;
+extern const uint8_t gridEvery[2][3];
 
 /* Function prototypes */
-uint8_t Store__last(void);
+uint8_t StoreEvery__last(void);
+uint32_t runEvery(void);
 
 #ifdef __cplusplus
 }

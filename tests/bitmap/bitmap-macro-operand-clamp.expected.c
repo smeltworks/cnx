@@ -5,7 +5,7 @@
 
 #include "bitmap-macro-operand-clamp.test.h"
 
-#include "mode_mask.h"
+#include "../../../../../tests/bitmap/mode_mask.h"
 
 
 #include <stdint.h>
@@ -41,8 +41,8 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Level[2U] = {1U, 2U};
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_LevelMacroClamp[2U] = {1U, 2U};
+static const uint32_t cnx_enum_runs_ModeMacroClamp[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -69,32 +69,32 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // owner's ruling on #2583: clamping is a run time only behavior).
 // An `f64` const divisor is not converted either, and nothing is known of
 // the quotient, so it is clamped too.
-// `REG >> 8 >> 8` shifts the 8-bit link by its width, which the fold leaves
+// `REGMacroClamp >> 8 >> 8` shifts the 8-bit link by its width, which the fold leaves
 // unknown until #2678 decides it, though cnx's constant evaluator knows the
 // result, 0. The fold's verdict alone decides, so it is clamped: LEVEL
 // holds Low, not 0, which is no member of Level, so the byte is 0x01.
 // NEGATIVE CONTROL: a quotient whose MODE bits are a member, `0x41 /
 // MODE_CAST_ONE`, holds Run.
-const double ONE = 1.0;
+const double ONEMacroClamp = 1.0;
 
-const uint16_t REG = 0xAB00U;
+const uint16_t REGMacroClamp = 0xAB00U;
 
-int main(void) {
-    const Control clamped = cnx_clamp_enum_field_u8((uint8_t)((uint64_t)0xFF / (uint64_t)MODE_CAST_ONE), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    if ((Mode)cnx_clamp_enum((((uint32_t)clamped >> 0) & 0x3U), cnx_enum_runs_Mode, 2U) != Mode__Fault) {
+uint32_t runMacroClamp(void) {
+    const ControlMacroClamp clamped = cnx_clamp_enum_field_u8((uint8_t)((uint64_t)0xFF / (uint64_t)MODE_CAST_ONE), 0x3U, 0U, cnx_enum_runs_ModeMacroClamp, 2U);
+    if ((ModeMacroClamp)cnx_clamp_enum((((uint32_t)clamped >> 0) & 0x3U), cnx_enum_runs_ModeMacroClamp, 2U) != ModeMacroClamp__Fault) {
         return 1U;
     }
-    const Control byFloat = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)0xFF / ONE), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    if ((Mode)cnx_clamp_enum((((uint32_t)byFloat >> 0) & 0x3U), cnx_enum_runs_Mode, 2U) != Mode__Fault) {
+    const ControlMacroClamp byFloat = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)0xFF / ONEMacroClamp), 0x3U, 0U, cnx_enum_runs_ModeMacroClamp, 2U);
+    if ((ModeMacroClamp)cnx_clamp_enum((((uint32_t)byFloat >> 0) & 0x3U), cnx_enum_runs_ModeMacroClamp, 2U) != ModeMacroClamp__Fault) {
         return 3U;
     }
-    const Gauge byWidth = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)(uint8_t)((uint32_t)REG >> 8) >> 8), 0x3U, 0U, cnx_enum_runs_Level, 2U);
+    const GaugeMacroClamp byWidth = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)(uint8_t)((uint32_t)REGMacroClamp >> 8) >> 8), 0x3U, 0U, cnx_enum_runs_LevelMacroClamp, 2U);
     const uint8_t widthBits = byWidth;
     if (widthBits != 0x01) {
         return 4U;
     }
-    const Control member = cnx_clamp_enum_field_u8((uint8_t)((uint64_t)0x41 / (uint64_t)MODE_CAST_ONE), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    if ((Mode)cnx_clamp_enum((((uint32_t)member >> 0) & 0x3U), cnx_enum_runs_Mode, 2U) != Mode__Run) {
+    const ControlMacroClamp member = cnx_clamp_enum_field_u8((uint8_t)((uint64_t)0x41 / (uint64_t)MODE_CAST_ONE), 0x3U, 0U, cnx_enum_runs_ModeMacroClamp, 2U);
+    if ((ModeMacroClamp)cnx_clamp_enum((((uint32_t)member >> 0) & 0x3U), cnx_enum_runs_ModeMacroClamp, 2U) != ModeMacroClamp__Run) {
         return 2U;
     }
     return 0U;

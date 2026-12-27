@@ -6,6 +6,6 @@
 
 #include "cnx-alt-helper-cpp.hpp"
 
-void test() {
+void testHpp() {
     // This should not be reached - transpile should fail
 }

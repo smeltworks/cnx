@@ -45,7 +45,7 @@ u32 namedGainOf(sensor_t[3] sensors) {
     return sensors[2].gain;
 }
 
-i32 main() {
+u32 runUses() {
     u32 whole <- sensors_size();
     u32 each <- sensor_size();
     sensors_t first <- [

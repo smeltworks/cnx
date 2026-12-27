@@ -26,7 +26,7 @@ const double gPositive64 = 2.5;
 
 const double gNegative64 = -2.5;
 
-int main(void) {
+uint32_t runSingleBit(void) {
     const float positive32 = 2.5;
     const float negative32 = -2.5;
     const double positive64 = 2.5;

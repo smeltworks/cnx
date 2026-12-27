@@ -11,17 +11,17 @@
 
 // test-execution
 // Tests: a comment inside a declared type still gives bare enum members their type (#1991 review)
-Pt Pt_init(void) {
-    Pt value = { Color__RED, {} };
+PtDeclaredType PtDeclaredType_init(void) {
+    PtDeclaredType value = { ColorDeclaredType__RED, {} };
     return value;
 }
 
-int main(void) {
-    const Pt pts[2] = {{ .c = Color__RED, .x = 1U }, { .c = Color__GREEN, .x = 2U }};
-    if (pts[0U].c != Color__RED) {
+uint32_t runDeclaredType(void) {
+    const PtDeclaredType pts[2] = {{ .c = ColorDeclaredType__RED, .x = 1U }, { .c = ColorDeclaredType__GREEN, .x = 2U }};
+    if (pts[0U].c != ColorDeclaredType__RED) {
         return 1U;
     }
-    if (pts[1U].c != Color__GREEN) {
+    if (pts[1U].c != ColorDeclaredType__GREEN) {
         return 2U;
     }
     if (pts[1U].x != 2) {

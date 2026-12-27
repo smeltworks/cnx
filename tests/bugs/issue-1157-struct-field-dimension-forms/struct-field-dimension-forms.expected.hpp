@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Buffer {
+typedef struct BufferForms {
     uint8_t plain[8];
     uint8_t hex[16];
     uint8_t binary[4];
@@ -21,10 +21,13 @@ typedef struct Buffer {
     uint8_t addLiteral[9];
     uint8_t addConst[8];
     uint8_t byteLengthDim[4];
-} Buffer;
+} BufferForms;
 
 /* External variables */
-extern const uint8_t SIZE;
+extern const uint8_t SIZEForms;
+
+/* Function prototypes */
+uint32_t runForms(void);
 
 #ifdef __cplusplus
 }

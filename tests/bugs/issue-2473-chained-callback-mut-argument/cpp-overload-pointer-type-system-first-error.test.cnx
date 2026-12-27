@@ -7,15 +7,15 @@
 #include <stdint.h>
 #include "lib/buf.hpp"
 
-mut Buf b;
+mut Buf bPointerSystem;
 
-void main() {
+void entryPointerSystem() {
     // NEGATIVE CONTROLS -- each stays silent.
     mut u8 v <- 3;
-    b.fill(v);
-    b.fill();
+    bPointerSystem.fill(v);
+    bPointerSystem.fill();
 
     // ASSERTIONS
     mut u16 w <- 300;
-    b.fill(w);
+    bPointerSystem.fill(w);
 }

@@ -2,16 +2,16 @@
 // test-adr: 029
 // #1275: a callback-typed scope member is a value, called as this.tick(),
 // bare tick(), S.tick() and global.S.tick().
-u32 millis() {
+u32 millisScopeMember() {
     return 1;
 }
 
-u32 tickSource() {
+u32 tickSourceScopeMember() {
     return 0;
 }
 
-scope S {
-    public tickSource tick <- millis;
+scope SScopeMember {
+    public tickSourceScopeMember tick <- millisScopeMember;
 
     public u32 viaThis() {
         return this.tick();
@@ -22,16 +22,16 @@ scope S {
     }
 }
 
-u32 viaGlobal() {
-    return global.S.tick();
+u32 viaGlobalScopeMember() {
+    return global.SScopeMember.tick();
 }
 
-u32 viaScope() {
-    return S.tick();
+u32 viaScopeScopeMember() {
+    return SScopeMember.tick();
 }
 
-u32 main() {
-    u32 total <- viaGlobal() + viaScope() + S.viaThis() + S.viaBare();
+u32 runScopeMember() {
+    u32 total <- viaGlobalScopeMember() + viaScopeScopeMember() + SScopeMember.viaThis() + SScopeMember.viaBare();
     if (total != 4) {
         return 1;
     }

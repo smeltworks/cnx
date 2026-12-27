@@ -2,17 +2,17 @@
 // Tests: E0914's controls -- a string lands in a string, a u8 array takes a
 // string literal whole, and a character literal is a u8
 
-u32 lengthOf(string<16> s) {
+u32 lengthOfValue(string<16> s) {
     return s.value_char_count;
 }
 
-u32 main() {
+u32 runValue() {
     string<16> a <- "hello";
     mut string<16> b <- a;
     b <- "hi";
     u8[] bytes <- "abc";
     u8 c <- (u8)'A';
-    u32 n <- lengthOf("four");
+    u32 n <- lengthOfValue("four");
     if (b.value_char_count != 2) {
         return 1;
     }

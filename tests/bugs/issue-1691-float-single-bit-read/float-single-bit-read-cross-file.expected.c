@@ -4,12 +4,14 @@
  * Requires: C11.
  */
 
+#include "float-single-bit-read-cross-file.test.h"
+
 // test-execution
 // test-target-xfail: atmega328p #1709 "Float bit indexing requires 64-bit double"
 // #1691 across files: a single-bit read of a float declared in a C header and
 // in an included .cnx reads its IEEE-754 bits through the union, as a bit range
 // does. -2.5f is 0xC0200000 and 2.5f is 0x40200000.
-#include "float_bits.h"
+#include "../../../../../../tests/bugs/issue-1691-float-single-bit-read/float_bits.h"
 #include "float-bits-declarations.h"
 
 #include <stdint.h>
@@ -18,7 +20,7 @@
 _Static_assert(sizeof(float) == 4, "Float bit indexing requires 32-bit float");
 _Static_assert(sizeof(double) == 8, "Float bit indexing requires 64-bit double");
 
-int main(void) {
+uint32_t runSingleCross(void) {
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
     union { float f; uint32_t u; } __bits_headerFloat;
     __bits_headerFloat.f = headerFloat;
@@ -35,17 +37,17 @@ int main(void) {
         return 3U;
     }
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
-    union { float f; uint32_t u; } __bits_sharedFloat;
-    __bits_sharedFloat.f = sharedFloat;
-    const bool sharedSign = ((__bits_sharedFloat.u >> 31U) & 0x1U);
+    union { float f; uint32_t u; } __bits_sharedFloatBits;
+    __bits_sharedFloatBits.f = sharedFloatBits;
+    const bool sharedSign = ((__bits_sharedFloatBits.u >> 31U) & 0x1U);
     if (sharedSign == true) {
         return 4U;
     }
-    const bool sharedHigh = ((__bits_sharedFloat.u >> 30U) & 0x1U);
+    const bool sharedHigh = ((__bits_sharedFloatBits.u >> 30U) & 0x1U);
     if (sharedHigh == false) {
         return 5U;
     }
-    const bool sharedHighRange = ((__bits_sharedFloat.u >> 30U) & 0x1U);
+    const bool sharedHighRange = ((__bits_sharedFloatBits.u >> 30U) & 0x1U);
     if (sharedHighRange != sharedHigh) {
         return 6U;
     }

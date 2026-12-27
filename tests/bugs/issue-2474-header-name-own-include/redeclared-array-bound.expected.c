@@ -10,7 +10,7 @@
 // readings sized 4, then unsized. C composes one type from both declarations
 // (C11 6.2.7), in either order, so each array has 4 elements: as a value, as
 // a bit and byte length, and as a dimension.
-#include "lib/redeclared-array.h"
+#include "../../../../../../tests/bugs/issue-2474-header-name-own-include/lib/redeclared-array.h"
 
 #include <stdint.h>
 
@@ -27,11 +27,11 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-uint8_t copy[4] = {0};
+uint8_t copyRedeclaredBound[4] = {0};
 
-uint8_t kept[4] = {0};
+uint8_t keptRedeclaredBound[4] = {0};
 
-int main(void) {
+uint32_t runRedeclaredBound(void) {
     const uint32_t n = 4;
     if (n != 4) {
         return 1U;
@@ -54,9 +54,9 @@ int main(void) {
     if (4 != 4) {
         return 6U;
     }
-    copy[3] = 1U;
-    kept[3] = 2U;
-    if (cnx_clamp_add_u8(copy[3U], kept[3U]) != 3) {
+    copyRedeclaredBound[3] = 1U;
+    keptRedeclaredBound[3] = 2U;
+    if (cnx_clamp_add_u8(copyRedeclaredBound[3U], keptRedeclaredBound[3U]) != 3) {
         return 7U;
     }
     return 0U;

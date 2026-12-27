@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t classify(const EStatus status);
+uint32_t classifyFile(const EStatusCross status);
 
 #ifdef __cplusplus
 }

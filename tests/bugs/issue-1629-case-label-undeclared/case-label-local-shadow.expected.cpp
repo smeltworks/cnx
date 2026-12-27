@@ -9,13 +9,13 @@
 
 // test-execution
 // test-adr: 025, 057
-// #2075: a local `LIMIT` shadows the file's, and `global.LIMIT` reaches past
+// #2075: a local `LIMITLocalShadow` shadows the file's, and `global.LIMITLocalShadow` reaches past
 // it. They are two consts with two values, 5 and 1, so the two labels are two
 // C cases and E0713 stays silent. The local label is written as its value,
 // an integer constant C switches on (#2493).
-extern const uint8_t LIMIT = 1U;
+extern const uint8_t LIMITLocalShadow = 1U;
 
-uint32_t shadowed(const uint8_t s) {
+uint32_t shadowedLocalShadow(const uint8_t s) {
     switch (s) {
         case 5U: {
             return 1U;
@@ -33,16 +33,16 @@ uint32_t shadowed(const uint8_t s) {
     return 0U;
 }
 
-int main(void) {
-    uint32_t got = shadowed(5U);
+uint32_t runLocalShadow(void) {
+    uint32_t got = shadowedLocalShadow(5U);
     if (got != 1) {
         return 1U;
     }
-    got = shadowed(1U);
+    got = shadowedLocalShadow(1U);
     if (got != 2) {
         return 2U;
     }
-    got = shadowed(3U);
+    got = shadowedLocalShadow(3U);
     if (got != 0) {
         return 3U;
     }

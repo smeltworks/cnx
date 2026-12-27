@@ -4,10 +4,10 @@
 #include "lib/declare-macro.h"
 #include "lib/declared-use.h"
 
-mut u8[declared.type_element_count] copy;
+mut u8[declared.type_element_count] copyMacroWritten;
 
-u32 main() {
-    if (copy.type_element_count != 5) {
+u32 runMacroWritten() {
+    if (copyMacroWritten.type_element_count != 5) {
         return 1;
     }
     return 0;

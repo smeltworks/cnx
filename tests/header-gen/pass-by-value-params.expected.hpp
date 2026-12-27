@@ -15,15 +15,16 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Status__Ok = 0,
-    Status__Error = 1
-} Status;
+    StatusPass__Ok = 0,
+    StatusPass__Error = 1
+} StatusPass;
 
 /* Function prototypes */
-float Api__addFloats(const float a, const float b);
-bool Api__isOk(const Status status);
-void Api__updateValue(uint32_t& value);
-uint32_t Api__readValue(const uint32_t value);
+float ApiPass__addFloats(const float a, const float b);
+bool ApiPass__isOk(const StatusPass status);
+void ApiPass__updateValue(uint32_t& value);
+uint32_t ApiPass__readValue(const uint32_t value);
+uint32_t entryPass(void);
 
 #ifdef __cplusplus
 }

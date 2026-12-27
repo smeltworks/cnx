@@ -9,18 +9,18 @@
 // #2348 review: a variable named like a function returning a cstring is a
 // value of its own type. 'label' here is a writable_get, which returns char*,
 // so it may land in a char* (*)(void) field, and is not E0879.
-#include "lib/shadowed-callback.h"
+#include "../../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/shadowed-callback.h"
 
 #include <stdint.h>
 
-const char* label(void) {
+const char* labelShadowedCallback(void) {
     return "abc";
 }
 
-int main(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `label` emitted as `main__label` (a plain `label` would hide the file-scope `label` for the rest of its scope, so `global.label` would reach the local). */
-    const writable_get main__label = writable_name;
-    const WritableHolder h = { .get = main__label, .id = 1 };
+uint32_t runShadowedCallback(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `labelShadowedCallback` emitted as `runShadowedCallback__labelShadowedCallback` (a plain `labelShadowedCallback` would hide the file-scope `labelShadowedCallback` for the rest of its scope, so `global.labelShadowedCallback` would reach the local). */
+    const writable_get runShadowedCallback__labelShadowedCallback = writable_name;
+    const WritableHolder h = { .get = runShadowedCallback__labelShadowedCallback, .id = 1 };
     const uint32_t n = holder_len(&h);
     if (n != 3) {
         return 1U;

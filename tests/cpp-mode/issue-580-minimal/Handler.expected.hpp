@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Handler__passThrough(Config& config);
+void HandlerHan__passThrough(ConfigCo& config);
+void entryHan(void);
 
 #ifdef __cplusplus
 }

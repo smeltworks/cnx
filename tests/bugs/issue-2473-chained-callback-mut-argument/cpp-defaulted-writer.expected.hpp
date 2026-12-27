@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "lib/cpp-ops.hpp"
+#include "../../../../../../tests/bugs/issue-2473-chained-callback-mut-argument/lib/cpp-ops.hpp"
 
 #ifdef __cplusplus
 extern "C" {

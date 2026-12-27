@@ -14,18 +14,19 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Priority__LOW = 1,
-    Priority__MEDIUM = 2,
-    Priority__HIGH = 3
-} Priority;
+    PriorityQualifiedValid__LOW = 1,
+    PriorityQualifiedValid__MEDIUM = 2,
+    PriorityQualifiedValid__HIGH = 3
+} PriorityQualifiedValid;
 
 /* External variables */
-extern const Priority globalPriority;
+extern const PriorityQualifiedValid globalPriority;
 
 /* Function prototypes */
-Priority getPriority(void);
-uint32_t priorityToValue(const Priority p);
-uint32_t switchPriority(const Priority p);
+PriorityQualifiedValid getPriority(void);
+uint32_t priorityToValue(const PriorityQualifiedValid p);
+uint32_t switchPriority(const PriorityQualifiedValid p);
+uint32_t runQualifiedValid(void);
 
 #ifdef __cplusplus
 }

@@ -7,19 +7,19 @@
 #include "states.h"
 #include "machine-kinds.cnx"
 
-u32 rank(MachineKind kind) {
-    if (kind = MachineKind.busy) {
+u32 rank(MachineKindMachine kind) {
+    if (kind = MachineKindMachine.busy) {
         return 1;
     }
     return 0;
 }
 
-u32 doubled(u32 value) {
+u32 doubledConstantArgument(u32 value) {
     return value * 2;
 }
 
-scope Motor {
-    public u32 start(MachineKind kind) {
+scope MotorConstantArgument {
+    public u32 start(MachineKindMachine kind) {
         return rank(kind);
     }
 
@@ -28,12 +28,12 @@ scope Motor {
     }
 }
 
-u32 main() {
+u32 entryConstantArgument() {
     mut u32 total <- rank(busy);
-    total +<- Motor.start((total = 0) ? busy : MachineKind.idle);
-    total +<- rank(MachineKind.busy);
-    total +<- doubled(busy);
-    MachineKind busy <- MachineKind.idle;
+    total +<- MotorConstantArgument.start((total = 0) ? busy : MachineKindMachine.idle);
+    total +<- rank(MachineKindMachine.busy);
+    total +<- doubledConstantArgument(busy);
+    MachineKindMachine busy <- MachineKindMachine.idle;
     total +<- rank(busy);
     return total;
 }

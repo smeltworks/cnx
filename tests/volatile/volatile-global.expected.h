@@ -18,6 +18,9 @@ extern volatile uint32_t status_flag;
 extern volatile uint8_t byte_flag;
 extern volatile bool ready_flag;
 
+/* Function prototypes */
+uint32_t runVolatileGlobal(void);
+
 #ifdef __cplusplus
 }
 #endif

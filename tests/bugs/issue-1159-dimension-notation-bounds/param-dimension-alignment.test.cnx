@@ -2,20 +2,20 @@
 // Issue #1159: a non-literal parameter dimension must keep its slot so that
 // later dimensions stay aligned with their subscripts.
 //
-// `u8[SIZE][4] grid` previously reported dimensions [4], because SIZE was not a
+// `u8[SIZEAlignment][4] grid` previously reported dimensions [4], because SIZE was not a
 // literal and was dropped rather than held. TypeValidator.checkArrayBounds then
 // validated subscript 0 against dimension 2's bound and rejected `grid[5][0]`
 // on a [6][4] array at compile time, reporting "5 >= 4 for dimension 1".
-u8 SIZE <- 6;
+u8 SIZEAlignment <- 6;
 
-void fill(mut u8[SIZE][4] grid) {
+void fillAlignment(mut u8[SIZEAlignment][4] grid) {
     grid[5][0] <- 42;
     grid[0][3] <- 7;
 }
 
-i32 main() {
-    mut u8[SIZE][4] grid;
-    fill(grid);
+u32 runAlignment() {
+    mut u8[SIZEAlignment][4] grid;
+    fillAlignment(grid);
     if (grid[5][0] != 42) {
         return 1;
     }

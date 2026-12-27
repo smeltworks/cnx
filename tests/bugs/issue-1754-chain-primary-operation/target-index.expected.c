@@ -30,49 +30,49 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // the walk typed with no evaluations.
 //
 // CONTROL: the same index read rather than written gives the same element.
-uint8_t ring[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
+uint8_t ringTarget[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 
-uint8_t head = 0U;
+uint8_t headTarget = 0U;
 
-Pick first = {0};
+PickTarget firstTarget = {0};
 
-const Pick second = { .idx = 0U };
+const PickTarget secondTarget = { .idx = 0U };
 
-bool flag = !false;
+bool flagTarget = !false;
 
-uint8_t i = 1U;
+uint8_t iTarget = 1U;
 
 uint8_t j = 2U;
 
-uint8_t table[4] = {0U, 0U, 0U, 0U};
+uint8_t tableTarget[4] = {0U, 0U, 0U, 0U};
 
 uint8_t lookup[4] = {0U, 0U, 0U, 0U};
 
-int main(void) {
-    ring[(((cnx_clamp_add_u8(head, 1))) & 0xFU)] = 7U;
-    if (ring[1U] != 7) {
+uint32_t runTarget(void) {
+    ringTarget[(((cnx_clamp_add_u8(headTarget, 1))) & 0xFU)] = 7U;
+    if (ringTarget[1U] != 7) {
         return 1U;
     }
-    ring[(((cnx_clamp_add_u8(head, 1))) & 0xFU)] = cnx_clamp_add_u8(ring[(((cnx_clamp_add_u8(head, 1))) & 0xFU)], 1U);
-    if (ring[1U] != 8) {
+    ringTarget[(((cnx_clamp_add_u8(headTarget, 1))) & 0xFU)] = cnx_clamp_add_u8(ringTarget[(((cnx_clamp_add_u8(headTarget, 1))) & 0xFU)], 1U);
+    if (ringTarget[1U] != 8) {
         return 2U;
     }
-    const uint8_t seen = ring[(((cnx_clamp_add_u8(head, 1U))) & 0xFU)];
+    const uint8_t seen = ringTarget[(((cnx_clamp_add_u8(headTarget, 1U))) & 0xFU)];
     if (seen != 8) {
         return 3U;
     }
-    first.idx = 1U;
-    table[((flag == true) ? first : second).idx] = 7U;
-    if (table[1U] != 7) {
+    firstTarget.idx = 1U;
+    tableTarget[((flagTarget == true) ? firstTarget : secondTarget).idx] = 7U;
+    if (tableTarget[1U] != 7) {
         return 4U;
     }
     lookup[2] = 3U;
-    table[((flag == true) ? lookup : table)[2U]] = 5U;
-    if (table[3U] != 5) {
+    tableTarget[((flagTarget == true) ? lookup : tableTarget)[2U]] = 5U;
+    if (tableTarget[3U] != 5) {
         return 5U;
     }
-    table[(((cnx_clamp_add_u8(i, j))) & 0x3U)] = 9U;
-    if (table[3U] != 9) {
+    tableTarget[(((cnx_clamp_add_u8(iTarget, j))) & 0x3U)] = 9U;
+    if (tableTarget[3U] != 9) {
         return 6U;
     }
     return 0U;

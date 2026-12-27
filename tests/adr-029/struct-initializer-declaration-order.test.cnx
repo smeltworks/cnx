@@ -4,49 +4,57 @@
 // order it likes: one written out of declaration order is placed in
 // declaration order, which C++'s designated initializers require, nested
 // too, and the callback it is given is the one called.
-enum Mode {
+enum ModeDeclaration {
     FAST <- 1,
     SLOW <- 2
 }
 
-mut u8 ticks <- 0;
+mut u8 ticksDeclaration <- 0;
 
-void onTick() {
-    ticks +<- 1;
+void onTickDeclaration() {
+    ticksDeclaration +<- 1;
 }
 
-struct Slot {
-    Mode mode;
-    onTick handler;
+struct SlotDeclaration {
+    ModeDeclaration mode;
+    onTickDeclaration handler;
     u8 tag;
 }
 
-struct Holder {
-    Slot inner;
+struct HolderDeclaration {
+    SlotDeclaration inner;
     u8 count;
 }
 
-i32 main() {
-    Slot slot <- { tag: 3, handler: onTick, mode: Mode.SLOW };
+u32 runDeclaration() {
+    SlotDeclaration slot <- {
+        tag: 3,
+        handler: onTickDeclaration,
+        mode: ModeDeclaration.SLOW
+    };
     slot.handler();
-    if (ticks != 1) {
+    if (ticksDeclaration != 1) {
         return 1;
     }
-    if (slot.mode != Mode.SLOW) {
+    if (slot.mode != ModeDeclaration.SLOW) {
         return 2;
     }
     if (slot.tag != 3) {
         return 3;
     }
-    Holder holder <- {
+    HolderDeclaration holder <- {
         count: 2,
-        inner: { handler: onTick, tag: 4, mode: Mode.FAST }
+        inner: {
+            handler: onTickDeclaration,
+            tag: 4,
+            mode: ModeDeclaration.FAST
+        }
     };
     holder.inner.handler();
-    if (ticks != 2) {
+    if (ticksDeclaration != 2) {
         return 4;
     }
-    if (holder.inner.mode != Mode.FAST) {
+    if (holder.inner.mode != ModeDeclaration.FAST) {
         return 5;
     }
     if (holder.count != 2) {

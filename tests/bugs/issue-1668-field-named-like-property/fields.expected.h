@@ -13,16 +13,19 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Buf {
+typedef struct BufFields {
     uint32_t length;
     uint32_t size;
     uint32_t capacity;
     uint32_t bit_length;
-} Buf;
+} BufFields;
 
 /* External variables */
-extern Buf b;
-extern Buf pair[2];
+extern BufFields bFields;
+extern BufFields pairFields[2];
+
+/* Function prototypes */
+uint32_t runFields(void);
 
 #ifdef __cplusplus
 }

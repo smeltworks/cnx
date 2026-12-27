@@ -17,6 +17,7 @@ extern "C" {
 void configureSerial(ExternalSerialConfig& cfg);
 void configureI2C(ExternalI2CConfig& cfg);
 uint32_t readBaudRate(const ExternalSerialConfig& cfg);
+void entryExternalFields(void);
 
 #ifdef __cplusplus
 }

@@ -105,7 +105,6 @@ run_check "Static Analysis"   "diagnostics:manifest:check"   npm run diagnostics
 run_check "Static Analysis"   "docs:throw-citations:check"   npm run docs:throw-citations:check
 run_check "Static Analysis"   "scope-joins:check"            npm run scope-joins:check
 run_check "Static Analysis"   "adr:independence:check"       npm run adr:independence:check
-run_check "Static Analysis"   "typedef-const:parity:check"   npm run typedef-const:parity:check
 run_check "Static Analysis"   "test:hooks"                   npm run test:hooks
 run_check "Static Analysis"   "lint:test-location"           npm run lint:test-location
 run_check "Static Analysis"   "error-codes:check"            npm run error-codes:check
@@ -113,29 +112,33 @@ run_check "Static Analysis"   "gate:roster:check"            npm run gate:roster
 
 one_at_a_time "One at a time"
 run_check "Unit Tests"        "unit"                         npm run unit
+# #2563: deletes dist/ and runs the tests of one folder from there. Every other
+# check that runs the tests has a bundle already, as every CI job does. This
+# check leaves a freshly built bundle behind for the checks after it.
+#
+# Before the suite: a run of one folder removes the files that the suite
+# generated, and the list of them that the last three checks read.
+run_check "CLI Tests"         "test:fresh-bundle"            npm run test:fresh-bundle
 # Cold, as CI's is: the checks above have filled the cache again.
 run_check "Integration Tests" "test" \
   bash -c 'drop_transpiler_cache && npm test'
 # Issue #1225: the run above populates .cnx/, so this one reads it. A cold
 # cache is all CI used to see, which is how four cache-fidelity bugs reached
 # main green. --transpile-only skips compile/execute: the divergence is in
-# generated text, so transpile plus snapshot comparison catches it in full.
-run_check "Integration Tests" "re-run warm" \
-  bash -c 'npm test -- --transpile-only && git diff --exit-code tests/'
+# generated text, so transpile plus the comparison with the `.expected` files
+# catches it in full.
+run_check "Integration Tests" "re-run warm"                  npm test -- --transpile-only
 run_check "CLI Tests"         "test:cli"                     npm run test:cli
 # It writes into examples/, and `working tree clean` below compares the result.
 run_check "CLI Tests"         "cli smoke"                    node --import tsx scripts/cli-smoke.ts
-# #2563: deletes dist/ and runs the harness from there. Every other check
-# that runs the harness has a bundle already, as every CI job does. This
-# check leaves a freshly built bundle behind for the checks after it.
-run_check "CLI Tests"         "test:fresh-bundle"            npm run test:fresh-bundle
-# After the suite: both read the files it regenerated.
+# After the suite: all three read the files it generated (`.cnx/tests/written.txt`).
 run_check "C Static Analysis" "validate:c"                   npm run validate:c -- --require-all
 run_check "Integration Tests" "headers:standalone:check"     npm run headers:standalone:check
+run_check "Integration Tests" "typedef-const:parity:check"   npm run typedef-const:parity:check
 
-# Mirrors the Verify Clean job: the suite regenerates .test.c/.test.h, and a
-# generated file that is missing, stale or untracked shows up here. This is what
-# catches a `rm` glob that swept a committed artifact into a deletion.
+# Mirrors the Verify Clean job: a check that writes a tracked file, such as the
+# parser or an example's output, must write what is committed. The tests write
+# below `.cnx/` alone, which git ignores.
 #
 # Goes through run_check like every other check, rather than open-coding the
 # pass/fail bookkeeping. Hand-rolled, it was the one check `grep -c '^run_check'`

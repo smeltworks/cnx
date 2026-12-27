@@ -59,8 +59,8 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
-static const uint32_t cnx_enum_runs_Rank[2U] = {1U, 3U};
+static const uint32_t cnx_enum_runs_ModeCompoundClamp[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_RankCompoundClamp[2U] = {1U, 3U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -91,45 +91,45 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // raised to First. Before, `c +<- 1` at Fault stored 3, no Mode, in MODE.
 // NEGATIVE CONTROL: a step that leaves MODE on a member is stored as
 // computed.
-volatile Control shared = 0x02;
+volatile ControlCompoundClamp sharedCompoundClamp = 0x02;
 
 uint32_t picks = 0U;
 
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeCompoundClamp(const uint8_t value) {
     return value;
 }
 
-uint32_t pick(void) {
+uint32_t pickCompoundClamp(void) {
     picks = cnx_clamp_add_u32(picks, 1U);
     return 1U;
 }
 
-int main(void) {
-    Control c = 0x06;
-    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+uint32_t runCompoundClamp(void) {
+    ControlCompoundClamp c = 0x06;
+    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 1), 0x3U, 0U, cnx_enum_runs_ModeCompoundClamp, 2U);
     if (c != 0x06) {
         return 1U;
     }
     c = 0x04;
-    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 1), 0x3U, 0U, cnx_enum_runs_ModeCompoundClamp, 2U);
     if (c != 0x05) {
         return 2U;
     }
-    c = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)c | (uint32_t)atRunTime(0x03U)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)c | (uint32_t)atRunTimeCompoundClamp(0x03U)), 0x3U, 0U, cnx_enum_runs_ModeCompoundClamp, 2U);
     if (c != 0x06) {
         return 3U;
     }
-    Ranked r = 0x05;
-    r = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)r & (uint32_t)atRunTime(0xFCU)), 0x3U, 0U, cnx_enum_runs_Rank, 2U);
+    RankedCompoundClamp r = 0x05;
+    r = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)r & (uint32_t)atRunTimeCompoundClamp(0xFCU)), 0x3U, 0U, cnx_enum_runs_RankCompoundClamp, 2U);
     if (r != 0x05) {
         return 4U;
     }
-    r = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)r & (uint32_t)atRunTime(0xFEU)), 0x3U, 0U, cnx_enum_runs_Rank, 2U);
+    r = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)r & (uint32_t)atRunTimeCompoundClamp(0xFEU)), 0x3U, 0U, cnx_enum_runs_RankCompoundClamp, 2U);
     if (r != 0x05) {
         return 5U;
     }
-    Holder h = { .control = 0x02 };
-    h.control = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(h.control, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    HolderCompoundClamp h = { .control = 0x02 };
+    h.control = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(h.control, 1), 0x3U, 0U, cnx_enum_runs_ModeCompoundClamp, 2U);
     if (h.control != 0x02) {
         return 6U;
     }
@@ -138,17 +138,17 @@ int main(void) {
         uint32_t __operand = 1;
         uint8_t __old;
         uint8_t __new;
-        __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&sharedCompoundClamp, &__old, __ATOMIC_RELAXED);
         do {
-            __new = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(__old, __operand), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-        } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+            __new = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(__old, __operand), 0x3U, 0U, cnx_enum_runs_ModeCompoundClamp, 2U);
+        } while (!__atomic_compare_exchange(&sharedCompoundClamp, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (shared != 0x02) {
+    if (sharedCompoundClamp != 0x02) {
         return 7U;
     }
-    Control many[2] = {0x00, 0x06};
+    ControlCompoundClamp many[2] = {0x00, 0x06};
     /* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */
-    { volatile uint8_t* cnx_tmp0 = &many[pick()]; *cnx_tmp0 = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(*cnx_tmp0, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U); }
+    { volatile uint8_t* cnx_tmp0 = &many[pickCompoundClamp()]; *cnx_tmp0 = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(*cnx_tmp0, 1), 0x3U, 0U, cnx_enum_runs_ModeCompoundClamp, 2U); }
     if (many[1U] != 0x06) {
         return 8U;
     }
@@ -156,11 +156,11 @@ int main(void) {
         return 9U;
     }
     c = 0x02;
-    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 2), 0x3U, 0U, cnx_enum_runs_ModeCompoundClamp, 2U);
     if (c != 0x04) {
         return 10U;
     }
-    r = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)r ^ (uint32_t)0x01), 0x3U, 0U, cnx_enum_runs_Rank, 2U);
+    r = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)r ^ (uint32_t)0x01), 0x3U, 0U, cnx_enum_runs_RankCompoundClamp, 2U);
     if (r != 0x05) {
         return 11U;
     }

@@ -18,16 +18,16 @@ i32 pokesOf(Dev[2] arr) {
     return first + second;
 }
 
-void pokeBoth(mut Dev[2] arr) {
-    dev_poke(arr[0]);
-    dev_poke(arr[1]);
+void pokeBothReadOnly(mut Dev[2] arr) {
+    device_poke(arr[0]);
+    device_poke(arr[1]);
 }
 
-i32 main() {
+u32 runReadOnly() {
     mut Dev[2] ds;
-    ds[0] <- dev_create();
-    ds[1] <- dev_create();
-    pokeBoth(ds);
+    ds[0] <- device_create();
+    ds[1] <- device_create();
+    pokeBothReadOnly(ds);
     i32 both <- pokesOf(ds);
     if (both != 2) {
         return 1;

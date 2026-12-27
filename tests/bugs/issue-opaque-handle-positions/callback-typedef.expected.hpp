@@ -7,31 +7,32 @@
  */
 
 #include <stdint.h>
-#include "dev.h"
-#include "full.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/full.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*aPoke_fp)(Dev*);
-typedef void (*pokeBoth_fp)(Dev* ds[2]);
+typedef void (*aPokeTyp_fp)(Dev*);
+typedef void (*pokeBothTyp_fp)(Dev* ds[2]);
 typedef uint32_t (*fullPeek_fp)(const Full&);
 
 /* Struct definitions */
-typedef struct Handlers {
-    aPoke_fp onDev;
-    pokeBoth_fp onBoth;
+typedef struct HandlersTyp {
+    aPokeTyp_fp onDev;
+    pokeBothTyp_fp onBoth;
     fullPeek_fp onFull;
-} Handlers;
+} HandlersTyp;
 
 /* Function prototypes */
-void aPoke(Dev* d);
-void pokeBoth(Dev* ds[2]);
+void aPokeTyp(Dev* d);
+void pokeBothTyp(Dev* ds[2]);
 uint32_t fullPeek(const Full& f);
+uint32_t runTyp(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Handlers Handlers_init(void);
+HandlersTyp HandlersTyp_init(void);
 
 #ifdef __cplusplus
 }

@@ -10,12 +10,12 @@
 // parameter is written static_cast<uint8_t>(c) (#304). The cast is the
 // file's only fixed-width type, so 2.2 must plan it for the file to
 // include <stdint.h>.
-#include "cpp-colors.hpp"
+#include "../../../../../tests/c-type-headers/cpp-colors.hpp"
 #include "imported-values.hpp"
 
 #include <stdint.h>
 
 void paintRed(void) {
     const Color c = Color::Red;
-    paint(static_cast<uint8_t>(c));
+    paintValues(static_cast<uint8_t>(c));
 }

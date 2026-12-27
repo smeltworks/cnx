@@ -1,6 +1,6 @@
 // Coverage: Section 7.5 - switch statement inside scope
 // Tests: switch statements inside scope method declarations
-mut u32 globalResult <- 0;
+mut u32 globalResultSwitch <- 0;
 
 scope CommandProcessor {
     mut u32 lastCommand <- 0;
@@ -28,7 +28,7 @@ scope CommandProcessor {
     }
 }
 
-scope Calculator {
+scope CalculatorSwitch {
     mut u32 mode <- 0;
     mut u32 a <- 0;
     mut u32 b <- 0;
@@ -63,16 +63,16 @@ scope Calculator {
     }
 }
 
-void main() {
+void entrySwitch() {
 
     // Test switch inside scope method
     CommandProcessor.execute(2);
-    globalResult <- CommandProcessor.getResult();
+    globalResultSwitch <- CommandProcessor.getResult();
 
-    Calculator.setOperands(10, 5);
-    Calculator.compute(0); // Add: 10 + 5 = 15
-    globalResult <- Calculator.getOutput();
+    CalculatorSwitch.setOperands(10, 5);
+    CalculatorSwitch.compute(0); // Add: 10 + 5 = 15
+    globalResultSwitch <- CalculatorSwitch.getOutput();
 
-    Calculator.compute(1); // Subtract: 10 - 5 = 5
-    globalResult <- Calculator.getOutput();
+    CalculatorSwitch.compute(1); // Subtract: 10 - 5 = 5
+    globalResultSwitch <- CalculatorSwitch.getOutput();
 }

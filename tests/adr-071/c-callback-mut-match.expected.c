@@ -11,7 +11,7 @@
 // const -- transpiles with no diagnostic, and the read-only one keeps the
 // typedef's const in the emitted C. Companion to c-callback-mut-match-error,
 // which holds the mismatches.
-#include "c-callback-api.h"
+#include "../../../../../tests/adr-071/c-callback-api.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -20,25 +20,25 @@ int32_t seenValue = 0;
 
 uint8_t seenChar = 0U;
 
-void writes(Reading* r) {
+void writesMut(Reading* r) {
     r->value = 1;
 }
 
-void reads(const Reading* r) {
+void readsMut(const Reading* r) {
     seenValue = r->value;
 }
 
-void logs(char* msg) {
+void logsMut(char* msg) {
     msg[0] = 'X';
 }
 
-void readsLog(const char* msg) {
+void readsLogMut(const char* msg) {
     seenChar = (uint8_t)msg[0U];
 }
 
-void wire(void) {
-    on_write(writes);
-    on_read(reads);
-    on_log(logs);
-    on_const_log(readsLog);
+void wireMut(void) {
+    on_write(writesMut);
+    on_read(readsMut);
+    on_log(logsMut);
+    on_const_log(readsLogMut);
 }

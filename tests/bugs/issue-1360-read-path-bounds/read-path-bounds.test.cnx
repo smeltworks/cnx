@@ -1,16 +1,16 @@
 // test-error
 // test-adr: 036
 // #1360 / ADR-036: a constant subscript out of range must be rejected in a
-// VALUE position exactly as in an assignment target. Today `arr[5] <- 1` is
-// rejected and `u8 x <- arr[5]` compiles at exit 0, emitting `arr[5U]`.
+// VALUE position exactly as in an assignment target. Today `arrReadBounds[5] <- 1` is
+// rejected and `u8 x <- arrReadBounds[5]` compiles at exit 0, emitting `arrReadBounds[5U]`.
 //
 // The in-bounds read on the line above the flagged one must stay SILENT --
 // without it this fixture would also pass a check that rejected every
 // subscript.
-u8[5] arr <- [0*];
+u8[5] arrReadBounds <- [0*];
 
-i32 main() {
-    u8 inBounds <- arr[4];
-    u8 outOfBounds <- arr[5];
+i32 entryReadBounds() {
+    u8 inBounds <- arrReadBounds[4];
+    u8 outOfBounds <- arrReadBounds[5];
     return 0;
 }

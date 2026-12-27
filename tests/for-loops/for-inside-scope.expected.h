@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t globalSum;
+extern uint32_t globalSumInside;
 
 /* Function prototypes */
-void Calculator__sumToN(const uint32_t n);
-void Calculator__factorial(const uint32_t n);
-uint32_t Calculator__getResult(void);
+void CalculatorInside__sumToN(const uint32_t n);
+void CalculatorInside__factorial(const uint32_t n);
+uint32_t CalculatorInside__getResult(void);
 void ArrayOps__initialize(void);
 void ArrayOps__computeSum(void);
 uint32_t ArrayOps__getSum(void);
+void entryInside(void);
 
 #ifdef __cplusplus
 }

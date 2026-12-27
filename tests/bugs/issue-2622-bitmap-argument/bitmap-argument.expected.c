@@ -13,7 +13,7 @@
 // copy C++'s `const` reference binds. Before, C passed a literal, an
 // operator's or a call's result as a pointer (`takeWord(7)`), an object of
 // another type at its own address (`takeWord(&narrow)`, a `uint8_t*` for a
-// `const Word*`), and a bit range or a field at the address of an rvalue.
+// `const WordBitmapArgument*`), and a bit range or a field at the address of an rvalue.
 // The values are `u8`s into a `bitmap16`, which keep every bit: a wider or
 // signed value, a bool and a constant out of range are #2643's and #2669's.
 // A variable for a bitmap with an enum-typed field is #2795's in C++, so
@@ -24,7 +24,7 @@
 // copied, so never clamped (#2776 review).
 // NEGATIVE CONTROL: an object of the bitmap's own type is passed as it is.
 #include "bitmap-argument-remote.h"
-#include "bitmap-argument-values.h"
+#include "../../../../../../tests/bugs/issue-2622-bitmap-argument/bitmap-argument-values.h"
 
 #include <stdint.h>
 
@@ -77,7 +77,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeBitmapArgument[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -95,48 +95,48 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 
 const uint8_t SEVEN = 7U;
 
-uint32_t viaArg(const Plain* s) {
+uint32_t viaArg(const PlainBitmapArgument* s) {
     return (((*s) >> 0) & 0x3U);
 }
 
-uint16_t takeWord(const Word* value) {
+uint16_t takeWord(const WordBitmapArgument* value) {
     return (*value);
 }
 
-uint8_t takeControl(const Control* value) {
+uint8_t takeControlBitmapArgument(const ControlBitmapArgument* value) {
     return (*value);
 }
 
-void setCount(Control* value) {
+void setCount(ControlBitmapArgument* value) {
     (*value) = (uint8_t)(((*value) & ~(0x3FU << 2)) | (5U << 2));
 }
 
-uint8_t small(const uint8_t value) {
+uint8_t smallBitmapArgument(const uint8_t value) {
     return value;
 }
 
-/* Scope: Panel */
+/* Scope: PanelBitmapArgument */
 
-uint16_t Panel__wordOf(const uint8_t raw) {
-    return takeWord(&(Word){raw});
+uint16_t PanelBitmapArgument__wordOf(const uint8_t raw) {
+    return takeWord(&(WordBitmapArgument){raw});
 }
 
-uint8_t Panel__nearOf(const uint8_t raw) {
-    return nearTake(&(NearFlags){raw});
+uint8_t PanelBitmapArgument__nearOf(const uint8_t raw) {
+    return nearTakeRemote(&(NearFlagsRemote){raw});
 }
 
-uint16_t Panel__relay(const uint8_t raw) {
-    return remoteTake(&(RemoteWord){raw});
+uint16_t PanelBitmapArgument__relay(const uint8_t raw) {
+    return remoteTakeWord(&(RemoteWordWord){raw});
 }
 
-int main(void) {
-    const Word word = 0x1234;
-    const Word other = 0x0F0F;
-    const Holder holder = { .word = 0x5678, .narrow = 0x44U };
-    const Word words[2] = {0x0001, 0x0102};
+uint32_t runBitmapArgument(void) {
+    const WordBitmapArgument word = 0x1234;
+    const WordBitmapArgument other = 0x0F0F;
+    const HolderBitmapArgument holder = { .word = 0x5678, .narrow = 0x44U };
+    const WordBitmapArgument words[2] = {0x0001, 0x0102};
     const uint8_t bytes[2] = {0x03U, 0x33U};
-    const uint8_t narrow = small(0x2AU);
-    const Control control = 0x05;
+    const uint8_t narrow = smallBitmapArgument(0x2AU);
+    const ControlBitmapArgument control = 0x05;
     const uint16_t fromWord = takeWord(&word);
     if (fromWord != 0x1234) {
         return 1U;
@@ -153,106 +153,106 @@ int main(void) {
     if (fromParenthesized != 0x1234) {
         return 4U;
     }
-    const uint16_t fromNarrow = takeWord(&(Word){narrow});
+    const uint16_t fromNarrow = takeWord(&(WordBitmapArgument){narrow});
     if (fromNarrow != 0x002A) {
         return 5U;
     }
-    const uint16_t fromNarrowElement = takeWord(&(Word){bytes[1U]});
+    const uint16_t fromNarrowElement = takeWord(&(WordBitmapArgument){bytes[1U]});
     if (fromNarrowElement != 0x0033) {
         return 6U;
     }
-    const uint16_t fromNarrowField = takeWord(&(Word){holder.narrow});
+    const uint16_t fromNarrowField = takeWord(&(WordBitmapArgument){holder.narrow});
     if (fromNarrowField != 0x0044) {
         return 7U;
     }
-    const uint16_t fromNarrowParenthesized = takeWord(&(Word){(narrow)});
+    const uint16_t fromNarrowParenthesized = takeWord(&(WordBitmapArgument){(narrow)});
     if (fromNarrowParenthesized != 0x002A) {
         return 8U;
     }
-    const uint16_t fromLiteral = takeWord(&(Word){7});
+    const uint16_t fromLiteral = takeWord(&(WordBitmapArgument){7});
     if (fromLiteral != 7) {
         return 9U;
     }
-    const uint16_t fromSum = takeWord(&(Word){cnx_clamp_add_u16(narrow, narrow)});
+    const uint16_t fromSum = takeWord(&(WordBitmapArgument){cnx_clamp_add_u16(narrow, narrow)});
     if (fromSum != 0x0054) {
         return 10U;
     }
-    const uint16_t fromCall = takeWord(&(Word){small(9U)});
+    const uint16_t fromCall = takeWord(&(WordBitmapArgument){smallBitmapArgument(9U)});
     if (fromCall != 9) {
         return 11U;
     }
-    const uint16_t fromBitRange = takeWord(&(Word){(uint16_t)((narrow) & 0xFU)});
+    const uint16_t fromBitRange = takeWord(&(WordBitmapArgument){(uint16_t)((narrow) & 0xFU)});
     if (fromBitRange != 0x000A) {
         return 12U;
     }
-    const uint16_t fromBitmapField = takeWord(&(Word){(uint16_t)((word >> 0) & 0xFFU)});
+    const uint16_t fromBitmapField = takeWord(&(WordBitmapArgument){(uint16_t)((word >> 0) & 0xFFU)});
     if (fromBitmapField != 0x0034) {
         return 13U;
     }
-    const uint16_t fromConditional = takeWord(&(Word){(narrow > 10) ? word : other});
+    const uint16_t fromConditional = takeWord(&(WordBitmapArgument){(narrow > 10) ? word : other});
     if (fromConditional != 0x1234) {
         return 14U;
     }
-    const uint16_t fromOperation = takeWord(&(Word){cnx_clamp_add_u16(word, 1)});
+    const uint16_t fromOperation = takeWord(&(WordBitmapArgument){cnx_clamp_add_u16(word, 1)});
     if (fromOperation != 0x1235) {
         return 15U;
     }
-    const uint8_t clamped = takeControl(&(Control){cnx_clamp_enum_field_u8(small(0x07U), 0x3U, 0U, cnx_enum_runs_Mode, 2U)});
+    const uint8_t clamped = takeControlBitmapArgument(&(ControlBitmapArgument){cnx_clamp_enum_field_u8(smallBitmapArgument(0x07U), 0x3U, 0U, cnx_enum_runs_ModeBitmapArgument, 2U)});
     if (clamped != 0x06) {
         return 16U;
     }
-    const uint8_t fromControl = takeControl(&control);
+    const uint8_t fromControl = takeControlBitmapArgument(&control);
     if (fromControl != 0x05) {
         return 17U;
     }
-    const uint8_t fromConstant = takeControl(&(Control){0x09});
+    const uint8_t fromConstant = takeControlBitmapArgument(&(ControlBitmapArgument){0x09});
     if (fromConstant != 0x09) {
         return 18U;
     }
     uint16_t steps = 0U;
-    for (uint16_t i = takeWord(&(Word){narrow}); i < 0x002C; i = cnx_clamp_add_u16(i, 1U)) {
+    for (uint16_t i = takeWord(&(WordBitmapArgument){narrow}); i < 0x002C; i = cnx_clamp_add_u16(i, 1U)) {
         steps = cnx_clamp_add_u16(steps, 1U);
     }
     if (steps != 2) {
         return 19U;
     }
-    const uint8_t fromNear = nearTake(&(NearFlags){narrow});
+    const uint8_t fromNear = nearTakeRemote(&(NearFlagsRemote){narrow});
     if (fromNear != 0x2A) {
         return 20U;
     }
-    const uint16_t fromRemote = remoteTake(&(RemoteWord){narrow});
+    const uint16_t fromRemote = remoteTakeWord(&(RemoteWordWord){narrow});
     if (fromRemote != 0x002A) {
         return 21U;
     }
-    const uint16_t fromRemoteLiteral = remoteTake(&(RemoteWord){7});
+    const uint16_t fromRemoteLiteral = remoteTakeWord(&(RemoteWordWord){7});
     if (fromRemoteLiteral != 7) {
         return 22U;
     }
-    const uint16_t fromWordMethod = Panel__wordOf(narrow);
+    const uint16_t fromWordMethod = PanelBitmapArgument__wordOf(narrow);
     if (fromWordMethod != 0x002A) {
         return 23U;
     }
-    const uint8_t fromNearMethod = Panel__nearOf(narrow);
+    const uint8_t fromNearMethod = PanelBitmapArgument__nearOf(narrow);
     if (fromNearMethod != 0x2A) {
         return 24U;
     }
-    const uint16_t fromRemoteMethod = Panel__relay(narrow);
+    const uint16_t fromRemoteMethod = PanelBitmapArgument__relay(narrow);
     if (fromRemoteMethod != 0x002A) {
         return 25U;
     }
-    const uint32_t fromIssue = viaArg(&(Plain){3});
+    const uint32_t fromIssue = viaArg(&(PlainBitmapArgument){3});
     if (fromIssue != 3) {
         return 26U;
     }
-    const uint32_t fromConstantSum = viaArg(&(Plain){cnx_clamp_add_u8(1, 6)});
+    const uint32_t fromConstantSum = viaArg(&(PlainBitmapArgument){cnx_clamp_add_u8(1, 6)});
     if (fromConstantSum != 3) {
         return 27U;
     }
-    const uint32_t fromNamedConstant = viaArg(&(Plain){SEVEN});
+    const uint32_t fromNamedConstant = viaArg(&(PlainBitmapArgument){SEVEN});
     if (fromNamedConstant != 3) {
         return 28U;
     }
-    const uint32_t fromMacro = viaArg(&(Plain){ARGUMENT_SEVEN});
+    const uint32_t fromMacro = viaArg(&(PlainBitmapArgument){ARGUMENT_SEVEN});
     if (fromMacro != 3) {
         return 29U;
     }

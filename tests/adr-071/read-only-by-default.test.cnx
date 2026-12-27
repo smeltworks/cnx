@@ -5,27 +5,27 @@
 // parameter, and a `mut` local is written by assignment, by a `mut`
 // parameter and as a `for` variable.
 
-u32 LIMIT <- 5;
+u32 LIMITOnly <- 5;
 
-void bump(mut u32 v) {
+void bumpOnly(mut u32 v) {
     v <- v + 1;
 }
 
-u32 readOnly(u32 value) {
+u32 readOnlyOnly(u32 value) {
     return value + 1;
 }
 
-u32 main() {
+u32 runOnly() {
     mut u32 count <- 0;
-    count <- count + LIMIT;
+    count <- count + LIMITOnly;
     if (count != 5) {
         return 1;
     }
-    bump(count);
+    bumpOnly(count);
     if (count != 6) {
         return 2;
     }
-    u32 next <- readOnly(LIMIT);
+    u32 next <- readOnlyOnly(LIMITOnly);
     if (next != 6) {
         return 3;
     }

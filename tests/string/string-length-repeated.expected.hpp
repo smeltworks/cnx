@@ -11,10 +11,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern char text[65];
+extern char textRepeated[65];
 
 /* Function prototypes */
-void test(void);
+void testRepeated(void);
 
 #ifdef __cplusplus
 }

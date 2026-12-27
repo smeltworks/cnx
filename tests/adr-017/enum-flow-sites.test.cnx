@@ -6,35 +6,35 @@
 // run. The same places given an integer are E0428
 // (enum-error-flow-sites.test.cnx).
 
-enum Mode {
+enum ModeSites {
     M0,
     M1,
     M2
 }
 
-struct Holder {
-    Mode m;
+struct HolderSites {
+    ModeSites m;
 }
 
-Mode echo(Mode m) {
+ModeSites echoSites(ModeSites m) {
     return m;
 }
 
-Mode pick(bool c) {
-    return (c = true) ? Mode.M2 : Mode.M0;
+ModeSites pickSites(bool c) {
+    return (c = true) ? ModeSites.M2 : ModeSites.M0;
 }
 
-u32 main() {
-    mut Holder h <- { m: Mode.M0 };
-    h <- { m: echo(Mode.M1) };
-    Mode[2] pair <- [Mode.M2, pick(false)];
-    if (h.m != Mode.M1) {
+u32 runSites() {
+    mut HolderSites h <- { m: ModeSites.M0 };
+    h <- { m: echoSites(ModeSites.M1) };
+    ModeSites[2] pair <- [ModeSites.M2, pickSites(false)];
+    if (h.m != ModeSites.M1) {
         return 1;
     }
-    if (pair[0] != Mode.M2) {
+    if (pair[0] != ModeSites.M2) {
         return 2;
     }
-    if (pair[1] != Mode.M0) {
+    if (pair[1] != ModeSites.M0) {
         return 3;
     }
     return 0;

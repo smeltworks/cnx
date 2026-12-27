@@ -13,21 +13,24 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: F
+/* Bitmap: FMask
  *   A: bit 0
  *   Mode: bits 1-3 (3 bits)
  *   Rest: bits 4-15 (12 bits)
  */
-typedef uint16_t F;
-/* Bitmap: W
+typedef uint16_t FMask;
+/* Bitmap: WMask
  *   Low: bits 0-28 (29 bits)
  *   Top: bits 29-31 (3 bits)
  */
-typedef uint32_t W;
+typedef uint32_t WMask;
 
 /* External variables */
-extern F pl;
-extern W wd;
+extern FMask plMask;
+extern WMask wd;
+
+/* Function prototypes */
+uint32_t runMask(void);
 
 #ifdef __cplusplus
 }

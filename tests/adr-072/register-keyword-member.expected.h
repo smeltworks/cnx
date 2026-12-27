@@ -13,12 +13,12 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-typedef struct Ctl {
+typedef struct CtlKeyword {
     volatile uint32_t cnx__this;
     volatile uint32_t cnx__template;
     volatile uint32_t cnx__delete;
     volatile const uint32_t cnx__auto;
-} Ctl;
+} CtlKeyword;
 
 /* Register: CTL0 @ 0x40000000U */
 #define CTL0__this (*(volatile uint32_t*)(0x40000000U))
@@ -27,7 +27,8 @@ typedef struct Ctl {
 #define CTL0__auto (*(volatile uint32_t const *)(0x4000000CU))
 
 /* Function prototypes */
-uint32_t reset(Ctl* c);
+uint32_t resetKeyword(CtlKeyword* c);
+uint32_t runKeyword(void);
 
 #ifdef __cplusplus
 }

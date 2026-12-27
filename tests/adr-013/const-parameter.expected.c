@@ -14,7 +14,7 @@ void printValue(const int32_t value, const uint8_t flags) {
     const uint8_t flagCopy = flags;
 }
 
-int main(void) {
+void entryParameter(void) {
     const int32_t x = 42;
     const uint8_t f = 0xFFU;
     printValue(x, f);

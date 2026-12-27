@@ -5,11 +5,11 @@
 #pragma target teensy41
 
 // Edge case 1: an atomic nothing in this file writes is still writable
-// (#2233): its extern is `extern volatile uint32_t CONFIG;`, with no const
-atomic u32 CONFIG <- 42;
+// (#2233): its extern is `extern volatile uint32_t CONFIGEdge;`, with no const
+atomic u32 CONFIGEdge <- 42;
 
 // Edge case 2: atomic 2D array
-atomic u8[4][4] matrix;
+atomic u8[4][4] matrixEdge;
 
 // Edge case 3: atomic i64 (signed 64-bit)
 atomic i64 bigSignedCounter <- 0;
@@ -28,17 +28,17 @@ struct TStatus {
 atomic TStatus currentStatus;
 
 // Edge case 7: atomic with wrap (multiple modifiers)
-atomic wrap u16 sequence <- 0;
+atomic wrap u16 sequenceEdge <- 0;
 
 // Edge case 8: atomic with clamp (saturation)
-atomic clamp i8 temperature <- 0;
+atomic clamp i8 temperatureEdge <- 0;
 
-void main() {
+void entryEdge() {
     // Use all variables to prevent dead code elimination
-    matrix[0][0] <- 1;
+    matrixEdge[0][0] <- 1;
     bigSignedCounter +<- 1;
     bigUnsignedCounter +<- 1;
     currentStatus.active <- true;
-    sequence +<- 1;
-    temperature +<- 10;
+    sequenceEdge +<- 1;
+    temperatureEdge +<- 10;
 }

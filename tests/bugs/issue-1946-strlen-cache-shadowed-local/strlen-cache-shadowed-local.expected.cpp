@@ -13,16 +13,16 @@
 //
 // A local that shadows a global is emitted under its shadowing name
 // (`main__label`), but the length cache was declared from the source name, as
-// `strlen(label)` -- the u32 global, not the local. gcc only warned
+// `strlen(labelShadowedLocal)` -- the u32 global, not the local. gcc only warned
 // (-Wint-conversion) and the program segfaulted, with the transpiler exiting 0.
 // The cache needs two `.value_char_count` reads; one read was already right.
-extern const uint32_t label = 0U;
+extern const uint32_t labelShadowedLocal = 0U;
 
-int main(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `label` emitted as `main__label` (a plain `label` would hide the file-scope `label` for the rest of its scope, so `global.label` would reach the local). */
-    const char main__label[9] = "ab";
-    uint32_t cnx_len_label = (uint32_t) strlen(main__label);
-    if (cnx_len_label != 2 || cnx_len_label < 1) {
+uint32_t runShadowedLocal(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `labelShadowedLocal` emitted as `runShadowedLocal__labelShadowedLocal` (a plain `labelShadowedLocal` would hide the file-scope `labelShadowedLocal` for the rest of its scope, so `global.labelShadowedLocal` would reach the local). */
+    const char runShadowedLocal__labelShadowedLocal[9] = "ab";
+    uint32_t cnx_len_labelShadowedLocal = (uint32_t) strlen(runShadowedLocal__labelShadowedLocal);
+    if (cnx_len_labelShadowedLocal != 2 || cnx_len_labelShadowedLocal < 1) {
         return 1U;
     }
     return 0U;

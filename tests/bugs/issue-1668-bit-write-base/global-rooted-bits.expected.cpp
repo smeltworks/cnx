@@ -13,26 +13,26 @@
 // test-execution
 // #1668 review: a chain written `global.x...` that ends in bits writes the
 // bits. The qualified-access handler wrote the chain as a plain assignment:
-// `global.gp.bits[3] <- true` emitted `gp.bits[3] = true;` and
-// `global.gp.bits[4, 2] <- 3` emitted `gp.bits[4, 2] = 3U;`, both rejected by
+// `global.gpBits.bits[3] <- true` emitted `gpBits.bits[3] = true;` and
+// `global.gpBits.bits[4, 2] <- 3` emitted `gpBits.bits[4, 2] = 3U;`, both rejected by
 // the C compiler, at exit 0.
-P gp = { .bits = 0U };
+PBits gpBits = { .bits = 0U };
 
-/* Scope: S */
-P S__gp = { .bits = 0U };
+/* Scope: SBits */
+PBits SBits__gpBits = { .bits = 0U };
 
-void S__f(void) {
-    gp.bits = (uint8_t)((gp.bits & ~(1U << 3)) | (1U << 3));
-    gp.bits = (uint8_t)((gp.bits & ~(0x3U << 4)) | (3U << 4));
-    S__gp.bits = (uint8_t)((S__gp.bits & ~(1U << 1)) | (1U << 1));
+void SBits__f(void) {
+    gpBits.bits = (uint8_t)((gpBits.bits & ~(1U << 3)) | (1U << 3));
+    gpBits.bits = (uint8_t)((gpBits.bits & ~(0x3U << 4)) | (3U << 4));
+    SBits__gpBits.bits = (uint8_t)((SBits__gpBits.bits & ~(1U << 1)) | (1U << 1));
 }
 
-int main(void) {
-    S__f();
-    if (gp.bits != 0x38) {
+uint32_t runBits(void) {
+    SBits__f();
+    if (gpBits.bits != 0x38) {
         return 1U;
     }
-    const uint8_t own = S__gp.bits;
+    const uint8_t own = SBits__gpBits.bits;
     if (own != 2) {
         return 2U;
     }

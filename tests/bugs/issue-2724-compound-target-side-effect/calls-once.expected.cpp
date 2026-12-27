@@ -30,28 +30,28 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // target's subscript calls something under a cast, as it does when the call
 // is the subscript itself.
 //
-// CONTROL: `table[next()]`, whose call the side-effect test always found.
-uint32_t calls = 0U;
+// CONTROL: `tableCallsOnce[nextCallsOnce()]`, whose call the side-effect test always found.
+uint32_t callsCallsOnce = 0U;
 
-uint8_t next(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+uint8_t nextCallsOnce(void) {
+    callsCallsOnce = cnx_clamp_add_u32(callsCallsOnce, 1U);
     return 1U;
 }
 
-uint8_t table[4] = {0U, 0U, 0U, 0U};
+uint8_t tableCallsOnce[4] = {0U, 0U, 0U, 0U};
 
-int main(void) {
+uint32_t runCallsOnce(void) {
     /* ADR-044 / Issue #1887: target reached once through a temp (its subscript has a side effect, and the overflow helper reads the element as well as writing it). */
-    { volatile uint8_t* cnx_tmp0 = &table[next()]; *cnx_tmp0 = cnx_clamp_add_u8(*cnx_tmp0, 200U); }
-    if (calls != 1) {
+    { volatile uint8_t* cnx_tmp0 = &tableCallsOnce[nextCallsOnce()]; *cnx_tmp0 = cnx_clamp_add_u8(*cnx_tmp0, 200U); }
+    if (callsCallsOnce != 1) {
         return 1U;
     }
     /* ADR-044 / Issue #1887: target reached once through a temp (its subscript has a side effect, and the overflow helper reads the element as well as writing it). */
-    { volatile uint8_t* cnx_tmp1 = &table[static_cast<uint8_t>((next() > 0))]; *cnx_tmp1 = cnx_clamp_add_u8(*cnx_tmp1, 200U); }
-    if (calls != 2) {
+    { volatile uint8_t* cnx_tmp1 = &tableCallsOnce[static_cast<uint8_t>((nextCallsOnce() > 0))]; *cnx_tmp1 = cnx_clamp_add_u8(*cnx_tmp1, 200U); }
+    if (callsCallsOnce != 2) {
         return 2U;
     }
-    if (table[1U] != 255) {
+    if (tableCallsOnce[1U] != 255) {
         return 3U;
     }
     return 0U;

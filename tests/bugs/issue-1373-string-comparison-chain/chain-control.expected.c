@@ -21,27 +21,27 @@ bool apartChain(const bool p, const bool q, const bool r) {
     return p != q != r;
 }
 
-int main(void) {
+uint32_t runChainControl(void) {
     const char a[9] = "x";
     const char b[9] = "x";
     const char c[9] = "y";
     if (strcmp(a, b) != 0) {
-        return 1;
+        return 1U;
     }
     if (strcmp(a, c) == 0) {
-        return 2;
+        return 2U;
     }
     const bool differ = strcmp(a, c) != 0;
     if (differ != true) {
-        return 3;
+        return 3U;
     }
     const bool same = allSame(!false, !true, !true);
     if (same != true) {
-        return 4;
+        return 4U;
     }
     const bool apart = apartChain(!false, !true, !true);
     if (apart != true) {
-        return 5;
+        return 5U;
     }
-    return 0;
+    return 0U;
 }

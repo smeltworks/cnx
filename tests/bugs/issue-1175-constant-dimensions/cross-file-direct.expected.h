@@ -14,11 +14,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t shared[5];
+extern const uint8_t sharedCrossDirect[5];
 
 /* Function prototypes */
-uint32_t Store__slotCount(void);
-uint32_t Store__scratchCount(void);
+uint32_t StoreCrossDirect__slotCount(void);
+uint32_t StoreCrossDirect__scratchCount(void);
+uint32_t runCrossDirect(void);
 
 #ifdef __cplusplus
 }

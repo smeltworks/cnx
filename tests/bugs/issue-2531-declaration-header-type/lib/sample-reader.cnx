@@ -4,7 +4,7 @@
 // samples-interface.h declares them.
 #include "other-samples.h"
 
-u32 sampleReaderBits() {
+u32 sampleReaderBitsSample() {
     u32 first <- Sample.type_bit_length;
     u32 second <- Depth.type_bit_length;
     return first + second + Handle.type_bit_length;

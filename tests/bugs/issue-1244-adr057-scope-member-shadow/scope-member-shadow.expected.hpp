@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Holder {
+typedef struct HolderShadow {
     uint8_t member;
-} Holder;
+} HolderShadow;
 
 /* External variables */
-extern uint8_t Other__member[16];
+extern uint8_t OtherShadow__member[16];
 
 /* Function prototypes */
-uint8_t Reg__useShadowed(void);
+uint8_t RegShadow__useShadowed(void);
+uint32_t runShadow(void);
 
 #ifdef __cplusplus
 }

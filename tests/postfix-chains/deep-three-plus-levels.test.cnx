@@ -37,7 +37,7 @@ mut DeepThreeLevel.Scene[2] scenes <- [{
     count: 0
 }*];
 
-void main() {
+void entryThree() {
     // 4-level deep write: scenes[i].objects[j].material.ambient.r
     scenes[0].objects[0].material.ambient.r <- 255;
     scenes[0].objects[0].material.ambient.g <- 128;

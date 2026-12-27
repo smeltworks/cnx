@@ -14,6 +14,7 @@ extern "C" {
 void test_int_to_float(void);
 void test_f32_to_f64(void);
 void test_explicit_cast(void);
+void entryIntConversion(void);
 
 #ifdef __cplusplus
 }

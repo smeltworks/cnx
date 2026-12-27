@@ -6,6 +6,6 @@
 // which references a type that is never defined.
 Mode borrowedFromNowhere <- Mode.MODE_A;
 
-u32 main() {
+u32 entryUndefinedSame() {
     return 0;
 }

@@ -3,17 +3,19 @@
  * A safer C for embedded systems
  */
 
+#include "header-char-array-string.test.h"
+
 // test-execution
 // test-c-only
 // test-adr: 035
 // #2484 review: a header struct's char array field takes a string literal, as
 // a u8 array does. C only: g++ before 11 rejects a designated string for a
 // char array field.
-#include "header-bit-field.h"
+#include "../../../../../tests/adr-034/header-bit-field.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runString(void) {
     const CNamed named = { .octal = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .name = "cfg", .tag = "" };
     if (named.name[0U] != 'c') {
         return 1U;

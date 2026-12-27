@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "stdlib-through-header.test.h"
+
 // test-execution
 // test-adr: 010
 // ADR-010: within a file's own C includes, C's rule holds -- the headers a
@@ -12,26 +14,26 @@
 // abs and toupper are C library functions cnx knows by name; isblank is one
 // it knows only from the header, so all three are declared here and called
 // bare, as ADR-057 resolves them.
-#include "stdlib-through-header-outer.h"
+#include "../../../../../tests/include/stdlib-through-header-outer.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runStdlib(void) {
     const int32_t magnitude = abs(-3);
     if (magnitude != 3) {
-        return 1;
+        return 1U;
     }
     const int32_t upper = toupper(97);
     if (upper != 65) {
-        return 2;
+        return 2U;
     }
     const int32_t blank = isblank(32);
     if (blank == 0) {
-        return 3;
+        return 3U;
     }
     const int32_t letter = isblank(65);
     if (letter != 0) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

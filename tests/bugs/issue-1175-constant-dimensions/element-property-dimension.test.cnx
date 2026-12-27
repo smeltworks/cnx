@@ -2,24 +2,24 @@
 // dimensions are, including through an element and on a header's array.
 //
 // On main each of these was its value in the .c and source text in the .h --
-// `whole[m__element_count]`, `row[m[0]__element_count]`,
-// `x[table__element_count]`, `cols[table[0]__element_count]` -- and the .c
+// `wholeElementProperty[m__element_count]`, `rowElementProperty[mElementProperty[0]__element_count]`,
+// `xElementProperty[table__element_count]`, `cols[table[0]__element_count]` -- and the .c
 // includes its own header, so nothing compiled. Both files write the value now.
 //
-// `whole` is the form 1.4 measured first; it must stay a value while the
-// element (`m[0]`) and header (`table`) forms are measured the same way.
+// `wholeElementProperty` is the form 1.4 measured first; it must stay a value while the
+// element (`mElementProperty[0]`) and header (`table`) forms are measured the same way.
 #include "table.h"
 
-mut u8[4][8] m;
-mut u8[m.type_element_count] whole;
-mut u8[m[0].type_element_count] row;
-mut u8[table.type_element_count] x;
+mut u8[4][8] mElementProperty;
+mut u8[mElementProperty.type_element_count] wholeElementProperty;
+mut u8[mElementProperty[0].type_element_count] rowElementProperty;
+mut u8[table.type_element_count] xElementProperty;
 mut u8[table[0].type_element_count] cols;
 
-void main() {
-    m[0][0] <- 1;
-    whole[0] <- 1;
-    row[0] <- 1;
-    x[0] <- 1;
+void entryElementProperty() {
+    mElementProperty[0][0] <- 1;
+    wholeElementProperty[0] <- 1;
+    rowElementProperty[0] <- 1;
+    xElementProperty[0] <- 1;
     cols[0] <- 1;
 }

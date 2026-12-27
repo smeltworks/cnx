@@ -13,24 +13,24 @@
 
 #include <stdint.h>
 
-/* Scope: Meter */
+/* Scope: MeterSilent */
 
-uint32_t Meter__useBare(void) {
-    const uint32_t sum = Meter__add(2U);
+uint32_t MeterSilent__useBare(void) {
+    const uint32_t sum = MeterSilent__add(2U);
     return sum;
 }
 
-uint32_t Meter__useThis(void) {
-    const uint32_t sum = Meter__add(3U);
+uint32_t MeterSilent__useThis(void) {
+    const uint32_t sum = MeterSilent__add(3U);
     return sum;
 }
 
-int main(void) {
-    const uint32_t first = Meter__useBare();
+uint32_t runIncludedMember(void) {
+    const uint32_t first = MeterSilent__useBare();
     if (first != 2) {
         return 1U;
     }
-    const uint32_t second = Meter__useThis();
+    const uint32_t second = MeterSilent__useThis();
     if (second != 5) {
         return 2U;
     }

@@ -6,6 +6,8 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -13,6 +15,7 @@ extern "C" {
 /* Function prototypes */
 float readConstF32(const float value);
 float doubleConstF32(const float value);
+uint32_t runF32Parameter(void);
 
 #ifdef __cplusplus
 }

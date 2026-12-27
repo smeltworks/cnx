@@ -3,18 +3,20 @@
  * A safer C for embedded systems
  */
 
+#include "subscript.test.hpp"
+
 // test-execution
 // test-adr: 024
 // #1668 (S25): ADR-024's "a subscript into a scalar is a bit index" holds for
 // a C header's integer too. An array -- sized or not -- and a pointer stay
 // element access. Before, `word[4]` emitted an element access on a scalar,
 // which the C compiler rejects.
-#include "c_int.h"
+#include "../../../../../../tests/bugs/issue-1668-c-integers/c_int.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-int main(void) {
+uint32_t runSubs(void) {
     const uint8_t a = buf[3U];
     if (a != 13) {
         return 1U;

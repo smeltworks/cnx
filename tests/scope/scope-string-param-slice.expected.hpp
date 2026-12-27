@@ -16,6 +16,7 @@ extern "C" {
 void StringSliceTest__copyToBuffer(char* buffer, const uint16_t value);
 void StringSliceTest__copyToBufferAt2(char* buffer, const uint16_t value);
 uint32_t StringSliceTest__testSliceAssignment(void);
+uint32_t runStringSlice(void);
 
 #ifdef __cplusplus
 }

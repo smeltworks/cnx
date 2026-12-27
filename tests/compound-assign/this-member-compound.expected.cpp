@@ -34,217 +34,217 @@ static inline int32_t cnx_clamp_sub_i32(int32_t a, int64_t b) {
 // Tests: All compound assignment operators with this.member syntax
 // Validates: Compound operators -<-, *<-, /<-, %<-, &<-, |<-, ^<-, <<<-, >><- on scope-local members
 // Note: +<- is already tested in scope/scope-compound-assign.test.cnx
-/* Scope: Calculator */
-static int32_t Calculator__value = 0;
-static uint32_t Calculator__bits = 0U;
+/* Scope: CalculatorMemb */
+static int32_t CalculatorMemb__value = 0;
+static uint32_t CalculatorMemb__bits = 0U;
 
-int32_t Calculator__testSubtraction(void) {
-    Calculator__value = 100;
-    Calculator__value = cnx_clamp_sub_i32(Calculator__value, 30);
-    if (Calculator__value != 70) {
-        return 1;
+uint32_t CalculatorMemb__testSubtraction(void) {
+    CalculatorMemb__value = 100;
+    CalculatorMemb__value = cnx_clamp_sub_i32(CalculatorMemb__value, 30);
+    if (CalculatorMemb__value != 70) {
+        return 1U;
     }
-    Calculator__value = 50;
-    Calculator__value = cnx_clamp_sub_i32(Calculator__value, 50);
-    if (Calculator__value != 0) {
-        return 2;
+    CalculatorMemb__value = 50;
+    CalculatorMemb__value = cnx_clamp_sub_i32(CalculatorMemb__value, 50);
+    if (CalculatorMemb__value != 0) {
+        return 2U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Calculator__testMultiplication(void) {
-    Calculator__value = 7;
-    Calculator__value = cnx_clamp_mul_i32(Calculator__value, 6);
-    if (Calculator__value != 42) {
-        return 10;
+uint32_t CalculatorMemb__testMultiplication(void) {
+    CalculatorMemb__value = 7;
+    CalculatorMemb__value = cnx_clamp_mul_i32(CalculatorMemb__value, 6);
+    if (CalculatorMemb__value != 42) {
+        return 10U;
     }
-    Calculator__value = 100;
-    Calculator__value = cnx_clamp_mul_i32(Calculator__value, 1);
-    if (Calculator__value != 100) {
-        return 11;
+    CalculatorMemb__value = 100;
+    CalculatorMemb__value = cnx_clamp_mul_i32(CalculatorMemb__value, 1);
+    if (CalculatorMemb__value != 100) {
+        return 11U;
     }
-    Calculator__value = 25;
-    Calculator__value = cnx_clamp_mul_i32(Calculator__value, 0);
-    if (Calculator__value != 0) {
-        return 12;
+    CalculatorMemb__value = 25;
+    CalculatorMemb__value = cnx_clamp_mul_i32(CalculatorMemb__value, 0);
+    if (CalculatorMemb__value != 0) {
+        return 12U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Calculator__testDivision(void) {
-    Calculator__value = 100;
-    Calculator__value /= 5;
-    if (Calculator__value != 20) {
-        return 20;
+uint32_t CalculatorMemb__testDivision(void) {
+    CalculatorMemb__value = 100;
+    CalculatorMemb__value /= 5;
+    if (CalculatorMemb__value != 20) {
+        return 20U;
     }
-    Calculator__value = 81;
-    Calculator__value /= 9;
-    if (Calculator__value != 9) {
-        return 21;
+    CalculatorMemb__value = 81;
+    CalculatorMemb__value /= 9;
+    if (CalculatorMemb__value != 9) {
+        return 21U;
     }
-    Calculator__value = 50;
-    Calculator__value /= 1;
-    if (Calculator__value != 50) {
-        return 22;
+    CalculatorMemb__value = 50;
+    CalculatorMemb__value /= 1;
+    if (CalculatorMemb__value != 50) {
+        return 22U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Calculator__testModulo(void) {
-    Calculator__value = 17;
-    Calculator__value %= 5;
-    if (Calculator__value != 2) {
-        return 30;
+uint32_t CalculatorMemb__testModulo(void) {
+    CalculatorMemb__value = 17;
+    CalculatorMemb__value %= 5;
+    if (CalculatorMemb__value != 2) {
+        return 30U;
     }
-    Calculator__value = 100;
-    Calculator__value %= 7;
-    if (Calculator__value != 2) {
-        return 31;
+    CalculatorMemb__value = 100;
+    CalculatorMemb__value %= 7;
+    if (CalculatorMemb__value != 2) {
+        return 31U;
     }
-    Calculator__value = 25;
-    Calculator__value %= 25;
-    if (Calculator__value != 0) {
-        return 32;
+    CalculatorMemb__value = 25;
+    CalculatorMemb__value %= 25;
+    if (CalculatorMemb__value != 0) {
+        return 32U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Calculator__testBitwiseAnd(void) {
-    Calculator__bits = 0xFFU;
-    Calculator__bits &= 0x0FU;
-    if (Calculator__bits != 0x0F) {
-        return 40;
+uint32_t CalculatorMemb__testBitwiseAnd(void) {
+    CalculatorMemb__bits = 0xFFU;
+    CalculatorMemb__bits &= 0x0FU;
+    if (CalculatorMemb__bits != 0x0F) {
+        return 40U;
     }
-    Calculator__bits = 0xAAU;
-    Calculator__bits &= 0x55U;
-    if (Calculator__bits != 0) {
-        return 41;
+    CalculatorMemb__bits = 0xAAU;
+    CalculatorMemb__bits &= 0x55U;
+    if (CalculatorMemb__bits != 0) {
+        return 41U;
     }
-    Calculator__bits = 0x12345678U;
-    Calculator__bits &= 0xFFFFFFFFU;
-    if (Calculator__bits != 0x12345678) {
-        return 42;
+    CalculatorMemb__bits = 0x12345678U;
+    CalculatorMemb__bits &= 0xFFFFFFFFU;
+    if (CalculatorMemb__bits != 0x12345678) {
+        return 42U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Calculator__testBitwiseOr(void) {
-    Calculator__bits = 0xF0U;
-    Calculator__bits |= 0x0FU;
-    if (Calculator__bits != 0xFF) {
-        return 50;
+uint32_t CalculatorMemb__testBitwiseOr(void) {
+    CalculatorMemb__bits = 0xF0U;
+    CalculatorMemb__bits |= 0x0FU;
+    if (CalculatorMemb__bits != 0xFF) {
+        return 50U;
     }
-    Calculator__bits = 0x00U;
-    Calculator__bits |= 0xABU;
-    if (Calculator__bits != 0xAB) {
-        return 51;
+    CalculatorMemb__bits = 0x00U;
+    CalculatorMemb__bits |= 0xABU;
+    if (CalculatorMemb__bits != 0xAB) {
+        return 51U;
     }
-    Calculator__bits = 0x12340000U;
-    Calculator__bits |= 0x00005678U;
-    if (Calculator__bits != 0x12345678) {
-        return 52;
+    CalculatorMemb__bits = 0x12340000U;
+    CalculatorMemb__bits |= 0x00005678U;
+    if (CalculatorMemb__bits != 0x12345678) {
+        return 52U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Calculator__testBitwiseXor(void) {
-    Calculator__bits = 0xFFU;
-    Calculator__bits ^= 0xFFU;
-    if (Calculator__bits != 0) {
-        return 60;
+uint32_t CalculatorMemb__testBitwiseXor(void) {
+    CalculatorMemb__bits = 0xFFU;
+    CalculatorMemb__bits ^= 0xFFU;
+    if (CalculatorMemb__bits != 0) {
+        return 60U;
     }
-    Calculator__bits = 0xAAU;
-    Calculator__bits ^= 0x55U;
-    if (Calculator__bits != 0xFF) {
-        return 61;
+    CalculatorMemb__bits = 0xAAU;
+    CalculatorMemb__bits ^= 0x55U;
+    if (CalculatorMemb__bits != 0xFF) {
+        return 61U;
     }
-    Calculator__bits = 0x12345678U;
-    Calculator__bits ^= 0x00000000U;
-    if (Calculator__bits != 0x12345678) {
-        return 62;
+    CalculatorMemb__bits = 0x12345678U;
+    CalculatorMemb__bits ^= 0x00000000U;
+    if (CalculatorMemb__bits != 0x12345678) {
+        return 62U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Calculator__testLeftShift(void) {
-    Calculator__bits = 1U;
-    Calculator__bits <<= 4U;
-    if (Calculator__bits != 16) {
-        return 70;
+uint32_t CalculatorMemb__testLeftShift(void) {
+    CalculatorMemb__bits = 1U;
+    CalculatorMemb__bits <<= 4U;
+    if (CalculatorMemb__bits != 16) {
+        return 70U;
     }
-    Calculator__bits = 0xFFU;
-    Calculator__bits <<= 8U;
-    if (Calculator__bits != 0xFF00) {
-        return 71;
+    CalculatorMemb__bits = 0xFFU;
+    CalculatorMemb__bits <<= 8U;
+    if (CalculatorMemb__bits != 0xFF00) {
+        return 71U;
     }
-    Calculator__bits = 1U;
-    Calculator__bits <<= 0U;
-    if (Calculator__bits != 1) {
-        return 72;
+    CalculatorMemb__bits = 1U;
+    CalculatorMemb__bits <<= 0U;
+    if (CalculatorMemb__bits != 1) {
+        return 72U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Calculator__testRightShift(void) {
-    Calculator__bits = 256U;
-    Calculator__bits >>= 4U;
-    if (Calculator__bits != 16) {
-        return 80;
+uint32_t CalculatorMemb__testRightShift(void) {
+    CalculatorMemb__bits = 256U;
+    CalculatorMemb__bits >>= 4U;
+    if (CalculatorMemb__bits != 16) {
+        return 80U;
     }
-    Calculator__bits = 0xFF00U;
-    Calculator__bits >>= 8U;
-    if (Calculator__bits != 0xFF) {
-        return 81;
+    CalculatorMemb__bits = 0xFF00U;
+    CalculatorMemb__bits >>= 8U;
+    if (CalculatorMemb__bits != 0xFF) {
+        return 81U;
     }
-    Calculator__bits = 128U;
-    Calculator__bits >>= 0U;
-    if (Calculator__bits != 128) {
-        return 82;
+    CalculatorMemb__bits = 128U;
+    CalculatorMemb__bits >>= 0U;
+    if (CalculatorMemb__bits != 128) {
+        return 82U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Calculator__runAllTests(void) {
-    int32_t result = 0;
-    result = Calculator__testSubtraction();
+uint32_t CalculatorMemb__runAllTests(void) {
+    uint32_t result = 0U;
+    result = CalculatorMemb__testSubtraction();
     if (result != 0) {
         return result;
     }
-    result = Calculator__testMultiplication();
+    result = CalculatorMemb__testMultiplication();
     if (result != 0) {
         return result;
     }
-    result = Calculator__testDivision();
+    result = CalculatorMemb__testDivision();
     if (result != 0) {
         return result;
     }
-    result = Calculator__testModulo();
+    result = CalculatorMemb__testModulo();
     if (result != 0) {
         return result;
     }
-    result = Calculator__testBitwiseAnd();
+    result = CalculatorMemb__testBitwiseAnd();
     if (result != 0) {
         return result;
     }
-    result = Calculator__testBitwiseOr();
+    result = CalculatorMemb__testBitwiseOr();
     if (result != 0) {
         return result;
     }
-    result = Calculator__testBitwiseXor();
+    result = CalculatorMemb__testBitwiseXor();
     if (result != 0) {
         return result;
     }
-    result = Calculator__testLeftShift();
+    result = CalculatorMemb__testLeftShift();
     if (result != 0) {
         return result;
     }
-    result = Calculator__testRightShift();
+    result = CalculatorMemb__testRightShift();
     if (result != 0) {
         return result;
     }
-    return 0;
+    return 0U;
 }
 
-int main(void) {
-    return Calculator__runAllTests();
+uint32_t runMemb(void) {
+    return CalculatorMemb__runAllTests();
 }

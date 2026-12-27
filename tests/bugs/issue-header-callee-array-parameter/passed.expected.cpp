@@ -12,7 +12,7 @@
 // function takes it as a function that is called by its name does: an array
 // that it writes, with no value before the call, one of a computed size, rows,
 // a cnx function, and nothing where the list is a typedef of void.
-#include "samples.h"
+#include "../../../../../../tests/bugs/issue-header-callee-array-parameter/samples.h"
 
 #include <stdint.h>
 
@@ -34,11 +34,11 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-uint32_t doubled(const uint32_t code) {
+uint32_t doubledPas(const uint32_t code) {
     return cnx_clamp_mul_u32(code, 2U);
 }
 
-uint32_t filled(void) {
+uint32_t filledPas(void) {
     uint8_t bytes[8] = {};
     uint32_t got = 0U;
     if (samples.fills[1U] != nullptr) {
@@ -53,8 +53,8 @@ uint32_t filled(void) {
     return cnx_clamp_add_u32(got, bytes[7U]);
 }
 
-int main(void) {
-    const uint32_t element = filled();
+uint32_t runPas(void) {
+    const uint32_t element = filledPas();
     if (element != 9) {
         return 1U;
     }
@@ -85,13 +85,13 @@ int main(void) {
         }
     }
     if (samples.apply != nullptr) {
-        const uint32_t changed = samples.apply(doubled, 21U);
+        const uint32_t changed = samples.apply(doubledPas, 21U);
         if (changed != 42) {
             return 6U;
         }
     }
     if (samples.applies[1U] != nullptr) {
-        const uint32_t changed = samples.applies[1U](doubled, 4U);
+        const uint32_t changed = samples.applies[1U](doubledPas, 4U);
         if (changed != 8) {
             return 7U;
         }

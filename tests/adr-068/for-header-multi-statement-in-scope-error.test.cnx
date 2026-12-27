@@ -1,9 +1,9 @@
 // test-error
 // test-adr: 068
 // #1647: E0715 inside a SCOPE METHOD, through `this.` and `global.` targets.
-atomic u32 shared <- 0;
+atomic u32 sharedStatement <- 0;
 
-scope Link {
+scope LinkStatement {
     string<8> label <- "a";
     u8[8] frame;
     atomic u32 ticks <- 0;
@@ -31,7 +31,7 @@ scope Link {
         for (this.frame[0, 2] <- 0; n < 4; this.ticks +<- 1) {
             n +<- 1;
         }
-        for (n <- 0; n < 2; global.shared +<- 1) {
+        for (n <- 0; n < 2; global.sharedStatement +<- 1) {
             n +<- 1;
         }
         for (this.level[31] <- true; n < 2; n +<- 1) {}

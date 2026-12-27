@@ -6,15 +6,19 @@
  * Header file for cross-language interoperability
  */
 
-#include "header-class-operator.hpp"
+#include <stdint.h>
+#include "../../../../../../tests/bugs/issue-1191-non-scalar-operand/header-class-operator.hpp"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern Vec2 a;
-extern Vec2 b;
+extern Vec2 aClass;
+extern Vec2 bClass;
+
+/* Function prototypes */
+uint32_t runClass(void);
 
 #ifdef __cplusplus
 }

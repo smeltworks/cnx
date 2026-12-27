@@ -14,13 +14,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Config {
+typedef struct ConfigReopenCross {
     uint32_t x;
-} Config;
-typedef struct S__H {
-    Config c;
-    S__A a;
-} S__H;
+} ConfigReopenCross;
+typedef struct SReopen__H {
+    ConfigReopenCross c;
+    SReopen__A a;
+} SReopen__H;
+
+/* Function prototypes */
+uint32_t runReopenCross(void);
 
 #ifdef __cplusplus
 }

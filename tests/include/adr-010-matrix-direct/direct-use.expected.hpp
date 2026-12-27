@@ -14,10 +14,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern Reading gReading;
+extern ReadingLib gReading;
 
 /* Function prototypes */
-uint32_t Consumer__read(void);
+uint32_t ConsumerDirectUse__read(void);
+uint32_t runDirectUse(void);
 
 #ifdef __cplusplus
 }

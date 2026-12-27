@@ -1,14 +1,14 @@
 // test-error
 // E0925: a struct is not a number
 
-struct Point {
+struct PointStructOperand {
     u8 x;
 }
 
-Point p <- { x: 0 };
+PointStructOperand pStructOperand <- { x: 0 };
 
-void main() {
-    u8 a <- p + 1;
-    bool b <- p < p;
-    u8 ok <- p.x + 1;
+void entryStructOperand() {
+    u8 a <- pStructOperand + 1;
+    bool b <- pStructOperand < pStructOperand;
+    u8 ok <- pStructOperand.x + 1;
 }

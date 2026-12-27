@@ -8,11 +8,11 @@
 // The second control: a parameter's unsized `string` (#2160) is the
 // language's own type, written as `const char*`, not a name nothing declares.
 // So the C include only the implementation needs stays out of the header.
-#include "clock-relay.h"
+#include "../../../../../../tests/bugs/issue-header-undeclared-type/clock-relay.h"
 
 #include <stdint.h>
 #include <string.h>
 
-uint32_t measure(const char* text) {
+uint32_t measureBare(const char* text) {
     return (uint32_t) strlen(text);
 }

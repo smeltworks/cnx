@@ -1,19 +1,22 @@
 // test-execution
 // test-no-warnings
 // Tests: #2332 - a ternary building a struct initializer in a for update reads the loop variable; it is not lowered before the loop (where j is not declared), so the loop runs three times. How often its arm runs is #2343
-struct Named {
+struct NamedForUpdate {
     string<8> s;
     u32 n;
 }
 
-u32 w(Named x) {
+u32 wForUpdate(NamedForUpdate x) {
     return x.n;
 }
 
-u32 main() {
+u32 runForUpdate() {
     string<8> t <- "hi";
     mut u32 n <- 0;
-    for (mut u32 j <- 0; j < 3; j <- j + ((j = 0) ? w({ s: t, n: 1 }) : 1)) {
+    for (mut u32 j <- 0; j < 3; j <- j + ((j = 0) ? wForUpdate({
+        s: t,
+        n: 1
+    }) : 1)) {
         n <- n + 1;
     }
     if (n != 3) {

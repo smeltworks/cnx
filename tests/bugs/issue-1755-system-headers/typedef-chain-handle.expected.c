@@ -8,11 +8,11 @@
 // #1755: newlib names FILE through a second typedef
 // (typedef struct __sFILE __FILE; typedef __FILE FILE;). A handle from
 // handle_open is a handle_t, and handle_close takes one (and may write it).
-#include "handle-chain.h"
+#include "../../../../../../tests/bugs/issue-1755-system-headers/handle-chain.h"
 
 #include <stdint.h>
 
-void run(void) {
+void runTypedefHandle(void) {
     handle_t* h = handle_open();
     const int32_t r = handle_close(h);
 }

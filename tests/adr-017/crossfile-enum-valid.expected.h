@@ -14,8 +14,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-ESpnCategory getCategory(const uint16_t spn);
-uint32_t categoryToValue(const ESpnCategory cat);
+ESpnCategoryCross getCategoryValid(const uint16_t spn);
+uint32_t categoryToValue(const ESpnCategoryCross cat);
+uint32_t runValid(void);
 
 #ifdef __cplusplus
 }

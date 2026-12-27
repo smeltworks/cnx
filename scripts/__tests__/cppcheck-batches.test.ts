@@ -140,6 +140,21 @@ fi`;
   });
 
   // Files with this ending were left out, and two valid ones have it
+  // With them it reads the hand-written headers of `tests/include`, and each
+  // folder of tests becomes a batch of its own
+  it("is not given the folders that the test runner lists a file with", async () => {
+    const { runner, calls } = StandIns.runner(() => null);
+    await CppcheckBatches.run(runner, [
+      StandIns.file("/corpus/a.test.c", "one", { folders: ["/listed/a"] }),
+      StandIns.file("/corpus/b.test.c", "one", { folders: ["/listed/b"] }),
+    ]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toEqual(
+      expect.arrayContaining(["/corpus/a.test.c", "/corpus/b.test.c"]),
+    );
+    expect(calls[0]!.join(" ")).not.toContain("/listed/");
+  });
+
   it("leaves out no file for its name", async () => {
     const path = "/corpus/preserve-on-error.test.c";
     expect((await run([StandIns.file(path, "one")])).runs).toMatchObject([

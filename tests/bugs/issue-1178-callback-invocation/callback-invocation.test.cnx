@@ -15,25 +15,25 @@
 //
 // Both forms below must keep pass-by-value and auto-const, matching a direct
 // call. The mutating and non-mutating targets are paired so the guard cannot
-// be satisfied by blanket-disabling the fail-safe for every callback: `record`
+// be satisfied by blanket-disabling the fail-safe for every callback: `recordCallback`
 // writes through its parameter and `inspect` does not.
-struct Sample {
+struct SampleCallback {
     u8 value;
 }
 
-mut u8 witness <- 0;
+mut u8 witnessCallback <- 0;
 
-void record(u8 v) {
-    witness <- v;
+void recordCallback(u8 v) {
+    witnessCallback <- v;
 }
 
 void inspect(u8 v) {}
 
-void viaParameter(record cb, u8 value) {
+void viaParameterCallback(recordCallback cb, u8 value) {
     cb(value);
 }
 
-scope Bus {
+scope BusCallback {
     inspect listener <- inspect;
 
     public u8 publish(u8 value) {
@@ -42,11 +42,11 @@ scope Bus {
     }
 }
 
-u32 main() {
+u32 runCallback() {
     u8 sent <- 7;
 
-    viaParameter(record, sent);
-    if (witness != 7) {
+    viaParameterCallback(recordCallback, sent);
+    if (witnessCallback != 7) {
         return 1;
     }
 
@@ -56,7 +56,7 @@ u32 main() {
         return 2;
     }
 
-    u8 echoed <- Bus.publish(sent);
+    u8 echoed <- BusCallback.publish(sent);
     if (echoed != 7) {
         return 3;
     }

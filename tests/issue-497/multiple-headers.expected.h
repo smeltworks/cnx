@@ -6,8 +6,8 @@
  * Header file for cross-language interoperability
  */
 
-#include "known-header-types.h"
-#include "second-header.h"
+#include "../../../../../tests/issue-497/known-header-types.h"
+#include "../../../../../tests/issue-497/second-header.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,6 +16,7 @@ extern "C" {
 /* Function prototypes */
 Color Graphics__getDefaultColor(void);
 Size Graphics__getDefaultSize(void);
+void entryHeaders(void);
 
 #ifdef __cplusplus
 }

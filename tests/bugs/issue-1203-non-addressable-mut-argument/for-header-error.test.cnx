@@ -4,16 +4,16 @@
 // passed there to a `mut` parameter gets E0915 too -- matrix cell: for
 // header, same file (#1620).
 
-u32 take(mut u32 value) {
+u32 takeForHeader(mut u32 value) {
     value +<- 1;
     return value;
 }
 
-void run() {
+void runForHeader() {
     // ASSERTION 1: a literal to a `mut` parameter in the header's initializer
-    for (mut u32 i <- take(3); i < 10; i +<- 1) {}
+    for (mut u32 i <- takeForHeader(3); i < 10; i +<- 1) {}
 
     // NEGATIVE CONTROL: the same call with a `mut` variable stays silent
     mut u32 start <- 3;
-    for (mut u32 j <- take(start); j < 10; j +<- 1) {}
+    for (mut u32 j <- takeForHeader(start); j < 10; j +<- 1) {}
 }

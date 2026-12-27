@@ -10,9 +10,9 @@
 #define DEBUG
 
 // Const values (the safe way to define constants)
-u32 LED_PIN <- 13;
+u32 LED_PINValid <- 13;
 u32 ALT_PIN <- 10;
 
-void setup() {
+void setupValid() {
     // Using const instead of #define for values
 }

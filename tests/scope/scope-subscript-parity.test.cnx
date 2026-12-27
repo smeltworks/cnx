@@ -21,20 +21,20 @@
 // Every case below is checked against the bare-path result, so the spellings
 // cannot drift apart again without this test failing.
 
-mut u8[16] globalBuffer;
+mut u8[16] globalBufferParity;
 mut u8[16] globalSlice <- [0*];
-mut u8 globalFlags <- 0;
+mut u8 globalFlagsParity <- 0;
 
-// Reached as `global.Other.member[...]`, where the member op precedes the
+// Reached as `global.OtherParity.member[...]`, where the member op precedes the
 // subscripts. That spelling needs the `identifiers.length - 1` offset when
 // counting subscripts; the other three spellings need no offset.
-scope Other {
+scope OtherParity {
     public mut u8[16] buffer;
     public mut u8[16] slice <- [0*];
     public mut u8 flags <- 0;
 }
 
-scope Reg {
+scope RegParity {
     mut u8[16] buffer;
     mut u8[16] slice <- [0*];
     mut u8 flags <- 0;
@@ -62,15 +62,15 @@ scope Reg {
 
     // Same operations through the global. prefix (classifyGlobalPrefix)
     u8 viaGlobalPrefix() {
-        global.globalBuffer[3] <- 0;
-        global.globalBuffer[3][1] <- true;
-        return global.globalBuffer[3];
+        global.globalBufferParity[3] <- 0;
+        global.globalBufferParity[3][1] <- true;
+        return global.globalBufferParity[3];
     }
 
     u8 globalBitRange() {
-        global.globalFlags <- 0;
-        global.globalFlags[4, 3] <- 5;
-        return global.globalFlags;
+        global.globalFlagsParity <- 0;
+        global.globalFlagsParity[4, 3] <- 5;
+        return global.globalFlagsParity;
     }
 
     u8 globalSliceByte(u32 index) {
@@ -81,60 +81,60 @@ scope Reg {
 
     // global.Scope.member: a member op precedes the subscripts (offset case)
     u8 scopedElementBit() {
-        global.Other.buffer[3] <- 0;
-        global.Other.buffer[3][1] <- true;
-        return global.Other.buffer[3];
+        global.OtherParity.buffer[3] <- 0;
+        global.OtherParity.buffer[3][1] <- true;
+        return global.OtherParity.buffer[3];
     }
 
     u8 scopedSliceByte(u32 index) {
         u32 magic <- 0x04030201;
-        global.Other.slice[0, 4] <- magic;
-        return global.Other.slice[index];
+        global.OtherParity.slice[0, 4] <- magic;
+        return global.OtherParity.slice[index];
     }
 
     u8 scopedBitRange() {
-        global.Other.flags <- 0;
-        global.Other.flags[4, 3] <- 5;
-        return global.Other.flags;
+        global.OtherParity.flags <- 0;
+        global.OtherParity.flags[4, 3] <- 5;
+        return global.OtherParity.flags;
     }
 
     // Bare `Scope.member`: the fourth spelling (#1116). Identical to the
-    // `global.Other.member` block above with the prefix dropped, so any
+    // `global.OtherParity.member` block above with the prefix dropped, so any
     // divergence between the two is this classifier re-deriving the decision.
     u8 bareScopedElementBit() {
-        Other.buffer[3] <- 0;
-        Other.buffer[3][1] <- true;
-        return Other.buffer[3];
+        OtherParity.buffer[3] <- 0;
+        OtherParity.buffer[3][1] <- true;
+        return OtherParity.buffer[3];
     }
 
     u8 bareScopedSliceByte(u32 index) {
         u32 magic <- 0x04030201;
-        Other.slice[0, 4] <- magic;
-        return Other.slice[index];
+        OtherParity.slice[0, 4] <- magic;
+        return OtherParity.slice[index];
     }
 
     u8 bareScopedBitRange() {
-        Other.flags <- 0;
-        Other.flags[4, 3] <- 5;
-        return Other.flags;
+        OtherParity.flags <- 0;
+        OtherParity.flags[4, 3] <- 5;
+        return OtherParity.flags;
     }
 }
 
-u32 main() {
+u32 runParity() {
     // Bare path: reference behavior
-    globalBuffer[3] <- 0;
-    globalBuffer[3][1] <- true;
-    if (globalBuffer[3] != 2) {
+    globalBufferParity[3] <- 0;
+    globalBufferParity[3][1] <- true;
+    if (globalBufferParity[3] != 2) {
         return 1;
     }
 
     // this. path must agree with it
     // MISRA C:2012 Rule 13.5 - no function calls in if conditions
-    u8 viaThis <- Reg.elementBit();
+    u8 viaThis <- RegParity.elementBit();
     if (viaThis != 2) {
         return 2;
     }
-    if (viaThis != globalBuffer[3]) {
+    if (viaThis != globalBufferParity[3]) {
         return 3;
     }
 
@@ -150,10 +150,10 @@ u32 main() {
 
     // this. slice must produce the same bytes
     // MISRA C:2012 Rule 13.5 - no function calls in if conditions
-    u8 byte0 <- Reg.sliceByte(0);
-    u8 byte1 <- Reg.sliceByte(1);
-    u8 byte2 <- Reg.sliceByte(2);
-    u8 byte3 <- Reg.sliceByte(3);
+    u8 byte0 <- RegParity.sliceByte(0);
+    u8 byte1 <- RegParity.sliceByte(1);
+    u8 byte2 <- RegParity.sliceByte(2);
+    u8 byte3 <- RegParity.sliceByte(3);
     if (byte0 != 1) {
         return 6;
     }
@@ -168,37 +168,37 @@ u32 main() {
     }
 
     // Bit range through this.: 3 bits of value 5 at offset 4 -> 0b01010000
-    u8 ranged <- Reg.bitRange();
+    u8 ranged <- RegParity.bitRange();
     if (ranged != 80) {
         return 10;
     }
 
     // global. must agree with the bare path for every operation too.
     // Before #1115 these emitted raw subscript chains: an array-element bit
-    // wrote `globalBuffer[3][1] = true` (indexing a uint8_t) and a bit range
-    // wrote `globalFlags[4, 3] = 5` (the C comma operator, i.e. index 4).
-    u8 globalViaPrefix <- Reg.viaGlobalPrefix();
+    // wrote `globalBufferParity[3][1] = true` (indexing a uint8_t) and a bit range
+    // wrote `globalFlagsParity[4, 3] = 5` (the C comma operator, i.e. index 4).
+    u8 globalViaPrefix <- RegParity.viaGlobalPrefix();
     if (globalViaPrefix != 2) {
         return 11;
     }
-    if (globalViaPrefix != globalBuffer[3]) {
+    if (globalViaPrefix != globalBufferParity[3]) {
         return 12;
     }
 
     // Bit range through global.: same 0b01010000 the bare path produces
-    globalFlags <- 0;
-    globalFlags[4, 3] <- 5;
-    if (globalFlags != 80) {
+    globalFlagsParity <- 0;
+    globalFlagsParity[4, 3] <- 5;
+    if (globalFlagsParity != 80) {
         return 13;
     }
-    u8 globalRanged <- Reg.globalBitRange();
+    u8 globalRanged <- RegParity.globalBitRange();
     if (globalRanged != 80) {
         return 14;
     }
 
     // Slice through global. must unroll to the same little-endian bytes
-    u8 globalByte0 <- Reg.globalSliceByte(0);
-    u8 globalByte3 <- Reg.globalSliceByte(3);
+    u8 globalByte0 <- RegParity.globalSliceByte(0);
+    u8 globalByte3 <- RegParity.globalSliceByte(3);
     if (globalByte0 != 1) {
         return 15;
     }
@@ -207,18 +207,18 @@ u32 main() {
     }
 
     // global.Scope.member: the offset spelling must agree with all the others
-    u8 scopedBit <- Reg.scopedElementBit();
+    u8 scopedBit <- RegParity.scopedElementBit();
     if (scopedBit != 2) {
         return 17;
     }
-    if (scopedBit != globalBuffer[3]) {
+    if (scopedBit != globalBufferParity[3]) {
         return 18;
     }
 
-    u8 scopedByte0 <- Reg.scopedSliceByte(0);
-    u8 scopedByte1 <- Reg.scopedSliceByte(1);
-    u8 scopedByte2 <- Reg.scopedSliceByte(2);
-    u8 scopedByte3 <- Reg.scopedSliceByte(3);
+    u8 scopedByte0 <- RegParity.scopedSliceByte(0);
+    u8 scopedByte1 <- RegParity.scopedSliceByte(1);
+    u8 scopedByte2 <- RegParity.scopedSliceByte(2);
+    u8 scopedByte3 <- RegParity.scopedSliceByte(3);
     if (scopedByte0 != 1) {
         return 19;
     }
@@ -232,7 +232,7 @@ u32 main() {
         return 22;
     }
 
-    u8 scopedRanged <- Reg.scopedBitRange();
+    u8 scopedRanged <- RegParity.scopedBitRange();
     if (scopedRanged != 80) {
         return 23;
     }
@@ -240,18 +240,18 @@ u32 main() {
     // Bare `Scope.member` (#1116): the fourth spelling must produce the same
     // values as the other three. Before the fix, the array-element bit indexed
     // a uint8_t and the bit range invented `Other_flags.flags` on a scalar.
-    u8 bareScopedBit <- Reg.bareScopedElementBit();
+    u8 bareScopedBit <- RegParity.bareScopedElementBit();
     if (bareScopedBit != 2) {
         return 24;
     }
-    if (bareScopedBit != globalBuffer[3]) {
+    if (bareScopedBit != globalBufferParity[3]) {
         return 25;
     }
 
-    u8 bareByte0 <- Reg.bareScopedSliceByte(0);
-    u8 bareByte1 <- Reg.bareScopedSliceByte(1);
-    u8 bareByte2 <- Reg.bareScopedSliceByte(2);
-    u8 bareByte3 <- Reg.bareScopedSliceByte(3);
+    u8 bareByte0 <- RegParity.bareScopedSliceByte(0);
+    u8 bareByte1 <- RegParity.bareScopedSliceByte(1);
+    u8 bareByte2 <- RegParity.bareScopedSliceByte(2);
+    u8 bareByte3 <- RegParity.bareScopedSliceByte(3);
     if (bareByte0 != 1) {
         return 26;
     }
@@ -265,7 +265,7 @@ u32 main() {
         return 29;
     }
 
-    u8 bareRanged <- Reg.bareScopedBitRange();
+    u8 bareRanged <- RegParity.bareScopedBitRange();
     if (bareRanged != 80) {
         return 30;
     }

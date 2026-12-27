@@ -12,61 +12,61 @@
 // Issue #107: Negative Case Labels - i64 Type
 // Tests: negative literals with i64 switch expressions
 // Note: Avoids INT64_MIN/MAX due to JS parseInt precision limits in duplicate detection
-int32_t result = 0;
+int32_t resultNegativeI64 = 0;
 
 // Test i64 with various negative values (within JS safe integer range)
 void testI64Values(const int64_t val) {
     switch (val) {
         case -9007199254740991: {
-            result = 1;
+            resultNegativeI64 = 1;
             break;
         }
         case -1000000000000000: {
-            result = 2;
+            resultNegativeI64 = 2;
             break;
         }
         case -1000000000000: {
-            result = 3;
+            resultNegativeI64 = 3;
             break;
         }
         case -2147483649: {
-            result = 4;
+            resultNegativeI64 = 4;
             break;
         }
         case -2147483648: {
-            result = 5;
+            resultNegativeI64 = 5;
             break;
         }
         case -1: {
-            result = 6;
+            resultNegativeI64 = 6;
             break;
         }
         case 0: {
-            result = 7;
+            resultNegativeI64 = 7;
             break;
         }
         case 2147483647: {
-            result = 8;
+            resultNegativeI64 = 8;
             break;
         }
         case 2147483648: {
-            result = 9;
+            resultNegativeI64 = 9;
             break;
         }
         case 1000000000000: {
-            result = 10;
+            resultNegativeI64 = 10;
             break;
         }
         case 1000000000000000: {
-            result = 11;
+            resultNegativeI64 = 11;
             break;
         }
         case 9007199254740991: {
-            result = 12;
+            resultNegativeI64 = 12;
             break;
         }
         default: {
-            result = 99;
+            resultNegativeI64 = 99;
             break;
         }
     }
@@ -77,37 +77,37 @@ void testI64Values(const int64_t val) {
 void testI64Hex(const int64_t val) {
     switch (val) {
         case -0x100000000: {
-            result = 20;
+            resultNegativeI64 = 20;
             break;
         }
         case -0x7FFFFFFF: {
-            result = 21;
+            resultNegativeI64 = 21;
             break;
         }
         case -0x1000000: {
-            result = 22;
+            resultNegativeI64 = 22;
             break;
         }
         case -0xFF: {
-            result = 23;
+            resultNegativeI64 = 23;
             break;
         }
         case 0x00: {
-            result = 24;
+            resultNegativeI64 = 24;
             break;
         }
         case 0x100000000: {
-            result = 25;
+            resultNegativeI64 = 25;
             break;
         }
         default: {
-            result = 99;
+            resultNegativeI64 = 99;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runNegativeI64(void) {
     const int64_t minSafe = -9007199254740991;
     const int64_t negQuad = -1000000000000000;
     const int64_t negTrillion = -1000000000000;
@@ -122,84 +122,84 @@ int main(void) {
     const int64_t maxSafe = 9007199254740991;
     const int64_t other = 123456789;
     testI64Values(minSafe);
-    if (result != 1) {
+    if (resultNegativeI64 != 1) {
         return 1U;
     }
     testI64Values(negQuad);
-    if (result != 2) {
+    if (resultNegativeI64 != 2) {
         return 2U;
     }
     testI64Values(negTrillion);
-    if (result != 3) {
+    if (resultNegativeI64 != 3) {
         return 3U;
     }
     testI64Values(negBeyondI32);
-    if (result != 4) {
+    if (resultNegativeI64 != 4) {
         return 4U;
     }
     testI64Values(negI32Min);
-    if (result != 5) {
+    if (resultNegativeI64 != 5) {
         return 5U;
     }
     testI64Values(negOne);
-    if (result != 6) {
+    if (resultNegativeI64 != 6) {
         return 6U;
     }
     testI64Values(zero);
-    if (result != 7) {
+    if (resultNegativeI64 != 7) {
         return 7U;
     }
     testI64Values(posI32Max);
-    if (result != 8) {
+    if (resultNegativeI64 != 8) {
         return 8U;
     }
     testI64Values(posBeyondI32);
-    if (result != 9) {
+    if (resultNegativeI64 != 9) {
         return 9U;
     }
     testI64Values(posTrillion);
-    if (result != 10) {
+    if (resultNegativeI64 != 10) {
         return 10U;
     }
     testI64Values(posQuad);
-    if (result != 11) {
+    if (resultNegativeI64 != 11) {
         return 11U;
     }
     testI64Values(maxSafe);
-    if (result != 12) {
+    if (resultNegativeI64 != 12) {
         return 12U;
     }
     testI64Values(other);
-    if (result != 99) {
+    if (resultNegativeI64 != 99) {
         return 13U;
     }
     const int64_t negBeyondU32 = -4294967296;
     testI64Hex(negBeyondU32);
-    if (result != 20) {
+    if (resultNegativeI64 != 20) {
         return 14U;
     }
     const int64_t negI32Max = -2147483647;
     testI64Hex(negI32Max);
-    if (result != 21) {
+    if (resultNegativeI64 != 21) {
         return 15U;
     }
     const int64_t neg16M = -16777216;
     testI64Hex(neg16M);
-    if (result != 22) {
+    if (resultNegativeI64 != 22) {
         return 16U;
     }
     const int64_t neg255 = -255;
     testI64Hex(neg255);
-    if (result != 23) {
+    if (resultNegativeI64 != 23) {
         return 17U;
     }
     testI64Hex(zero);
-    if (result != 24) {
+    if (resultNegativeI64 != 24) {
         return 18U;
     }
     const int64_t posBeyondU32 = 4294967296;
     testI64Hex(posBeyondU32);
-    if (result != 25) {
+    if (resultNegativeI64 != 25) {
         return 19U;
     }
     return 0U;

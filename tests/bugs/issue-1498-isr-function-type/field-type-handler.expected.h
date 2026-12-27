@@ -16,21 +16,22 @@ extern "C" {
 typedef void (*ISR)(void);
 
 /* Callback typedefs */
-typedef void (*tick_fp)(void);
+typedef void (*tickHandler_fp)(void);
 
 /* Struct definitions */
-typedef struct Timer {
-    tick_fp onTick;
-} Timer;
+typedef struct TimerHandler {
+    tickHandler_fp onTick;
+} TimerHandler;
 
 /* External variables */
-extern uint32_t ticks;
+extern uint32_t ticksHandler;
 
 /* Function prototypes */
-void tick(void);
-void install(ISR handler);
+void tickHandler(void);
+void installHandler(ISR handler);
+uint32_t runHandler(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Timer Timer_init(void);
+TimerHandler TimerHandler_init(void);
 
 #ifdef __cplusplus
 }

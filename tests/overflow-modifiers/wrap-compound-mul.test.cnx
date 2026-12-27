@@ -3,7 +3,7 @@
 // Tests: wrap modifier with compound multiplication (*<-)
 // Validates multiplication overflow wraps around
 // ADR-044: Per-variable overflow semantics
-u32 main() {
+u32 runCompoundMul() {
     // === U8 WRAP MULTIPLICATION (wraps at 256) ===
 
     // Test 1: Basic wrap - product wraps around

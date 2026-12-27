@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "pointee-names-cpp.hpp"
+#include "../../../../../../tests/bugs/issue-1609-pointee-by-each-name/pointee-names-cpp.hpp"
 
 #ifdef __cplusplus
 extern "C" {

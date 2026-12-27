@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern int32_t Counter__value;
-extern int32_t Counter__data[3];
+extern int32_t CounterScop__value;
+extern int32_t CounterScop__data[3];
 
 /* Function prototypes */
-void Manager__incrementCounter(void);
-void Manager__incrementCounterArray(void);
+void ManagerScop__incrementCounter(void);
+void ManagerScop__incrementCounterArray(void);
+uint32_t runScop(void);
 
 #ifdef __cplusplus
 }

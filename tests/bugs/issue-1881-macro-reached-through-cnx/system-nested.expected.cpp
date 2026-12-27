@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "system-nested.test.hpp"
+
 // test-execution
 // Issue #1881: a system header brings in what it includes, as C does. EOF is
 // defined in stdio.h itself; size_t is declared in the compiler's stddef.h,
@@ -13,7 +15,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-int main(void) {
+uint32_t runSystem(void) {
     const int32_t end = EOF;
     const size_t count = 4U;
     if (end >= 0) {

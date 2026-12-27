@@ -6,7 +6,7 @@
 // the same `mut` binding by value.
 #include <stdio.h>
 
-scope Reader {
+scope ReaderOut {
     public u16 read() {
         mut u16 value <- 0;
         i32 count <- global.sscanf("40 2", "%hu %*d", value);
@@ -17,7 +17,7 @@ scope Reader {
     }
 }
 
-i32 main() {
+u32 runOut() {
     mut i32 parsed <- 0;
     i32 count <- global.sscanf("7", "%d", parsed);
     if (count != 1) {
@@ -31,7 +31,7 @@ i32 main() {
         return 3;
     }
     // A scope method's binding, a length modifier and a suppressed conversion
-    u16 read <- Reader.read();
+    u16 read <- ReaderOut.read();
     if (read != 40) {
         return 4;
     }

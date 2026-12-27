@@ -1,2 +1,2 @@
-14:8 error[E0708]: Return value of non-void function 'Timer__read' is discarded
-       help: Use the value, or discard it explicitly: (void) Timer__read(...);
+14:8 error[E0708]: Return value of non-void function 'TimerBare__read' is discarded
+       help: Use the value, or discard it explicitly: (void) TimerBare__read(...);

@@ -5,17 +5,17 @@
 
 // NEGATIVE CONTROL -- a mutable sibling assigned and passed the same way
 // the const one is; only the const target below is reported.
-mut u8 ctlMutable <- 0;
-void ctlTake(mut u8 v) {
+mut u8 ctlMutableF64Assign <- 0;
+void ctlTakeF64Assign(mut u8 v) {
     v <- 1;
 }
-void ctlAssign() {
-    ctlMutable <- 1;
-    ctlMutable +<- 1;
-    ctlTake(ctlMutable);
+void ctlAssignF64Assign() {
+    ctlMutableF64Assign <- 1;
+    ctlMutableF64Assign +<- 1;
+    ctlTakeF64Assign(ctlMutableF64Assign);
 }
-f64 E <- 2.71828;
+f64 EF64Assign <- 2.71828;
 
-void main() {
-    E <- 0.0; // ERROR: cannot assign to const variable
+void entryF64Assign() {
+    EF64Assign <- 0.0; // ERROR: cannot assign to const variable
 }

@@ -9,29 +9,29 @@
 // unobservable. A local that shadows a file-scope name must still be renamed
 // here, where the middle resolution step does not exist.
 
-u32 counter <- 100;
-u32 limit <- 7;
+u32 counterOutside <- 100;
+u32 limitOutside <- 7;
 
-u32 doubled(u32 v) {
+u32 doubledOutside(u32 v) {
     return v + v;
 }
 
-u32 main() {
-    // `counter` and `limit` shadow the file-scope names above. No `global.`
+u32 runOutside() {
+    // `counterOutside` and `limitOutside` shadow the file-scope names above. No `global.`
     // appears anywhere below, so every bare reference must resolve to the
-    // LOCAL, and the generated C must not carry a bare `counter`/`limit`
+    // LOCAL, and the generated C must not carry a bare `counterOutside`/`limitOutside`
     // inside this function.
-    mut u32 counter <- 1;
-    u32 limit <- 2;
+    mut u32 counterOutside <- 1;
+    u32 limitOutside <- 2;
 
-    counter <- counter + limit;
+    counterOutside <- counterOutside + limitOutside;
 
-    u32 viaCall <- doubled(counter);
+    u32 viaCall <- doubledOutside(counterOutside);
 
-    if (counter != 3) {
+    if (counterOutside != 3) {
         return 1;
     }
-    if (limit != 2) {
+    if (limitOutside != 2) {
         return 2;
     }
     if (viaCall != 6) {
@@ -39,10 +39,10 @@ u32 main() {
     }
 
     // The file-scope values must be untouched by the shadowing above.
-    if (global.counter != 100) {
+    if (global.counterOutside != 100) {
         return 4;
     }
-    if (global.limit != 7) {
+    if (global.limitOutside != 7) {
         return 5;
     }
 

@@ -3,11 +3,11 @@
 // its own and its <stdint.h> comes only from the casts it writes (#1991).
 #include "macro-dims.h"
 
-mut u8 small <- 0;
-mut u16 val <- 0;
-mut u32 big <- 0;
-mut u8[8] buf <- [0*];
-u8[BUF_COUNT] mbuf;
+mut u8 smallValues <- 0;
+mut u16 valValues <- 0;
+mut u32 bigValues <- 0;
+mut u8[8] bufValues <- [0*];
+u8[BUF_COUNT] mbufValues;
 
 // A u8 parameter, which a C++ enum class argument is cast to (#304)
-void paint(u8 c) {}
+void paintValues(u8 c) {}

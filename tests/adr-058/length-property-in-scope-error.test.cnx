@@ -3,7 +3,7 @@
 // E0867 in a scope MEMBER initializer and in a scope METHOD -- a length
 // property is an expression, so it reaches both.
 
-scope Probe {
+scope ProbeProperty {
     u32 scalar <- 5;
     u32[4] array;
 

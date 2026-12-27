@@ -6,7 +6,7 @@
 #include "lib/c-only-api-config.h"
 #include "lib/counter-in-cpp.h"
 
-i32 main() {
+u32 runHidesClass() {
     HiddenCounter counter <- { value: 42 };
     if (counter.value != 42) {
         return 1;

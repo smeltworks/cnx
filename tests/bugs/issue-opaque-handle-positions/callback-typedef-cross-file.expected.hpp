@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "pokers.hpp"
 
 #ifdef __cplusplus
@@ -13,16 +14,17 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*remotePoke_fp)(Dev*);
-typedef void (*remotePokeBoth_fp)(Dev* ds[2]);
+typedef void (*remotePokePokers_fp)(Dev*);
+typedef void (*remotePokeBothPokers_fp)(Dev* ds[2]);
 
 /* Struct definitions */
 typedef struct RemoteHandlers {
-    remotePoke_fp onDev;
-    remotePokeBoth_fp onBoth;
+    remotePokePokers_fp onDev;
+    remotePokeBothPokers_fp onBoth;
 } RemoteHandlers;
 
 /* Function prototypes */
+uint32_t runTypedefCross(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 RemoteHandlers RemoteHandlers_init(void);
 

@@ -9,36 +9,36 @@
 
 // test-execution
 // Tests: a bare chained call to a void callback, and a callback passed through a chained call (#2473)
-uint32_t seen = 0U;
+uint32_t seenVoidCall = 0U;
 
-void record(const uint32_t v) {
-    seen = v;
+void recordVoidCall(const uint32_t v) {
+    seenVoidCall = v;
 }
 
-void handler(const uint32_t v) {
+void handlerVoidCall(const uint32_t v) {
 }
 
-void takes(handler_fp h) {
+void takesVoidCall(handlerVoidCall_fp h) {
     h(7U);
 }
 
-Ops Ops_init(void) {
-    Ops value = { .op = handler, .t = takes };
+OpsVoidCall OpsVoidCall_init(void) {
+    OpsVoidCall value = { .op = handlerVoidCall, .t = takesVoidCall };
     return value;
 }
 
-Ops make(void) {
-    const Ops o = { .op = record, .t = takes };
+OpsVoidCall makeVoidCall(void) {
+    const OpsVoidCall o = { .op = recordVoidCall, .t = takesVoidCall };
     return o;
 }
 
-int main(void) {
-    make().op(3U);
-    if (seen != 3) {
+uint32_t runVoidCall(void) {
+    makeVoidCall().op(3U);
+    if (seenVoidCall != 3) {
         return 1U;
     }
-    make().t(record);
-    if (seen != 7) {
+    makeVoidCall().t(recordVoidCall);
+    if (seenVoidCall != 7) {
         return 2U;
     }
     return 0U;

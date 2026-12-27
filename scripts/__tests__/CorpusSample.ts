@@ -2,7 +2,11 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
-import TestUtils from "../test-utils";
+import ProgramTarget from "../ProgramTarget";
+import ExpectedDiagnostics from "../diagnostics/ExpectedDiagnostics";
+import TestList from "../runner/TestList";
+import TestPlace from "../runner/TestPlace";
+import TestMarkers from "../TestMarkers";
 import FileScanner from "../utils/FileScanner";
 import SourceModule from "../utils/SourceModule";
 import type ISampledProgram from "./ISampledProgram";
@@ -101,7 +105,7 @@ class CorpusSample {
     );
     const folder = (path: string): string =>
       /^tests\/(?:[^/]+\/)?/.exec(path)?.[0] ?? path;
-    const folders = readdirSync(join(SourceModule.rootDir, "tests"), {
+    const folders = readdirSync(TestPlace.REPOSITORY.folder, {
       recursive: true,
       encoding: "utf-8",
     })
@@ -120,23 +124,21 @@ class CorpusSample {
   }
 
   /**
-   * The code and the header `npm test` compares a fixture's with in a mode, each
-   * empty when there is none
+   * The code and the header that the test runner compares a fixture's with in
+   * a mode, each empty when there is none
    */
   static expectedOutput(path: string, mode: "c" | "cpp"): [string, string] {
     const full = join(SourceModule.rootDir, path);
-    const snapshots = TestUtils.getExpectedPaths(
-      full.replace(/\.test\.cnx$/, ""),
-      mode,
-    );
-    const read = (snapshot: string): string =>
-      existsSync(snapshot) ? readFileSync(snapshot, "utf-8") : "";
-    return [read(snapshots.expectedImpl), read(snapshots.expectedHeader)];
+    const read = (kind: string): string => {
+      const snapshot = TestList.expected(full, kind);
+      return existsSync(snapshot) ? readFileSync(snapshot, "utf-8") : "";
+    };
+    return mode === "cpp" ? [read("cpp"), read("hpp")] : [read("c"), read("h")];
   }
 
   /** Every fixture, in the order in which the sample prefers them */
   private static fixtures(): ISampledProgram[] {
-    return FileScanner.findTestFiles(join(SourceModule.rootDir, "tests"))
+    return FileScanner.findTestFiles(TestPlace.REPOSITORY.folder)
       .map((path) => CorpusSample.read(path))
       .sort((a, b) => CorpusSample.byCost(a, b));
   }
@@ -145,14 +147,14 @@ class CorpusSample {
     const path = SourceModule.relativePath(full);
     const source = readFileSync(full, "utf-8");
     const { codes, asserted } = CorpusSample.codesIn(
-      TestUtils.expectedErrorPath(full),
+      TestList.expected(full, "error"),
     );
     return {
       path,
       source,
       config: {
-        include: [join(SourceModule.rootDir, "tests", "include")],
-        target: TestUtils.harnessTarget(source),
+        include: [TestPlace.REPOSITORY.sharedInclude],
+        target: ProgramTarget.givenTo(source),
         // E0507 is reported only to a project that asks for C
         cppRequired: codes?.includes("E0507") ? false : undefined,
         // Nothing may be written into the repository
@@ -168,7 +170,7 @@ class CorpusSample {
     snapshot: string,
   ): Pick<ISampledProgram, "codes" | "asserted"> {
     if (!existsSync(snapshot)) return { codes: null, asserted: [] };
-    const all = TestUtils.readDiagnostics(readFileSync(snapshot, "utf-8"));
+    const all = ExpectedDiagnostics.read(readFileSync(snapshot, "utf-8"));
     const own = all.filter(
       ({ file }) => file === null || !CorpusSample.ANOTHER_FILE.test(file),
     );
@@ -180,7 +182,7 @@ class CorpusSample {
 
   /** From C where a fixture has both, as a server settles most of them */
   private static formsOf(path: string, source: string): string[] {
-    const [mode] = TestUtils.getTestModes(source);
+    const [mode] = TestMarkers.modesOf(source);
     const output = CorpusSample.expectedOutput(path, mode).join("\n");
     const forms = CorpusSample.FORMS.flatMap(
       (form) => output.match(form) ?? [],

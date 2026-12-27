@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t result;
+extern uint32_t resultLiteralTypes;
 
 /* Function prototypes */
 void testHexCases(const uint8_t val);
@@ -21,6 +21,7 @@ void testBinaryCases(const uint8_t val);
 void testCharCases(const uint8_t val);
 void testMixedLiterals(const uint8_t val);
 void testLargeHex(const uint16_t val);
+uint32_t runLiteralTypes(void);
 
 #ifdef __cplusplus
 }

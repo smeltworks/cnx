@@ -11,7 +11,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void test(void);
+void testMultiField(void);
+void entryMultiField(void);
 
 #ifdef __cplusplus
 }

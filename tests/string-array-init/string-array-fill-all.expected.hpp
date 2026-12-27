@@ -6,13 +6,18 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
 extern const char greetings[3][11];
-extern const char empty[2][9];
+extern const char emptyFill[2][9];
+
+/* Function prototypes */
+uint32_t entryFill(void);
 
 #ifdef __cplusplus
 }

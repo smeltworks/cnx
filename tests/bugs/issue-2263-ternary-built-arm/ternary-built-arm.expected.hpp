@@ -14,19 +14,20 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Packet {
+typedef struct PacketBuilt {
     char name[17];
-} Packet;
+} PacketBuilt;
 
 /* External variables */
-extern uint32_t calls;
+extern uint32_t callsBuilt;
 
 /* Function prototypes */
-void counted(char cnx_return[5]);
-uint32_t bump(void);
+void countedBuilt(char cnx_return[5]);
+uint32_t bumpBuilt(void);
 bool isAbcd(const char* s);
-uint32_t lengthOf(const char* s);
-void pick(char cnx_return[17], const uint8_t flag, const char* a, const char* b);
+uint32_t lengthOfBuilt(const char* s);
+void pickBuilt(char cnx_return[17], const uint8_t flag, const char* a, const char* b);
+uint32_t runBuilt(void);
 
 #ifdef __cplusplus
 }

@@ -11,18 +11,18 @@
 // #2372: a written cast is the operand's one conversion. `(u8)'A'` is cast
 // once, a cast character const folds into a static initializer, and an
 // argument under a cast is still narrowed to its own parameter.
-const uint8_t CH = (uint8_t)'A';
+const uint8_t CHCastOnce = (uint8_t)'A';
 
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const uint8_t first = (uint8_t)'A';
+const uint8_t firstCastOnce = (uint8_t)'A';
 
-uint8_t take(const uint8_t v) {
+uint8_t takeCastOnce(const uint8_t v) {
     return v;
 }
 
-int main(void) {
+uint32_t runCastOnce(void) {
     const uint32_t w = 0x1234U;
-    const uint32_t r = (uint32_t)take((uint8_t)((w) & 0xFFU));
+    const uint32_t r = (uint32_t)takeCastOnce((uint8_t)((w) & 0xFFU));
     if (r != 0x34) {
         return 1U;
     }
@@ -30,7 +30,7 @@ int main(void) {
     if (g != (uint8_t)'B') {
         return 2U;
     }
-    if (first != (uint8_t)'A') {
+    if (firstCastOnce != (uint8_t)'A') {
         return 3U;
     }
     return 0U;

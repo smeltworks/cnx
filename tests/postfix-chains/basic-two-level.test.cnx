@@ -2,27 +2,27 @@
 // Postfix Chain Test: Basic 2-level chains
 // Tests: struct.member, array[index], register.field combinations
 
-struct Point {
+struct PointLevel {
     i32 x;
     i32 y;
 }
 
-struct Line {
-    Point start;
-    Point end;
+struct LineLevel {
+    PointLevel start;
+    PointLevel end;
 }
 
-register GpioPort {
+register GpioPortLevel {
     0x00 rw u32 DR,
     0x84 wo u32 DR_SET,
 }
 
-GpioPort GPIO(0x40000000);
+GpioPortLevel GPIOLevel(0x40000000);
 
-mut Point[4] points;
-mut Line[2] lines;
+mut PointLevel[4] pointsLevel;
+mut LineLevel[2] lines;
 
-void main() {
+void entryLevel() {
     // Struct member access (2 levels)
     lines[0].start.x <- 10;
     lines[0].start.y <- 20;
@@ -34,14 +34,14 @@ void main() {
     i32 y1 <- lines[0].start.y;
 
     // Array of structs (2 levels)
-    points[0].x <- 5;
-    points[0].y <- 15;
-    i32 px <- points[0].x;
+    pointsLevel[0].x <- 5;
+    pointsLevel[0].y <- 15;
+    i32 px <- pointsLevel[0].x;
 
     // Register member bit access (2 levels)
-    GPIO.DR[3] <- true;
-    bool bit <- GPIO.DR[5];
+    GPIOLevel.DR[3] <- true;
+    bool bit <- GPIOLevel.DR[5];
 
     // Register write-only bit access (2 levels)
-    GPIO.DR_SET[7] <- true;
+    GPIOLevel.DR_SET[7] <- true;
 }

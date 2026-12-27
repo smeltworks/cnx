@@ -8,27 +8,27 @@
 // bitmap32 one, the same 3-bit field at 2.
 #include "lib/shared-mode.cnx"
 
-bitmap8 Small {
+bitmap8 SmallField {
     Mode[3],
     Rest[5]
 }
 
-bitmap16 Middle {
+bitmap16 MiddleField {
     Mode[3],
     Rest[13]
 }
 
-bitmap32 Big {
+bitmap32 BigField {
     Mode[3],
     Rest[29]
 }
 
-void land(Small s, Middle m, Big b) {
+void landField(SmallField s, MiddleField m, BigField b) {
     // NEGATIVE CONTROLS -- each stays silent: an unsigned destination.
     u32 smallCount <- s.Mode + 1;
     u32 middleCount <- m.Mode + 1;
     u32 bigCount <- b.Mode + 1;
-    u32 sharedCount <- shared.Mode + 1;
+    u32 sharedCount <- sharedMode.Mode + 1;
 
     // ASSERTIONS
     i64 smallWide <- s.Mode - 10;
@@ -37,5 +37,5 @@ void land(Small s, Middle m, Big b) {
     i32 middleNarrow <- m.Mode - 10;
     i64 bigWide <- b.Mode - 10;
     i32 bigNarrow <- b.Mode - 10;
-    i64 sharedWide <- shared.Mode - 10;
+    i64 sharedWide <- sharedMode.Mode - 10;
 }

@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "slice-multiple-copies.test.h"
+
 #include <stdint.h>
 
 // test-execution
 // Tests: Multiple sequential slice assignments to same buffer
 // Validates non-overlapping regions with compile-time constant offsets
 // Simulates real-world buffer building with explicit layout
-int main(void) {
+uint32_t runMultipleCopies(void) {
     uint8_t buffer[256] = {0};
     const uint32_t magic = 0x50415255U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */

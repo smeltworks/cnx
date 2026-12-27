@@ -2,11 +2,11 @@
 // Tests: various compound assignment operators with atomic
 #pragma target teensy41
 
-atomic u32 value <- 100;
+atomic u32 valueOps <- 100;
 
-void main() {
-    value +<- 10;
-    value -<- 5;
-    value &<- 0xFF;
-    value |<- 0x100;
+void entryOps() {
+    valueOps +<- 10;
+    valueOps -<- 5;
+    valueOps &<- 0xFF;
+    valueOps |<- 0x100;
 }

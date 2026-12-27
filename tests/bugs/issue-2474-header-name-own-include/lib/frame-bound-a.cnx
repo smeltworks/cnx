@@ -2,8 +2,8 @@
 // sized from its data, 4 bytes.
 #include "a-struct.h"
 
-mut u8[frame.data.type_element_count] aCopy;
+mut u8[frame.data.type_element_count] aCopyBound;
 
-u32 aCopyCount() {
-    return aCopy.type_element_count;
+u32 aCopyCountBound() {
+    return aCopyBound.type_element_count;
 }

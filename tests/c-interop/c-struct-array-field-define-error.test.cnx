@@ -8,11 +8,11 @@
 // by field -- is a control beside it that stays silent.
 #include "c-interop/structs.h"
 
-u8 lengthOf(DataBuffer buffer) {
+u8 lengthOfFieldDefine(DataBuffer buffer) {
     return buffer.data[0];
 }
 
-u32 countOf(ValueArray values) {
+u32 countOfFieldDefine(ValueArray values) {
     return values.values[7];
 }
 
@@ -20,32 +20,32 @@ u32 widthOf(Rectangle shape) {
     return shape.width;
 }
 
-u32 main() {
+u32 entryFieldDefine() {
     mut DataBuffer partial;
     partial.len <- 1;
     partial.data[0] <- 9;
     u8 written <- partial.data[0];
     u8 unwritten <- partial.data[5];
-    u8 copied <- lengthOf(partial);
+    u8 copied <- lengthOfFieldDefine(partial);
 
     mut DataBuffer whole;
     whole.len <- 1;
     whole.data <- [0*];
-    u8 wholeCopied <- lengthOf(whole);
+    u8 wholeCopied <- lengthOfFieldDefine(whole);
 
     mut ValueArray looped;
     looped.count <- 8;
     for (mut u32 i <- 0; i < 8; i +<- 1) {
         looped.values[i] <- i;
     }
-    u32 loopCopied <- countOf(looped);
+    u32 loopCopied <- countOfFieldDefine(looped);
 
     mut ValueArray short;
     short.count <- 7;
     for (mut u32 j <- 0; j < 7; j +<- 1) {
         short.values[j] <- j;
     }
-    u32 shortCopied <- countOf(short);
+    u32 shortCopied <- countOfFieldDefine(short);
 
     mut Rectangle placed;
     placed.origin.x <- 1;

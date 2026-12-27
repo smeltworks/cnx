@@ -2,9 +2,9 @@
 // test-adr: 072
 #pragma target cortex-m7
 // ADR-072, E0942: a scoped register instance read whole names its type as
-// cnx spells it (`Board.Port`), not as C does.
+// cnx spells it (`BoardScopedValue.Port`), not as C does.
 
-scope Board {
+scope BoardScopedValue {
     public register Port {
         0x00 rw u32 DR,
     }
@@ -12,6 +12,6 @@ scope Board {
     public Port P1(0x40000000);
 }
 
-void main() {
-    u32 x <- Board.P1;
+void entryScopedValue() {
+    u32 x <- BoardScopedValue.P1;
 }

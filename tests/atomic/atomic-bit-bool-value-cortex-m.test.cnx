@@ -4,7 +4,7 @@
 // in a `bool` before the retry loop, and 2.2 plans that type's header. This
 // file has no other `bool`, so nothing else plans <stdbool.h> for it.
 
-bitmap8 Flags {
+bitmap8 FlagsM {
     A,
     B,
     Mode[3],
@@ -13,14 +13,14 @@ bitmap8 Flags {
     E
 }
 
-atomic u32 word;
-atomic Flags flags;
+atomic u32 wordM;
+atomic FlagsM flagsM;
 
-void set(u32 x) {
-    word[3] <- x > 5;
-    flags.A <- x > 7;
+void setM(u32 x) {
+    wordM[3] <- x > 5;
+    flagsM.A <- x > 7;
 }
 
-void main() {
-    set(6);
+void entryM() {
+    setM(6);
 }

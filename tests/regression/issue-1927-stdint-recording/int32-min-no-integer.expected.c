@@ -11,8 +11,9 @@
 // test-execution
 // #1927: `(int32_t)INT32_MIN` is the file's only fixed-width type, so
 // <stdint.h> must come from that cast alone
-double value = (double)(int32_t)INT32_MIN;
+double valueInt32 = (double)(int32_t)INT32_MIN;
 
-int main(void) {
-    value = value + 1.0;
+uint32_t runInt32(void) {
+    valueInt32 = valueInt32 + 1.0;
+    return 0U;
 }

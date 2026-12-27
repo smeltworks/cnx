@@ -3,10 +3,12 @@
  * A safer C for embedded systems
  */
 
+#include "bounded-string-copies-imported-transitive.test.h"
+
 // test-execution
 // test-adr: 044
 // ADR-044 "Bounded `clamp` and `wrap`" (#2602): a string given a bounded
-// `u8` array is narrowed a character at a time, here into `sharedRing`
+// `u8` array is narrowed a character at a time, here into `sharedRingAdr`
 // (`wrap(10, 20)`), declared two includes away, through
 // adr-044-bounded-relay.cnx. "a" is 97 and its terminating 0; into
 // `wrap(10, 20)` they are 20 and 11.
@@ -37,16 +39,16 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
     return result;
 }
 
-int main(void) {
+uint32_t runStringCopies(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp0[2] = "a";
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 2U; cnx_tmp1++) {
-        sharedRing[cnx_tmp1] = cnx_wrap_bounds_u8(cnx_tmp0[cnx_tmp1], 10U, 20U);
+        sharedRingAdr[cnx_tmp1] = cnx_wrap_bounds_u8(cnx_tmp0[cnx_tmp1], 10U, 20U);
     }
-    if (sharedRing[0U] != 20) {
+    if (sharedRingAdr[0U] != 20) {
         return 1U;
     }
-    if (sharedRing[1U] != 11) {
+    if (sharedRingAdr[1U] != 11) {
         return 2U;
     }
     const uint8_t plain[2] = "a";

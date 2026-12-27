@@ -8,23 +8,23 @@
 #include "global-below.test.hpp"
 
 // test-execution
-// Issue #2341: inside scope S (reopened from the include), bare `T` binds to the
-// included `S.T` (ADR-057), which is defined above everything in this file. A
-// global `T` declared below the use is a different type, so it is not a
+// Issue #2341: inside scope S (reopened from the include), bare `TGlobalAbove` binds to the
+// included `STypes.TGlobalAbove` (ADR-057), which is defined above everything in this file. A
+// global `TGlobalAbove` declared below the use is a different type, so it is not a
 // define-before-use error (was a false E0426).
 #include "scope-types-lib.hpp"
 
 #include <stdint.h>
 
-/* Scope: S */
+/* Scope: STypes */
 
-uint32_t S__go(void) {
-    const S__H h = { .t = { .x = 4U } };
+uint32_t STypes__go(void) {
+    const STypes__H h = { .t = { .x = 4U } };
     return h.t.x;
 }
 
 int main(void) {
-    const uint32_t got = S__go();
+    const uint32_t got = STypes__go();
     if (got != 4) {
         return 1U;
     }

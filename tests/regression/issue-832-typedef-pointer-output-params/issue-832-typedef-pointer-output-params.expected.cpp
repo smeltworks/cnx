@@ -16,7 +16,7 @@
 // Example: create_handle expects (handle_t*), my_handle is handle_t
 // Correct:   create_handle(&my_handle)
 // Bug:       create_handle(my_handle)   <- missing &
-#include "issue-832-typedef-pointer-output-params.hpp"
+#include "../../../../../../tests/regression/issue-832-typedef-pointer-output-params/issue-832-typedef-pointer-output-params.hpp"
 
 #include <stdint.h>
 

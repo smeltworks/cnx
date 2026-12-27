@@ -34,55 +34,55 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // kinds in array-parameter position, reads and writes struct fields through
 // them, and compares enum elements -- the paths that consume `typeName` and
 // `isStruct` downstream.
-/* Scope: S */
+/* Scope: SScopeType */
 
-uint32_t S__sumThroughArrayParam(const S__Point points[2]) {
+uint32_t SScopeType__sumThroughArrayParam(const SScopeType__Point points[2]) {
     return cnx_clamp_add_u32(points[0U].x, points[1U].y);
 }
 
-uint32_t S__writeThroughArrayParam(S__Point points[2]) {
+uint32_t SScopeType__writeThroughArrayParam(SScopeType__Point points[2]) {
     points[0].x = 40U;
     points[1].y = 2U;
     return cnx_clamp_add_u32(points[0U].x, points[1U].y);
 }
 
-uint32_t S__sumThroughScalarParam(const S__Point* point) {
+uint32_t SScopeType__sumThroughScalarParam(const SScopeType__Point* point) {
     return cnx_clamp_add_u32(point->x, point->y);
 }
 
-uint32_t S__countBeta(const S__Mode modes[3]) {
+uint32_t SScopeType__countBeta(const SScopeType__Mode modes[3]) {
     uint32_t total = 0U;
     for (uint32_t i = 0U; i < 3; i = cnx_clamp_add_u32(i, 1U)) {
-        if (modes[i] == S__Mode__BETA) {
+        if (modes[i] == SScopeType__Mode__BETA) {
             total = cnx_clamp_add_u32(total, 1U);
         }
     }
     return total;
 }
 
-uint32_t S__runAll(void) {
-    S__Point pair[2] = {{ .x = 10U, .y = 20U }, { .x = 30U, .y = 40U }};
-    const uint32_t sum = S__sumThroughArrayParam(pair);
+uint32_t SScopeType__runAll(void) {
+    SScopeType__Point pair[2] = {{ .x = 10U, .y = 20U }, { .x = 30U, .y = 40U }};
+    const uint32_t sum = SScopeType__sumThroughArrayParam(pair);
     if (sum != 50) {
         return 1U;
     }
-    const uint32_t written = S__writeThroughArrayParam(pair);
+    const uint32_t written = SScopeType__writeThroughArrayParam(pair);
     if (written != 42) {
         return 2U;
     }
-    const S__Point single = { .x = 3U, .y = 4U };
-    const uint32_t scalarSum = S__sumThroughScalarParam(&single);
+    const SScopeType__Point single = { .x = 3U, .y = 4U };
+    const uint32_t scalarSum = SScopeType__sumThroughScalarParam(&single);
     if (scalarSum != 7) {
         return 3U;
     }
-    const S__Mode modes[3] = {S__Mode__ALPHA, S__Mode__BETA, S__Mode__BETA};
-    const uint32_t betaCount = S__countBeta(modes);
+    const SScopeType__Mode modes[3] = {SScopeType__Mode__ALPHA, SScopeType__Mode__BETA, SScopeType__Mode__BETA};
+    const uint32_t betaCount = SScopeType__countBeta(modes);
     if (betaCount != 2) {
         return 4U;
     }
     return 0U;
 }
 
-int main(void) {
-    return S__runAll();
+uint32_t runScopeType(void) {
+    return SScopeType__runAll();
 }

@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Level1__entry(Config& config);
+void Level1Level1__entry(ConfigCon& config);
+void entryLevel1(void);
 
 #ifdef __cplusplus
 }

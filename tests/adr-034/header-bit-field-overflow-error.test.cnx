@@ -11,16 +11,16 @@
 
 #include "header-bit-field.h"
 
-mut CReg r;
+mut CReg rBitOverflow;
 
-void main() {
+void entryBitOverflow() {
     // NEGATIVE CONTROLS -- each stays silent.
-    r.mode <- 7;
-    r.level <- 3;
-    r.level <- -4;
-    r.flag <- 1;
-    r.count <- 13;
-    r.fast <- 256 >> 8;
+    rBitOverflow.mode <- 7;
+    rBitOverflow.level <- 3;
+    rBitOverflow.level <- -4;
+    rBitOverflow.flag <- 1;
+    rBitOverflow.count <- 13;
+    rBitOverflow.fast <- 256 >> 8;
     CReg built <- {
         mode: 7,
         level: -4,
@@ -39,11 +39,11 @@ void main() {
     };
 
     // ASSERTIONS
-    r.mode <- 13;
-    r.level <- 4;
-    r.level <- -5;
-    r.flag <- 2;
-    r.fast <- 0xFFFFFFFF + 1;
+    rBitOverflow.mode <- 13;
+    rBitOverflow.level <- 4;
+    rBitOverflow.level <- -5;
+    rBitOverflow.flag <- 2;
+    rBitOverflow.fast <- 0xFFFFFFFF + 1;
     CReg init <- {
         mode: 13,
         wide: 0,

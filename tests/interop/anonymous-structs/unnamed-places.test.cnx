@@ -9,25 +9,25 @@
 // literal in a C++ designated initializer)
 #include "unnamed_places.h"
 
-mut u32 calls <- 0;
+mut u32 callsPlaces <- 0;
 
-u32 pick() {
-    calls +<- 1;
-    return calls % 2;
+u32 pickPlaces() {
+    callsPlaces +<- 1;
+    return callsPlaces % 2;
 }
 
-void fill(mut Panel panel, u32 i, u8 k) {
+void fillPlaces(mut Panel panel, u32 i, u8 k) {
     panel.timing <- { clock: 1000, width: 320 };
     panel.outer.deep <- { a: 4, b: 5 };
     panel.outer.c <- 6;
     panel.pairs <- [{ lo: 7, hi: 8 }, { lo: 9, hi: 10 }, { lo: 11, hi: 12 }];
     panel.pairs[i] <- { lo: 13, hi: 14 };
     panel.either <- { wide: 15 };
-    panel.items[pick()].pairs <- [{ lo: 31, hi: 32 }, { lo: 33, hi: 34 }];
+    panel.items[pickPlaces()].pairs <- [{ lo: 31, hi: 32 }, { lo: 33, hi: 34 }];
     panel.outer.deep <- (k = 1) ? { a: 41, b: 42 } : { a: 43, b: 44 };
 }
 
-i32 main() {
+u32 runPlaces() {
     // Written out of the header's order: C++ lists them in that order
     mut Panel panel <- {
         raw: "\377b",
@@ -41,7 +41,7 @@ i32 main() {
         outer: { c: 0, deep: { a: 0, b: 0 } },
         timing: { clock: 0, width: 0 }
     };
-    fill(panel, 1, 1);
+    fillPlaces(panel, 1, 1);
     if (panel.timing.clock != 1000) {
         return 1;
     }
@@ -72,7 +72,7 @@ i32 main() {
     if (panel.either.wide != 15) {
         return 10;
     }
-    if (calls != 1) {
+    if (callsPlaces != 1) {
         return 11;
     }
     if (panel.items[1].pairs[0].lo != 31) {
@@ -96,7 +96,7 @@ i32 main() {
     if (panel.raw[2] != 0) {
         return 18;
     }
-    fill(panel, 0, 2);
+    fillPlaces(panel, 0, 2);
     if (panel.outer.deep.a != 43) {
         return 19;
     }

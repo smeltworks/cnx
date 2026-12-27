@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "cross-file-struct-enum-assign.test.h"
+
 // test-c-only
 // test-execution
 // Tests: assigning cross-file enum struct member to local variable (#786)
@@ -23,24 +25,24 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-int main(void) {
+uint32_t runStructAssign(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
-    const CrossFileEnum__TItem cnx_tmp0[4] = {{ .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }};
+    const CrossFileEnum__TItem cnx_tmp0[4] = {{ .assigned = MyEnumTypes__A, .padding = 0U }, { .assigned = MyEnumTypes__A, .padding = 0U }, { .assigned = MyEnumTypes__A, .padding = 0U }, { .assigned = MyEnumTypes__A, .padding = 0U }};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
-        config.items[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+        configTypes.items[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
     }
-    config.items[0].assigned = MyEnum__A;
-    config.items[1].assigned = MyEnum__B;
-    config.items[2].assigned = MyEnum__NONE;
-    config.items[3].assigned = MyEnum__A;
-    const MyEnum val = config.items[0U].assigned;
-    if (val != MyEnum__A) {
+    configTypes.items[0].assigned = MyEnumTypes__A;
+    configTypes.items[1].assigned = MyEnumTypes__B;
+    configTypes.items[2].assigned = MyEnumTypes__NONE;
+    configTypes.items[3].assigned = MyEnumTypes__A;
+    const MyEnumTypes val = configTypes.items[0U].assigned;
+    if (val != MyEnumTypes__A) {
         return 1U;
     }
     uint8_t countAssigned = 0U;
-    for (uint8_t i = 0U; i < COUNT; i = cnx_clamp_add_u8(i, 1U)) {
-        const MyEnum current = config.items[i].assigned;
-        if (current != MyEnum__NONE) {
+    for (uint8_t i = 0U; i < COUNTTypes; i = cnx_clamp_add_u8(i, 1U)) {
+        const MyEnumTypes current = configTypes.items[i].assigned;
+        if (current != MyEnumTypes__NONE) {
             countAssigned = cnx_clamp_add_u8(countAssigned, 1U);
         }
     }

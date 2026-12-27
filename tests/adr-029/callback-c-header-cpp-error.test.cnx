@@ -6,24 +6,28 @@
 // (#1619). NEGATIVE CONTROL -- onValue takes uint32_t by value: silent.
 #include "callback-c-header-params.h"
 
-void valueSlot(u32 v) {
+void valueSlotHeader(u32 v) {
     (void)v;
 }
 
-void mutSlot(mut u32 v) {
+void mutSlotHeader(mut u32 v) {
     v <- 1;
 }
 
-void sampleSlot(Sample s) {
+void sampleSlotHeader(Sample s) {
     i32 x <- s.value;
 }
 
-struct Slots {
-    valueSlot value;
-    mutSlot mutValue;
-    sampleSlot sample;
+struct SlotsHeader {
+    valueSlotHeader value;
+    mutSlotHeader mutValue;
+    sampleSlotHeader sample;
 }
 
 // ASSERTION 1 -- mutValue is uint32_t&; onMut takes uint32_t*.
 // ASSERTION 2 -- sample is const Sample&; onSample takes const Sample*.
-Slots slots <- { value: onValue, mutValue: onMut, sample: onSample };
+SlotsHeader slotsHeader <- {
+    value: onValue,
+    mutValue: onMut,
+    sample: onSample
+};

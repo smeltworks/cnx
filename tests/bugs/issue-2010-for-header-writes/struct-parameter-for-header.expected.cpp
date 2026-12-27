@@ -25,34 +25,34 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // #2010: a struct parameter written only in a `for` header is modified, so it
 // is not auto-const: the header's write compiles and the caller sees it.
-uint32_t sink = 0U;
+uint32_t sinkStructParameter = 0U;
 
-void walkField(Point& p) {
+void walkField(PointStructParameter& p) {
     for (p.x = 0U; p.x < 3; p.x = cnx_clamp_add_u32(p.x, 1U)) {
-        sink = cnx_clamp_add_u32(sink, 1U);
+        sinkStructParameter = cnx_clamp_add_u32(sinkStructParameter, 1U);
     }
 }
 
 // Control: the same writes as statements.
-void walkFieldStatement(Point& p) {
+void walkFieldStatement(PointStructParameter& p) {
     p.x = 0U;
     while (p.x < 3) {
         p.x = cnx_clamp_add_u32(p.x, 1U);
     }
 }
 
-int main(void) {
-    Point a = { .x = 9U, .y = 1U };
+uint32_t runStructParameter(void) {
+    PointStructParameter a = { .x = 9U, .y = 1U };
     walkField(a);
     if (a.x != 3) {
         return 1U;
     }
-    Point b = { .x = 9U, .y = 1U };
+    PointStructParameter b = { .x = 9U, .y = 1U };
     walkFieldStatement(b);
     if (b.x != 3) {
         return 2U;
     }
-    if (sink != 3) {
+    if (sinkStructParameter != 3) {
         return 3U;
     }
     return 0U;

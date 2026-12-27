@@ -1,12 +1,12 @@
 // test-error
 // An enum's own name and a scope's are no variables, and neither is a member
 // its enum does not have
-enum Color {
+enum ColorOr {
     RED,
     GREEN
 }
 
-scope Motor {
+scope MotorOr {
     public enum Mode {
         SLOW,
         FAST
@@ -17,35 +17,35 @@ scope Motor {
 
     public void change() {
         this.Mode <- 1;
-        global.Motor <- 1;
+        global.MotorOr <- 1;
         this.Mode.NOPE <- this.Mode.FAST;
     }
 }
 
-u32 main() {
-    Color <- 1;
-    Color +<- 1;
-    Color[0, 2] <- 1;
-    Color.NOPE <- Color.RED;
-    Color.NOPE[0] <- true;
-    Motor <- 1;
-    Motor[0] <- true;
-    Motor.Mode <- 1;
-    Motor.Mode.NOPE <- Motor.Mode.FAST;
-    for (mut u32 i <- 0; i < 2; Motor <- 1) {
+u32 entryOr() {
+    ColorOr <- 1;
+    ColorOr +<- 1;
+    ColorOr[0, 2] <- 1;
+    ColorOr.NOPE <- ColorOr.RED;
+    ColorOr.NOPE[0] <- true;
+    MotorOr <- 1;
+    MotorOr[0] <- true;
+    MotorOr.Mode <- 1;
+    MotorOr.Mode.NOPE <- MotorOr.Mode.FAST;
+    for (mut u32 i <- 0; i < 2; MotorOr <- 1) {
         i +<- 1;
     }
 
     // Stays silent: a scope's variables, and a local that shares its name with
     // an enum or a scope
-    Motor.speed <- 1;
-    Motor.speed[0, 2] <- 1;
-    Motor.mode <- Motor.Mode.FAST;
-    mut u32 Color <- 1;
-    Color <- 2;
-    Color[0, 2] <- 1;
-    mut u32 Motor <- 1;
-    Motor <- 2;
-    Motor[0] <- true;
-    return Color + Motor;
+    MotorOr.speed <- 1;
+    MotorOr.speed[0, 2] <- 1;
+    MotorOr.mode <- MotorOr.Mode.FAST;
+    mut u32 ColorOr <- 1;
+    ColorOr <- 2;
+    ColorOr[0, 2] <- 1;
+    mut u32 MotorOr <- 1;
+    MotorOr <- 2;
+    MotorOr[0] <- true;
+    return ColorOr + MotorOr;
 }

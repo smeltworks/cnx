@@ -13,5 +13,5 @@
 #include <stdint.h>
 
 void complement(void) {
-    val = static_cast<uint16_t>(~val);
+    valValues = static_cast<uint16_t>(~valValues);
 }

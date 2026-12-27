@@ -1,39 +1,39 @@
 // test-execution
 // test-adr: 036
-// Issue #1175: dimensions that name LIB_N, which is two includes away, through dim-mid.cnx. One fixture covers all
+// Issue #1175: dimensions that name LIB_NDim, which is two includes away, through dim-mid.cnx. One fixture covers all
 // four declaration contexts: a global, a function's local, a scope member, and a
 // scope method's local. Each folds to the same number in the .c and the .h.
 // Three are shapes the old two-operand pattern table could not fold
-// (parentheses, three operands, a shift); `LIB_N * 3` is one it could, kept as a
+// (parentheses, three operands, a shift); `LIB_NDim * 3` is one it could, kept as a
 // guard that the new evaluator still binds it.
 
 #include "dim-mid.cnx"
 
-u8[(LIB_N + 1)] shared;
+u8[(LIB_NDim + 1)] sharedCrossTransitive;
 
-scope Store {
-    u8[LIB_N - 2 + 1] slots;
+scope StoreCrossTransitive {
+    u8[LIB_NDim - 2 + 1] slots;
 
     public u32 slotCount() {
         return this.slots.type_element_count;
     }
 
     public u32 scratchCount() {
-        u8[LIB_N * 3] scratch;
+        u8[LIB_NDim * 3] scratch;
         return scratch.type_element_count;
     }
 }
 
-u32 main() {
-    u8[LIB_N << 1] local;
-    if (shared.type_element_count != 5) {
+u32 runCrossTransitive() {
+    u8[LIB_NDim << 1] local;
+    if (sharedCrossTransitive.type_element_count != 5) {
         return 1;
     }
     if (local.type_element_count != 8) {
         return 2;
     }
-    u32 slots <- Store.slotCount();
-    u32 scratch <- Store.scratchCount();
+    u32 slots <- StoreCrossTransitive.slotCount();
+    u32 scratch <- StoreCrossTransitive.scratchCount();
     if (slots != 3) {
         return 3;
     }

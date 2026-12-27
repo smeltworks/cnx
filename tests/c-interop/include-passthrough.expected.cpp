@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "include-passthrough.test.hpp"
+
 // test-execution
 // ADR-010: C Interoperability - Include passthrough
 // Tests: #include directives pass through to generated C
@@ -12,6 +14,6 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runPassthrough(void) {
     return 0U;
 }

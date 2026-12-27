@@ -4,23 +4,23 @@
 // ADR-072, E0931: a register instance's address is resolved at compile time.
 // A `mut` base can change at run time, so it cannot fix an instance's address.
 
-register GpioPort {
+register GpioPortConstant {
     0x00 rw u32 DR,
 }
 
-mut u32 base <- 0x401B8000;
+mut u32 baseConstant <- 0x401B8000;
 
-GpioPort GPIO1(base);
+GpioPortConstant GPIO1Constant(baseConstant);
 
-scope Board {
-    GpioPort PORT(base);
+scope BoardConstant {
+    GpioPortConstant PORT(baseConstant);
 }
 
 // Negative control: a constant base is an address
-u32 FIXED <- 0x401BC000;
-GpioPort GPIO2(FIXED + 0x10);
+u32 FIXEDConstant <- 0x401BC000;
+GpioPortConstant GPIO2Constant(FIXEDConstant + 0x10);
 
-void main() {
-    GPIO1.DR <- 1;
-    GPIO2.DR <- 1;
+void entryConstant() {
+    GPIO1Constant.DR <- 1;
+    GPIO2Constant.DR <- 1;
 }

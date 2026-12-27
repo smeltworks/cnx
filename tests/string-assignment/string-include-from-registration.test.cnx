@@ -27,7 +27,7 @@ void setIt(mut string<8> s) {
     s <- "hi";
 }
 
-u32 main() {
+u32 runRegistration() {
     mut string<8> local <- "ab";
     setIt(local);
     if (local.value_char_count != 2) {

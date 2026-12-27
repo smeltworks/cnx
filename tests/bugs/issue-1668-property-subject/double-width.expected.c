@@ -9,12 +9,12 @@
 // the same for the variable and for a field. On a target whose `double` is
 // 32 bits the variable said 64 (a width from the C spelling) and the field
 // said 32 (the typer's, from the target).
-#include "prop.h"
+#include "../../../../../../tests/bugs/issue-1668-property-subject/prop.h"
 
 
 #include <stdint.h>
 
-void measure(void) {
+void measureDouble(void) {
     const uint32_t variable = 32;
     const uint32_t field = 32;
 }

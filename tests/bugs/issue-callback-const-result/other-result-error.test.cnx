@@ -4,7 +4,7 @@
 // returns the one is no function that returns the other, either way round.
 #include "names.h"
 
-u32 main() {
+u32 entryOther() {
     mut u32 total <- use_label(names_buffer);
     total +<- use_buffer(names_label);
     total +<- use_label(names_label);

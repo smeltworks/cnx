@@ -52,7 +52,7 @@ void onKnob(mut knob_t k) {
     shapeWitness <- readKnob(k);
 }
 
-u32 main() {
+u32 runShapes() {
     register_buf(onBuf);
     if (shapeWitness != 7) {
         return 1;

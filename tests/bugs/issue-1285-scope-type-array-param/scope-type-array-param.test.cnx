@@ -13,7 +13,7 @@
 // them, and compares enum elements -- the paths that consume `typeName` and
 // `isStruct` downstream.
 
-scope S {
+scope SScopeType {
     struct Point {
         u32 x;
         u32 y;
@@ -82,6 +82,6 @@ scope S {
     }
 }
 
-u32 main() {
-    return S.runAll();
+u32 runScopeType() {
+    return SScopeType.runAll();
 }

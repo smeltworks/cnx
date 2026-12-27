@@ -1,14 +1,14 @@
 // test-execution
 // Tests: comments and blank lines between the items of an initializer. Each keeps
 // its place, and none of them breaks a list that fits its line (#2118)
-struct SerialPort {
+struct SerialPortCommentInitializer {
     u32 baudRate;
     u8 parity;
     u16 receiveLength;
     u16 transmitLength;
 }
 
-struct Point {
+struct PointCommentInitializer {
     u8 x;
     u8 y;
 }
@@ -37,12 +37,12 @@ u8[3] LIMITS <- [ // of all three axes
     // More axes go here
 ];
 
-u32 area(Point corner) {
+u32 areaCommentInitializer(PointCommentInitializer corner) {
     return corner.x * corner.y;
 }
 
-u32 main() {
-    SerialPort port <- {
+u32 runCommentInitializer() {
+    SerialPortCommentInitializer port <- {
         // Line
         baudRate: 115200,
         parity: 0, // none
@@ -66,7 +66,10 @@ u32 main() {
         return 4;
     }
 
-    Point[2] corners <- [{ x: 1, y: 2 }, { x: 3 /* right */, y: 4 }]; // they fit the line
+    PointCommentInitializer[2] corners <- [
+        { x: 1, y: 2 },
+        { x: 3 /* right */, y: 4 }
+    ]; // they fit the line
     if (corners[0].y != 2 || corners[1].x != 3) {
         return 5;
     }
@@ -76,14 +79,14 @@ u32 main() {
         return 6;
     }
 
-    Point corner <-
+    PointCommentInitializer corner <-
         // Below the arrow the whole initializer is indented
         {
             x: 5,
             // Down
             y: 6
         };
-    u32 covered <- area(corner);
+    u32 covered <- areaCommentInitializer(corner);
     if (covered != 30) {
         return 7;
     }

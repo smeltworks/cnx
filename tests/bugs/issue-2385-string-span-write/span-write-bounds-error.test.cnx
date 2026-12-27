@@ -7,13 +7,13 @@
 // NEGATIVE CONTROL -- the last character, a range ending at it, and a byte
 // that fits are accepted.
 
-mut string<8> s;
+mut string<8> sSpan;
 
-void main() {
-    s[7] <- 'x';
-    s[6, 2] <- "xy";
-    s[0] <- 255;
-    s[8] <- 'x';
-    s[7, 2] <- "xy";
-    s[0] <- 300;
+void entrySpan() {
+    sSpan[7] <- 'x';
+    sSpan[6, 2] <- "xy";
+    sSpan[0] <- 255;
+    sSpan[8] <- 'x';
+    sSpan[7, 2] <- "xy";
+    sSpan[0] <- 300;
 }

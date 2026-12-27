@@ -1,10 +1,10 @@
-8:22 error[E0982]: 'scale' takes 2 arguments, not 1
+8:22 error[E0982]: 'scaleCounted' takes 2 arguments, not 1
        help: Pass one argument for each of its parameters: 'value', 'factor'.
-9:22 error[E0982]: 'offset' takes 1 argument, not 2
+9:22 error[E0982]: 'offsetBase' takes 1 argument, not 2
        help: Pass one argument for each of its parameters: 'value'.
-16:18 error[E0982]: 'scale' takes 2 arguments, not 1
+16:18 error[E0982]: 'scaleCounted' takes 2 arguments, not 1
        help: Pass one argument for each of its parameters: 'value', 'factor'.
-17:19 error[E0982]: 'offset' takes 1 argument, not 0
+17:19 error[E0982]: 'offsetBase' takes 1 argument, not 0
        help: Pass one argument for each of its parameters: 'value'.
 18:18 error[E0982]: 'speed' takes 1 argument, not 2
        help: Pass one argument for each of its parameters: 'gear'.

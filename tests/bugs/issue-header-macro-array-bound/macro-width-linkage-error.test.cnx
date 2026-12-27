@@ -5,7 +5,7 @@
 // though the .hpp then defines macros of 4, so cnx reads neither (#2546).
 #include "lib/wlinked.hpp"
 
-void main() {
+void entryWidthLinkage() {
     lreg.mode <- 1;
     lreg.kind <- 1;
 }

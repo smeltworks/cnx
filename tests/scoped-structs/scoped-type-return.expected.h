@@ -13,17 +13,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Geometry__Point {
+typedef struct GeometryTypeReturn__Point {
     int32_t x;
     int32_t y;
-} Geometry__Point;
+} GeometryTypeReturn__Point;
 
 /* Function prototypes */
-Geometry__Point Geometry__makePoint(const int32_t x, const int32_t y);
-Geometry__Point Geometry__origin(void);
-Geometry__Point Geometry__midpoint(const Geometry__Point* a, const Geometry__Point* b);
-void movePoint(Geometry__Point* p, const int32_t dx, const int32_t dy);
-Geometry__Point createPoint(const int32_t x, const int32_t y);
+GeometryTypeReturn__Point GeometryTypeReturn__makePoint(const int32_t x, const int32_t y);
+GeometryTypeReturn__Point GeometryTypeReturn__origin(void);
+GeometryTypeReturn__Point GeometryTypeReturn__midpoint(const GeometryTypeReturn__Point* a, const GeometryTypeReturn__Point* b);
+void movePointTypeReturn(GeometryTypeReturn__Point* p, const int32_t dx, const int32_t dy);
+GeometryTypeReturn__Point createPoint(const int32_t x, const int32_t y);
+uint32_t runTypeReturn(void);
 
 #ifdef __cplusplus
 }

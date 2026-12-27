@@ -3,15 +3,17 @@
  * A safer C for embedded systems
  */
 
+#include "template-arg.test.hpp"
+
 // test-execution
 // test-cpp-only
 // #1791 review: a C++ template argument is written by name, so a const it
 // names keeps its declaration even when its other use is a dimension.
-#include "Pool.hpp"
+#include "../../../../../../tests/bugs/issue-1791-folded-local-const/Pool.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runTemplateArg(void) {
     const uint32_t N = 4U;
     uint8_t mirror[4] = {0U, 0U, 0U, 0U};
     mirror[0] = 1U;

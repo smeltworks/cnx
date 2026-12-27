@@ -14,34 +14,35 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeKnown__Idle = 0,
+    ModeKnown__Run = 1,
+    ModeKnown__Fault = 2
+} ModeKnown;
 typedef enum {
-    Level__Low = 0,
-    Level__High = 1,
-    Level__Peak = 2
-} Level;
+    LevelKnown__Low = 0,
+    LevelKnown__High = 1,
+    LevelKnown__Peak = 2
+} LevelKnown;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlKnown
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
-/* Bitmap: Dual
+typedef uint8_t ControlKnown;
+/* Bitmap: DualKnown
  *   MODE: bits 0-1 (2 bits)
  *   LEVEL: bits 2-3 (2 bits)
  *   COUNT: bits 4-7 (4 bits)
  */
-typedef uint8_t Dual;
+typedef uint8_t DualKnown;
 
 /* External variables */
-extern const Control STATIC_CONTROL;
+extern const ControlKnown STATIC_CONTROLKnown;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
+uint8_t atRunTimeKnown(const uint8_t value);
+uint32_t runKnown(void);
 
 #ifdef __cplusplus
 }

@@ -25,7 +25,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 }
 
 // ADR-045: Test string concatenation with literal
-void test(void) {
+void testConcatLiteral(void) {
     const char greeting[33] = "Hello";
     char result[65] = "";
     cnx_string_copy(result, greeting, 64U);

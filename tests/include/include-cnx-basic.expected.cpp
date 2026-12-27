@@ -3,16 +3,18 @@
  * A safer C for embedded systems
  */
 
+#include "include-cnx-basic.test.hpp"
+
 // test-execution
 // test-adr: 010
 // ADR-010: C Interoperability - Include cnx files
 // Tests: #include <file.cnx> transpiles to #include <file.h>
-#include <helper-types.hpp>
+#include <include/helper-types.hpp>
 
 #include <stdint.h>
 
-int main(void) {
-    Point p = {};
+uint32_t runIncludeBasic(void) {
+    PointTypes p = {};
     p.x = 10;
     p.y = 20;
     return 0U;

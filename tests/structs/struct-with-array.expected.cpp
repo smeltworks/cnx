@@ -9,7 +9,7 @@
 // Tests: array fields inside structs
 /* Scope: StructWithArray */
 
-int main(void) {
+void entryWithArray(void) {
     StructWithArray__Buffer buf = {};
     buf.len = 0U;
     buf.data[0] = 0x41U;

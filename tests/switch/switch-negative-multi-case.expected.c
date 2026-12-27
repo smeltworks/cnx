@@ -10,7 +10,7 @@
 // test-execution
 // Issue #107: Negative Case Labels with Multi-Case Syntax
 // Tests: negative literals with || syntax for multiple case labels
-int32_t result = 0;
+int32_t resultMultiCase = 0;
 
 // Test multiple negative cases grouped together
 void testNegativeGroup(const int8_t val) {
@@ -18,33 +18,33 @@ void testNegativeGroup(const int8_t val) {
         case -3:
         case -2:
         case -1: {
-            result = 1;
+            resultMultiCase = 1;
             break;
         }
         case -128:
         case -127:
         case -126: {
-            result = 2;
+            resultMultiCase = 2;
             break;
         }
         case 0: {
-            result = 3;
+            resultMultiCase = 3;
             break;
         }
         case 1:
         case 2:
         case 3: {
-            result = 4;
+            resultMultiCase = 4;
             break;
         }
         case 125:
         case 126:
         case 127: {
-            result = 5;
+            resultMultiCase = 5;
             break;
         }
         default: {
-            result = 99;
+            resultMultiCase = 99;
             break;
         }
     }
@@ -55,22 +55,22 @@ void testMixedGroup(const int16_t val) {
     switch (val) {
         case -100:
         case 100: {
-            result = 10;
+            resultMultiCase = 10;
             break;
         }
         case -1:
         case 0:
         case 1: {
-            result = 11;
+            resultMultiCase = 11;
             break;
         }
         case -32768:
         case 32767: {
-            result = 12;
+            resultMultiCase = 12;
             break;
         }
         default: {
-            result = 99;
+            resultMultiCase = 99;
             break;
         }
     }
@@ -82,26 +82,26 @@ void testNegativeHexGroup(const int32_t val) {
         case -0x10:
         case -0x20:
         case -0x30: {
-            result = 20;
+            resultMultiCase = 20;
             break;
         }
         case -0xFF:
         case -0x100: {
-            result = 21;
+            resultMultiCase = 21;
             break;
         }
         case 0x00: {
-            result = 22;
+            resultMultiCase = 22;
             break;
         }
         default: {
-            result = 99;
+            resultMultiCase = 99;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runMultiCase(void) {
     const int8_t neg1 = -1;
     const int8_t neg2 = -2;
     const int8_t neg3 = -3;
@@ -117,59 +117,59 @@ int main(void) {
     const int8_t pos127 = 127;
     const int8_t other = 50;
     testNegativeGroup(neg1);
-    if (result != 1) {
+    if (resultMultiCase != 1) {
         return 1U;
     }
     testNegativeGroup(neg2);
-    if (result != 1) {
+    if (resultMultiCase != 1) {
         return 2U;
     }
     testNegativeGroup(neg3);
-    if (result != 1) {
+    if (resultMultiCase != 1) {
         return 3U;
     }
     testNegativeGroup(neg128);
-    if (result != 2) {
+    if (resultMultiCase != 2) {
         return 4U;
     }
     testNegativeGroup(neg127);
-    if (result != 2) {
+    if (resultMultiCase != 2) {
         return 5U;
     }
     testNegativeGroup(neg126);
-    if (result != 2) {
+    if (resultMultiCase != 2) {
         return 6U;
     }
     testNegativeGroup(zero);
-    if (result != 3) {
+    if (resultMultiCase != 3) {
         return 7U;
     }
     testNegativeGroup(pos1);
-    if (result != 4) {
+    if (resultMultiCase != 4) {
         return 8U;
     }
     testNegativeGroup(pos2);
-    if (result != 4) {
+    if (resultMultiCase != 4) {
         return 9U;
     }
     testNegativeGroup(pos3);
-    if (result != 4) {
+    if (resultMultiCase != 4) {
         return 10U;
     }
     testNegativeGroup(pos125);
-    if (result != 5) {
+    if (resultMultiCase != 5) {
         return 11U;
     }
     testNegativeGroup(pos126);
-    if (result != 5) {
+    if (resultMultiCase != 5) {
         return 12U;
     }
     testNegativeGroup(pos127);
-    if (result != 5) {
+    if (resultMultiCase != 5) {
         return 13U;
     }
     testNegativeGroup(other);
-    if (result != 99) {
+    if (resultMultiCase != 99) {
         return 14U;
     }
     const int16_t neg100 = -100;
@@ -181,35 +181,35 @@ int main(void) {
     const int16_t maxI16 = 32767;
     const int16_t otherI16 = 500;
     testMixedGroup(neg100);
-    if (result != 10) {
+    if (resultMultiCase != 10) {
         return 15U;
     }
     testMixedGroup(pos100);
-    if (result != 10) {
+    if (resultMultiCase != 10) {
         return 16U;
     }
     testMixedGroup(negOneI16);
-    if (result != 11) {
+    if (resultMultiCase != 11) {
         return 17U;
     }
     testMixedGroup(zeroI16);
-    if (result != 11) {
+    if (resultMultiCase != 11) {
         return 18U;
     }
     testMixedGroup(posOneI16);
-    if (result != 11) {
+    if (resultMultiCase != 11) {
         return 19U;
     }
     testMixedGroup(minI16);
-    if (result != 12) {
+    if (resultMultiCase != 12) {
         return 20U;
     }
     testMixedGroup(maxI16);
-    if (result != 12) {
+    if (resultMultiCase != 12) {
         return 21U;
     }
     testMixedGroup(otherI16);
-    if (result != 99) {
+    if (resultMultiCase != 99) {
         return 22U;
     }
     const int32_t neg16 = -16;
@@ -220,31 +220,31 @@ int main(void) {
     const int32_t zeroI32 = 0;
     const int32_t otherI32 = 1000;
     testNegativeHexGroup(neg16);
-    if (result != 20) {
+    if (resultMultiCase != 20) {
         return 23U;
     }
     testNegativeHexGroup(neg32);
-    if (result != 20) {
+    if (resultMultiCase != 20) {
         return 24U;
     }
     testNegativeHexGroup(neg48);
-    if (result != 20) {
+    if (resultMultiCase != 20) {
         return 25U;
     }
     testNegativeHexGroup(neg255);
-    if (result != 21) {
+    if (resultMultiCase != 21) {
         return 26U;
     }
     testNegativeHexGroup(neg256);
-    if (result != 21) {
+    if (resultMultiCase != 21) {
         return 27U;
     }
     testNegativeHexGroup(zeroI32);
-    if (result != 22) {
+    if (resultMultiCase != 22) {
         return 28U;
     }
     testNegativeHexGroup(otherI32);
-    if (result != 99) {
+    if (resultMultiCase != 99) {
         return 29U;
     }
     return 0U;

@@ -14,10 +14,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t digit;
+extern uint8_t digitStoresDirect;
 
 /* Function prototypes */
-uint32_t stores(const uint8_t raw);
+uint32_t storesStoresDirect(const uint8_t rawArray);
+uint32_t runStoresDirect(void);
 
 #ifdef __cplusplus
 }

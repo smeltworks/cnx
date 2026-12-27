@@ -1,8 +1,8 @@
 // test-cpp-only
 #include "Config.cnx"
 
-scope CommandHandler {
-    public u8 setValue(mut Config cfg, u32 val) {
+scope CommandHandlerComm {
+    public u8 setValue(mut ConfigPrivateConfig cfg, u32 val) {
         cfg.value <- val;
         return 0;
     }

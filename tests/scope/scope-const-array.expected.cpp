@@ -63,7 +63,7 @@ uint16_t ArrayTest__sumFirstTwo(void) {
     return cnx_clamp_add_u16(ArrayTest__VALUES[0U], ArrayTest__VALUES[1U]);
 }
 
-int main(void) {
+uint32_t runScopeConstArray(void) {
     const uint16_t val0 = ArrayTest__getValueAt(0U);
     if (val0 != 10) {
         return 1U;

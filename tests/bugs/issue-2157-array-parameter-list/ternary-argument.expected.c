@@ -14,16 +14,16 @@
 
 #include <stdint.h>
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `table` emitted as `peak__table` (a plain `table` would hide the file-scope `table` for the rest of its scope, so `global.table` would reach the local). */
-uint8_t peak(const uint8_t peak__table[4]) {
-    return peak__table[3U];
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `tableTernaryArgument` emitted as `peak__tableTernaryArgument` (a plain `tableTernaryArgument` would hide the file-scope `tableTernaryArgument` for the rest of its scope, so `global.tableTernaryArgument` would reach the local). */
+uint8_t peak(const uint8_t peak__tableTernaryArgument[4]) {
+    return peak__tableTernaryArgument[3U];
 }
 
-uint8_t corner(const uint8_t grid[2][2]) {
+uint8_t cornerTernaryArgument(const uint8_t grid[2][2]) {
     return grid[1U][1U];
 }
 
-uint8_t viaCallback(peak_fp cb, const uint8_t a[4], const uint8_t b[4]) {
+uint8_t viaCallbackTernaryArgument(peak_fp cb, const uint8_t a[4], const uint8_t b[4]) {
     return cb((a[0U] < b[0U]) ? a : b);
 }
 
@@ -31,23 +31,23 @@ const uint8_t lowGear[4] = {10U, 20U, 30U, 40U};
 
 const uint8_t highGear[4] = {50U, 60U, 70U, 80U};
 
-const uint8_t table[2][4] = {{1U, 2U, 3U, 4U}, {5U, 6U, 7U, 8U}};
+const uint8_t tableTernaryArgument[2][4] = {{1U, 2U, 3U, 4U}, {5U, 6U, 7U, 8U}};
 
-const uint8_t one[2][2] = {{1U, 2U}, {3U, 4U}};
+const uint8_t oneTernaryArgument[2][2] = {{1U, 2U}, {3U, 4U}};
 
-const uint8_t two[2][2] = {{5U, 6U}, {7U, 8U}};
+const uint8_t twoTernaryArgument[2][2] = {{5U, 6U}, {7U, 8U}};
 
 const Gears gears = { .low = {1U, 1U, 1U, 9U}, .high = {2U, 2U, 2U, 8U} };
 
-int main(void) {
+uint32_t runTernaryArgument(void) {
     const uint8_t gear = lowGear[0U] / 5U;
     const uint8_t high = peak((gear > 1) ? highGear : lowGear);
     const uint8_t low = peak((gear > 5) ? highGear : lowGear);
-    const uint32_t sum = sumFour((gear > 5) ? highGear : lowGear);
+    const uint32_t sum = sumFourReaders((gear > 5) ? highGear : lowGear);
     const uint8_t member = peak((gear > 1) ? gears.high : gears.low);
-    const uint8_t row = peak((gear > 1) ? table[1U] : table[0U]);
-    const uint8_t square = corner((gear > 1) ? two : one);
-    const uint8_t called = viaCallback(peak, lowGear, highGear);
+    const uint8_t row = peak((gear > 1) ? tableTernaryArgument[1U] : tableTernaryArgument[0U]);
+    const uint8_t square = cornerTernaryArgument((gear > 1) ? twoTernaryArgument : oneTernaryArgument);
+    const uint8_t called = viaCallbackTernaryArgument(peak, lowGear, highGear);
     if (high != 80) {
         return 1U;
     }

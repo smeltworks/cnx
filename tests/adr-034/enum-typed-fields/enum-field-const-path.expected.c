@@ -52,7 +52,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeConstPath[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -70,53 +70,53 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 
 // test-execution
 // test-adr: 034
-// A bitmap const read through a scope (`Dev.BASE`) is a constant, as a bare
+// A bitmap const read through a scope (`DevConstPath.BASEConstPath`) is a constant, as a bare
 // one is: the fold binds the name by the walk every constant fold reads, so
 // an operation on it is judged at compile time and a static initializer is
-// written as its value. Before, only a bare name was read, so `Dev.BASE + 1`
+// written as its value. Before, only a bare name was read, so `DevConstPath.BASEConstPath + 1`
 // at file scope emitted a call to the field clamp, which C rejects there.
 // An element of a const array and a field of a const struct are read by no
 // constant fold yet (#2683), so in a function their operation is clamped
-// at run time: `LIST[0] + 2` would put 3, no Mode, in MODE and is clamped
+// at run time: `LISTConstPath[0] + 2` would put 3, no Mode, in MODE and is clamped
 // to Fault. A field of a bitmap const is no constant either: `BASE.COUNT +
 // 2` is 1 + 2, which puts 3 in MODE, clamped to Fault, and not BASE + 2.
-// TODO(#2683): `LIST[0] + 2` and `held.c + 2` are E0428 once the evaluator
+// TODO(#2683): `LISTConstPath[0] + 2` and `heldConstPath.c + 2` are E0428 once the evaluator
 // reads an element and a field.
 // NEGATIVE CONTROL: the bare const reads the same value as the scope's.
-/* Scope: Dev */
-const Control Dev__BASE = 0x04;
+/* Scope: DevConstPath */
+const ControlConstPath DevConstPath__BASEConstPath = 0x04;
 
-const Control BASE = 0x04;
+const ControlConstPath BASEConstPath = 0x04;
 
-const Control viaScope = 0x5U;
+const ControlConstPath viaScopeConstPath = 0x5U;
 
-const Control viaBare = 0x5U;
+const ControlConstPath viaBareConstPath = 0x5U;
 
-const Control LIST[2] = {0x05, 0x04};
+const ControlConstPath LISTConstPath[2] = {0x05, 0x04};
 
-const Holder held = { .c = 0x05 };
+const HolderConstPath heldConstPath = { .c = 0x05 };
 
-int main(void) {
-    if (viaScope != 0x05) {
+uint32_t runConstPath(void) {
+    if (viaScopeConstPath != 0x05) {
         return 1U;
     }
-    const Control local = cnx_clamp_add_u8(Dev__BASE, 2);
+    const ControlConstPath local = cnx_clamp_add_u8(DevConstPath__BASEConstPath, 2);
     if (local != 0x06) {
         return 2U;
     }
-    const Control viaIndex = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(LIST[0U], 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const ControlConstPath viaIndex = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(LISTConstPath[0U], 2), 0x3U, 0U, cnx_enum_runs_ModeConstPath, 2U);
     if (viaIndex != 0x06) {
         return 3U;
     }
-    const Control viaField = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(held.c, 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const ControlConstPath viaField = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(heldConstPath.c, 2), 0x3U, 0U, cnx_enum_runs_ModeConstPath, 2U);
     if (viaField != 0x06) {
         return 4U;
     }
-    const Control fromField = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(((BASE >> 2) & 0x3FU), 2), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const ControlConstPath fromField = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(((BASEConstPath >> 2) & 0x3FU), 2), 0x3U, 0U, cnx_enum_runs_ModeConstPath, 2U);
     if (fromField != 0x02) {
         return 6U;
     }
-    if (viaBare != viaScope) {
+    if (viaBareConstPath != viaScopeConstPath) {
         return 5U;
     }
     return 0U;

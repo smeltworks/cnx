@@ -3,6 +3,6 @@
 
 /* This comment has /* nested block marker */
 
-u32 main() {
+u32 entryBlock() {
     return 0;
 }

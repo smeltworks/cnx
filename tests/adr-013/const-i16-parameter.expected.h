@@ -15,6 +15,7 @@ extern "C" {
 /* Function prototypes */
 int16_t readConstI16(const int16_t value);
 int16_t absConstI16(const int16_t value);
+uint32_t runI16Parameter(void);
 
 #ifdef __cplusplus
 }

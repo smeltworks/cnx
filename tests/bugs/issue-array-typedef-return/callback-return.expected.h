@@ -13,18 +13,19 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*give_fp)(uint8_t cnx_return[4]);
+typedef void (*giveRetu_fp)(uint8_t cnx_return[4]);
 
 /* Struct definitions */
-typedef struct Holder {
-    give_fp source;
-} Holder;
+typedef struct HolderRetu {
+    giveRetu_fp source;
+} HolderRetu;
 
 /* Function prototypes */
-void give(uint8_t cnx_return[4]);
-uint8_t firstOf(const Holder* h);
+void giveRetu(uint8_t cnx_return[4]);
+uint8_t firstOfRetu(const HolderRetu* h);
+uint32_t runRetu(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Holder Holder_init(void);
+HolderRetu HolderRetu_init(void);
 
 #ifdef __cplusplus
 }

@@ -11,17 +11,17 @@
 
 #include <stdint.h>
 
-uint32_t classify(const EStatus status) {
+uint32_t classifyFile(const EStatusCross status) {
     switch (status) {
-        case EStatus__PENDING: {
+        case EStatusCross__PENDING: {
             return 1U;
             break;
         }
-        case EStatus__ACTIVE: {
+        case EStatusCross__ACTIVE: {
             return 2U;
             break;
         }
-        case EStatus__COMPLETED: {
+        case EStatusCross__COMPLETED: {
             return 3U;
             break;
         }

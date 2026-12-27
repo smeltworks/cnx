@@ -8,13 +8,13 @@
 // test-cpp-only
 // Tests: Edge cases for C++ namespace function calls (Issue #516)
 // Comprehensive regression prevention tests
-#include "CppNamespace.hpp"
+#include "../../../../../tests/issue-516/CppNamespace.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>
 
 // Global variable with namespace type
-SeaDash::Parse::ParseResult globalResult = {};
+SeaDash::Parse::ParseResult globalResultEdge = {};
 
 /* Scope: EdgeCases */
 static SeaDash::Config EdgeCases__scopeConfig = {};
@@ -39,7 +39,7 @@ void EdgeCases__testMultipleCallsInSequence(void) {
 }
 
 void EdgeCases__testGlobalPrefixStillWorks(void) {
-    globalResult = SeaDash::Parse::parse("global", ',');
+    globalResultEdge = SeaDash::Parse::parse("global", ',');
 }
 
 void EdgeCases__testThisMemberWithNamespaceType(void) {

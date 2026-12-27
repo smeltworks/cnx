@@ -8,11 +8,15 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import TestPlace from "../runner/TestPlace";
 import TargetMatrix from "../TargetMatrix";
+import type IWrittenFile from "../types/IWrittenFile";
 import GeneratedFiles from "../validate-c/GeneratedFiles";
 import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 
 const matrix = new TargetMatrix(NodeFileSystem.instance);
+/** The include folder that the test runner gives every run of cnx's tests */
+const SHARED = TestPlace.REPOSITORY.sharedInclude;
 
 describe("GeneratedFiles", () => {
   let dir: string;
@@ -28,6 +32,17 @@ describe("GeneratedFiles", () => {
       const path = join(dir, `${name}.test.${extension}`);
       writeFileSync(path, text, "utf-8");
       return path;
+    });
+  }
+
+  /** As the test runner lists them: each with the `.cnx` that it is of. */
+  function written(
+    paths: readonly string[],
+    folders: readonly string[] = [],
+  ): IWrittenFile[] {
+    return paths.map((path) => {
+      const source = path.replace(/\.(?:c|cpp)$/, ".cnx");
+      return { path, source, folders };
     });
   }
 
@@ -51,7 +66,11 @@ describe("GeneratedFiles", () => {
         c: "int x; // See Skep::rob() and carafe<int>.\n",
       }),
     ];
-    const { files, report } = GeneratedFiles.read(paths, matrix.catalog);
+    const { files, report } = GeneratedFiles.read(
+      written(paths),
+      matrix.catalog,
+      SHARED,
+    );
     expect(report).toEqual({ failures: [], skipped: [] });
     expect(files).toMatchObject([
       {
@@ -80,9 +99,11 @@ describe("GeneratedFiles", () => {
     const paths = ["// test-no-target\n", ""].flatMap((marker, index) =>
       program(`number-${index}`, `${marker}void main() { }`, { c: "int x;\n" }),
     );
-    const names = GeneratedFiles.read(paths, matrix.catalog).files.map((file) =>
-      TargetMatrix.cellName(file.compiler.row),
-    );
+    const names = GeneratedFiles.read(
+      written(paths),
+      matrix.catalog,
+      SHARED,
+    ).files.map((file) => TargetMatrix.cellName(file.compiler.row));
     expect(names).toEqual(["cortex-m7", TargetMatrix.HOST]);
   });
 
@@ -92,27 +113,27 @@ describe("GeneratedFiles", () => {
       "// test-transpile-only\n// test-uncompilable\nvoid main() { }",
       { c: "int x;\n" },
     );
-    expect(GeneratedFiles.read(paths, matrix.catalog).files).toMatchObject([
-      { path: paths[0], uncompilable: true },
-    ]);
+    expect(
+      GeneratedFiles.read(written(paths), matrix.catalog, SHARED).files,
+    ).toMatchObject([{ path: paths[0], uncompilable: true }]);
   });
 
   it("does not mark a transpile-only fixture uncompilable by itself", () => {
     const paths = program("marked", "// test-transpile-only\nvoid main() { }", {
       c: "int x;\n",
     });
-    expect(GeneratedFiles.read(paths, matrix.catalog).files).toMatchObject([
-      { path: paths[0], uncompilable: false },
-    ]);
+    expect(
+      GeneratedFiles.read(written(paths), matrix.catalog, SHARED).files,
+    ).toMatchObject([{ path: paths[0], uncompilable: false }]);
   });
 
   it("does not excuse a marker without test-transpile-only", () => {
     const paths = program("marked", "// test-uncompilable\nvoid main() { }", {
       c: "int x;\n",
     });
-    expect(GeneratedFiles.read(paths, matrix.catalog).files).toMatchObject([
-      { path: paths[0], uncompilable: false },
-    ]);
+    expect(
+      GeneratedFiles.read(written(paths), matrix.catalog, SHARED).files,
+    ).toMatchObject([{ path: paths[0], uncompilable: false }]);
   });
 
   it("takes the include folders of the fixture's project", () => {
@@ -127,9 +148,20 @@ describe("GeneratedFiles", () => {
     mkdirSync(join(dir, "vendor"));
     writeFileSync(join(dir, "vendor/board.h"), "int board(void);\n");
     const paths = program("database", "void main() { }", { c: "int x;\n" });
-    expect(GeneratedFiles.read(paths, matrix.catalog).files).toMatchObject([
-      { path: paths[0], includeDirs: [join(dir, "vendor")] },
-    ]);
+    expect(
+      GeneratedFiles.read(written(paths), matrix.catalog, SHARED).files,
+    ).toMatchObject([{ path: paths[0], includeDirs: [join(dir, "vendor")] }]);
+  });
+
+  it("keeps the folders that the test runner lists a file with apart", () => {
+    const paths = program("listed", "void main() { }", { c: "int x;\n" });
+    const folders = [join(dir, "sources"), join(dir, "program")];
+    const { files } = GeneratedFiles.read(
+      written(paths, folders),
+      matrix.catalog,
+      SHARED,
+    );
+    expect(files).toMatchObject([{ path: paths[0], includeDirs: [], folders }]);
   });
 
   // Every tool passes such a file in C++, and all but MISRA in C
@@ -142,8 +174,9 @@ describe("GeneratedFiles", () => {
     const source = "// test-transpile-only\nvoid main() { }";
     const [empty, full] = program("one", source, { cpp: text, c: "int x;\n" });
     const { files, report } = GeneratedFiles.read(
-      [empty!, full!],
+      written([empty!, full!]),
       matrix.catalog,
+      SHARED,
     );
     expect(files.map((file) => file.path)).toEqual([full]);
     expect(report).toEqual({
@@ -157,7 +190,11 @@ describe("GeneratedFiles", () => {
   it("fails a file with no program beside it", () => {
     const path = join(dir, "orphan.test.c");
     writeFileSync(path, "int x;\n", "utf-8");
-    const { files, report } = GeneratedFiles.read([path], matrix.catalog);
+    const { files, report } = GeneratedFiles.read(
+      written([path]),
+      matrix.catalog,
+      SHARED,
+    );
     expect(files).toEqual([]);
     expect(report).toEqual({
       failures: [
@@ -186,7 +223,11 @@ describe("GeneratedFiles", () => {
       `${marker}#pragma target esp32c5\nvoid main() { }`,
       { c: "int x;\n" },
     );
-    const { files, report } = GeneratedFiles.read(paths, matrix.catalog);
+    const { files, report } = GeneratedFiles.read(
+      written(paths),
+      matrix.catalog,
+      SHARED,
+    );
     expect(files).toEqual([]);
     expect(report).toEqual({
       failures: [],

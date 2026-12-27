@@ -10,7 +10,7 @@
 // test-adr: 071
 // A `mut` C++ object calls a method that is not `const` and the write is
 // seen; a read-only one calls a `const` method. Both compile as C++.
-#include "cpp-counter.hpp"
+#include "../../../../../tests/adr-071/cpp-counter.hpp"
 
 #include <stdint.h>
 

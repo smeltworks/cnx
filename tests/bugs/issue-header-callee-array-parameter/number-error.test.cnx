@@ -4,7 +4,7 @@
 // it does called by its name. C makes a pointer of a number.
 #include "samples.h"
 
-u32 main() {
+u32 entryNumber() {
     u8[8] bytes <- [0*];
     mut u32 total <- samples_sum(5);
     if (samples.sum != C_NULL) {

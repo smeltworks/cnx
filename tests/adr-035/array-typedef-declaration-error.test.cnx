@@ -7,24 +7,24 @@
 
 // NEGATIVE CONTROL -- exactly three elements, a scalar typedef, and a string
 // that leaves room for its terminator.
-bytes_t okList <- [1, 2, 3];
-byte_t okScalar <- 5;
-name_t okName <- "abc";
+bytes_t okListTypedef <- [1, 2, 3];
+byte_t okScalarTypedef <- 5;
+name_t okNameTypedef <- "abc";
 
 // ASSERTION -- a global variable, short.
-bytes_t globalShort <- [1, 2];
+bytes_t globalShortTypedef <- [1, 2];
 
 // ASSERTION -- a global variable given a scalar.
-bytes_t globalScalar <- 5;
+bytes_t globalScalarTypedef <- 5;
 
 // ASSERTION -- a global variable given another array: file scope takes only
 // a list.
-bytes_t globalCopy <- okList;
+bytes_t globalCopyTypedef <- okListTypedef;
 
 // ASSERTION -- an array of the typedef, one row short.
-bytes_t[2] nested <- [[1, 2, 3], [4, 5]];
+bytes_t[2] nestedTypedef <- [[1, 2, 3], [4, 5]];
 
-scope Holder {
+scope HolderTypedef {
     // ASSERTION -- a scope member, short.
     bytes_t memberShort <- [1, 2];
 
@@ -34,7 +34,7 @@ scope Holder {
     }
 }
 
-void locals() {
+void localsTypedef() {
     // ASSERTION -- a local, short.
     bytes_t localShort <- [1, 2];
     // ASSERTION -- a local, long.

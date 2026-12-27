@@ -67,7 +67,7 @@ u32 testParam(AllTypes data) {
     return 0;
 }
 
-u32 main() {
+u32 runEdgeCases() {
     mut AllTypes data;
     data.field_u8 <- 1;
     data.field_u16 <- 2;

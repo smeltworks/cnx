@@ -12,80 +12,80 @@
 // test-execution
 // Tests: switch statements nested inside if/else branches
 // Coverage: Section 33.2 - Statement Nesting
-uint32_t result = 0U;
+uint32_t resultSwitchInside = 0U;
 
-int main(void) {
+uint32_t runSwitchInside(void) {
     bool cond = !false;
     uint32_t selector = 1U;
     if (cond == true) {
         switch (selector) {
                 case 0: {
-                        result = 100U;
+                        resultSwitchInside = 100U;
                         break;
                 }
                 case 1: {
-                        result = 101U;
+                        resultSwitchInside = 101U;
                         break;
                 }
                 case 2: {
-                        result = 102U;
+                        resultSwitchInside = 102U;
                         break;
                 }
                 default: {
-                        result = 199U;
+                        resultSwitchInside = 199U;
                         break;
                 }
         }
     }
-    if (result != 101) {
+    if (resultSwitchInside != 101) {
         return 1U;
     }
-    result = 0U;
+    resultSwitchInside = 0U;
     cond = !true;
     if (cond == true) {
         switch (selector) {
                 case 0: {
-                        result = 200U;
+                        resultSwitchInside = 200U;
                         break;
                 }
                 case 1: {
-                        result = 201U;
+                        resultSwitchInside = 201U;
                         break;
                 }
                 default: {
-                        result = 299U;
+                        resultSwitchInside = 299U;
                         break;
                 }
         }
     }
-    if (result != 0) {
+    if (resultSwitchInside != 0) {
         return 2U;
     }
     cond = !true;
     selector = 2U;
     if (cond == true) {
-        result = 300U;
+        resultSwitchInside = 300U;
     } else {
         switch (selector) {
                 case 0: {
-                        result = 400U;
+                        resultSwitchInside = 400U;
                         break;
                 }
                 case 1: {
-                        result = 401U;
+                        resultSwitchInside = 401U;
                         break;
                 }
                 case 2: {
-                        result = 402U;
+                        resultSwitchInside = 402U;
                         break;
                 }
                 default: {
-                        result = 499U;
+                        resultSwitchInside = 499U;
                         break;
                 }
         }
     }
-    if (result != 402) {
+    if (resultSwitchInside != 402) {
         return 3U;
     }
     cond = !false;
@@ -93,22 +93,22 @@ int main(void) {
     if (cond == true) {
         switch (selector) {
                 case 0: {
-                        result = 500U;
+                        resultSwitchInside = 500U;
                         break;
                 }
                 case 1: {
-                        result = 501U;
+                        resultSwitchInside = 501U;
                         break;
                 }
                 default: {
-                        result = 599U;
+                        resultSwitchInside = 599U;
                         break;
                 }
         }
     } else {
-        result = 999U;
+        resultSwitchInside = 999U;
     }
-    if (result != 500) {
+    if (resultSwitchInside != 500) {
         return 4U;
     }
     cond = !false;
@@ -117,78 +117,78 @@ int main(void) {
     if (cond == true) {
         switch (selA) {
                 case 0: {
-                        result = 600U;
+                        resultSwitchInside = 600U;
                         break;
                 }
                 case 1: {
-                        result = 601U;
+                        resultSwitchInside = 601U;
                         break;
                 }
                 default: {
-                        result = 699U;
+                        resultSwitchInside = 699U;
                         break;
                 }
         }
     } else {
         switch (selB) {
                 case 0: {
-                        result = 700U;
+                        resultSwitchInside = 700U;
                         break;
                 }
                 case 1: {
-                        result = 701U;
+                        resultSwitchInside = 701U;
                         break;
                 }
                 case 2: {
-                        result = 702U;
+                        resultSwitchInside = 702U;
                         break;
                 }
                 default: {
-                        result = 799U;
+                        resultSwitchInside = 799U;
                         break;
                 }
         }
     }
-    if (result != 601) {
+    if (resultSwitchInside != 601) {
         return 5U;
     }
     cond = !true;
     if (cond == true) {
         switch (selA) {
                 case 0: {
-                        result = 600U;
+                        resultSwitchInside = 600U;
                         break;
                 }
                 case 1: {
-                        result = 601U;
+                        resultSwitchInside = 601U;
                         break;
                 }
                 default: {
-                        result = 699U;
+                        resultSwitchInside = 699U;
                         break;
                 }
         }
     } else {
         switch (selB) {
                 case 0: {
-                        result = 700U;
+                        resultSwitchInside = 700U;
                         break;
                 }
                 case 1: {
-                        result = 701U;
+                        resultSwitchInside = 701U;
                         break;
                 }
                 case 2: {
-                        result = 702U;
+                        resultSwitchInside = 702U;
                         break;
                 }
                 default: {
-                        result = 799U;
+                        resultSwitchInside = 799U;
                         break;
                 }
         }
     }
-    if (result != 702) {
+    if (resultSwitchInside != 702) {
         return 6U;
     }
     bool outer = !false;
@@ -198,47 +198,47 @@ int main(void) {
         if (inner == true) {
             switch (selector) {
                         case 0: {
-                                    result = 800U;
+                                    resultSwitchInside = 800U;
                                     break;
                         }
                         case 1: {
-                                    result = 801U;
+                                    resultSwitchInside = 801U;
                                     break;
                         }
                         default: {
-                                    result = 899U;
+                                    resultSwitchInside = 899U;
                                     break;
                         }
             }
         }
     }
-    if (result != 801) {
+    if (resultSwitchInside != 801) {
         return 7U;
     }
     outer = !true;
     inner = !false;
     selector = 0U;
     if (outer == true) {
-        result = 900U;
+        resultSwitchInside = 900U;
     } else {
         if (inner == true) {
             switch (selector) {
                         case 0: {
-                                    result = 901U;
+                                    resultSwitchInside = 901U;
                                     break;
                         }
                         case 1: {
-                                    result = 902U;
+                                    resultSwitchInside = 902U;
                                     break;
                         }
                         default: {
-                                    result = 999U;
+                                    resultSwitchInside = 999U;
                                     break;
                         }
             }
         }
     }
-    if (result != 901) {
+    if (resultSwitchInside != 901) {
         return 8U;
     }
     outer = !false;
@@ -246,20 +246,20 @@ int main(void) {
     if (outer == true) {
         switch (selector) {
                 case 0: {
-                        result = 1000U;
+                        resultSwitchInside = 1000U;
                         break;
                 }
                 case 1: {
-                        result = 1001U;
+                        resultSwitchInside = 1001U;
                         break;
                 }
                 default: {
-                        result = 1099U;
+                        resultSwitchInside = 1099U;
                         break;
                 }
         }
     }
-    if (result != 1099) {
+    if (resultSwitchInside != 1099) {
         return 9U;
     }
     cond = !false;
@@ -308,24 +308,24 @@ int main(void) {
     if (cond == true) {
         switch (signedSel) {
                 case 0: {
-                        result = 1200U;
+                        resultSwitchInside = 1200U;
                         break;
                 }
                 case 1: {
-                        result = 1201U;
+                        resultSwitchInside = 1201U;
                         break;
                 }
                 case 2: {
-                        result = 1202U;
+                        resultSwitchInside = 1202U;
                         break;
                 }
                 default: {
-                        result = 1299U;
+                        resultSwitchInside = 1299U;
                         break;
                 }
         }
     }
-    if (result != 1201) {
+    if (resultSwitchInside != 1201) {
         return 12U;
     }
     return 0U;

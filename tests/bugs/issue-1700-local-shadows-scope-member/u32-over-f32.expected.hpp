@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t S__f(const uint32_t seed);
+uint32_t SF32__f(const uint32_t seed);
+uint32_t runF32(void);
 
 #ifdef __cplusplus
 }

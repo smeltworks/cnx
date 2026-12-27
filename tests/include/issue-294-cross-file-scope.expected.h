@@ -7,15 +7,16 @@
  */
 
 #include <stdint.h>
-#include <issue-294-decoder.h>
+#include <include/issue-294-decoder.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint16_t handler__processData(const uint8_t data[8]);
-uint8_t handler__extractByte(const uint8_t data[8], const uint8_t idx);
+uint16_t handlerFileScope__processData(const uint8_t data[8]);
+uint8_t handlerFileScope__extractByte(const uint8_t data[8], const uint8_t idx);
+uint32_t entryFileScope(void);
 
 #ifdef __cplusplus
 }

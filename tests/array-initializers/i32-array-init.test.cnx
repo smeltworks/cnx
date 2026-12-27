@@ -1,7 +1,7 @@
 // test-execution
 // Tests: i32 as array element type
 // Coverage: Section 1.2 i32 array element type
-u32 main() {
+u32 runI32() {
     // Basic i32 array with initialization
     i32[5] values <- [-2147483648, -100000, 0, 100000, 2147483647];
 

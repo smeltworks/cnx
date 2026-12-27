@@ -12,25 +12,25 @@
 // When including a cnx file that defines a struct, the generated header
 // should NOT emit a forward declaration typedef for that struct,
 // because it's already available via the #include.
-#include <typedef-types.hpp>
+#include <bugs/issue-854-typedef-unique/typedef-types.hpp>
 
 #include <stdint.h>
 
-/* Scope: Reader */
-static TypedefTypes__Sensor Reader__current = {};
+/* Scope: ReaderUnique */
+static TypedefTypes__Sensor ReaderUnique__current = {};
 
-void Reader__update(const TypedefTypes__Sensor& s) {
-    Reader__current = s;
+void ReaderUnique__update(const TypedefTypes__Sensor& s) {
+    ReaderUnique__current = s;
 }
 
-TypedefTypes__Sensor Reader__read(void) {
-    return Reader__current;
+TypedefTypes__Sensor ReaderUnique__read(void) {
+    return ReaderUnique__current;
 }
 
-int main(void) {
+uint32_t runUnique(void) {
     const TypedefTypes__Sensor s = { .id = 42U, .value = 100U };
-    Reader__update(s);
-    const TypedefTypes__Sensor result = Reader__read();
+    ReaderUnique__update(s);
+    const TypedefTypes__Sensor result = ReaderUnique__read();
     if (result.id != 42) {
         return 1U;
     }

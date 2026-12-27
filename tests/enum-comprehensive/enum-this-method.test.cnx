@@ -1,7 +1,7 @@
 // test-execution
 // Tests: this.method() returning enum inside scope
 
-scope Motor {
+scope MotorThisMethod {
     public enum EMode {
         OFF <- 0,
         ON <- 1
@@ -20,8 +20,8 @@ scope Motor {
     }
 }
 
-u32 main() {
-    bool result <- Motor.test();
+u32 runThisMethod() {
+    bool result <- MotorThisMethod.test();
     if (result = false) {
         return 1;
     }

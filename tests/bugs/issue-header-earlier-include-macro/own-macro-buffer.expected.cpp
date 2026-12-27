@@ -9,18 +9,18 @@
 // #2504 review: a header that uses a function-like macro it defines is read
 // with the macro expanded, as C reads it, though no earlier include changes
 // it: own_buffer has 6 elements.
-#include "lib/own-macro-buffer.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/own-macro-buffer.h"
 
 #include <stdint.h>
 
-uint8_t copy[6] = {};
+uint8_t copyBuffer[6] = {};
 
-int main(void) {
+uint32_t runBuffer(void) {
     if (6 != 6) {
         return 1U;
     }
-    copy[5] = 9U;
-    if (copy[5U] != 9) {
+    copyBuffer[5] = 9U;
+    if (copyBuffer[5U] != 9) {
         return 2U;
     }
     return 0U;

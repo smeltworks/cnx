@@ -9,30 +9,30 @@
 // dimensions are, including through an element and on a header's array.
 //
 // On main each of these was its value in the .c and source text in the .h --
-// `whole[m__element_count]`, `row[m[0]__element_count]`,
-// `x[table__element_count]`, `cols[table[0]__element_count]` -- and the .c
+// `wholeElementProperty[m__element_count]`, `rowElementProperty[mElementProperty[0]__element_count]`,
+// `xElementProperty[table__element_count]`, `cols[table[0]__element_count]` -- and the .c
 // includes its own header, so nothing compiled. Both files write the value now.
 //
-// `whole` is the form 1.4 measured first; it must stay a value while the
-// element (`m[0]`) and header (`table`) forms are measured the same way.
-#include "table.h"
+// `wholeElementProperty` is the form 1.4 measured first; it must stay a value while the
+// element (`mElementProperty[0]`) and header (`table`) forms are measured the same way.
+#include "../../../../../../tests/bugs/issue-1175-constant-dimensions/table.h"
 
 #include <stdint.h>
 
-uint8_t m[4][8] = {};
+uint8_t mElementProperty[4][8] = {};
 
-uint8_t whole[4] = {};
+uint8_t wholeElementProperty[4] = {};
 
-uint8_t row[8] = {};
+uint8_t rowElementProperty[8] = {};
 
-uint8_t x[10] = {};
+uint8_t xElementProperty[10] = {};
 
 uint8_t cols[4] = {};
 
-int main(void) {
-    m[0][0] = 1U;
-    whole[0] = 1U;
-    row[0] = 1U;
-    x[0] = 1U;
+void entryElementProperty(void) {
+    mElementProperty[0][0] = 1U;
+    wholeElementProperty[0] = 1U;
+    rowElementProperty[0] = 1U;
+    xElementProperty[0] = 1U;
     cols[0] = 1U;
 }

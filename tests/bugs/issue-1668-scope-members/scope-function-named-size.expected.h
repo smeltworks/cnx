@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t S__size(void);
+uint32_t SFunctionNamed__size(void);
+uint32_t runFunctionNamed(void);
 
 #ifdef __cplusplus
 }

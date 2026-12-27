@@ -6,25 +6,25 @@
 
 #include "config-lib.cnx"
 
-scope S {
+scope SCro {
     u32 other <- 5;
 
     public struct Holder {
-        Config c;
+        ConfigConfig c;
     }
 }
 
-struct Top {
-    S.Holder h;
+struct TopCro {
+    SCro.Holder h;
 }
 
-u32 main() {
-    S.Holder held <- { c: { x: 7 } };
+u32 runCro() {
+    SCro.Holder held <- { c: { x: 7 } };
     if (held.c.x != 7) {
         return 1;
     }
 
-    Top t <- { h: { c: { x: 9 } } };
+    TopCro t <- { h: { c: { x: 9 } } };
     if (t.h.c.x != 9) {
         return 2;
     }

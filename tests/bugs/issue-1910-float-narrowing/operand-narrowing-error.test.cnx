@@ -7,7 +7,7 @@
 // operand is already f32, and an f64 destination holds the f64 operand.
 #include "gain.cnx"
 
-f32 narrowed(f64 d, f32 k, mut f32 c) {
+f32 narrowedOperand(f64 d, f32 k, mut f32 c) {
     f32 product <- k * d;
     f32 negated <- -d;
     f32 sum <- (f32)(d + d);

@@ -3,7 +3,7 @@
 // or through an element of an array of them, checks its C arguments.
 #include "lib/callback-checks.h"
 
-u32 main() {
+u32 entryArguments() {
     cstring c_text <- texts_name();
     if (c_text = C_NULL) {
         return 1;

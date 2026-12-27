@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t S__get(void);
-void S__set(void);
+uint32_t SThisCritical__get(void);
+void SThisCritical__set(void);
+uint32_t runThisCritical(void);
 
 #ifdef __cplusplus
 }

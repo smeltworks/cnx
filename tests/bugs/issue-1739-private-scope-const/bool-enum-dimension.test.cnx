@@ -1,19 +1,19 @@
 // test-execution
 // Tests: a bool or enum const sizes an array as its literal or member does
 // (owner ruling on #2014, 2026-10-12)
-enum EMode {
+enum EModeEnumDimension {
     IDLE,
     RUN,
     STOP
 }
 
 bool FLAG <- true;
-EMode MODE <- EMode.STOP;
+EModeEnumDimension MODEEnumDimension <- EModeEnumDimension.STOP;
 
 u8[FLAG] flagged;
-u8[MODE] moded;
+u8[MODEEnumDimension] moded;
 
-u32 main() {
+u32 runEnumDimension() {
     u32 a <- flagged.type_element_count;
     u32 b <- moded.type_element_count;
     if (a != 1) {

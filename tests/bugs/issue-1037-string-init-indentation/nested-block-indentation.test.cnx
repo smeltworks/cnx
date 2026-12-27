@@ -3,7 +3,7 @@
 // nested block (depth 2) must keep their continuation lines aligned with the
 // declaration line. This is the recursive-indent case the multi-line emitter
 // is most fragile at — generateBlock prefixes every line per nesting level.
-i32 main() {
+u32 runBlock() {
     bool gate <- true;
     if (gate = true) {
         string<16> base <- "Hello";

@@ -3,11 +3,13 @@
  * A safer C for embedded systems
  */
 
+#include "hides-no-global.test.hpp"
+
 // test-execution
 // test-adr: 057
 // #2275: ADR-057 looks a bare name up in the enclosing scope first, and the
-// scope's members are those the file sees. provider.cnx's part of `Dev`
-// declares `helper`, `lift`, `LIMIT` and `CTRL`, and own-names.cnx does not
+// scope's members are those the file sees. provider.cnx's part of `DevCalls`
+// declares `helperOwn`, `lift`, `LIMIT` and `CTRL`, and own-names.cnx does not
 // include it, so there each is the file's own global. The run bound them to the
 // scope's: E0437 for the register, E0900 for `lift`, whose argument the
 // scope's writes, and C naming `Dev__helper` with no declaration for the rest.
@@ -16,16 +18,16 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint8_t own = Dev__ownSum();
+uint32_t runHidesNo(void) {
+    const uint8_t own = DevCalls__ownSum();
     if (own != 100) {
         return 1U;
     }
-    const uint8_t scoped = Dev__helper();
+    const uint8_t scoped = DevCalls__helperOwn();
     if (scoped != 3) {
         return 2U;
     }
-    const uint8_t lifted = Dev__ownLift(10U);
+    const uint8_t lifted = DevCalls__ownLift(10U);
     if (lifted != 15) {
         return 3U;
     }

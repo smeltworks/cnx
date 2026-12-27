@@ -14,7 +14,7 @@
 // pointer, so where C takes one by a typedef, an array or an alias of the
 // callback type, the function was written by value, and the C did not compile.
 // `onTask` and `onTick` are the controls: the pointer there is the value.
-#include "callback-parameters.h"
+#include "../../../../../../tests/bugs/issue-1609-callback-parameter-taking/callback-parameters.h"
 
 #include <stdint.h>
 

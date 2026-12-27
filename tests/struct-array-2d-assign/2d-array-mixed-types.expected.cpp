@@ -34,74 +34,74 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // test-execution
 // Tests: 2D struct arrays with various member types
 // Coverage: u8, u16, u32, u64, i8, i16, i32, bool members
-MixedData matrix[2][2] = {};
+MixedData matrixMixedTypes[2][2] = {};
 
-int main(void) {
-    matrix[0][0].byteVal = 255U;
-    matrix[0][0].shortVal = 65535U;
-    matrix[0][0].intVal = 4294967295U;
-    matrix[0][0].signedByte = -128;
-    matrix[0][0].signedShort = -32768;
-    matrix[0][0].signedInt = (int32_t)INT32_MIN;
-    matrix[0][0].flag = !false;
-    if (matrix[0U][0U].byteVal != 255) {
+uint32_t runMixedTypes(void) {
+    matrixMixedTypes[0][0].byteVal = 255U;
+    matrixMixedTypes[0][0].shortVal = 65535U;
+    matrixMixedTypes[0][0].intVal = 4294967295U;
+    matrixMixedTypes[0][0].signedByte = -128;
+    matrixMixedTypes[0][0].signedShort = -32768;
+    matrixMixedTypes[0][0].signedInt = (int32_t)INT32_MIN;
+    matrixMixedTypes[0][0].flag = !false;
+    if (matrixMixedTypes[0U][0U].byteVal != 255) {
         return 1U;
     }
-    if (matrix[0U][0U].shortVal != 65535) {
+    if (matrixMixedTypes[0U][0U].shortVal != 65535) {
         return 2U;
     }
-    if (matrix[0U][0U].intVal != 4294967295) {
+    if (matrixMixedTypes[0U][0U].intVal != 4294967295) {
         return 3U;
     }
-    if (matrix[0U][0U].signedByte != -128) {
+    if (matrixMixedTypes[0U][0U].signedByte != -128) {
         return 4U;
     }
-    if (matrix[0U][0U].signedShort != -32768) {
+    if (matrixMixedTypes[0U][0U].signedShort != -32768) {
         return 5U;
     }
-    if (matrix[0U][0U].signedInt != (int32_t)INT32_MIN) {
+    if (matrixMixedTypes[0U][0U].signedInt != (int32_t)INT32_MIN) {
         return 6U;
     }
-    if (matrix[0U][0U].flag != true) {
+    if (matrixMixedTypes[0U][0U].flag != true) {
         return 7U;
     }
-    matrix[1][1].byteVal = 0U;
-    matrix[1][1].shortVal = 1000U;
-    matrix[1][1].intVal = 100000U;
-    matrix[1][1].signedByte = 127;
-    matrix[1][1].signedShort = 32767;
-    matrix[1][1].signedInt = 2147483647;
-    matrix[1][1].flag = !true;
-    if (matrix[1U][1U].byteVal != 0) {
+    matrixMixedTypes[1][1].byteVal = 0U;
+    matrixMixedTypes[1][1].shortVal = 1000U;
+    matrixMixedTypes[1][1].intVal = 100000U;
+    matrixMixedTypes[1][1].signedByte = 127;
+    matrixMixedTypes[1][1].signedShort = 32767;
+    matrixMixedTypes[1][1].signedInt = 2147483647;
+    matrixMixedTypes[1][1].flag = !true;
+    if (matrixMixedTypes[1U][1U].byteVal != 0) {
         return 8U;
     }
-    if (matrix[1U][1U].shortVal != 1000) {
+    if (matrixMixedTypes[1U][1U].shortVal != 1000) {
         return 9U;
     }
-    if (matrix[1U][1U].intVal != 100000) {
+    if (matrixMixedTypes[1U][1U].intVal != 100000) {
         return 10U;
     }
-    if (matrix[1U][1U].signedByte != 127) {
+    if (matrixMixedTypes[1U][1U].signedByte != 127) {
         return 11U;
     }
-    if (matrix[1U][1U].signedShort != 32767) {
+    if (matrixMixedTypes[1U][1U].signedShort != 32767) {
         return 12U;
     }
-    if (matrix[1U][1U].signedInt != 2147483647) {
+    if (matrixMixedTypes[1U][1U].signedInt != 2147483647) {
         return 13U;
     }
-    if (matrix[1U][1U].flag != false) {
+    if (matrixMixedTypes[1U][1U].flag != false) {
         return 14U;
     }
-    matrix[0][1] = (MixedData){ .byteVal = 0U, .shortVal = 0U, .intVal = 0U, .signedByte = 0, .signedShort = 0, .signedInt = 0, .flag = !true };
-    matrix[0][1].byteVal = 100U;
-    matrix[0][1].byteVal = cnx_clamp_add_u8(matrix[0][1].byteVal, 50U);
-    if (matrix[0U][1U].byteVal != 150) {
+    matrixMixedTypes[0][1] = (MixedData){ .byteVal = 0U, .shortVal = 0U, .intVal = 0U, .signedByte = 0, .signedShort = 0, .signedInt = 0, .flag = !true };
+    matrixMixedTypes[0][1].byteVal = 100U;
+    matrixMixedTypes[0][1].byteVal = cnx_clamp_add_u8(matrixMixedTypes[0][1].byteVal, 50U);
+    if (matrixMixedTypes[0U][1U].byteVal != 150) {
         return 15U;
     }
-    matrix[0][1].signedInt = -100;
-    matrix[0][1].signedInt = cnx_clamp_add_i32(matrix[0][1].signedInt, 50);
-    if (matrix[0U][1U].signedInt != -50) {
+    matrixMixedTypes[0][1].signedInt = -100;
+    matrixMixedTypes[0][1].signedInt = cnx_clamp_add_i32(matrixMixedTypes[0][1].signedInt, 50);
+    if (matrixMixedTypes[0U][1U].signedInt != -50) {
         return 16U;
     }
     return 0U;

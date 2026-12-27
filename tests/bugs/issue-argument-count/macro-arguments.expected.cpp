@@ -8,7 +8,7 @@
 // test-execution
 // A header macro may hold several arguments, so a call that names one and
 // writes too few is C's to count: it compiles as it is written.
-#include "argument-macros.h"
+#include "../../../../../../tests/bugs/issue-argument-count/argument-macros.h"
 
 #include <stdint.h>
 
@@ -30,54 +30,54 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-uint32_t add(const uint32_t a, const uint32_t b) {
+uint32_t addMacroArguments(const uint32_t a, const uint32_t b) {
     return cnx_clamp_add_u32(a, b);
 }
 
-/* Scope: Panel */
+/* Scope: PanelMacroArguments */
 
-uint32_t Panel__area(const uint32_t width, const uint32_t height) {
+uint32_t PanelMacroArguments__area(const uint32_t width, const uint32_t height) {
     return cnx_clamp_mul_u32(width, height);
 }
 
-uint32_t Panel__fixed(void) {
-    return Panel__area(PAIR);
+uint32_t PanelMacroArguments__fixed(void) {
+    return PanelMacroArguments__area(PAIR);
 }
 
-uint32_t through(add_fp callback) {
+uint32_t throughMacroArguments(addMacroArguments_fp callback) {
     return callback(PAIR);
 }
 
-int main(void) {
-    const uint32_t pair = add(PAIR);
+uint32_t runMacroArguments(void) {
+    const uint32_t pair = addMacroArguments(PAIR);
     if (pair != 7) {
         return 1U;
     }
-    const uint32_t alias = add(PAIR_ALIAS);
+    const uint32_t alias = addMacroArguments(PAIR_ALIAS);
     if (alias != 7) {
         return 2U;
     }
-    const uint32_t written = add(PAIR_WITH(6U));
+    const uint32_t written = addMacroArguments(PAIR_WITH(6U));
     if (written != 11) {
         return 3U;
     }
-    const uint32_t rooted = Panel__area(PAIR);
+    const uint32_t rooted = PanelMacroArguments__area(PAIR);
     if (rooted != 12) {
         return 4U;
     }
-    const uint32_t fixed = Panel__fixed();
+    const uint32_t fixed = PanelMacroArguments__fixed();
     if (fixed != 12) {
         return 5U;
     }
-    const uint32_t called = through(add);
+    const uint32_t called = throughMacroArguments(addMacroArguments);
     if (called != 7) {
         return 6U;
     }
-    const uint32_t two = add(ONE_CAST, ONE_OF(1U, 2U));
+    const uint32_t two = addMacroArguments(ONE_CAST, ONE_OF(1U, 2U));
     if (two != 8) {
         return 7U;
     }
-    const uint32_t member = add(steps.BOTH);
+    const uint32_t member = addMacroArguments(steps.BOTH);
     if (member != 11) {
         return 8U;
     }

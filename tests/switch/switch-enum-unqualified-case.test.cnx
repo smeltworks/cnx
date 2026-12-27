@@ -2,15 +2,15 @@
 // Tests that enum values without type prefix get resolved correctly
 // in both if conditions and case labels
 
-enum ECategory {
+enum ECategoryUnqualified {
     CAT_A <- 0,
     CAT_B <- 1,
     CAT_C <- 2
 }
 
-u32 categorize(ECategory cat) {
+u32 categorizeUnqualified(ECategoryUnqualified cat) {
     // If statement - qualified access for comparison
-    if (cat = ECategory.CAT_A) {
+    if (cat = ECategoryUnqualified.CAT_A) {
         return 100;
     }
 

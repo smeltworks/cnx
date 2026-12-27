@@ -42,7 +42,7 @@ void updateContainer(PtrCast__Container* c, const uint32_t newCount) {
     c->inner.value = cnx_clamp_mul_u32(newCount, 10U);
 }
 
-int main(void) {
+uint32_t runPointerCast(void) {
     PtrCast__Data d = { .value = 100U, .flags = 0x0FU };
     modifyData(&d);
     if (d.value != 999) {

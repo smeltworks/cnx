@@ -25,7 +25,7 @@
 // `decFill` is the negative control: the spelling that always worked has to
 // keep working, so a fix that broke the decimal path to satisfy the hex one
 // fails here.
-u32 main() {
+u32 runHex() {
     u8[0x8] hexFill <- [7*];
     u8[0b1000] binFill <- [7*];
     u8[8] decFill <- [7*];

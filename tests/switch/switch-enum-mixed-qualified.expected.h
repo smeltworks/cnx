@@ -14,14 +14,14 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EPriority__LOW = 0,
-    EPriority__MEDIUM = 1,
-    EPriority__HIGH = 2,
-    EPriority__CRITICAL = 3
-} EPriority;
+    EPriorityMixed__LOW = 0,
+    EPriorityMixed__MEDIUM = 1,
+    EPriorityMixed__HIGH = 2,
+    EPriorityMixed__CRITICAL = 3
+} EPriorityMixed;
 
 /* Function prototypes */
-uint32_t getPriorityValue(const EPriority p);
+uint32_t getPriorityValueMixed(const EPriorityMixed p);
 
 #ifdef __cplusplus
 }

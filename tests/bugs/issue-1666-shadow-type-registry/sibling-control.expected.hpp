@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t probe(const bool c);
+uint32_t probeSiblingControl(const bool c);
+uint32_t runSiblingControl(void);
 
 #ifdef __cplusplus
 }

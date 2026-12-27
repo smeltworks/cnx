@@ -8,70 +8,70 @@
 // the walk becomes a change in the number of diagnostics, which the manifest
 // reports, rather than a silent gap that still looks covered.
 
-struct Pixel {
+struct PixelUncovered {
     u32 v;
 }
 
-void onDown(Pixel p) {}
+void onDownUncovered(PixelUncovered p) {}
 
-void onUp(Pixel p) {}
+void onUpUncovered(PixelUncovered p) {}
 
 // NEGATIVE CONTROL -- same signature as both, used as nobody's field type, so
 // it may stand in anywhere. It appears in all four slots below and must stay
 // silent in every one of them.
-void plain(Pixel p) {}
+void plainUncovered(PixelUncovered p) {}
 
-struct Handler {
-    onDown down;
-    onUp up;
+struct HandlerUncovered {
+    onDownUncovered down;
+    onUpUncovered up;
 }
 
-void takesDown(onDown cb) {}
+void takesDownUncovered(onDownUncovered cb) {}
 
-scope Widget {
+scope WidgetUncovered {
     public struct Slot {
-        onDown handler;
+        onDownUncovered handler;
     }
 
-    public void install(onDown cb) {}
+    public void install(onDownUncovered cb) {}
 
     // ---- CONTEXT: a scope MEMBER's initializer. Control first.
-    onDown okMember <- plain;
-    onDown badMember <- onUp;
+    onDownUncovered okMember <- plainUncovered;
+    onDownUncovered badMember <- onUpUncovered;
 
     // ---- CONTEXT: a scope METHOD.
     public void wire() {
-        mut Handler h;
-        h.down <- plain;
-        h.down <- onUp;
+        mut HandlerUncovered h;
+        h.down <- plainUncovered;
+        h.down <- onUpUncovered;
     }
 }
 
 // ---- CONTEXT: a GLOBAL variable's initializer. Control first.
-onDown okGlobal <- plain;
-onDown badGlobal <- onUp;
+onDownUncovered okGlobalUncovered <- plainUncovered;
+onDownUncovered badGlobalUncovered <- onUpUncovered;
 
-void test() {
-    mut Handler h;
+void testUncovered() {
+    mut HandlerUncovered h;
 
-    // ---- CONTROLS: `plain` in all four slots, and a type in its own slot.
-    h.down <- plain;
-    onDown ok <- plain;
-    Handler okInit <- { down: plain, up: plain };
-    takesDown(plain);
-    h.up <- onUp;
+    // ---- CONTROLS: `plainUncovered` in all four slots, and a type in its own slot.
+    h.down <- plainUncovered;
+    onDownUncovered ok <- plainUncovered;
+    HandlerUncovered okInit <- { down: plainUncovered, up: plainUncovered };
+    takesDownUncovered(plainUncovered);
+    h.up <- onUpUncovered;
 
     // ---- SLOT 1: an assignment target.
-    h.down <- onUp;
+    h.down <- onUpUncovered;
 
     // ---- SLOT 2: a declaration's initializer.
-    onDown fromDecl <- onUp;
+    onDownUncovered fromDecl <- onUpUncovered;
 
     // ---- SLOT 3: a struct initializer's field.
-    Handler fromInit <- { down: onUp, up: onUp };
+    HandlerUncovered fromInit <- { down: onUpUncovered, up: onUpUncovered };
 
     // ---- SLOT 4: a call argument. ADR-029's own example marks this a
     // compile error, and codegen never looked at it.
-    takesDown(onUp);
-    Widget.install(onUp);
+    takesDownUncovered(onUpUncovered);
+    WidgetUncovered.install(onUpUncovered);
 }

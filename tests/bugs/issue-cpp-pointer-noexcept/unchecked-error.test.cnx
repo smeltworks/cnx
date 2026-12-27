@@ -4,7 +4,7 @@
 // Such a member is checked before it is called, and called as it is declared.
 #include "hooks.hpp"
 
-u32 main() {
+u32 entryUnch() {
     mut u32 sum <- hooks.plain(1);
     sum +<- hooks.quiet(2);
     sum +<- hooks.asked(3);

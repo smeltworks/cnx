@@ -25,7 +25,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Coverage: Struct initialization with array members
 /* Scope: ArrayMemberInit */
 
-int main(void) {
+uint32_t runArrayInit(void) {
     ArrayMemberInit__Config cfg = {0};
     cfg.version = 1U;
     cfg.flags[0] = 0x01U;

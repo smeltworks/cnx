@@ -11,26 +11,26 @@
 // fixture either. This is it, written before the duplicate was removed so the
 // deletion is a proven no-op rather than an assumed one.
 
-f32 value <- 1.5;
-f32 other <- 2.5;
+f32 valueFloat <- 1.5;
+f32 otherFloat <- 2.5;
 
 // NEGATIVE CONTROL -- the same construct inside a function must stay silent.
 // It is declared first, and a throw aborts at the first occurrence.
 //
 // It deliberately uses a DIFFERENT variable and range from the assertion below.
-// An earlier version reused `value[0, 8]` here, and the message interpolates
+// An earlier version reused `valueFloat[0, 8]` here, and the message interpolates
 // the identifier and bounds -- so an over-broad check that rejected every float
 // bit range produced a byte-identical message and this fixture stayed GREEN.
 // A control whose failure is indistinguishable from success is not a control.
-u32 inFunction() {
-    return other[4, 12];
+u32 inFunctionFloat() {
+    return otherFloat[4, 12];
 }
 
-// #1691: `value[31]` is `value[31, 1]` (ADR-007 §1), so it is read through
+// #1691: `valueFloat[31]` is `valueFloat[31, 1]` (ADR-007 §1), so it is read through
 // the same union as a wider range and is rejected at file scope too. Before
-// the fix this line passed and generated `value >> 31U`; it must report
-// E0888 exactly as `value[0, 8]` below does, at any length.
-bool topBit <- value[31];
+// the fix this line passed and generated `valueFloat >> 31U`; it must report
+// E0888 exactly as `valueFloat[0, 8]` below does, at any length.
+bool topBit <- valueFloat[31];
 
 // THE ASSERTION -- a float bit range at file scope.
-u32 bits <- value[0, 8];
+u32 bitsFloat <- valueFloat[0, 8];

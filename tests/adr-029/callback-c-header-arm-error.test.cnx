@@ -7,15 +7,15 @@
 #pragma target stm32f4
 #include "callback-c-header-clock.h"
 
-u32 tickSource() {
+u32 tickSourceArm() {
     return 0;
 }
 
-struct Timer {
-    tickSource tick;
+struct TimerArm {
+    tickSourceArm tick;
 }
 
-Timer ok <- { tick: millis };
+TimerArm okArm <- { tick: millis };
 
 // ASSERTION -- unsigned int is 32 bits here too, and is not uint32_t.
-Timer bad <- { tick: clock32 };
+TimerArm badArm <- { tick: clock32 };

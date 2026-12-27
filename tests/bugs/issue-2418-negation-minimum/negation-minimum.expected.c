@@ -125,7 +125,7 @@ int8_t wrapNegOver(const int8_t n, const int8_t d) {
     return cnx_wrap_div_i8(cnx_wrap_neg_i8(w), wd);
 }
 
-bool isPositive(const int8_t v) {
+bool isPositiveNegation(const int8_t v) {
     return v > 0;
 }
 
@@ -142,7 +142,7 @@ uint32_t negationContexts(const int8_t n) {
     if (k != 126) {
         return 11U;
     }
-    const bool positive = isPositive(cnx_clamp_neg_i8(n));
+    const bool positive = isPositiveNegation(cnx_clamp_neg_i8(n));
     if (positive == false) {
         return 12U;
     }
@@ -152,7 +152,7 @@ uint32_t negationContexts(const int8_t n) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runNegation(void) {
     const int8_t minI8 = -128;
     const int16_t minI16 = -32768;
     const int32_t minI32 = (int32_t)INT32_MIN;

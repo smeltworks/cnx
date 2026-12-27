@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Gate__check(const uint32_t Gate__check__limit);
+uint32_t GateShadowsIncluded__check(const uint32_t GateShadowsIncluded__check__limitShared);
+uint32_t runShadowsIncluded(void);
 
 #ifdef __cplusplus
 }

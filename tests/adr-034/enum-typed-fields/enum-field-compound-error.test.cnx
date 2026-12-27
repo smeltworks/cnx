@@ -17,35 +17,35 @@
 // value is a member; and `c <- ~0xFE`, which writes 0x01, Run. Before,
 // `c <- c | 0x01 | 0x02` compiled and `c <- ~0xFE` was E0868.
 
-enum Mode {
+enum ModeCompound {
     Idle,
     Run,
     Fault
 }
-enum Rank {
+enum RankCompound {
     First <- 1,
     Second,
     Third
 }
-enum Level {
+enum LevelCompound {
     Off,
     High <- 2
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlCompound {
+    ModeCompound MODE[2],
     COUNT[6]
 }
-bitmap8 Ranked {
-    Rank RANK[2],
+bitmap8 RankedCompound {
+    RankCompound RANK[2],
     TALLY[6]
 }
-bitmap8 Gapped {
-    Level L[2],
+bitmap8 GappedCompound {
+    LevelCompound L[2],
     U[6]
 }
 
-void adjust(mut Control c, mut Control d, mut Ranked r, mut Gapped g) {
+void adjustCompound(mut ControlCompound c, mut ControlCompound d, mut RankedCompound r, mut GappedCompound g) {
     c |<- 0x03;
     c <- c | 0x03;
     d <- c | 0x03;

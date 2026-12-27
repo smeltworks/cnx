@@ -46,7 +46,7 @@ uint32_t mulAtU8(const uint8_t c, const uint8_t d) {
     return cnx_clamp_mul_u8(c, d);
 }
 
-int main(void) {
+uint32_t runPromotion(void) {
     const uint8_t a = 100U;
     const uint8_t b = 50U;
     const uint32_t sum = cnx_clamp_add_u8(a, b);

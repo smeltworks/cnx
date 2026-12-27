@@ -5,7 +5,7 @@
 #include "lib/plain.h"
 #include "lib/packed-reader.cnx"
 
-u32 main() {
+u32 runPlain() {
     u32 bits <- Gauge.type_bit_length;
     if (bits != 16) {
         return 1;
@@ -15,7 +15,7 @@ u32 main() {
         return 2;
     }
     // packed-reader.cnx's own Gauge.low is its 4-bit field
-    u32 packedLow <- packedLowBits();
+    u32 packedLow <- packedLowBitsPacked();
     if (packedLow != 4) {
         return 3;
     }

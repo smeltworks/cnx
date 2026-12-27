@@ -14,34 +14,35 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__IDLE = 0,
-    Mode__RUN = 1
-} Mode;
+    ModeLayout__IDLE = 0,
+    ModeLayout__RUN = 1
+} ModeLayout;
 
 /* Bitmaps */
-/* Bitmap: Ctl
+/* Bitmap: CtlLayout
  *   EN: bit 0
  *   LEVEL: bits 1-2 (2 bits)
  *   SPARE: bits 3-23 (21 bits)
  */
-typedef uint32_t Ctl;
+typedef uint32_t CtlLayout;
 
 /* Registers (ADR-072) */
-typedef struct Blk {
-    volatile Mode MODE;
+typedef struct BlkLayout {
+    volatile ModeLayout MODE;
     uint8_t RESERVED__0x01[3];
-    volatile Ctl CTL;
+    volatile CtlLayout CTL;
     volatile uint32_t length;
-} Blk;
+} BlkLayout;
 
-/* Register: B1 @ 0x40000000U */
-#define B1__MODE (*(volatile Mode*)(0x40000000U))
-#define B1__CTL (*(volatile Ctl*)(0x40000004U))
-#define B1__length (*(volatile uint32_t*)(0x40000008U))
+/* Register: B1Layout @ 0x40000000U */
+#define B1Layout__MODE (*(volatile ModeLayout*)(0x40000000U))
+#define B1Layout__CTL (*(volatile CtlLayout*)(0x40000004U))
+#define B1Layout__length (*(volatile uint32_t*)(0x40000008U))
 
 /* Function prototypes */
-void start(Blk* b);
-void forward(Blk* b);
+void startLayout(BlkLayout* b);
+void forwardLayout(BlkLayout* b);
+uint32_t runLayout(void);
 
 #ifdef __cplusplus
 }

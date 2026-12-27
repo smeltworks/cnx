@@ -12,14 +12,14 @@
 // cppcheck-suppress misra-c2012-21.6
 #include <stdio.h>
 
-char haystack[65] = "hello world";
+char haystackC[65] = "hello world";
 
-void testReassignment(void) {
-    const char* c_found = strstr(haystack, "hello");
+void testReassignmentC(void) {
+    const char* c_found = strstr(haystackC, "hello");
     if (c_found != nullptr) {
         static_cast<void>(printf("Found: %s\n", c_found));
     }
-    c_found = strstr(haystack, "world");
+    c_found = strstr(haystackC, "world");
     if (c_found != nullptr) {
         static_cast<void>(printf("Found: %s\n", c_found));
     }

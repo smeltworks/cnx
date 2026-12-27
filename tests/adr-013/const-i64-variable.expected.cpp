@@ -31,7 +31,7 @@ extern const int64_t MAX_TIMESTAMP = 2147483647;
 
 extern const int64_t EPOCH = 0;
 
-int main(void) {
+uint32_t runI64Variable(void) {
     const int64_t minTs = MIN_TIMESTAMP;
     if (minTs != (int32_t)INT32_MIN) {
         return 1U;

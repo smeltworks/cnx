@@ -2,7 +2,7 @@
 // Tests: a string literal does not land in a bool, a float or a scope const;
 // a string<N> and a whole u8 array still take one
 
-scope S {
+scope SScalar {
     u32 N <- "abc";
 
     public u32 get() {
@@ -10,7 +10,7 @@ scope S {
     }
 }
 
-void main() {
+void entryScalar() {
     bool b <- "flag";
     f32 f <- "float";
     string<8> t <- "fine";

@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "relay.hpp"
 
 #ifdef __cplusplus
@@ -13,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Writer__relabel(void);
+void WriterCrossScope__relabel(void);
+uint32_t runCrossScope(void);
 
 #ifdef __cplusplus
 }

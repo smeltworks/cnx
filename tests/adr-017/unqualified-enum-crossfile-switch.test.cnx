@@ -4,7 +4,7 @@
 
 #include "cross-file-types.cnx"
 
-void test(u16 spn) {
+void testSwitch(u16 spn) {
     u8 category <- 0;
 
     // ERROR: switch on u8 with unqualified enum case labels

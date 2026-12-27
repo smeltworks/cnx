@@ -29,7 +29,7 @@
 // member, an element of its bitmap array, a member of an included struct
 // array's element -- is one bit write too.
 //
-// `local` is the NEGATIVE CONTROL: a bitmap declared in THIS file, which was
+// `localCrossBitmap` is the NEGATIVE CONTROL: a bitmap declared in THIS file, which was
 // always correct and must stay correct. A fix that made the cross-file path
 // work by breaking the local one fails here.
 #include "lib/flags.cnx"
@@ -40,47 +40,47 @@ bitmap8 LocalFlags {
     Spare[4]
 }
 
-mut LocalFlags local <- 0;
+mut LocalFlags localCrossBitmap <- 0;
 
-u32 main() {
+u32 runCrossBitmap() {
     // Cross-file bitmap: the case that emitted a struct member write.
-    shared.Active <- true;
-    shared.Level <- 5;
+    sharedFlag.Active <- true;
+    sharedFlag.Level <- 5;
 
     // Cross-file bitmap through a chain (#1749).
-    sharedHolder.fl.Level <- 6;
-    sharedHolder.fls[1].Ready <- true;
-    sharedHolders[1].fl.Active <- true;
+    sharedHolderFlag.fl.Level <- 6;
+    sharedHolderFlag.fls[1].Ready <- true;
+    sharedHoldersFlag[1].fl.Active <- true;
 
     // Same-file bitmap: the control.
-    local.On <- true;
-    local.Mode <- 3;
+    localCrossBitmap.On <- true;
+    localCrossBitmap.Mode <- 3;
 
-    if (shared.Active != 1) {
+    if (sharedFlag.Active != 1) {
         return 1;
     }
-    if (shared.Level != 5) {
+    if (sharedFlag.Level != 5) {
         return 2;
     }
-    if (local.On != 1) {
+    if (localCrossBitmap.On != 1) {
         return 3;
     }
-    if (local.Mode != 3) {
+    if (localCrossBitmap.Mode != 3) {
         return 4;
     }
-    if (sharedHolder.fl.Level != 6) {
+    if (sharedHolderFlag.fl.Level != 6) {
         return 5;
     }
-    if (sharedHolder.fls[1].Ready != 1) {
+    if (sharedHolderFlag.fls[1].Ready != 1) {
         return 6;
     }
-    if (sharedHolder.fls[0].Ready != 0) {
+    if (sharedHolderFlag.fls[0].Ready != 0) {
         return 7;
     }
-    if (sharedHolders[1].fl.Active != 1) {
+    if (sharedHoldersFlag[1].fl.Active != 1) {
         return 8;
     }
-    if (sharedHolders[0].fl.Active != 0) {
+    if (sharedHoldersFlag[0].fl.Active != 0) {
         return 9;
     }
     return 0;

@@ -8,7 +8,7 @@
 u32 OUTER_ZERO <- 0;
 u32 SHADOWED <- 7;
 
-scope Widget {
+scope WidgetQualified {
     u32 ZERO <- 0;
     u32 ONE <- 1;
     u32 SHADOWED <- 0;
@@ -39,9 +39,9 @@ scope Widget {
     }
 }
 
-u32 viaScopeName(u32 n) {
-    u32 divided <- n / global.Widget.SHARED_ZERO;
-    u32 remainder <- n % global.Widget.SHARED_ZERO;
-    u32 bare <- n / Widget.SHARED_ZERO;
+u32 viaScopeNameQualified(u32 n) {
+    u32 divided <- n / global.WidgetQualified.SHARED_ZERO;
+    u32 remainder <- n % global.WidgetQualified.SHARED_ZERO;
+    u32 bare <- n / WidgetQualified.SHARED_ZERO;
     return divided + remainder + bare;
 }

@@ -14,10 +14,11 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t writeLocal(void);
+uint32_t writeLocalWrittenImported(void);
 uint32_t writeTransitiveLocal(void);
-uint32_t writeParameter(uint32_t* writeParameter__step);
-uint32_t Panel__writeMember(void);
+uint32_t writeParameterWrittenImported(uint32_t* writeParameterWrittenImported__stepBase);
+uint32_t PanelWrittenImported__writeMember(void);
+uint32_t runWrittenImported(void);
 
 #ifdef __cplusplus
 }

@@ -14,7 +14,7 @@
 #include <string.h>
 #include <stddef.h>
 
-const char line[257] = "";
+const char lineWhile[257] = "";
 
 const bool keepReading = !false;
 

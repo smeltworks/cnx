@@ -2,7 +2,7 @@
 // test-no-warnings
 // #1569: a scope's string<N>[M] variable is declared char Lab__tags[2][9],
 // each element a string<8>, not char Lab__tags[2]; an unsized const one too
-scope Lab {
+scope LabScopeString {
     string<8>[2] tags <- ["alpha", "seven c"];
     string<4>[] codes <- ["ab", "xyz"];
 
@@ -15,16 +15,16 @@ scope Lab {
     }
 }
 
-i32 main() {
-    u32 first <- Lab.lengthOf(0);
-    u32 second <- Lab.lengthOf(1);
+u32 runScopeString() {
+    u32 first <- LabScopeString.lengthOf(0);
+    u32 second <- LabScopeString.lengthOf(1);
     if (first != 5) {
         return 1;
     }
     if (second != 7) {
         return 2;
     }
-    u32 code <- Lab.codeLength(1);
+    u32 code <- LabScopeString.codeLength(1);
     if (code != 3) {
         return 3;
     }

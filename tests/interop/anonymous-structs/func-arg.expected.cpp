@@ -7,7 +7,7 @@
 
 #include "func-arg.test.hpp"
 
-#include "anon_types.h"
+#include "../../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 // test-cpp-only
 // test-execution
@@ -26,65 +26,63 @@
    the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
    uint8_t parameter would return 0 -- the opposite of saturation. */
 
-static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
-    int64_t result = (int64_t)a + b;
-    if (result > INT32_MAX) return INT32_MAX;
-    if (result < INT32_MIN) return INT32_MIN;
-    return (int32_t)result;
+static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
+    return (uint32_t)(a + (uint32_t)b);
 }
 
 // Test function that takes struct with anonymous member
-int32_t check_simple(const SimpleConfig& cfg) {
+uint32_t check_simple(const SimpleConfig& cfg) {
     if (cfg.value != 99) {
-        return 1;
+        return 1U;
     }
     if (cfg.flags.flag_b != 1) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t check_display(const DisplayConfig& disp) {
+uint32_t check_display(const DisplayConfig& disp) {
     if (disp.resolution.width != 1024) {
-        return 1;
+        return 1U;
     }
     if (disp.resolution.height != 768) {
-        return 2;
+        return 2U;
     }
     if (disp.settings.brightness != 100) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t check_panel(const PanelConfig& panel) {
+uint32_t check_panel(const PanelConfig& panel) {
     if (panel.clk_src != 1) {
-        return 1;
+        return 1U;
     }
     if (panel.timings.h_res != 800) {
-        return 2;
+        return 2U;
     }
     if (panel.flags.fb_in_psram != 1) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }
 
-int main(void) {
+uint32_t runFuncArg(void) {
     const SimpleConfig cfg = { .value = 99, .flags = { .flag_a = 0U, .flag_b = 1U, .reserved = 0U } };
-    int32_t result = check_simple(cfg);
+    uint32_t result = check_simple(cfg);
     if (result != 0) {
         return result;
     }
     const DisplayConfig disp = { .resolution = { .width = 1024U, .height = 768U }, .settings = { .brightness = 100U, .contrast = 75U } };
     result = check_display(disp);
     if (result != 0) {
-        return cnx_clamp_add_i32(10, result);
+        return cnx_clamp_add_u32(10U, result);
     }
     const PanelConfig panel = { .clk_src = 1, .timings = { .pclk_hz = 16000000U, .h_res = 800U, .v_res = 480U }, .flags = { .fb_in_psram = 1U, .double_fb = 0U, .no_fb = 0U, .bb_invalidate_cache = 0U } };
     result = check_panel(panel);
     if (result != 0) {
-        return cnx_clamp_add_i32(20, result);
+        return cnx_clamp_add_u32(20U, result);
     }
-    return 0;
+    return 0U;
 }

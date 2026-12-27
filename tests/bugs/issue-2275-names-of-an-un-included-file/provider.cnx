@@ -1,29 +1,29 @@
 // What the files that include this one may name, and no other file may.
-register Port {
+register PortProvider {
     0x00 rw u32 DATA,
 }
 
-u8 sharedReading() {
+u8 sharedReadingProvider() {
     return 4;
 }
 
-scope Dev {
+scope DevCalls {
     public mut u8 level <- 1;
-    public u8 LIMIT <- 2;
-    public Port CTRL(0x40);
+    public u8 LIMITOwn <- 2;
+    public PortProvider CTRLOwn(0x40);
 
-    public u8 helper() {
+    public u8 helperOwn() {
         level <- 3;
         return level;
     }
 
-    public u8 lift(mut u8 value) {
+    public u8 liftOwn(mut u8 value) {
         value <- value + 1;
         return value;
     }
 }
 
-scope Gauge {
+scope GaugeProvider {
     public mut u8 dial <- 5;
 
     public u8 read() {

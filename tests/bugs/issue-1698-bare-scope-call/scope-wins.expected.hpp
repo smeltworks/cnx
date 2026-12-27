@@ -13,9 +13,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t get(void);
-uint8_t Gauge__get(void);
-uint8_t Gauge__narrow(void);
+uint32_t getWins(void);
+uint8_t GaugeWins__getWins(void);
+uint8_t GaugeWins__narrow(void);
+uint32_t runWins(void);
 
 #ifdef __cplusplus
 }

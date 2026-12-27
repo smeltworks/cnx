@@ -1,7 +1,7 @@
 // ADR-036: .length on first dimension
-u8[4][8] matrix;
+u8[4][8] matrixLeng;
 
-i32 main() {
-    u32 rows <- matrix.type_element_count; // Should be 4
+i32 entryLeng() {
+    u32 rows <- matrixLeng.type_element_count; // Should be 4
     return 0;
 }

@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "slice-array-types.test.h"
+
 #include <stdint.h>
 
 // test-execution
 // Tests: Slice assignment with different array types
 // Validates that slice assignment works with u8[], u16[], u32[], u64[], and string buffers
 // Ensures values serialize little-endian at the destination's element granularity
-int main(void) {
+uint32_t runArrayTypes(void) {
     uint8_t arr8[32] = {0};
     const uint32_t value1 = 0x11223344U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */

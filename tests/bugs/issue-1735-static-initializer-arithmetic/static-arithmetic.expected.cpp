@@ -12,23 +12,23 @@
 // Issue #1735: arithmetic in a static-storage initializer is a value fixed at
 // compile time (ADR-044). C requires a constant expression there, so the
 // initializer is its folded value, never a clamp helper call.
-extern const uint32_t A = 4U;
+extern const uint32_t AStaticArithmetic = 4U;
 
-extern const uint32_t B = 8U;
+extern const uint32_t BStaticArithmetic = 8U;
 
-uint32_t C = 5U;
+uint32_t CStaticArithmetic = 5U;
 
-/* Scope: Buffer */
-const uint32_t Buffer__F = 9U;
+/* Scope: BufferStaticArithmetic */
+const uint32_t BufferStaticArithmetic__F = 9U;
 
-int main(void) {
-    if (B != 8) {
+uint32_t runStaticArithmetic(void) {
+    if (BStaticArithmetic != 8) {
         return 1U;
     }
-    if (C != 5) {
+    if (CStaticArithmetic != 5) {
         return 2U;
     }
-    if (Buffer__F != 9) {
+    if (BufferStaticArithmetic__F != 9) {
         return 3U;
     }
     return 0U;

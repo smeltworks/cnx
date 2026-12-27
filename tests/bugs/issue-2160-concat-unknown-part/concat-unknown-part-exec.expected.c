@@ -30,13 +30,13 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 uint32_t joinAll(const char* p) {
     const char s[9] = "abcdefgh";
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Box cnx_tmp0 = { .t = { 0 }, .canary = 90U };
+    BoxConcat cnx_tmp0 = { .t = { 0 }, .canary = 90U };
     cnx_string_copy(cnx_tmp0.t, p, 8U);
     {
         const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp0.t);
         cnx_string_copy(&cnx_tmp0.t[cnx_used], s + 0U, ((8U - cnx_used) < 4U) ? (8U - cnx_used) : 4U);
     }
-    const Box b = cnx_tmp0;
+    const BoxConcat b = cnx_tmp0;
     if (b.canary != 90) {
         return 1U;
     }
@@ -67,19 +67,19 @@ uint32_t joinAll(const char* p) {
         return 4U;
     }
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Box cnx_tmp2 = { .t = { 0 }, .canary = 91U };
+    BoxConcat cnx_tmp2 = { .t = { 0 }, .canary = 91U };
     cnx_string_copy(cnx_tmp2.t, p, 8U);
     {
         const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp2.t);
         cnx_string_copy(&cnx_tmp2.t[cnx_used], "xyz", 8U - cnx_used);
     }
-    const Box c = cnx_tmp2;
+    const BoxConcat c = cnx_tmp2;
     if (c.canary != 91) {
         return 5U;
     }
     return 0U;
 }
 
-int main(void) {
+uint32_t runConcat(void) {
     return joinAll("12345678");
 }

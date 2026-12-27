@@ -4,27 +4,27 @@
 // to a string<N> parameter is. Before, s + "!" reached C as pointer addition.
 #include <string.h>
 
-string<8> s <- "hello";
+string<8> sConcatenation <- "hello";
 
-u32 main() {
-    i32 joined <- strcmp(s + "!", "hello!");
+u32 runConcatenation() {
+    i32 joined <- strcmp(sConcatenation + "!", "hello!");
     if (joined != 0) {
         return 1;
     }
-    i32 part <- strcmp(s[1, 2], "el");
+    i32 part <- strcmp(sConcatenation[1, 2], "el");
     if (part != 0) {
         return 2;
     }
-    u64 length <- strlen(s + s[0]);
+    u64 length <- strlen(sConcatenation + sConcatenation[0]);
     if (length != 6) {
         return 3;
     }
-    i32 wrapped <- strcmp("<" + s + ">", "<hello>");
+    i32 wrapped <- strcmp("<" + sConcatenation + ">", "<hello>");
     if (wrapped != 0) {
         return 4;
     }
     // Control: a whole string is passed as it is
-    i32 whole <- strcmp(s, "hello");
+    i32 whole <- strcmp(sConcatenation, "hello");
     if (whole != 0) {
         return 5;
     }

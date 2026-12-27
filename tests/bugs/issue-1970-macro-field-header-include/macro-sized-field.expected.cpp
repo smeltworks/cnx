@@ -12,15 +12,15 @@
 // #1970: a struct field sized by a header macro is spelled in the generated
 // header, so the header includes the macro's header -- here no variable is
 // sized by the same macro, which used to be the only thing that added it.
-#include "buf_size.h"
+#include "../../../../../../tests/bugs/issue-1970-macro-field-header-include/buf_size.h"
 
 #include <stdint.h>
 
-Packet packet = { .data = {0U} };
+PacketMacroSized packetMacroSized = { .data = {0U} };
 
-int main(void) {
-    packet.data[0] = 1U;
-    if (packet.data[0U] != 1) {
+uint32_t runMacroSized(void) {
+    packetMacroSized.data[0] = 1U;
+    if (packetMacroSized.data[0U] != 1) {
         return 1U;
     }
     return 0U;

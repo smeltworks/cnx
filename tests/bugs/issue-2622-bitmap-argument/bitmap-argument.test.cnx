@@ -6,7 +6,7 @@
 // copy C++'s `const` reference binds. Before, C passed a literal, an
 // operator's or a call's result as a pointer (`takeWord(7)`), an object of
 // another type at its own address (`takeWord(&narrow)`, a `uint8_t*` for a
-// `const Word*`), and a bit range or a field at the address of an rvalue.
+// `const WordBitmapArgument*`), and a bit range or a field at the address of an rvalue.
 // The values are `u8`s into a `bitmap16`, which keep every bit: a wider or
 // signed value, a bool and a constant out of range are #2643's and #2669's.
 // A variable for a bitmap with an enum-typed field is #2795's in C++, so
@@ -20,76 +20,76 @@
 #include "bitmap-argument-remote.cnx"
 #include "bitmap-argument-values.h"
 
-enum Mode {
+enum ModeBitmapArgument {
     Idle,
     Run,
     Fault
 }
 
-bitmap16 Word {
+bitmap16 WordBitmapArgument {
     LOW[8],
     HIGH[8]
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlBitmapArgument {
+    ModeBitmapArgument MODE[2],
     COUNT[6]
 }
 
-bitmap8 Plain {
+bitmap8 PlainBitmapArgument {
     A[2],
     B[6]
 }
 
 u8 SEVEN <- 7;
 
-u32 viaArg(Plain s) {
+u32 viaArg(PlainBitmapArgument s) {
     return s.A;
 }
 
-struct Holder {
-    Word word;
+struct HolderBitmapArgument {
+    WordBitmapArgument word;
     u8 narrow;
 }
 
-u16 takeWord(Word value) {
+u16 takeWord(WordBitmapArgument value) {
     return value;
 }
 
-u8 takeControl(Control value) {
+u8 takeControlBitmapArgument(ControlBitmapArgument value) {
     return value;
 }
 
-void setCount(mut Control value) {
+void setCount(mut ControlBitmapArgument value) {
     value.COUNT <- 5;
 }
 
-u8 small(u8 value) {
+u8 smallBitmapArgument(u8 value) {
     return value;
 }
 
-scope Panel {
+scope PanelBitmapArgument {
     u16 wordOf(u8 raw) {
         return takeWord(raw);
     }
 
     u8 nearOf(u8 raw) {
-        return nearTake(raw);
+        return nearTakeRemote(raw);
     }
 
     u16 relay(u8 raw) {
-        return remoteTake(raw);
+        return remoteTakeWord(raw);
     }
 }
 
-u32 main() {
-    Word word <- 0x1234;
-    Word other <- 0x0F0F;
-    Holder holder <- { word: 0x5678, narrow: 0x44 };
-    Word[2] words <- [0x0001, 0x0102];
+u32 runBitmapArgument() {
+    WordBitmapArgument word <- 0x1234;
+    WordBitmapArgument other <- 0x0F0F;
+    HolderBitmapArgument holder <- { word: 0x5678, narrow: 0x44 };
+    WordBitmapArgument[2] words <- [0x0001, 0x0102];
     u8[2] bytes <- [0x03, 0x33];
-    u8 narrow <- small(0x2A);
-    Control control <- 0x05;
+    u8 narrow <- smallBitmapArgument(0x2A);
+    ControlBitmapArgument control <- 0x05;
 
     // An object of the bitmap's own type, at its address
     u16 fromWord <- takeWord(word);
@@ -136,7 +136,7 @@ u32 main() {
     if (fromSum != 0x0054) {
         return 10;
     }
-    u16 fromCall <- takeWord(small(9));
+    u16 fromCall <- takeWord(smallBitmapArgument(9));
     if (fromCall != 9) {
         return 11;
     }
@@ -159,15 +159,15 @@ u32 main() {
 
     // A value known only at run time is clamped into MODE, which holds 3
     // and no Mode: it becomes Fault (2), the nearest member (ADR-034)
-    u8 clamped <- takeControl(small(0x07));
+    u8 clamped <- takeControlBitmapArgument(smallBitmapArgument(0x07));
     if (clamped != 0x06) {
         return 16;
     }
-    u8 fromControl <- takeControl(control);
+    u8 fromControl <- takeControlBitmapArgument(control);
     if (fromControl != 0x05) {
         return 17;
     }
-    u8 fromConstant <- takeControl(0x09);
+    u8 fromConstant <- takeControlBitmapArgument(0x09);
     if (fromConstant != 0x09) {
         return 18;
     }
@@ -183,27 +183,27 @@ u32 main() {
 
     // A bitmap one include away and two away, from a function and a scope
     // method, and this file's own from a scope method
-    u8 fromNear <- nearTake(narrow);
+    u8 fromNear <- nearTakeRemote(narrow);
     if (fromNear != 0x2A) {
         return 20;
     }
-    u16 fromRemote <- remoteTake(narrow);
+    u16 fromRemote <- remoteTakeWord(narrow);
     if (fromRemote != 0x002A) {
         return 21;
     }
-    u16 fromRemoteLiteral <- remoteTake(7);
+    u16 fromRemoteLiteral <- remoteTakeWord(7);
     if (fromRemoteLiteral != 7) {
         return 22;
     }
-    u16 fromWordMethod <- Panel.wordOf(narrow);
+    u16 fromWordMethod <- PanelBitmapArgument.wordOf(narrow);
     if (fromWordMethod != 0x002A) {
         return 23;
     }
-    u8 fromNearMethod <- Panel.nearOf(narrow);
+    u8 fromNearMethod <- PanelBitmapArgument.nearOf(narrow);
     if (fromNearMethod != 0x2A) {
         return 24;
     }
-    u16 fromRemoteMethod <- Panel.relay(narrow);
+    u16 fromRemoteMethod <- PanelBitmapArgument.relay(narrow);
     if (fromRemoteMethod != 0x002A) {
         return 25;
     }

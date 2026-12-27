@@ -20,13 +20,13 @@ u32 namesFound(cstring[2] names) {
 
 void onDevices(Dev[2] devices) {}
 
-struct Registry {
+struct RegistryCallbackArray {
     namesFound names;
     onDevices devices;
 }
 
-u32 main() {
-    Registry registry <- { names: namesFound, devices: onDevices };
+u32 runCallbackArray() {
+    RegistryCallbackArray registry <- { names: namesFound, devices: onDevices };
     namesFound local <- namesFound;
     cstring[2] given <- ["ab", "cde"];
     u32 viaField <- registry.names(given);

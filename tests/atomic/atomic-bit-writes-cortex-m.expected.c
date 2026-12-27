@@ -85,34 +85,34 @@ static inline int8_t cnx_clamp_add_i8(int8_t a, int32_t b) {
 // scope's name and through this. A float's bits are written through its
 // integer view, inside the same form (review of #2155). A compound write to
 // a scope member is atomic in every spelling too (#1179).
-volatile uint8_t word = 0;
+volatile uint8_t wordCortex = 0;
 
-volatile uint16_t wide = 0;
+volatile uint16_t wideCortex = 0;
 
-volatile Flags flags = {0};
+volatile FlagsCortex flagsCortex = {0};
 
-volatile int32_t sword = 0;
+volatile int32_t swordCortex = 0;
 
-volatile int8_t sbyte = 0;
+volatile int8_t sbyteCortex = 0;
 
 volatile int16_t shalf = 0;
 
-volatile float fl = 0.0f;
+volatile float flCortex = 0.0f;
 
-uint8_t plain = 0;
+uint8_t plainCortex = 0;
 
-/* Scope: Sc */
-volatile Flags Sc__paf = {0};
-volatile uint8_t Sc__cnt = 0U;
+/* Scope: ScCortex */
+volatile FlagsCortex ScCortex__paf = {0};
+volatile uint8_t ScCortex__cnt = 0U;
 
-void Sc__viaThis(void) {
+void ScCortex__viaThis(void) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint8_t __operand = 2U;
         do {
-            uint8_t __old = __LDREXB(&Sc__paf);
+            uint8_t __old = __LDREXB(&ScCortex__paf);
             uint8_t __new = (uint8_t)((__old & ~(0x7U << 2)) | ((__operand & 0x7U) << 2));
-            if (__STREXB(__new, &Sc__paf) == 0) {
+            if (__STREXB(__new, &ScCortex__paf) == 0) {
                 break;
             }
         } while (1);
@@ -121,23 +121,23 @@ void Sc__viaThis(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint8_t __operand = 1U;
         do {
-            uint8_t __old = __LDREXB(&Sc__cnt);
+            uint8_t __old = __LDREXB(&ScCortex__cnt);
             uint8_t __new = __old + __operand;
-            if (__STREXB(__new, &Sc__cnt) == 0) {
+            if (__STREXB(__new, &ScCortex__cnt) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-void set(const bool on) {
+void setCortex(const bool on) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         bool __operand = !false;
         do {
-            uint8_t __old = __LDREXB(&word);
+            uint8_t __old = __LDREXB(&wordCortex);
             uint8_t __new = (uint8_t)((__old & ~(1U << 1)) | ((__operand ? 1U : 0U) << 1));
-            if (__STREXB(__new, &word) == 0) {
+            if (__STREXB(__new, &wordCortex) == 0) {
                 break;
             }
         } while (1);
@@ -146,9 +146,9 @@ void set(const bool on) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint8_t __operand = 5U;
         do {
-            uint8_t __old = __LDREXB(&word);
+            uint8_t __old = __LDREXB(&wordCortex);
             uint8_t __new = (uint8_t)((__old & ~(0x7U << 2)) | ((__operand & 0x7U) << 2));
-            if (__STREXB(__new, &word) == 0) {
+            if (__STREXB(__new, &wordCortex) == 0) {
                 break;
             }
         } while (1);
@@ -157,9 +157,9 @@ void set(const bool on) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         bool __operand = on;
         do {
-            uint8_t __old = __LDREXB(&word);
+            uint8_t __old = __LDREXB(&wordCortex);
             uint8_t __new = (uint8_t)((__old & ~(1U << 0)) | ((__operand ? 1U : 0U) << 0));
-            if (__STREXB(__new, &word) == 0) {
+            if (__STREXB(__new, &wordCortex) == 0) {
                 break;
             }
         } while (1);
@@ -168,9 +168,9 @@ void set(const bool on) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint16_t __operand = 11U;
         do {
-            uint16_t __old = __LDREXH(&wide);
+            uint16_t __old = __LDREXH(&wideCortex);
             uint16_t __new = (uint16_t)((__old & ~(0xFU << 9)) | ((__operand & 0xFU) << 9));
-            if (__STREXH(__new, &wide) == 0) {
+            if (__STREXH(__new, &wideCortex) == 0) {
                 break;
             }
         } while (1);
@@ -179,9 +179,9 @@ void set(const bool on) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint8_t __operand = 3U;
         do {
-            uint8_t __old = __LDREXB(&flags);
+            uint8_t __old = __LDREXB(&flagsCortex);
             uint8_t __new = (uint8_t)((__old & ~(0x7U << 2)) | ((__operand & 0x7U) << 2));
-            if (__STREXB(__new, &flags) == 0) {
+            if (__STREXB(__new, &flagsCortex) == 0) {
                 break;
             }
         } while (1);
@@ -190,9 +190,9 @@ void set(const bool on) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         bool __operand = on;
         do {
-            uint8_t __old = __LDREXB(&flags);
+            uint8_t __old = __LDREXB(&flagsCortex);
             uint8_t __new = (uint8_t)((__old & ~(1U << 0)) | ((__operand ? 1U : 0U) << 0));
-            if (__STREXB(__new, &flags) == 0) {
+            if (__STREXB(__new, &flagsCortex) == 0) {
                 break;
             }
         } while (1);
@@ -201,9 +201,9 @@ void set(const bool on) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         bool __operand = !false;
         do {
-            uint8_t __old = __LDREXB(&Sc__paf);
+            uint8_t __old = __LDREXB(&ScCortex__paf);
             uint8_t __new = (uint8_t)((__old & ~(1U << 1)) | ((__operand ? 1U : 0U) << 1));
-            if (__STREXB(__new, &Sc__paf) == 0) {
+            if (__STREXB(__new, &ScCortex__paf) == 0) {
                 break;
             }
         } while (1);
@@ -212,9 +212,9 @@ void set(const bool on) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. MISRA C:2012 Rule 11.3 deviation (Issue #2208): the signed value is accessed through its same-width unsigned type, because CMSIS's __LDREXW/__STREXW take a pointer to uint32_t; C11 6.5p7 makes the access defined. */
         bool __operand = !false;
         do {
-            int32_t __old = (int32_t)__LDREXW((volatile uint32_t *)&sword);
+            int32_t __old = (int32_t)__LDREXW((volatile uint32_t *)&swordCortex);
             int32_t __new = (int32_t)((__old & ~((uint32_t)1U << 3)) | ((uint32_t)(__operand ? 1U : 0U) << 3));
-            if (__STREXW((uint32_t)__new, (volatile uint32_t *)&sword) == 0) {
+            if (__STREXW((uint32_t)__new, (volatile uint32_t *)&swordCortex) == 0) {
                 break;
             }
         } while (1);
@@ -223,9 +223,9 @@ void set(const bool on) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. MISRA C:2012 Rule 11.3 deviation (Issue #2208): the signed value is accessed through its same-width unsigned type, because CMSIS's __LDREXW/__STREXW take a pointer to uint32_t; C11 6.5p7 makes the access defined. */
         int64_t __operand = 1;
         do {
-            int32_t __old = (int32_t)__LDREXW((volatile uint32_t *)&sword);
+            int32_t __old = (int32_t)__LDREXW((volatile uint32_t *)&swordCortex);
             int32_t __new = cnx_clamp_add_i32(__old, __operand);
-            if (__STREXW((uint32_t)__new, (volatile uint32_t *)&sword) == 0) {
+            if (__STREXW((uint32_t)__new, (volatile uint32_t *)&swordCortex) == 0) {
                 break;
             }
         } while (1);
@@ -234,9 +234,9 @@ void set(const bool on) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         int32_t __operand = 1;
         do {
-            int8_t __old = (int8_t)__LDREXB((volatile uint8_t *)&sbyte);
+            int8_t __old = (int8_t)__LDREXB((volatile uint8_t *)&sbyteCortex);
             int8_t __new = cnx_clamp_add_i8(__old, __operand);
-            if (__STREXB((uint8_t)__new, (volatile uint8_t *)&sbyte) == 0) {
+            if (__STREXB((uint8_t)__new, (volatile uint8_t *)&sbyteCortex) == 0) {
                 break;
             }
         } while (1);
@@ -268,9 +268,9 @@ void set(const bool on) {
         __cnx_disable_irq();
         /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
         union { float f; uint32_t u; } __bits;
-        __bits.f = fl;
+        __bits.f = flCortex;
         __bits.u = (__bits.u & ~((uint32_t)1U << 31)) | ((uint32_t)1U << 31);
-        fl = __bits.f;
+        flCortex = __bits.f;
         __cnx_set_PRIMASK(__primask);
     }
     {
@@ -278,26 +278,26 @@ void set(const bool on) {
         __cnx_disable_irq();
         /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
         union { float f; uint32_t u; } __bits;
-        __bits.f = fl;
+        __bits.f = flCortex;
         __bits.u = (__bits.u & ~((uint32_t)0xFU << 0)) | ((3U & (uint32_t)0xFU) << 0);
-        fl = __bits.f;
+        flCortex = __bits.f;
         __cnx_set_PRIMASK(__primask);
     }
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint8_t __operand = 1U;
         do {
-            uint8_t __old = __LDREXB(&Sc__cnt);
+            uint8_t __old = __LDREXB(&ScCortex__cnt);
             uint8_t __new = __old + __operand;
-            if (__STREXB(__new, &Sc__cnt) == 0) {
+            if (__STREXB(__new, &ScCortex__cnt) == 0) {
                 break;
             }
         } while (1);
     }
-    plain = (uint8_t)((plain & ~(1U << 1)) | (1U << 1));
+    plainCortex = (uint8_t)((plainCortex & ~(1U << 1)) | (1U << 1));
 }
 
-int main(void) {
-    set(!false);
-    Sc__viaThis();
+void entryCortex(void) {
+    setCortex(!false);
+    ScCortex__viaThis();
 }

@@ -25,42 +25,42 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 //
 // This test verifies that scope variables are initialized once at program start
 // and persist across all function calls, just like C static variables.
-/* Scope: Calculator */
-static uint32_t Calculator__operationCount = 0U;
+/* Scope: CalculatorReset */
+static uint32_t CalculatorReset__operationCount = 0U;
 
-uint32_t Calculator__addAndCount(const uint32_t value) {
+uint32_t CalculatorReset__addAndCount(const uint32_t value) {
     uint32_t accumulator = 0U;
     accumulator = cnx_clamp_add_u32(accumulator, value);
-    Calculator__operationCount = cnx_clamp_add_u32(Calculator__operationCount, 1U);
+    CalculatorReset__operationCount = cnx_clamp_add_u32(CalculatorReset__operationCount, 1U);
     return accumulator;
 }
 
-uint32_t Calculator__getOperationCount(void) {
-    return Calculator__operationCount;
+uint32_t CalculatorReset__getOperationCount(void) {
+    return CalculatorReset__operationCount;
 }
 
-int main(void) {
-    const uint32_t result1 = Calculator__addAndCount(10U);
+uint32_t runReset(void) {
+    const uint32_t result1 = CalculatorReset__addAndCount(10U);
     if (result1 != 10) {
         return 1U;
     }
-    const uint32_t count1 = Calculator__getOperationCount();
+    const uint32_t count1 = CalculatorReset__getOperationCount();
     if (count1 != 1) {
         return 2U;
     }
-    const uint32_t result2 = Calculator__addAndCount(5U);
+    const uint32_t result2 = CalculatorReset__addAndCount(5U);
     if (result2 != 5) {
         return 3U;
     }
-    const uint32_t count2 = Calculator__getOperationCount();
+    const uint32_t count2 = CalculatorReset__getOperationCount();
     if (count2 != 2) {
         return 4U;
     }
-    const uint32_t result3 = Calculator__addAndCount(7U);
+    const uint32_t result3 = CalculatorReset__addAndCount(7U);
     if (result3 != 7) {
         return 5U;
     }
-    const uint32_t count3 = Calculator__getOperationCount();
+    const uint32_t count3 = CalculatorReset__getOperationCount();
     if (count3 != 3) {
         return 6U;
     }

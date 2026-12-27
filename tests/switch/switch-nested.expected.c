@@ -11,7 +11,7 @@
 // ADR-025: Nested switch statement tests
 // Tests: switch statements nested inside other switch statements
 // Coverage: Section 7 (Control Flow) - nested switch
-uint32_t result = 0;
+uint32_t resultSwitchNested = 0;
 
 // Basic nested switch: outer and inner both u32
 void testNestedBasic(const uint32_t outer, const uint32_t inner) {
@@ -19,15 +19,15 @@ void testNestedBasic(const uint32_t outer, const uint32_t inner) {
         case 0: {
             switch (inner) {
                 case 0: {
-                    result = 100U;
+                    resultSwitchNested = 100U;
                     break;
                 }
                 case 1: {
-                    result = 101U;
+                    resultSwitchNested = 101U;
                     break;
                 }
                 default: {
-                    result = 199U;
+                    resultSwitchNested = 199U;
                     break;
                 }
             }
@@ -36,15 +36,15 @@ void testNestedBasic(const uint32_t outer, const uint32_t inner) {
         case 1: {
             switch (inner) {
                 case 0: {
-                    result = 200U;
+                    resultSwitchNested = 200U;
                     break;
                 }
                 case 1: {
-                    result = 201U;
+                    resultSwitchNested = 201U;
                     break;
                 }
                 default: {
-                    result = 299U;
+                    resultSwitchNested = 299U;
                     break;
                 }
             }
@@ -53,15 +53,15 @@ void testNestedBasic(const uint32_t outer, const uint32_t inner) {
         default: {
             switch (inner) {
                 case 0: {
-                    result = 900U;
+                    resultSwitchNested = 900U;
                     break;
                 }
                 case 1: {
-                    result = 901U;
+                    resultSwitchNested = 901U;
                     break;
                 }
                 default: {
-                    result = 999U;
+                    resultSwitchNested = 999U;
                     break;
                 }
             }
@@ -76,15 +76,15 @@ void testNestedMixedTypes(const uint8_t outer, const uint16_t inner) {
         case 0: {
             switch (inner) {
                 case 0: {
-                    result = 1000U;
+                    resultSwitchNested = 1000U;
                     break;
                 }
                 case 1000: {
-                    result = 1001U;
+                    resultSwitchNested = 1001U;
                     break;
                 }
                 default: {
-                    result = 1099U;
+                    resultSwitchNested = 1099U;
                     break;
                 }
             }
@@ -93,18 +93,18 @@ void testNestedMixedTypes(const uint8_t outer, const uint16_t inner) {
         case 255: {
             switch (inner) {
                 case 65535: {
-                    result = 2000U;
+                    resultSwitchNested = 2000U;
                     break;
                 }
                 default: {
-                    result = 2099U;
+                    resultSwitchNested = 2099U;
                     break;
                 }
             }
             break;
         }
         default: {
-            result = 9999U;
+            resultSwitchNested = 9999U;
             break;
         }
     }
@@ -118,15 +118,15 @@ void testTripleNested(const uint8_t a, const uint8_t b, const uint8_t c) {
                 case 0: {
                     switch (c) {
                         case 0: {
-                            result = 111U;
+                            resultSwitchNested = 111U;
                             break;
                         }
                         case 1: {
-                            result = 112U;
+                            resultSwitchNested = 112U;
                             break;
                         }
                         default: {
-                            result = 119U;
+                            resultSwitchNested = 119U;
                             break;
                         }
                     }
@@ -135,18 +135,18 @@ void testTripleNested(const uint8_t a, const uint8_t b, const uint8_t c) {
                 case 1: {
                     switch (c) {
                         case 0: {
-                            result = 121U;
+                            resultSwitchNested = 121U;
                             break;
                         }
                         default: {
-                            result = 129U;
+                            resultSwitchNested = 129U;
                             break;
                         }
                     }
                     break;
                 }
                 default: {
-                    result = 190U;
+                    resultSwitchNested = 190U;
                     break;
                 }
             }
@@ -155,18 +155,18 @@ void testTripleNested(const uint8_t a, const uint8_t b, const uint8_t c) {
         case 1: {
             switch (b) {
                 case 0: {
-                    result = 210U;
+                    resultSwitchNested = 210U;
                     break;
                 }
                 default: {
-                    result = 290U;
+                    resultSwitchNested = 290U;
                     break;
                 }
             }
             break;
         }
         default: {
-            result = 900U;
+            resultSwitchNested = 900U;
             break;
         }
     }
@@ -178,19 +178,19 @@ void testNestedSigned(const int8_t outer, const int8_t inner) {
         case 0: {
             switch (inner) {
                 case 0: {
-                    result = 11U;
+                    resultSwitchNested = 11U;
                     break;
                 }
                 case 1: {
-                    result = 12U;
+                    resultSwitchNested = 12U;
                     break;
                 }
                 case 50: {
-                    result = 13U;
+                    resultSwitchNested = 13U;
                     break;
                 }
                 default: {
-                    result = 19U;
+                    resultSwitchNested = 19U;
                     break;
                 }
             }
@@ -199,19 +199,19 @@ void testNestedSigned(const int8_t outer, const int8_t inner) {
         case 1: {
             switch (inner) {
                 case 0: {
-                    result = 21U;
+                    resultSwitchNested = 21U;
                     break;
                 }
                 case 1: {
-                    result = 22U;
+                    resultSwitchNested = 22U;
                     break;
                 }
                 case 50: {
-                    result = 23U;
+                    resultSwitchNested = 23U;
                     break;
                 }
                 default: {
-                    result = 29U;
+                    resultSwitchNested = 29U;
                     break;
                 }
             }
@@ -220,32 +220,32 @@ void testNestedSigned(const int8_t outer, const int8_t inner) {
         case 50: {
             switch (inner) {
                 case 0: {
-                    result = 31U;
+                    resultSwitchNested = 31U;
                     break;
                 }
                 case 1: {
-                    result = 32U;
+                    resultSwitchNested = 32U;
                     break;
                 }
                 case 50: {
-                    result = 33U;
+                    resultSwitchNested = 33U;
                     break;
                 }
                 default: {
-                    result = 39U;
+                    resultSwitchNested = 39U;
                     break;
                 }
             }
             break;
         }
         default: {
-            result = 99U;
+            resultSwitchNested = 99U;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runSwitchNested(void) {
     const uint32_t o0 = 0U;
     const uint32_t o1 = 1U;
     const uint32_t o99 = 99U;
@@ -253,39 +253,39 @@ int main(void) {
     const uint32_t i1 = 1U;
     const uint32_t i99 = 99U;
     testNestedBasic(o0, i0);
-    if (result != 100) {
+    if (resultSwitchNested != 100) {
         return 1U;
     }
     testNestedBasic(o0, i1);
-    if (result != 101) {
+    if (resultSwitchNested != 101) {
         return 2U;
     }
     testNestedBasic(o0, i99);
-    if (result != 199) {
+    if (resultSwitchNested != 199) {
         return 3U;
     }
     testNestedBasic(o1, i0);
-    if (result != 200) {
+    if (resultSwitchNested != 200) {
         return 4U;
     }
     testNestedBasic(o1, i1);
-    if (result != 201) {
+    if (resultSwitchNested != 201) {
         return 5U;
     }
     testNestedBasic(o1, i99);
-    if (result != 299) {
+    if (resultSwitchNested != 299) {
         return 6U;
     }
     testNestedBasic(o99, i0);
-    if (result != 900) {
+    if (resultSwitchNested != 900) {
         return 7U;
     }
     testNestedBasic(o99, i1);
-    if (result != 901) {
+    if (resultSwitchNested != 901) {
         return 8U;
     }
     testNestedBasic(o99, i99);
-    if (result != 999) {
+    if (resultSwitchNested != 999) {
         return 9U;
     }
     const uint8_t m0 = 0U;
@@ -296,66 +296,66 @@ int main(void) {
     const uint16_t nMax = 65535U;
     const uint16_t nOther = 5000U;
     testNestedMixedTypes(m0, n0);
-    if (result != 1000) {
+    if (resultSwitchNested != 1000) {
         return 10U;
     }
     testNestedMixedTypes(m0, n1000);
-    if (result != 1001) {
+    if (resultSwitchNested != 1001) {
         return 11U;
     }
     testNestedMixedTypes(m0, nOther);
-    if (result != 1099) {
+    if (resultSwitchNested != 1099) {
         return 12U;
     }
     testNestedMixedTypes(m255, nMax);
-    if (result != 2000) {
+    if (resultSwitchNested != 2000) {
         return 13U;
     }
     testNestedMixedTypes(m255, nOther);
-    if (result != 2099) {
+    if (resultSwitchNested != 2099) {
         return 14U;
     }
     testNestedMixedTypes(mOther, n0);
-    if (result != 9999) {
+    if (resultSwitchNested != 9999) {
         return 15U;
     }
     const uint8_t t0 = 0U;
     const uint8_t t1 = 1U;
     const uint8_t t99 = 99U;
     testTripleNested(t0, t0, t0);
-    if (result != 111) {
+    if (resultSwitchNested != 111) {
         return 16U;
     }
     testTripleNested(t0, t0, t1);
-    if (result != 112) {
+    if (resultSwitchNested != 112) {
         return 17U;
     }
     testTripleNested(t0, t0, t99);
-    if (result != 119) {
+    if (resultSwitchNested != 119) {
         return 18U;
     }
     testTripleNested(t0, t1, t0);
-    if (result != 121) {
+    if (resultSwitchNested != 121) {
         return 19U;
     }
     testTripleNested(t0, t1, t99);
-    if (result != 129) {
+    if (resultSwitchNested != 129) {
         return 20U;
     }
     testTripleNested(t0, t99, t0);
-    if (result != 190) {
+    if (resultSwitchNested != 190) {
         return 21U;
     }
     testTripleNested(t1, t0, t0);
-    if (result != 210) {
+    if (resultSwitchNested != 210) {
         return 22U;
     }
     testTripleNested(t1, t99, t0);
-    if (result != 290) {
+    if (resultSwitchNested != 290) {
         return 23U;
     }
     testTripleNested(t99, t0, t0);
-    if (result != 900) {
+    if (resultSwitchNested != 900) {
         return 24U;
     }
     const int8_t sZero = 0;
@@ -363,51 +363,51 @@ int main(void) {
     const int8_t sFifty = 50;
     const int8_t sNeg = -50;
     testNestedSigned(sZero, sZero);
-    if (result != 11) {
+    if (resultSwitchNested != 11) {
         return 25U;
     }
     testNestedSigned(sZero, sOne);
-    if (result != 12) {
+    if (resultSwitchNested != 12) {
         return 26U;
     }
     testNestedSigned(sZero, sFifty);
-    if (result != 13) {
+    if (resultSwitchNested != 13) {
         return 27U;
     }
     testNestedSigned(sOne, sZero);
-    if (result != 21) {
+    if (resultSwitchNested != 21) {
         return 28U;
     }
     testNestedSigned(sOne, sOne);
-    if (result != 22) {
+    if (resultSwitchNested != 22) {
         return 29U;
     }
     testNestedSigned(sOne, sFifty);
-    if (result != 23) {
+    if (resultSwitchNested != 23) {
         return 30U;
     }
     testNestedSigned(sFifty, sZero);
-    if (result != 31) {
+    if (resultSwitchNested != 31) {
         return 31U;
     }
     testNestedSigned(sFifty, sOne);
-    if (result != 32) {
+    if (resultSwitchNested != 32) {
         return 32U;
     }
     testNestedSigned(sFifty, sFifty);
-    if (result != 33) {
+    if (resultSwitchNested != 33) {
         return 33U;
     }
     testNestedSigned(sNeg, sZero);
-    if (result != 99) {
+    if (resultSwitchNested != 99) {
         return 34U;
     }
     testNestedSigned(sZero, sNeg);
-    if (result != 19) {
+    if (resultSwitchNested != 19) {
         return 35U;
     }
     testNestedSigned(sOne, sNeg);
-    if (result != 29) {
+    if (resultSwitchNested != 29) {
         return 36U;
     }
     return 0U;

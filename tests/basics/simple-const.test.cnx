@@ -3,24 +3,24 @@
 // Demonstrates: const primitives, const in expressions
 
 // Module-level constants
-u32 MAX_VALUE <- 100;
-u8 VERSION_MAJOR <- 1;
-u8 VERSION_MINOR <- 2;
-f32 PI <- 3.14159;
-bool ENABLED <- true;
+u32 MAX_VALUESimpleConst <- 100;
+u8 VERSION_MAJORSimpleConst <- 1;
+u8 VERSION_MINORSimpleConst <- 2;
+f32 PISimpleConst <- 3.14159;
+bool ENABLEDSimpleConst <- true;
 
-u32 main() {
+u32 runSimpleConst() {
     // Use module-level constants
-    if (MAX_VALUE != 100) {
+    if (MAX_VALUESimpleConst != 100) {
         return 1;
     }
-    if (VERSION_MAJOR != 1) {
+    if (VERSION_MAJORSimpleConst != 1) {
         return 2;
     }
-    if (VERSION_MINOR != 2) {
+    if (VERSION_MINORSimpleConst != 2) {
         return 3;
     }
-    if (ENABLED != true) {
+    if (ENABLEDSimpleConst != true) {
         return 4;
     }
 
@@ -31,7 +31,7 @@ u32 main() {
     }
 
     // Constants in expressions
-    u32 result <- MAX_VALUE + LOCAL_LIMIT;
+    u32 result <- MAX_VALUESimpleConst + LOCAL_LIMIT;
     if (result != 150) {
         return 6;
     }
@@ -55,7 +55,7 @@ u32 main() {
 
     // Float constant precision
     f32 radius <- 2.0;
-    f32 circumference <- 2.0 * PI * radius;
+    f32 circumference <- 2.0 * PISimpleConst * radius;
     if (circumference < 12.5 || circumference > 12.6) {
         return 9;
     }

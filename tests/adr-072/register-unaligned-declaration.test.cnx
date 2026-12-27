@@ -12,4 +12,6 @@ register Etc1 {
     5 ro u16 inputShaft,
 }
 
-void main() {}
+u32 runUnaligned() {
+    return 0;
+}

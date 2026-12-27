@@ -6,22 +6,22 @@
 // its declarator, before the initializer, so the new one gets its own C name
 // (ADR-057). Each case returns a distinct code if the C reads the new local.
 
-struct Point {
+struct PointEnclosing {
     u32 p;
     u32 y;
 }
 
-u32 point(u32 p) {
+u32 pointEnclosing(u32 p) {
     // NEGATIVE CONTROL -- `p:` names a field, not the parameter, so the
     // local keeps its plain C name
     if (p = 1) {
-        Point p <- { p: 5, y: 6 };
+        PointEnclosing p <- { p: 5, y: 6 };
         return p.p;
     }
     return 0;
 }
 
-u32 bump(u32 p) {
+u32 bumpEnclosing(u32 p) {
     if (p = 1) {
         u32 p <- p + 1;
         return p;
@@ -29,7 +29,7 @@ u32 bump(u32 p) {
     return 0;
 }
 
-u32 replace(u32 q) {
+u32 replaceEnclosing(u32 q) {
     // NEGATIVE CONTROL -- shadows the parameter without reading it
     if (q = 1) {
         u32 q <- 7;
@@ -38,12 +38,12 @@ u32 replace(u32 q) {
     return 0;
 }
 
-u8 main() {
-    u32 bumped <- bump(1);
+u32 runEnclosing() {
+    u32 bumped <- bumpEnclosing(1);
     if (bumped != 2) {
         return 1;
     }
-    u32 replaced <- replace(1);
+    u32 replaced <- replaceEnclosing(1);
     if (replaced != 7) {
         return 2;
     }
@@ -91,7 +91,7 @@ u8 main() {
     if (count != 2) {
         return 8;
     }
-    u32 field <- point(1);
+    u32 field <- pointEnclosing(1);
     if (field != 5) {
         return 9;
     }

@@ -11,15 +11,15 @@
 // ADR-003: Static struct buffer allocation
 // Tests: array of structs with member access
 // Fixed-size array of readings - no heap allocation
-SensorReading readings[10] = {{ .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }};
+SensorReadingStructBuffer readingsStructBuffer[10] = {{ .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }, { .timestamp = 0U, .value = 0, .sensorId = 0U }};
 
 void addReading(const uint8_t index, const uint32_t ts, const int16_t val, const uint8_t id) {
-    readings[index].timestamp = ts;
-    readings[index].value = val;
-    readings[index].sensorId = id;
+    readingsStructBuffer[index].timestamp = ts;
+    readingsStructBuffer[index].value = val;
+    readingsStructBuffer[index].sensorId = id;
 }
 
-int main(void) {
+uint32_t runStructBuffer(void) {
     const uint8_t idx0 = 0U;
     const uint8_t idx1 = 1U;
     const uint8_t idx2 = 2U;
@@ -34,7 +34,7 @@ int main(void) {
     addReading(idx0, ts1, val1, id1);
     addReading(idx1, ts2, val2, id2);
     addReading(idx2, ts3, val3, id1);
-    if (readings[0U].value == 25 && readings[1U].value == 30 && readings[2U].value == -5) {
+    if (readingsStructBuffer[0U].value == 25 && readingsStructBuffer[1U].value == 30 && readingsStructBuffer[2U].value == -5) {
         return 0U;
     }
     return 1U;

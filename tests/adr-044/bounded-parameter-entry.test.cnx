@@ -7,10 +7,10 @@
 // them is E0868 at the call (bounded-store-constants).
 #include "bounded-parameter-entry-cb.h"
 
-mut u8[16] table <- [0*];
+mut u8[16] tableEntry <- [0*];
 
-mut u8 zero <- 0;
-mut u8 five <- 5;
+mut u8 zeroEntry <- 0;
+mut u8 fiveEntry <- 5;
 mut u8 thirteen <- 13;
 mut u8 ninetyFive <- 95;
 mut u8 oneHundredFifty <- 150;
@@ -24,7 +24,7 @@ u8 plainOf(u8 value) {
 
 // every kind of read: a comparison, a call argument, a bit range, a
 // subscript, a compound's operand and a `for` header
-i32 reads(clamp(0, 100) u8 percent, wrap(1, 12) u8 month, u8 plain) {
+u32 readsEntry(clamp(0, 100) u8 percent, wrap(1, 12) u8 month, u8 plain) {
     if (percent > 100) {
         return 200;
     }
@@ -36,8 +36,8 @@ i32 reads(clamp(0, 100) u8 percent, wrap(1, 12) u8 month, u8 plain) {
     if (low != 4) {
         return 202;
     }
-    table[month] <- 9;
-    if (table[12] != 9) {
+    tableEntry[month] <- 9;
+    if (tableEntry[12] != 9) {
         return 203;
     }
     mut u16 total <- plain;
@@ -55,7 +55,7 @@ i32 reads(clamp(0, 100) u8 percent, wrap(1, 12) u8 month, u8 plain) {
     return 0;
 }
 
-clamp(0, 100) u8 echo(clamp(0, 100) u8 percent) {
+clamp(0, 100) u8 echoEntry(clamp(0, 100) u8 percent) {
     return percent;
 }
 
@@ -64,7 +64,7 @@ u8 monthOf(wrap(1, 12) u8 month) {
 }
 
 // a block-local of the same name is its own variable, not narrowed
-u8 shadowed(clamp(0, 100) u8 percent) {
+u8 shadowedEntry(clamp(0, 100) u8 percent) {
     mut u8 seen <- percent;
     if (seen = 100) {
         u8 percent <- 150;
@@ -73,29 +73,29 @@ u8 shadowed(clamp(0, 100) u8 percent) {
     return seen;
 }
 
-scope Motor {
+scope MotorEntry {
     public u8 level(clamp(10, 90) u8 request) {
         return request;
     }
 }
 
 // a function C calls through a typedef that passes the value by pointer
-u32 scaled(clamp(0, 1000) u32 v) {
+u32 scaledEntry(clamp(0, 1000) u32 v) {
     return v;
 }
 
-i32 main() {
+u32 runEntry() {
     // 200 is outside 0 to 100, and 0 outside 1 to 12, so `wrap` makes it 12
-    i32 result <- reads(twoHundred, zero, 200);
+    u32 result <- readsEntry(twoHundred, zeroEntry, 200);
     if (result != 0) {
         return result;
     }
 
-    u8 high <- echo(oneHundredFifty);
+    u8 high <- echoEntry(oneHundredFifty);
     if (high != 100) {
         return 1;
     }
-    u8 inside <- echo(42);
+    u8 inside <- echoEntry(42);
     if (inside != 42) {
         return 2;
     }
@@ -105,27 +105,27 @@ i32 main() {
     if (january != 1) {
         return 3;
     }
-    u8 december <- monthOf(zero);
+    u8 december <- monthOf(zeroEntry);
     if (december != 12) {
         return 4;
     }
 
-    u8 kept <- shadowed(twoHundredFifty);
+    u8 kept <- shadowedEntry(twoHundredFifty);
     if (kept != 150) {
         return 5;
     }
 
-    u8 low <- Motor.level(five);
+    u8 low <- MotorEntry.level(fiveEntry);
     if (low != 10) {
         return 6;
     }
-    u8 top <- Motor.level(ninetyFive);
+    u8 top <- MotorEntry.level(ninetyFive);
     if (top != 90) {
         return 7;
     }
 
-    global.set_scale(scaled);
-    u32 capped <- scaled(fiveThousand);
+    global.set_scale(scaledEntry);
+    u32 capped <- scaledEntry(fiveThousand);
     if (capped != 1000) {
         return 8;
     }

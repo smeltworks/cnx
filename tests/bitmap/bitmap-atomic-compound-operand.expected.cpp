@@ -36,29 +36,29 @@ static inline uint16_t cnx_clamp_mul_u16(uint16_t a, uint32_t b) {
 // inside a read-modify-write (ADR-049), so it stores the value the plain
 // one stores. Its operand is evaluated once, before the loop, into a
 // temporary of the type the operation takes it in. Before, the temporary
-// had the bitmap's backing type or the operand's own, so `shared +<- x * 2`
-// with a u8 `x` of 0xFF added 0xFE to a bitmap16, and `shared /<- big`
+// had the bitmap's backing type or the operand's own, so `sharedOperand +<- x * 2`
+// with a u8 `x` of 0xFF added 0xFE to a bitmap16, and `sharedOperand /<- big`
 // with a u32 `big` of 0x101 divided a bitmap8 by 1.
 // NEGATIVE CONTROL: an operand its own type holds is added as it is.
-volatile Half shared = 0;
+volatile HalfOperand sharedOperand = 0;
 
-Half plain = 0;
+HalfOperand plainOperand = 0;
 
-volatile Byte sharedByte = 0x40;
+volatile ByteOperand sharedByte = 0x40;
 
-Byte plainByte = 0x40;
+ByteOperand plainByte = 0x40;
 
-volatile Half sharedMask = 0x00FF;
+volatile HalfOperand sharedMask = 0x00FF;
 
-Half plainMask = 0x00FF;
+HalfOperand plainMask = 0x00FF;
 
-volatile Half sharedSmall = 0;
+volatile HalfOperand sharedSmall = 0;
 
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeOperand(const uint8_t value) {
     return value;
 }
 
-uint32_t wideAtRunTime(const uint32_t value) {
+uint32_t wideAtRunTimeOperand(const uint32_t value) {
     return value;
 }
 
@@ -66,26 +66,26 @@ bool flagAtRunTime(const bool value) {
     return value;
 }
 
-int main(void) {
-    const uint8_t x = atRunTime(0xFFU);
+uint32_t runOperand(void) {
+    const uint8_t x = atRunTimeOperand(0xFFU);
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         uint32_t __operand = cnx_clamp_mul_u16(x, 2);
         uint16_t __old;
         uint16_t __new;
-        __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&sharedOperand, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_add_u16(__old, __operand);
-        } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&sharedOperand, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    plain = cnx_clamp_add_u16(plain, cnx_clamp_mul_u16(x, 2));
-    if (shared != 0x01FE) {
-        return 1;
+    plainOperand = cnx_clamp_add_u16(plainOperand, cnx_clamp_mul_u16(x, 2));
+    if (sharedOperand != 0x01FE) {
+        return 1U;
     }
-    if (plain != 0x01FE) {
-        return 2;
+    if (plainOperand != 0x01FE) {
+        return 2U;
     }
-    const uint32_t big = wideAtRunTime(0x101U);
+    const uint32_t big = wideAtRunTimeOperand(0x101U);
     const bool chosen = flagAtRunTime(!false);
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
@@ -99,10 +99,10 @@ int main(void) {
     }
     plainByte = static_cast<uint8_t>(static_cast<uint32_t>(plainByte) / static_cast<uint32_t>((chosen == true) ? big : 1));
     if (sharedByte != 0) {
-        return 3;
+        return 3U;
     }
     if (plainByte != 0) {
-        return 4;
+        return 4U;
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
@@ -116,12 +116,12 @@ int main(void) {
     }
     plainMask = static_cast<uint16_t>(static_cast<uint32_t>(plainMask) ^ static_cast<uint32_t>(0xFFFFFFFF));
     if (sharedMask != 0xFF00) {
-        return 5;
+        return 5U;
     }
     if (plainMask != 0xFF00) {
-        return 6;
+        return 6U;
     }
-    const uint8_t small = atRunTime(0x21U);
+    const uint8_t small = atRunTimeOperand(0x21U);
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         uint32_t __operand = small;
@@ -133,7 +133,7 @@ int main(void) {
         } while (!__atomic_compare_exchange(&sharedSmall, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
     if (sharedSmall != 0x0021) {
-        return 7;
+        return 7U;
     }
-    return 0;
+    return 0U;
 }

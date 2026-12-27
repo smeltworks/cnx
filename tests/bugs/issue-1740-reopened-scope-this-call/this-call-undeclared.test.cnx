@@ -1,10 +1,10 @@
 // test-error
 // test-adr: 057
-// #1740 negative control: a method neither half of `scope Lib` declares is
+// #1740 negative control: a method neither half of `scope Lib1740Lib` declares is
 // still E0422.
 #include "lib.cnx"
 
-scope Lib {
+scope Lib1740Lib {
     public u32 run() {
         return this.getMissing();
     }

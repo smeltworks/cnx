@@ -3,11 +3,13 @@
  * A safer C for embedded systems
  */
 
+#include "widening-signed.test.hpp"
+
 #include <stdint.h>
 
 // ADR-024: Test that signed widening conversions are implicit and safe
 // i8 -> i16 -> i32 -> i64 should all work without explicit casts
-int main(void) {
+void entryWidening(void) {
     const int8_t sbyte = -128;
     const int16_t sword = sbyte;
     const int32_t sdword = sword;

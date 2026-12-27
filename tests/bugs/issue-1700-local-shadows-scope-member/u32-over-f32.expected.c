@@ -26,16 +26,16 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // was dropped and 6000000000 wrapped to 1705032704.
 // The local takes a parameter: a sum of values known at compile time that
 // overflows is E0910, not a clamp (ADR-044, #1618).
-/* Scope: S */
+/* Scope: SF32 */
 
-uint32_t S__f(const uint32_t seed) {
+uint32_t SF32__f(const uint32_t seed) {
     const uint32_t x = seed;
     const uint32_t y = cnx_clamp_add_u32(x, x);
     return y;
 }
 
-int main(void) {
-    const uint32_t r = S__f(3000000000U);
+uint32_t runF32(void) {
+    const uint32_t r = SF32__f(3000000000U);
     if (r != 4294967295) {
         return 1U;
     }

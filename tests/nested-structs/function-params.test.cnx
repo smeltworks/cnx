@@ -1,33 +1,33 @@
 // ADR-032: Nested Structs with Function Parameters
 // Tests: passing and accessing nested struct members via function params
-struct Point {
+struct PointFunction {
     i32 x;
     i32 y;
 }
 
-struct Rectangle {
-    Point topLeft;
-    Point bottomRight;
+struct RectangleFunction {
+    PointFunction topLeft;
+    PointFunction bottomRight;
 }
 
 // Access nested members from struct parameter (ADR-006: pass by reference)
-i32 getWidth(Rectangle rect) {
+i32 getWidth(RectangleFunction rect) {
     return rect.bottomRight.x - rect.topLeft.x;
 }
 
-i32 getHeight(Rectangle rect) {
+i32 getHeight(RectangleFunction rect) {
     return rect.bottomRight.y - rect.topLeft.y;
 }
 
 // Calculate area using nested access
-i32 getArea(Rectangle rect) {
+i32 getArea(RectangleFunction rect) {
     i32 w <- rect.bottomRight.x - rect.topLeft.x;
     i32 h <- rect.bottomRight.y - rect.topLeft.y;
     return w * h;
 }
 
 // Modify nested members through parameter
-void moveRect(mut Rectangle rect, i32 dx, i32 dy) {
+void moveRect(mut RectangleFunction rect, i32 dx, i32 dy) {
     rect.topLeft.x +<- dx;
     rect.topLeft.y +<- dy;
     rect.bottomRight.x +<- dx;
@@ -35,7 +35,7 @@ void moveRect(mut Rectangle rect, i32 dx, i32 dy) {
 }
 
 // Test instance
-Rectangle bounds <- {
+RectangleFunction boundsFunction <- {
     topLeft: { x: 10, y: 20 },
     bottomRight: { x: 60, y: 70 }
 };

@@ -13,25 +13,26 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsElements
  *   ready: bit 0
  *   busy: bit 1
  *   level: bits 2-7 (6 bits)
  */
-typedef uint8_t Flags;
+typedef uint8_t FlagsElements;
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointElements {
     uint8_t x;
     uint8_t y;
-} Point;
-typedef struct Named {
+} PointElements;
+typedef struct NamedElements {
     char name[9];
     uint8_t tag;
-} Named;
+} NamedElements;
 
 /* Function prototypes */
-Point make(const uint8_t base);
+PointElements makeElements(const uint8_t base);
+uint32_t runElements(void);
 
 #ifdef __cplusplus
 }

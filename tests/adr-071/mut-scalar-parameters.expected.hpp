@@ -14,25 +14,26 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Color__RED = 0,
-    Color__GREEN = 1
-} Color;
+    ColorScalar__RED = 0,
+    ColorScalar__GREEN = 1
+} ColorScalar;
 
 /* Callback typedefs */
-typedef void (*onTick_fp)(uint32_t&);
+typedef void (*onTickScalar_fp)(uint32_t&);
 
 /* Struct definitions */
-typedef struct Timer {
-    onTick_fp tick;
-} Timer;
+typedef struct TimerScalar {
+    onTickScalar_fp tick;
+} TimerScalar;
 
 /* Function prototypes */
-void enumRw(Color& c);
+void enumRw(ColorScalar& c);
 void floatRw(float& f);
 void intRw(uint32_t& v);
-void onTick(uint32_t& n);
+void onTickScalar(uint32_t& n);
+uint32_t runScalar(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Timer Timer_init(void);
+TimerScalar TimerScalar_init(void);
 
 #ifdef __cplusplus
 }

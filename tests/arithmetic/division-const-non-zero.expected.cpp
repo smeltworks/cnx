@@ -9,12 +9,12 @@
 
 // ADR-051 Phase 3: Division by const non-zero
 // Should compile successfully
-extern const uint32_t TEN = 10U;
+extern const uint32_t TENNon = 10U;
 
-extern const uint32_t FIVE = 5U;
+extern const uint32_t FIVENon = 5U;
 
 void testDivisionByConstNonZero(void) {
-    const uint32_t result1 = 100U / TEN;
-    const uint32_t result2 = 25U / FIVE;
-    const uint32_t result3 = result1 % TEN;
+    const uint32_t result1 = 100U / TENNon;
+    const uint32_t result2 = 25U / FIVENon;
+    const uint32_t result3 = result1 % TENNon;
 }

@@ -14,13 +14,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t spare;
+extern const uint32_t spareFileTransitive;
 
 /* Function prototypes */
 uint32_t Report__factor(void);
 void Report__add(const uint32_t sample);
 uint32_t Report__readTally(void);
-uint32_t detached(void);
+uint32_t detachedFileTransitive(void);
+uint32_t runFileTransitive(void);
 
 #ifdef __cplusplus
 }

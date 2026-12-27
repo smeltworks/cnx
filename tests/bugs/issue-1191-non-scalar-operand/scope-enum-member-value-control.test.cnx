@@ -1,7 +1,7 @@
 // test-execution
 // Control for E0925: inside a scope, a member of the enum being declared is an i32 there too (ADR-017)
 
-scope Motor {
+scope MotorScopeValue {
     public enum Perm {
         READ <- 1,
         WRITE <- 2,
@@ -10,11 +10,11 @@ scope Motor {
     }
 }
 
-u32 main() {
-    if ((u8)Motor.Perm.RW != 3) {
+u32 runScopeValue() {
+    if ((u8)MotorScopeValue.Perm.RW != 3) {
         return 1;
     }
-    if ((u8)Motor.Perm.ALL != 7) {
+    if ((u8)MotorScopeValue.Perm.ALL != 7) {
         return 2;
     }
     return 0;

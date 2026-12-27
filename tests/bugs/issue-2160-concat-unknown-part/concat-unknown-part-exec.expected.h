@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Box {
+typedef struct BoxConcat {
     char t[9];
     uint8_t canary;
-} Box;
+} BoxConcat;
 
 /* Function prototypes */
 uint32_t joinAll(const char* p);
+uint32_t runConcat(void);
 
 #ifdef __cplusplus
 }

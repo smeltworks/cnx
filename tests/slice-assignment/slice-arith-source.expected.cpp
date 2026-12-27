@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "slice-arith-source.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -24,7 +26,7 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 // Issue #1085: a same-category arithmetic slice source (i32 + i32, permitted by
 // MISRA Rule 10.4) must serialize MISRA Rule 10.8-clean. The signed composite is
 // bound to a same-type temp before the unsigned cast, never cast directly.
-int main(void) {
+uint32_t runArith(void) {
     uint8_t buf[8] = {};
     const int32_t a = 0x12340000;
     const int32_t b = 0x00005678;

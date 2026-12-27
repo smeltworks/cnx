@@ -18,26 +18,26 @@
 //   Other.member[4, 3] <- 5   ->  classified against Other__member (u8[16]),
 //                                 failing with "Cannot determine buffer size"
 //
-// Both tiers must keep the nearer variable, so `Reg.Other` wins over `Other`.
-/* Scope: Other */
-uint8_t Other__member[16] = {0};
+// Both tiers must keep the nearer variable, so `RegShadow.OtherShadow` wins over `OtherShadow`.
+/* Scope: OtherShadow */
+uint8_t OtherShadow__member[16] = {0};
 
-/* Scope: Reg */
-static Holder Reg__Other = {0};
+/* Scope: RegShadow */
+static HolderShadow RegShadow__OtherShadow = {0};
 
-uint8_t Reg__useShadowed(void) {
-    Reg__Other.member = 0U;
-    Reg__Other.member = (uint8_t)((Reg__Other.member & ~(0x7U << 4)) | (5U << 4));
-    return Reg__Other.member;
+uint8_t RegShadow__useShadowed(void) {
+    RegShadow__OtherShadow.member = 0U;
+    RegShadow__OtherShadow.member = (uint8_t)((RegShadow__OtherShadow.member & ~(0x7U << 4)) | (5U << 4));
+    return RegShadow__OtherShadow.member;
 }
 
-int main(void) {
-    Other__member[0] = 1U;
-    const uint8_t shadowed = Reg__useShadowed();
+uint32_t runShadow(void) {
+    OtherShadow__member[0] = 1U;
+    const uint8_t shadowed = RegShadow__useShadowed();
     if (shadowed != 80) {
         return 1U;
     }
-    if (Other__member[0U] != 1) {
+    if (OtherShadow__member[0U] != 1) {
         return 2U;
     }
     return 0U;

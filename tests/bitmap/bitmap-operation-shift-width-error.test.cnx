@@ -10,17 +10,17 @@
 // NEGATIVE CONTROLS: the same operations shifted by less than the bitmap's
 // width, each by more than its integer operand's.
 
-bitmap32 Word {
+bitmap32 WordWidth {
     LOW[16],
     HIGH[16]
 }
 
-bitmap16 Half {
+bitmap16 HalfWidth {
     LOW[8],
     HIGH[8]
 }
 
-void shift(mut Word d, mut Half h, Word b, u16 x, u8 y) {
+void shiftWidth(mut WordWidth d, mut HalfWidth h, WordWidth b, u16 x, u8 y) {
     d <- (b * x) >> 32;
     h <- (h * y) << 16;
 

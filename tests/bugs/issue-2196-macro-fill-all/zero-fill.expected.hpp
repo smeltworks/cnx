@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "dims.h"
+#include "../../../../../../tests/bugs/issue-2196-macro-fill-all/dims.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,21 +16,24 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Color__RED = 0,
-    Color__GREEN = 1
-} Color;
+    ColorZeroFill__RED = 0,
+    ColorZeroFill__GREEN = 1
+} ColorZeroFill;
 
 /* Struct definitions */
-typedef struct Packet {
+typedef struct PacketZeroFill {
     uint8_t data[NDIM];
-} Packet;
+} PacketZeroFill;
 
 /* External variables */
-extern uint8_t bytes[NDIM];
-extern Color colors[NDIM];
-extern bool flags[NDIM];
-extern uint8_t rows[NDIM][2];
-extern Packet packet;
+extern uint8_t bytesZeroFill[NDIM];
+extern ColorZeroFill colorsZeroFill[NDIM];
+extern bool flagsZeroFill[NDIM];
+extern uint8_t rowsZeroFill[NDIM][2];
+extern PacketZeroFill packetZeroFill;
+
+/* Function prototypes */
+uint32_t runZeroFill(void);
 
 #ifdef __cplusplus
 }

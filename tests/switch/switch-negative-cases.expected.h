@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern int32_t result;
+extern int32_t resultNegativeCases;
 
 /* Function prototypes */
 void handleValue(const int8_t val);
 void handleHex(const int16_t val);
+uint32_t runNegativeCases(void);
 
 #ifdef __cplusplus
 }

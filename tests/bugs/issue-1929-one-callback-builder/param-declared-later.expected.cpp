@@ -25,7 +25,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Issue #1929: a callback typedef whose parameter names a function-as-type
 // declared LATER in the same file.
 //
-// `callIt` takes a `tickSource`, which is declared after it. C needs
+// `callItLater` takes a `tickSourceLater`, which is declared after it. C needs
 // `typedef uint32_t (*tickSource_fp)(void);` BEFORE
 // `typedef uint32_t (*callIt_fp)(tickSource_fp);`. The typedefs were emitted
 // in declaration order, so `callIt_fp` came first and named a type nothing
@@ -33,21 +33,21 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // the header. They are now registered dependencies-first.
 //
 // param-from-include.test.cnx is the cross-file half: the same shape with
-// `tickSource` reached through an include.
-uint32_t callIt(tickSource_fp source) {
+// `tickSourceLater` reached through an include.
+uint32_t callItLater(tickSourceLater_fp source) {
     return cnx_clamp_add_u32(source(), 1U);
 }
 
-uint32_t tickSource(void) {
+uint32_t tickSourceLater(void) {
     return 3U;
 }
 
-uint32_t useCaller(callIt_fp c) {
-    return c(tickSource);
+uint32_t useCallerLater(callItLater_fp c) {
+    return c(tickSourceLater);
 }
 
-int main(void) {
-    const uint32_t result = useCaller(callIt);
+uint32_t runLater(void) {
+    const uint32_t result = useCallerLater(callItLater);
     if (result != 4) {
         return 1U;
     }

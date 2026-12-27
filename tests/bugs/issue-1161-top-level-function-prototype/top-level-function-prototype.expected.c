@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "top-level-function-prototype.test.h"
+
 // test-execution
 // Issue #1161: a cross-file caller of a top-level function.
 //
@@ -13,13 +15,13 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const Point point = { .value = 7U };
-    const uint8_t fromStruct = readStructField(&point);
+uint32_t runTop(void) {
+    const PointGlobal point = { .value = 7U };
+    const uint8_t fromStruct = readStructFieldGlobal(&point);
     if (fromStruct != 7) {
         return 1U;
     }
-    const uint8_t fromPrimitive = addOne(41U);
+    const uint8_t fromPrimitive = addOneGlobal(41U);
     if (fromPrimitive != 42) {
         return 2U;
     }

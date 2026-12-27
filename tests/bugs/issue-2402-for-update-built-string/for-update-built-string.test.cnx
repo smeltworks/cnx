@@ -5,21 +5,21 @@
 // what its parts held then. It is E0715.
 #include <string.h>
 
-u32 count(string<8> v) {
+u32 countUpdate(string<8> v) {
     return v.value_char_count;
 }
 
-u32 main() {
+u32 entryUpdate() {
     mut string<4> a <- "a";
     mut u32 steps <- 0;
     for (mut u64 i <- 0; i < 10; i +<- strlen(a + "x")) {
         a <- "abcd";
         steps +<- 1;
     }
-    for (mut u32 j <- 0; j < 10; j +<- count(a[0, 2])) {
+    for (mut u32 j <- 0; j < 10; j +<- countUpdate(a[0, 2])) {
         steps +<- 1;
     }
-    for (mut u32 m <- 0; m < 10; m +<- count(a + "b")) {
+    for (mut u32 m <- 0; m < 10; m +<- countUpdate(a + "b")) {
         steps +<- 1;
     }
     for (mut u64 n <- 0; n < 10; n +<- strlen(a[0, 2])) {

@@ -1,17 +1,17 @@
 // Same-file enum value used as array size in header (fixed in v0.1.65)
 // Cross-file case tested in tests/enum-external/enum-array-dimension.test.cnx
 
-enum EColor {
+enum EColorSize {
     RED,
     GREEN,
     BLUE,
     COUNT
 }
 
-u8[EColor.COUNT] DATA <- [10, 20, 30];
+u8[EColorSize.COUNT] DATASize <- [10, 20, 30];
 
-scope Test {
+scope TestSize {
     public u8 get(u8 idx) {
-        return global.DATA[idx];
+        return global.DATASize[idx];
     }
 }

@@ -3,10 +3,10 @@
 
 #include "struct-cb.h"
 
-u32 libHandler(CPt p) {
+u32 libHandlerCb(CPt p) {
     return p.x + p.y;
 }
 
-void wireLib() {
-    global.set_ccb(libHandler);
+void wireLibCb() {
+    global.set_ccb(libHandlerCb);
 }

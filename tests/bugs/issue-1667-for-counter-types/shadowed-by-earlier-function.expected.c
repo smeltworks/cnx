@@ -27,15 +27,15 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 
 // test-execution
 // #1667 probe 2: a `for` counter is typed by its own declaration, not by an
-// earlier function's variable of the same name. `first()` declares `u32 k`,
+// earlier function's variable of the same name. `firstEarlier()` declares `u32 k`,
 // which the lookup by bare name used to find, so the `u8` counter took the
 // `u32` clamp and a `.type_bit_length` of 32.
-void first(void) {
+void firstEarlier(void) {
     uint32_t k = 0U;
     k = cnx_clamp_add_u32(k, 1U);
 }
 
-uint32_t probe(void) {
+uint32_t probeEarlier(void) {
     uint32_t w = 0U;
     for (uint8_t k = 0U; k < 3; k = cnx_clamp_add_u8(k, 1U)) {
         w = 8;
@@ -45,7 +45,7 @@ uint32_t probe(void) {
 
 // The u8 clamp saturates 250 + 10 at 255 and the loop ends after one pass.
 // Clamped as a u32, 260 truncates to 4 in the u8 and the loop runs on.
-uint32_t passes(void) {
+uint32_t passesEarlier(void) {
     uint32_t n = 0U;
     for (uint8_t k = 250U; k < 255; k = cnx_clamp_add_u8(k, 10U)) {
         n = cnx_clamp_add_u32(n, 1U);
@@ -56,13 +56,13 @@ uint32_t passes(void) {
     return n;
 }
 
-int main(void) {
-    first();
-    const uint32_t width = probe();
+uint32_t runEarlier(void) {
+    firstEarlier();
+    const uint32_t width = probeEarlier();
     if (width != 8) {
         return 1U;
     }
-    const uint32_t count = passes();
+    const uint32_t count = passesEarlier();
     if (count != 1) {
         return 2U;
     }

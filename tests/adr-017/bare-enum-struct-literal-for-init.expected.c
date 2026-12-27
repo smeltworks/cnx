@@ -22,16 +22,16 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 
 // test-execution
 // Tests: a struct literal declared in a for header resolves its fields' bare enum members (#1991 review)
-Pt Pt_init(void) {
-    Pt value = { .c = Color__RED };
+PtInit PtInit_init(void) {
+    PtInit value = { .c = ColorInit__RED };
     return value;
 }
 
-int main(void) {
+uint32_t runInit(void) {
     uint8_t i = 0U;
     uint8_t seen = 0U;
-    for (const Pt p = (Pt){ .c = Color__GREEN, .x = 1U }; i < 2; i = cnx_clamp_add_u8(i, 1U)) {
-        if (p.c == Color__GREEN) {
+    for (const PtInit p = (PtInit){ .c = ColorInit__GREEN, .x = 1U }; i < 2; i = cnx_clamp_add_u8(i, 1U)) {
+        if (p.c == ColorInit__GREEN) {
             seen = cnx_clamp_add_u8(seen, p.x);
         }
     }

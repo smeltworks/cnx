@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "u16-comparison.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // test-execution
 // Tests: u16 comparison operations (<, >, <=, >=, =, !=)
 // Coverage: Section 3.3-3.6 for u16 type
-int main(void) {
+uint32_t runU16Comparison(void) {
     const uint16_t a = 30000U;
     const uint16_t b = 15000U;
     const uint16_t c = 30000U;

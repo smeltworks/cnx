@@ -13,7 +13,7 @@
 // Layout: [magic:4][version:2][flags:1][timestamp:8] = 15 bytes total
 /* Scope: SliceFields */
 
-int main(void) {
+uint32_t runSliceStruct(void) {
     uint8_t buffer[256] = {};
     SliceFields__Config config = {};
     config.magic = 0x43534E58U;

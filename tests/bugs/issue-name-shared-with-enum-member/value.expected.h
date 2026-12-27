@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "shared-kinds.h"
 
 #ifdef __cplusplus
@@ -14,26 +15,27 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Kind__idle = 0,
-    Kind__busy = 1,
-    Kind__done = 2,
-    Kind__failed = 3
-} Kind;
+    KindValu__idle = 0,
+    KindValu__busy = 1,
+    KindValu__doneValu = 2,
+    KindValu__failed = 3
+} KindValu;
 
 /* Struct definitions */
-typedef struct Job {
-    Kind kind;
-} Job;
+typedef struct JobValu {
+    KindValu kind;
+} JobValu;
 
 /* External variables */
-extern Kind done;
+extern KindValu doneValu;
 
 /* Function prototypes */
-Kind current(void);
-Kind Worker__state(void);
-Kind Worker__outer(void);
+KindValu currentValu(void);
+KindValu WorkerValu__state(void);
+KindValu WorkerValu__outer(void);
+uint32_t runValu(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Job Job_init(void);
+JobValu JobValu_init(void);
 
 #ifdef __cplusplus
 }

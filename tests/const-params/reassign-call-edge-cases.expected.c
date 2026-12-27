@@ -26,42 +26,42 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Tests: Issue #565 edge cases - comprehensive coverage for reassignment const inference
 // Covers: nested conditionals, switch, do-while, compound assignments,
 // this.method calls, nested calls, multiple params
-/* Scope: ConstEdge */
+/* Scope: ConstEdgeCases */
 
-/* Scope: Handler */
+/* Scope: HandlerCases */
 
-uint8_t Handler__setValue(ConstEdge__Config* cfg, const uint32_t val) {
+uint8_t HandlerCases__setValue(ConstEdgeCases__Config* cfg, const uint32_t val) {
     cfg->value = val;
     return 0U;
 }
 
-uint8_t Handler__setSecond(const uint32_t dummy, ConstEdge__Config* cfg) {
+uint8_t HandlerCases__setSecond(const uint32_t dummy, ConstEdgeCases__Config* cfg) {
     cfg->value = 999U;
     return 0U;
 }
 
-uint32_t Handler__getValue(const ConstEdge__Config* cfg) {
+uint32_t HandlerCases__getValue(const ConstEdgeCases__Config* cfg) {
     return cfg->value;
 }
 
-uint8_t Handler__wrapSetValue(ConstEdge__Config* cfg, const uint32_t val) {
-    return Handler__setValue(cfg, val);
+uint8_t HandlerCases__wrapSetValue(ConstEdgeCases__Config* cfg, const uint32_t val) {
+    return HandlerCases__setValue(cfg, val);
 }
 
 // Edge case 1: Nested conditionals
-void handleNestedIf(ConstEdge__Config* config) {
+void handleNestedIf(ConstEdgeCases__Config* config) {
     uint8_t errorCode = 0U;
     const bool a = !false;
     const bool b = !false;
     if (a == true) {
         if (b == true) {
-            errorCode = Handler__setValue(config, 10U);
+            errorCode = HandlerCases__setValue(config, 10U);
         }
     }
 }
 
 // Edge case 2: Switch statement
-void handleSwitch(ConstEdge__Config* config) {
+void handleSwitch(ConstEdgeCases__Config* config) {
     uint8_t errorCode = 0U;
     const uint32_t choice = 1U;
     switch (choice) {
@@ -70,7 +70,7 @@ void handleSwitch(ConstEdge__Config* config) {
             break;
         }
         case 1: {
-            errorCode = Handler__setValue(config, 20U);
+            errorCode = HandlerCases__setValue(config, 20U);
             break;
         }
         default: {
@@ -81,82 +81,82 @@ void handleSwitch(ConstEdge__Config* config) {
 }
 
 // Edge case 3: do-while loop
-void handleDoWhile(ConstEdge__Config* config) {
+void handleDoWhile(ConstEdgeCases__Config* config) {
     uint8_t errorCode = 0U;
     uint32_t count = 0U;
     do {
-        errorCode = Handler__setValue(config, 30U);
+        errorCode = HandlerCases__setValue(config, 30U);
         count = cnx_clamp_add_u32(count, 1U);
     } while (count < 1);
 }
 
 // Edge case 5: this.method() call in reassignment (within a scope)
-/* Scope: Processor */
+/* Scope: ProcessorCases */
 
-uint8_t Processor__helper(ConstEdge__Config* cfg) {
+uint8_t ProcessorCases__helper(ConstEdgeCases__Config* cfg) {
     cfg->value = 50U;
     return 0U;
 }
 
-void Processor__process(ConstEdge__Config* config) {
+void ProcessorCases__process(ConstEdgeCases__Config* config) {
     uint8_t errorCode = 0U;
-    errorCode = Processor__helper(config);
+    errorCode = ProcessorCases__helper(config);
 }
 
 // Edge case 6: Second parameter is modified (not first)
-void handleSecondParam(ConstEdge__Config* config) {
+void handleSecondParam(ConstEdgeCases__Config* config) {
     uint8_t errorCode = 0U;
     const uint32_t dummy = 0U;
-    errorCode = Handler__setSecond(dummy, config);
+    errorCode = HandlerCases__setSecond(dummy, config);
 }
 
 // Edge case 7: Nested function call in RHS
-void handleNestedCall(const ConstEdge__Config* config) {
+void handleNestedCall(const ConstEdgeCases__Config* config) {
     uint32_t result = 0U;
-    result = Handler__getValue(config);
+    result = HandlerCases__getValue(config);
 }
 
 // Edge case 8: Transitive modification via wrapper
-void handleTransitive(ConstEdge__Config* config) {
+void handleTransitive(ConstEdgeCases__Config* config) {
     uint8_t errorCode = 0U;
-    errorCode = Handler__wrapSetValue(config, 60U);
+    errorCode = HandlerCases__wrapSetValue(config, 60U);
 }
 
 // Edge case 9: Multiple reassignments, only one modifies
-void handleMultipleReassign(ConstEdge__Config* config) {
+void handleMultipleReassign(ConstEdgeCases__Config* config) {
     uint8_t errorCode = 0U;
     uint32_t readVal = 0U;
-    readVal = Handler__getValue(config);
-    errorCode = Handler__setValue(config, 70U);
+    readVal = HandlerCases__getValue(config);
+    errorCode = HandlerCases__setValue(config, 70U);
 }
 
 // Edge case 10: Compound assignment with modifying call
 // Note: compound assignment like a +<- b is equivalent to a <- a + b
 // The RHS here is an expression, so we need to ensure it's walked
-void handleCompoundAssign(const ConstEdge__Config* config) {
+void handleCompoundAssign(const ConstEdgeCases__Config* config) {
     uint32_t total = 0U;
-    total = cnx_clamp_add_u32(total, Handler__getValue(config));
+    total = cnx_clamp_add_u32(total, HandlerCases__getValue(config));
 }
 
 // Edge case 11: Compound assignment where the call modifies
-void handleCompoundModify(ConstEdge__Config* config) {
+void handleCompoundModify(ConstEdgeCases__Config* config) {
     uint32_t total = 0U;
-    const uint8_t code = Handler__setValue(config, 80U);
+    const uint8_t code = HandlerCases__setValue(config, 80U);
     total = cnx_clamp_add_u32(total, code);
 }
 
 // Edge case 12: Bare function call (expression statement, no assignment)
-void handleBareCall(ConstEdge__Config* config) {
-    (void)Handler__setValue(config, 90U);
+void handleBareCall(ConstEdgeCases__Config* config) {
+    (void)HandlerCases__setValue(config, 90U);
 }
 
 // Edge case 13: Bare function call that only reads (should be const)
-void handleBareReadOnly(const ConstEdge__Config* config) {
-    (void)Handler__getValue(config);
+void handleBareReadOnly(const ConstEdgeCases__Config* config) {
+    (void)HandlerCases__getValue(config);
 }
 
-int main(void) {
-    ConstEdge__Config cfg = { .value = 0U, .enabled = !true };
+uint32_t runCases(void) {
+    ConstEdgeCases__Config cfg = { .value = 0U, .enabled = !true };
     cfg.value = 0U;
     handleNestedIf(&cfg);
     if (cfg.value != 10) {
@@ -173,7 +173,7 @@ int main(void) {
         return 3U;
     }
     cfg.value = 0U;
-    Processor__process(&cfg);
+    ProcessorCases__process(&cfg);
     if (cfg.value != 50) {
         return 5U;
     }

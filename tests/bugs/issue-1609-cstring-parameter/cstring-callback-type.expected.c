@@ -17,37 +17,37 @@
 #include <stdint.h>
 #include <string.h>
 
-const char* lastSeen = "init";
+const char* lastSeenCallbackType = "init";
 
-void onNote(const char* msg) {
-    lastSeen = msg;
+void onNoteCallbackType(const char* msg) {
+    lastSeenCallbackType = msg;
 }
 
 Listener Listener_init(void) {
-    Listener value = { .note = onNote, .alert = onAlert };
+    Listener value = { .note = onNoteCallbackType, .alert = onAlertType };
     return value;
 }
 
-void send(onNote_fp handler, const char* text) {
+void sendCallbackType(onNoteCallbackType_fp handler, const char* text) {
     handler(text);
 }
 
-int main(void) {
-    const Listener listener = { .note = onNote, .alert = onAlert };
+uint32_t runCallbackType(void) {
+    const Listener listener = { .note = onNoteCallbackType, .alert = onAlertType };
     listener.note("field");
-    if (strcmp(lastSeen, "field") != 0) {
-        return 1;
+    if (strcmp(lastSeenCallbackType, "field") != 0) {
+        return 1U;
     }
     listener.alert(7U, "included");
-    if (strcmp(alertText, "included") != 0) {
-        return 2;
+    if (strcmp(alertTextType, "included") != 0) {
+        return 2U;
     }
-    if (alertCode != 7) {
-        return 3;
+    if (alertCodeType != 7) {
+        return 3U;
     }
-    send(onNote, "parameter");
-    if (strcmp(lastSeen, "parameter") != 0) {
-        return 4;
+    sendCallbackType(onNoteCallbackType, "parameter");
+    if (strcmp(lastSeenCallbackType, "parameter") != 0) {
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

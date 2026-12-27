@@ -7,16 +7,16 @@
 // This is an execution test on purpose: #1130 is "transpiler exits 0, but the
 // generated C does not compile", so the C compiler itself must be the guard.
 
-enum Mode {
+enum ModeQualification {
     idle,
     busy
 }
 
-struct Config {
+struct ConfigQualification {
     u8 x;
 }
 
-scope A {
+scope AQualification {
     public enum B {
         c,
         d
@@ -30,12 +30,12 @@ scope A {
 
     // Struct field written as global.Mode must stay UNqualified — the scope
     // declares its own Mode, and global. explicitly opts out of it.
-    public enum Mode {
+    public enum ModeQualification {
         off,
         on
     }
     public struct Wrapper {
-        global.Mode mode;
+        global.ModeQualification mode;
         u8 v;
     }
 
@@ -44,7 +44,7 @@ scope A {
 
     // A non-type member sharing a leaf name with a global type must NOT
     // capture that type at a type position.
-    private u8 Config <- 7;
+    private u8 ConfigQualification <- 7;
 
     // Bare enum as return type
     public B pick() {
@@ -70,62 +70,62 @@ scope A {
     }
 
     // global.Config as a parameter type, while a scope variable named Config exists
-    public u8 useGlobalConfig(global.Config cfg) {
+    public u8 useGlobalConfig(global.ConfigQualification cfg) {
         return cfg.x;
     }
 
     public u8 configValue() {
-        return Config;
+        return ConfigQualification;
     }
 }
 
-u32 main() {
+u32 runQualification() {
     // Bare struct parameter (pointer promotion) and scope-local field type
-    A.S s <- { x: 42, kind: A.B.d };
-    u8 structX <- A.readStruct(s);
+    AQualification.S s <- { x: 42, kind: AQualification.B.d };
+    u8 structX <- AQualification.readStruct(s);
     if (structX != 42) {
         return 1;
     }
 
     // Bare enum return type
-    A.B picked <- A.pick();
-    if (picked != A.B.d) {
+    AQualification.B picked <- AQualification.pick();
+    if (picked != AQualification.B.d) {
         return 2;
     }
 
     // Bare enum parameter + local declaration
-    u8 isBusyResult <- A.isBusy(A.B.d);
+    u8 isBusyResult <- AQualification.isBusy(AQualification.B.d);
     if (isBusyResult != 1) {
         return 3;
     }
 
-    u8 isNotBusyResult <- A.isBusy(A.B.c);
+    u8 isNotBusyResult <- AQualification.isBusy(AQualification.B.c);
     if (isNotBusyResult != 0) {
         return 4;
     }
 
     // global.Mode field is the GLOBAL enum, not A.Mode
-    A.Wrapper w <- { mode: busy, v: 9 };
-    u8 wrapped <- A.wrapperValue(w);
+    AQualification.Wrapper w <- { mode: busy, v: 9 };
+    u8 wrapped <- AQualification.wrapperValue(w);
     if (wrapped != 9) {
         return 5;
     }
 
     // global.Config parameter resolves to the global struct, not A's variable
-    Config globalConfig <- { x: 5 };
-    u8 configX <- A.useGlobalConfig(globalConfig);
+    ConfigQualification globalConfig <- { x: 5 };
+    u8 configX <- AQualification.useGlobalConfig(globalConfig);
     if (configX != 5) {
         return 6;
     }
 
     // The scope variable named Config is still reachable as a value
-    u8 scopeConfig <- A.configValue();
+    u8 scopeConfig <- AQualification.configValue();
     if (scopeConfig != 7) {
         return 7;
     }
 
     // Scope variable of a scope-local type
-    if (A.current != A.B.c) {
+    if (AQualification.current != AQualification.B.c) {
         return 8;
     }
 

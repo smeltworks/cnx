@@ -12,7 +12,7 @@
 // the transpiler should add & for BOTH:
 // - Structs from C headers (Issue332AppConfig from .h) - this WORKS
 // - Structs from cnx files (Issue332AppData from .cnx) - this was BROKEN
-#include <issue-332-cnx-types.hpp>
+#include <include/issue-332-cnx-types.hpp>
 #include "issue-332-c-header-types.h"
 #include "issue-332-external-processor.hpp"
 
@@ -36,7 +36,7 @@ void Issue332Storage__initFromConfig(void) {
     Issue332DataProcessor::initialize(&Issue332Storage__appConfig, &Issue332Storage__appData);
 }
 
-int main(void) {
+void entryCnxPointer(void) {
     Issue332Storage__setup();
     Issue332Storage__processAll();
 }

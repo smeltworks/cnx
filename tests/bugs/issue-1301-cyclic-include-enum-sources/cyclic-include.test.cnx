@@ -10,12 +10,12 @@
 // so the pass #1301 removed was repairing that, not merely recomputing it.
 //
 // Caching the field regressed this shape from compiling to
-// `error[E0427]: 'Logger' is not defined`. No fixture had a cyclic .cnx include
+// `error[E0427]: 'LoggerCycle' is not defined`. No fixture had a cyclic .cnx include
 // graph, so neither the 1142-file equivalence measurement nor test:gate could
 // see it -- which is why this one exists.
 #include "cycle-partner.cnx"
 
-scope Sensor {
+scope SensorCyclic {
     public enum EUnit {
         CELSIUS,
         FAHRENHEIT
@@ -24,19 +24,19 @@ scope Sensor {
     // Names a scope declared in the file that includes THIS one. Resolving it
     // needs the partner already in the symbol-info map.
     public u32 read() {
-        return Logger.count();
+        return LoggerCycle.count();
     }
 }
 
-i32 main() {
+u32 runCyclic() {
     // MISRA C:2012 Rule 13.5 -- results are stored before comparison, since a
     // function call may not appear in an `if` condition.
-    u32 reading <- Sensor.read();
+    u32 reading <- SensorCyclic.read();
     if (reading != 7) {
         return 1;
     }
 
-    u32 unit <- Logger.reportedUnit();
+    u32 unit <- LoggerCycle.reportedUnit();
     if (unit != 0) {
         return 2;
     }

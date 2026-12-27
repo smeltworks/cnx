@@ -3,27 +3,29 @@
  * A safer C for embedded systems
  */
 
+#include "binary-and-control.test.h"
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // test-execution
 // #2117 NEGATIVE CONTROL: removing unary `&` leaves binary `a & b`, `&<-`
 // and `&&` compiling.
-int main(void) {
+uint32_t runBinaryControl(void) {
     const uint8_t a = 0x0CU;
     const uint8_t b = 0x0AU;
     const uint8_t both = a & b;
     if (both != 0x08) {
-        return 1;
+        return 1U;
     }
     uint8_t masked = 0x0FU;
     masked = (uint8_t)(masked & 0x03U);
     if (masked != 0x03) {
-        return 2;
+        return 2U;
     }
     const bool yes = (a == 0x0C) && (b == 0x0A);
     if (yes != true) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

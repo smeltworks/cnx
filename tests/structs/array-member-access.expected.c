@@ -23,8 +23,8 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Regression test: accessing array members within structs
 // Verifies config.items[i].value transpiles correctly (was generating bit operations)
-int main(void) {
-    Container cfg = {0};
+uint32_t runMemberAccess(void) {
+    ContainerMemberAccess cfg = {0};
     cfg.items[0].value = 100U;
     cfg.items[0].flags = 0x01U;
     cfg.items[1].value = 200U;
@@ -36,7 +36,7 @@ int main(void) {
         sum = cnx_clamp_add_u32(sum, cfg.items[i].value);
     }
     if (sum != 600) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

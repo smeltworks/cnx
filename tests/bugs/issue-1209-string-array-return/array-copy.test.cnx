@@ -5,28 +5,28 @@
 // a field, a call -- initializes or is assigned to an array, and is copied
 // element by element.
 
-struct H {
+struct HArrayCopy {
     u8[4] buf;
 }
 
-u8[4] source <- [1, 2, 3, 4];
+u8[4] sourceArrayCopy <- [1, 2, 3, 4];
 
-u8[4] reversed(u8[4] p) {
+u8[4] reversedArrayCopy(u8[4] p) {
     return [p[3], p[2], p[1], p[0]];
 }
 
-u32 main() {
-    u8[4] copy <- source;
+u32 runArrayCopy() {
+    u8[4] copy <- sourceArrayCopy;
     if (copy[3] != 4) {
         return 1;
     }
-    mut H h <- { buf: [0*] };
-    h.buf <- source;
+    mut HArrayCopy h <- { buf: [0*] };
+    h.buf <- sourceArrayCopy;
     if (h.buf[2] != 3) {
         return 2;
     }
     mut u8[2][4] grid <- [[0*], [0*]];
-    grid[1] <- source;
+    grid[1] <- sourceArrayCopy;
     if (grid[1][0] != 1) {
         return 3;
     }
@@ -40,8 +40,8 @@ u32 main() {
     if (namesCopy[0] != "a") {
         return 5;
     }
-    mut u8[4] flip <- source;
-    flip <- reversed(flip);
+    mut u8[4] flip <- sourceArrayCopy;
+    flip <- reversedArrayCopy(flip);
     if (flip[0] != 4) {
         return 6;
     }

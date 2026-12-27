@@ -17,6 +17,7 @@ extern "C" {
 bool readConstBool(const bool value);
 bool notConstBool(const bool value);
 uint32_t selectByBool(const bool flag, const uint32_t ifTrue, const uint32_t ifFalse);
+uint32_t runConst(void);
 
 #ifdef __cplusplus
 }

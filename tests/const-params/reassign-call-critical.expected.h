@@ -14,14 +14,15 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct ConstEdge__Config {
+typedef struct ConstEdgeReassign__Config {
     uint32_t value;
     bool enabled;
-} ConstEdge__Config;
+} ConstEdgeReassign__Config;
 
 /* Function prototypes */
-uint8_t Handler__setValue(ConstEdge__Config* cfg, const uint32_t val);
-void handleCritical(ConstEdge__Config* config);
+uint8_t HandlerReassign__setValue(ConstEdgeReassign__Config* cfg, const uint32_t val);
+void handleCritical(ConstEdgeReassign__Config* config);
+uint32_t runReassign(void);
 
 #ifdef __cplusplus
 }

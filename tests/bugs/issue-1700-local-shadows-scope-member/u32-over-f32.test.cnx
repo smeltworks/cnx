@@ -4,7 +4,7 @@
 // was dropped and 6000000000 wrapped to 1705032704.
 // The local takes a parameter: a sum of values known at compile time that
 // overflows is E0910, not a clamp (ADR-044, #1618).
-scope S {
+scope SF32 {
     f32 x <- 0.0;
 
     public u32 f(u32 seed) {
@@ -14,8 +14,8 @@ scope S {
     }
 }
 
-u32 main() {
-    u32 r <- S.f(3000000000);
+u32 runF32() {
+    u32 r <- SF32.f(3000000000);
     if (r != 4294967295) {
         return 1;
     }

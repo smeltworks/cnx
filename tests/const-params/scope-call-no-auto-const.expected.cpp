@@ -13,39 +13,39 @@
 // When a parameter is passed to a scope method that modifies it,
 // the parameter should NOT get const in the generated header.
 // Simulates a storage manager that modifies the config it receives
-/* Scope: Storage */
+/* Scope: StorageScopeNo */
 
-void Storage__load(AppConfig& config) {
+void StorageScopeNo__load(AppConfigScopeNo& config) {
     config.value = 42U;
     config.enabled = !false;
 }
 
-void Storage__save(const AppConfig& config) {
+void StorageScopeNo__save(const AppConfigScopeNo& config) {
     const uint32_t temp = config.value;
 }
 
 // Function that passes its parameter to Storage.load()
 // Since Storage.load() modifies its param, this param should NOT get const
-void loadConfig(AppConfig& config) {
-    Storage__load(config);
+void loadConfigScopeNo(AppConfigScopeNo& config) {
+    StorageScopeNo__load(config);
 }
 
 // Function that passes its parameter to Storage.save()
 // Since Storage.save() only reads, this param SHOULD get const
-void saveConfig(const AppConfig& config) {
-    Storage__save(config);
+void saveConfig(const AppConfigScopeNo& config) {
+    StorageScopeNo__save(config);
 }
 
 // Direct call to scope method that modifies - should NOT get const
-void directLoad(AppConfig& config) {
-    Storage__load(config);
+void directLoad(AppConfigScopeNo& config) {
+    StorageScopeNo__load(config);
 }
 
-int main(void) {
-    AppConfig cfg = {};
+uint32_t runScopeNo(void) {
+    AppConfigScopeNo cfg = {};
     cfg.value = 0U;
     cfg.enabled = !true;
-    loadConfig(cfg);
+    loadConfigScopeNo(cfg);
     if (cfg.value != 42) {
         return 1U;
     }

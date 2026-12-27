@@ -12,7 +12,7 @@ void okTwoClauses() {
     }
 }
 
-void test() {
+void testSingle() {
     u32 cmd <- 0;
     switch (cmd) {
         case 0 {}

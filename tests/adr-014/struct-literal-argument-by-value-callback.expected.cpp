@@ -16,7 +16,7 @@
 // typedef's answer, the one the signature is written from. A call through an
 // ADR-029 `vhandler` value does not: `vhandler_fp` is built from the
 // declaration, so it takes a pointer and the argument goes by address.
-#include "lib/struct-literal-callback-types.h"
+#include "../../../../../tests/adr-014/lib/struct-literal-callback-types.h"
 
 #include <stdint.h>
 
@@ -42,18 +42,18 @@ uint32_t vhandler(const VPt p) {
     return cnx_clamp_add_u32(p.x, p.y);
 }
 
-uint32_t other(const VPt& p) {
+uint32_t otherBy(const VPt& p) {
     return cnx_clamp_mul_u32(p.x, p.y);
 }
 
-uint32_t fire(vhandler_fp cb) {
+uint32_t fireBy(vhandler_fp cb) {
     const VPt a = { .x = 3U, .y = 4U };
     const uint32_t byVariable = cb(a);
     const uint32_t byLiteral = cb((VPt){ .x = 5U, .y = 6U });
     return cnx_clamp_add_u32(byVariable, byLiteral);
 }
 
-int main(void) {
+uint32_t runBy(void) {
     set_vcb(vhandler);
     const uint32_t w = vhandler((VPt){ .x = 3U, .y = 4U });
     if (w != 7) {
@@ -64,7 +64,7 @@ int main(void) {
     if (v != 30) {
         return 2U;
     }
-    const uint32_t f = fire(other);
+    const uint32_t f = fireBy(otherBy);
     if (f != 42) {
         return 3U;
     }

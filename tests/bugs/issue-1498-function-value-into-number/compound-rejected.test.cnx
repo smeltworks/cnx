@@ -3,12 +3,12 @@
 // type, which is no number, so it is no operand of a compound assignment
 // (MISRA C:2012 Rule 10.1, E0925). The control beside it, a call's result,
 // stays silent.
-u32 localHelper() {
+u32 localHelperCompound() {
     return 7;
 }
 
-void compound() {
+void compoundCompound() {
     mut u32 written <- 0;
-    written +<- localHelper();
-    written +<- localHelper;
+    written +<- localHelperCompound();
+    written +<- localHelperCompound;
 }

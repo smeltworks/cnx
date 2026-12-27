@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "overload-indeterminate.test.hpp"
+
 // test-cpp-only
 // test-execution
 // #1668 (box 3, S19): `choose` is a C++ overload set whose results disagree
@@ -12,11 +14,11 @@
 // through the u32 clamp helper, which converted 2.5 to 2 and gave 6.0.
 // `c *<- choose(y)` is the same operator (ADR-024), so it computes 7.5 too
 // and stores 7, where the helper would store 6 (#1754 review).
-#include "ovl.hpp"
+#include "../../../../../../tests/bugs/issue-1668-int-float-clamp/ovl.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runOverload(void) {
     const uint32_t u = 3U;
     const float y = 2.5;
     const float r = u * choose(y);

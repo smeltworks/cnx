@@ -12,10 +12,10 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    ESpnCategory__SPN_CAT_TEMPERATURE = 0,
-    ESpnCategory__SPN_CAT_PRESSURE = 1,
-    ESpnCategory__SPN_CAT_UNKNOWN = 2
-} ESpnCategory;
+    ESpnCategoryCross__SPN_CAT_TEMPERATURE = 0,
+    ESpnCategoryCross__SPN_CAT_PRESSURE = 1,
+    ESpnCategoryCross__SPN_CAT_UNKNOWN = 2
+} ESpnCategoryCross;
 
 #ifdef __cplusplus
 }

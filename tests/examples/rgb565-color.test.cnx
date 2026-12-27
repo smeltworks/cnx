@@ -17,7 +17,7 @@
 // cnx syntax:  pixel[start, width]
 // Meaning:        "width bits starting at bit position start"
 
-u32 main() {
+u32 runRgb565() {
     // === Reading color components ===
 
     // A sample pixel value

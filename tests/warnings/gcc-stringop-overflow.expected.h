@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t buffer[513];
+extern uint8_t bufferGcc[513];
 
 /* Function prototypes */
 void writeChunk(const uint32_t start, const uint32_t step, const uint8_t value);
+uint32_t runGcc(void);
 
 #ifdef __cplusplus
 }

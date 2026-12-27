@@ -11,15 +11,15 @@
 // #2484 review: a private cast character const keeps its declared type where
 // it is inlined. `C` is a u32, so `C << 25` is 0x82000000 -- not a shift of
 // the int a bare `(u8)'A'` promotes to, which sets the sign bit.
-/* Scope: Wide */
+/* Scope: WideInlinedChar */
 
-uint64_t Wide__shifted(void) {
+uint64_t WideInlinedChar__shifted(void) {
     const uint64_t r = (uint32_t)(uint8_t)'A' << 25ULL;
     return r;
 }
 
-int main(void) {
-    const uint64_t got = Wide__shifted();
+uint32_t runInlinedChar(void) {
+    const uint64_t got = WideInlinedChar__shifted();
     if (got != 0x82000000) {
         return 1U;
     }

@@ -15,9 +15,10 @@ extern "C" {
 /* Function prototypes */
 void modifiesParam(uint32_t& value);
 void passesThroughToModifier(uint32_t& value);
-uint32_t readOnly(const uint32_t value);
+uint32_t readOnlyThrough(const uint32_t value);
 uint32_t passesThroughToReader(const uint32_t value);
 void mixedPassThrough(uint32_t& value);
+uint32_t runThrough(void);
 
 #ifdef __cplusplus
 }

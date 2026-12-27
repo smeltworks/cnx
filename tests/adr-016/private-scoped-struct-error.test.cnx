@@ -2,7 +2,7 @@
 // test-adr: 016
 // Tests: Private scoped structs should not be accessible from outside the scope
 
-scope Internal {
+scope InternalScoped {
     // Private struct - should not be accessible outside
     private struct Secret {
         u32 value;
@@ -16,18 +16,18 @@ scope Internal {
 }
 
 // NEGATIVE CONTROL -- a PUBLIC struct of the same scope as a type, same spelling.
-scope Open {
+scope OpenScoped {
     public struct Shape {
         u32 w;
     }
 }
 void okPublicType() {
-    mut Open.Shape s;
+    mut OpenScoped.Shape s;
     s.w <- 1;
 }
 
-void main() {
+void entryScoped() {
     // This should fail - Secret is private
-    mut Internal.Secret s;
+    mut InternalScoped.Secret s;
     s.value <- 10;
 }

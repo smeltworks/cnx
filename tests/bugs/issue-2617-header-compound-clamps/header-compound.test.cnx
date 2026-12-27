@@ -8,12 +8,12 @@
 // CONTROL: a sum that fits is stored exactly.
 #include "counter_header.h"
 
-mut Counter counter;
+mut Counter counterHeaderCompound;
 
-u32 main() {
-    counter.count <- 255;
-    counter.count +<- 1;
-    if (counter.count != 255) {
+u32 runHeaderCompound() {
+    counterHeaderCompound.count <- 255;
+    counterHeaderCompound.count +<- 1;
+    if (counterHeaderCompound.count != 255) {
         return 1;
     }
     total <- 255;
@@ -21,9 +21,9 @@ u32 main() {
     if (total != 255) {
         return 2;
     }
-    counter.count <- 0;
-    counter.count -<- 1;
-    if (counter.count != 0) {
+    counterHeaderCompound.count <- 0;
+    counterHeaderCompound.count -<- 1;
+    if (counterHeaderCompound.count != 0) {
         return 3;
     }
     total <- 0;
@@ -31,9 +31,9 @@ u32 main() {
     if (total != 0) {
         return 4;
     }
-    counter.count <- 200;
-    counter.count *<- 2;
-    if (counter.count != 255) {
+    counterHeaderCompound.count <- 200;
+    counterHeaderCompound.count *<- 2;
+    if (counterHeaderCompound.count != 255) {
         return 5;
     }
     total <- 200;
@@ -41,9 +41,9 @@ u32 main() {
     if (total != 255) {
         return 6;
     }
-    counter.count <- 10;
-    counter.count +<- 5;
-    if (counter.count != 15) {
+    counterHeaderCompound.count <- 10;
+    counterHeaderCompound.count +<- 5;
+    if (counterHeaderCompound.count != 15) {
         return 7;
     }
     return 0;

@@ -9,7 +9,8 @@
  * ## What it does not see
  *
  * - What is wrong in the same way both times. The code and the header of the
- *   first round are compared with the fixture's snapshots, and the codes of a
+ *   first round are compared with the fixture's snapshots, their includes
+ *   aside (`linesOf`), and the codes of a
  *   rejected program with the ones its fixture asserts. The rest is compared only
  *   with itself: the text and the place of a diagnostic, and the warnings of a
  *   program that transpiles, which no fixture asserts.
@@ -35,7 +36,7 @@ import type ITranspilerResult from "../../src/cli/types/ITranspilerResult";
 import type IFileResult from "../../src/cnx/types/IFileResult";
 import type ITranspileError from "../../src/cnx/types/ITranspileError";
 import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
-import TestUtils from "../test-utils";
+import TestMarkers from "../TestMarkers";
 import SourceModule from "../utils/SourceModule";
 import CorpusSample from "./CorpusSample";
 import type ISampledProgram from "./ISampledProgram";
@@ -306,22 +307,40 @@ const falseCodes = ({ program, result }: TAnswer): string[] => {
 
 const ran = (mode: boolean | undefined): "c" | "cpp" => (mode ? "cpp" : "c");
 
+/**
+ * The lines of a code and its header, white space at their ends aside, and
+ * without the includes. An include is spelled for the folder that the output
+ * goes to: the test runner writes a snapshot's below `.cnx/tests/`, and a
+ * server writes none.
+ */
+const linesOf = (texts: string[]): string[] =>
+  texts.flatMap((text) =>
+    text
+      .trim()
+      .split("\n")
+      .map((line) => line.trimEnd())
+      .filter((line) => !line.startsWith("#include ")),
+  );
+
 /** The first line of its code or its header that its fixture's snapshots lack */
 const unlikeSnapshots = ({ program, result, mode }: TAnswer): string[] => {
   if (program.codes !== null) return [];
   if (!result.success) return [`${program.path}: rejected`];
   // A fixture for C++ alone has no snapshot of what it is in C
-  if (!TestUtils.getTestModes(program.source).includes(ran(mode))) return [];
+  if (!TestMarkers.modesOf(program.source).includes(ran(mode))) return [];
   const full = join(SourceModule.rootDir, program.path);
   const file = result.files.find(({ sourcePath }) => sourcePath === full);
-  const together = (texts: string[]): string =>
-    texts.map((text) => TestUtils.normalize(text)).join("\n");
-  const line = TestUtils.firstDifference(
-    together(CorpusSample.expectedOutput(program.path, ran(mode))),
-    together([file?.code ?? "", file?.headerCode ?? ""]),
+  const expected = linesOf(
+    CorpusSample.expectedOutput(program.path, ran(mode)),
   );
-  if (line === null) return [];
-  return [`${program.path}: "${line.actual}", not "${line.expected}"`];
+  const actual = linesOf([file?.code ?? "", file?.headerCode ?? ""]);
+  const at = [...expected, ...actual].findIndex(
+    (_, line) => (expected[line] ?? "") !== (actual[line] ?? ""),
+  );
+  if (at === -1) return [];
+  return [
+    `${program.path}: "${actual[at] ?? ""}", not "${expected[at] ?? ""}"`,
+  ];
 };
 
 /** Each line of a comparison opens with the path of its program */

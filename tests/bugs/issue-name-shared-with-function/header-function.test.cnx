@@ -7,20 +7,20 @@
 // for a `const char*`, and `fill(fixed)` a false E0900.
 #include "log-text.h"
 
-u32 onTick(u32 count) {
+u32 onTickHeaderFunction(u32 count) {
     return count + 10;
 }
 
-u32 callParameter(onTick log_text) {
+u32 callParameterHeaderFunction(onTickHeaderFunction log_text) {
     return log_text(4);
 }
 
-u32 callReadOnly(onTick fill) {
+u32 callReadOnlyHeaderFunction(onTickHeaderFunction fill) {
     u32 fixed <- 5;
     return fill(fixed);
 }
 
-scope Panel {
+scope PanelHeaderFunction {
     u32 log_text(u32 count) {
         return count + 20;
     }
@@ -34,20 +34,20 @@ scope Panel {
     }
 }
 
-i32 main() {
-    u32 parameter <- callParameter(onTick);
+u32 runHeaderFunction() {
+    u32 parameter <- callParameterHeaderFunction(onTickHeaderFunction);
     if (parameter != 14) {
         return 1;
     }
-    u32 readOnly <- callReadOnly(onTick);
+    u32 readOnly <- callReadOnlyHeaderFunction(onTickHeaderFunction);
     if (readOnly != 15) {
         return 2;
     }
-    u32 own <- Panel.callOwn();
+    u32 own <- PanelHeaderFunction.callOwn();
     if (own != 26) {
         return 3;
     }
-    u32 qualified <- Panel.callQualified();
+    u32 qualified <- PanelHeaderFunction.callQualified();
     if (qualified != 27) {
         return 4;
     }

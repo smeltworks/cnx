@@ -35,7 +35,10 @@ typedef struct NestedOps__Outer {
 } NestedOps__Outer;
 
 /* External variables */
-extern NestedOps__Outer o;
+extern NestedOps__Outer oNestedCompound;
+
+/* Function prototypes */
+int32_t entryNestedCompound(void);
 
 #ifdef __cplusplus
 }

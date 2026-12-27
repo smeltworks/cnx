@@ -14,8 +14,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t witness;
-extern bool matched;
+extern uint8_t witnessNullFor;
+extern bool matchedNullFor;
+
+/* Function prototypes */
+uint32_t entryNullFor(void);
 
 #ifdef __cplusplus
 }

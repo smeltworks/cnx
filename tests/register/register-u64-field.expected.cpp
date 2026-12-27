@@ -11,7 +11,7 @@
 // Tests: u64 as register field type (compilation only - registers need hardware)
 // Coverage: Section 1.1 u64 in register field
 // 64-bit timer register (common in modern MCUs)
-int main(void) {
+void entryU64Field(void) {
     TIMER64__COMPARE = 0x123456789ABCDEF0ULL;
     const uint64_t compare_val = TIMER64__COMPARE;
     const uint64_t count = TIMER64__COUNT;

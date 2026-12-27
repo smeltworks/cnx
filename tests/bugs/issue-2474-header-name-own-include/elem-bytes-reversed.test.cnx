@@ -5,12 +5,12 @@
 #include "lib/elem-b.cnx"
 #include "lib/elem-a.cnx"
 
-u32 main() {
-    u32 a <- aByteCount();
+u32 runBytes() {
+    u32 a <- aByteCountElem();
     if (a != 4) {
         return 1;
     }
-    u32 b <- bByteCount();
+    u32 b <- bByteCountB();
     if (b != 16) {
         return 2;
     }

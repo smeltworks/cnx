@@ -13,19 +13,20 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: F
+/* Bitmap: FWholeHost
  *   A: bit 0
  *   Mode: bits 1-3 (3 bits)
  *   Rest: bits 4-15 (12 bits)
  */
-typedef uint16_t F;
+typedef uint16_t FWholeHost;
 
 /* External variables */
-extern volatile F fl;
-extern F pl;
+extern volatile FWholeHost flWholeHost;
+extern FWholeHost plWholeHost;
 
 /* Function prototypes */
-void set(const uint8_t m);
+void setWholeHost(const uint8_t m);
+uint32_t runWholeHost(void);
 
 #ifdef __cplusplus
 }

@@ -26,6 +26,9 @@ typedef struct Route {
     uint32_t totalSegments;
 } Route;
 
+/* Function prototypes */
+uint32_t runNested(void);
+
 #ifdef __cplusplus
 }
 #endif

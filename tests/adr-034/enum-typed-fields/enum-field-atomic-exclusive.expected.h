@@ -14,25 +14,26 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    GpioMode__Input = 0,
-    GpioMode__Output = 1,
-    GpioMode__Alternate = 2,
-    GpioMode__Analog = 3
-} GpioMode;
+    GpioModeExclusive__Input = 0,
+    GpioModeExclusive__Output = 1,
+    GpioModeExclusive__Alternate = 2,
+    GpioModeExclusive__Analog = 3
+} GpioModeExclusive;
 
 /* Bitmaps */
-/* Bitmap: Pair
+/* Bitmap: PairExclusive
  *   MODE0: bits 0-1 (2 bits)
  *   MODE1: bits 2-3 (2 bits)
  *   Reserved: bits 4-7 (4 bits)
  */
-typedef uint8_t Pair;
+typedef uint8_t PairExclusive;
 
 /* External variables */
-extern volatile Pair shared;
+extern volatile PairExclusive sharedExclusive;
 
 /* Function prototypes */
-void set(const GpioMode mode);
+void setExclusive(const GpioModeExclusive mode);
+uint32_t entryExclusive(void);
 
 #ifdef __cplusplus
 }

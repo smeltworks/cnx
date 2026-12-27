@@ -14,10 +14,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t raw;
+extern uint8_t rawUnmoved;
 
 /* Function prototypes */
-uint8_t sum(const uint8_t sum__raw);
+uint8_t sumUnmoved(const uint8_t sumUnmoved__rawUnmoved);
+uint32_t runUnmoved(void);
 
 #ifdef __cplusplus
 }

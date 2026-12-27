@@ -10,41 +10,41 @@
 // NEGATIVE CONTROLS: `braced`, a list of struct initializers, `scalars`, a
 // list of `u8` variables, and `flags`, a list of bitmap variables (a bitmap is
 // an integer in C), keep their positional elements.
-struct Point {
+struct PointElements {
     u8 x;
     u8 y;
 }
 
-bitmap8 Flags {
+bitmap8 FlagsElements {
     ready,
     busy,
     level[6]
 }
 
-struct Named {
+struct NamedElements {
     string<8> name;
     u8 tag;
 }
 
-Point make(u8 base) {
+PointElements makeElements(u8 base) {
     return { x: base, y: base + 1 };
 }
 
-u8 main() {
-    Point first <- { x: 1, y: 2 };
-    Point second <- { x: 3, y: 4 };
-    Point[2] pair <- [first, second];
+u32 runElements() {
+    PointElements first <- { x: 1, y: 2 };
+    PointElements second <- { x: 3, y: 4 };
+    PointElements[2] pair <- [first, second];
     if (pair[1].y != 4) {
         return 1;
     }
 
-    Point[2] made <- [make(5), make(7)];
+    PointElements[2] made <- [makeElements(5), makeElements(7)];
     if (made[1].y != 8) {
         return 2;
     }
 
     string<8> other <- "ab";
-    Named[3] named <- [{ name: other, tag: 3 }*];
+    NamedElements[3] named <- [{ name: other, tag: 3 }*];
     if (named[2].tag != 3) {
         return 3;
     }
@@ -52,7 +52,7 @@ u8 main() {
         return 4;
     }
 
-    Point[2] braced <- [{ x: 9, y: 10 }, { x: 11, y: 12 }];
+    PointElements[2] braced <- [{ x: 9, y: 10 }, { x: 11, y: 12 }];
     if (braced[1].x != 11) {
         return 5;
     }
@@ -64,9 +64,9 @@ u8 main() {
         return 6;
     }
 
-    Flags lowFlags <- 1;
-    Flags highFlags <- 2;
-    Flags[2] flags <- [lowFlags, highFlags];
+    FlagsElements lowFlags <- 1;
+    FlagsElements highFlags <- 2;
+    FlagsElements[2] flags <- [lowFlags, highFlags];
     if (flags[1].busy != true) {
         return 7;
     }

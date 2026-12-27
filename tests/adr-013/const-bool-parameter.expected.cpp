@@ -26,7 +26,7 @@ uint32_t selectByBool(const bool flag, const uint32_t ifTrue, const uint32_t ifF
     return ifFalse;
 }
 
-int main(void) {
+uint32_t runConst(void) {
     const bool result = readConstBool(!false);
     if (result == false) {
         return 1U;

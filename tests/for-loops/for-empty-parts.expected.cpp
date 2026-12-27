@@ -22,20 +22,20 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // Coverage: Section 7.4 - for loop with empty init/condition/update
 // Tests: for loops with optional parts omitted
-uint32_t globalCounter = 0U;
+uint32_t globalCounterEmpty = 0U;
 
 // Test 1: Empty init (variable declared outside)
 void testEmptyInit(void) {
     uint32_t i = 0U;
     for (; i < 5; i = cnx_clamp_add_u32(i, 1U)) {
-        globalCounter = cnx_clamp_add_u32(globalCounter, 1U);
+        globalCounterEmpty = cnx_clamp_add_u32(globalCounterEmpty, 1U);
     }
 }
 
 // Test 2: Empty update (update inside loop body)
 void testEmptyUpdate(void) {
     for (uint32_t i = 0U; i < 5; ) {
-        globalCounter = cnx_clamp_add_u32(globalCounter, 1U);
+        globalCounterEmpty = cnx_clamp_add_u32(globalCounterEmpty, 1U);
         i = cnx_clamp_add_u32(i, 1U);
     }
 }
@@ -44,7 +44,7 @@ void testEmptyUpdate(void) {
 void testEmptyInitAndUpdate(void) {
     uint32_t i = 0U;
     for (; i < 3; ) {
-        globalCounter = cnx_clamp_add_u32(globalCounter, 1U);
+        globalCounterEmpty = cnx_clamp_add_u32(globalCounterEmpty, 1U);
         i = cnx_clamp_add_u32(i, 1U);
     }
 }
@@ -56,7 +56,7 @@ void testExplicitCondition(void) {
     for (uint32_t i = 0U; i < 5; i = cnx_clamp_add_u32(i, 1U)) {
         count = cnx_clamp_add_u32(count, 1U);
     }
-    globalCounter = cnx_clamp_add_u32(globalCounter, count);
+    globalCounterEmpty = cnx_clamp_add_u32(globalCounterEmpty, count);
 }
 
 // Test 5: All parts present (structured approach)
@@ -64,12 +64,12 @@ void testExplicitCondition(void) {
 void testStructuredLoop(void) {
     uint32_t i = 0U;
     for (; i < 3; ) {
-        globalCounter = cnx_clamp_add_u32(globalCounter, 1U);
+        globalCounterEmpty = cnx_clamp_add_u32(globalCounterEmpty, 1U);
         i = cnx_clamp_add_u32(i, 1U);
     }
 }
 
-int main(void) {
+void entryEmpty(void) {
     testEmptyInit();
     testEmptyUpdate();
     testEmptyInitAndUpdate();

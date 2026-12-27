@@ -4,26 +4,26 @@
 // file cell. `this.` names the enclosing scope's own member, and a top-level
 // function has none, so the loop variable's initializer cannot use it.
 
-u32 limit <- 3;
+u32 limitForSame <- 3;
 
-u32 count() {
+u32 countForSame() {
     mut u32 n <- 0;
     // ASSERTION 1 -- E0431: `this.` in a top-level function's for header.
-    for (mut u32 i <- this.limit; i < 5; i +<- 1) {
+    for (mut u32 i <- this.limitForSame; i < 5; i +<- 1) {
         n +<- 1;
     }
     // NEGATIVE CONTROLS -- the bare name, and `global.`, which a function may
     // use.
-    for (mut u32 j <- limit; j < 5; j +<- 1) {
+    for (mut u32 j <- limitForSame; j < 5; j +<- 1) {
         n +<- 1;
     }
-    for (mut u32 k <- global.limit; k < 5; k +<- 1) {
+    for (mut u32 k <- global.limitForSame; k < 5; k +<- 1) {
         n +<- 1;
     }
     return n;
 }
 
-scope Fine {
+scope FineForSame {
     u32 own <- 2;
 
     // NEGATIVE CONTROL -- `this.` in a scope method's for header.
@@ -36,6 +36,6 @@ scope Fine {
     }
 }
 
-u32 main() {
-    return count();
+u32 entryForSame() {
+    return countForSame();
 }

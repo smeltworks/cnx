@@ -11,27 +11,27 @@
 // NEGATIVE CONTROL: `(CAST_ONE & 0xF0) | 0x01` fixes MODE and LEVEL and has
 // no operator that can clamp or wrap, so it is written as its expression.
 
-enum Mode {
+enum ModeStaticUnknown {
     Idle,
     Run,
     Fault
 }
 
-enum Level {
+enum LevelStaticUnknown {
     Low,
     High,
     Peak
 }
 
-bitmap8 Dual {
-    Mode MODE[2],
-    Level LEVEL[2],
+bitmap8 DualStaticUnknown {
+    ModeStaticUnknown MODE[2],
+    LevelStaticUnknown LEVEL[2],
     COUNT[4]
 }
 
-Dual STATIC_DUAL <- (CAST_ONE & 0x0C) | 0x01;
-Dual FIRST_ARM <- (1 = 1) ? (CAST_ONE & 0x0C) | 0x01 : (CAST_ONE & 0xF0) | 0x01;
-Dual SECOND_ARM <- (1 = 1) ? (CAST_ONE & 0xF0) | 0x01 : (CAST_ONE & 0x0C) | 0x01;
-Dual BOTH_ARMS <- (1 = 1) ? (CAST_ONE & 0x0C) | 0x01 : (CAST_TWO & 0x0C) | 0x01;
+DualStaticUnknown STATIC_DUAL <- (CAST_ONE & 0x0C) | 0x01;
+DualStaticUnknown FIRST_ARM <- (1 = 1) ? (CAST_ONE & 0x0C) | 0x01 : (CAST_ONE & 0xF0) | 0x01;
+DualStaticUnknown SECOND_ARM <- (1 = 1) ? (CAST_ONE & 0xF0) | 0x01 : (CAST_ONE & 0x0C) | 0x01;
+DualStaticUnknown BOTH_ARMS <- (1 = 1) ? (CAST_ONE & 0x0C) | 0x01 : (CAST_TWO & 0x0C) | 0x01;
 // NEGATIVE CONTROL
-Dual FIXED <- (CAST_ONE & 0xF0) | 0x01;
+DualStaticUnknown FIXEDStaticUnknown <- (CAST_ONE & 0xF0) | 0x01;

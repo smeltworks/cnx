@@ -13,19 +13,20 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint8_t brightness;
+extern volatile uint8_t brightnessClamp;
 extern volatile uint16_t volume;
-extern volatile uint32_t counter;
-extern volatile int8_t temperature;
-extern volatile int16_t offset;
-extern volatile int32_t position;
+extern volatile uint32_t counterClamp;
+extern volatile int8_t temperatureClamp;
+extern volatile int16_t offsetClamp;
+extern volatile int32_t positionClamp;
 
 /* Function prototypes */
 void adjustBrightness(const uint8_t delta);
 void decreaseBrightness(const uint8_t delta);
 void updateVolume(const uint16_t delta);
-void incrementCounter(void);
+void incrementCounterClamp(void);
 void adjustTemperature(const int8_t delta);
+void entryClamp(void);
 
 #ifdef __cplusplus
 }

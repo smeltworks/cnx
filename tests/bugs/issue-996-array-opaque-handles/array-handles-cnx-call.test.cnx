@@ -10,7 +10,7 @@
 
 #include "fake_lib.h"
 
-scope UI {
+scope UICnx {
     mut widget_t[3] widgets;
 
     // cnx function whose opaque-handle parameter is already a pointer.

@@ -7,19 +7,22 @@
  */
 
 #include <stdint.h>
-#include "buf_size.h"
+#include "../../../../../../tests/bugs/issue-1970-macro-field-header-include/buf_size.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Packet {
+typedef struct PacketMacroSized {
     uint8_t data[BUF_SIZE];
-} Packet;
+} PacketMacroSized;
 
 /* External variables */
-extern Packet packet;
+extern PacketMacroSized packetMacroSized;
+
+/* Function prototypes */
+uint32_t runMacroSized(void);
 
 #ifdef __cplusplus
 }

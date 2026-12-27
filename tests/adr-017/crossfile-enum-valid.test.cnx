@@ -3,8 +3,8 @@
 
 #include "cross-file-types.cnx"
 
-// Valid: return type IS ESpnCategory - unqualified enum should work
-ESpnCategory getCategory(u16 spn) {
+// Valid: return type IS ESpnCategoryCross - unqualified enum should work
+ESpnCategoryCross getCategoryValid(u16 spn) {
     if (spn = 100) {
         return SPN_CAT_PRESSURE;
     }
@@ -12,7 +12,7 @@ ESpnCategory getCategory(u16 spn) {
 }
 
 // Valid: switch on enum type with unqualified case labels
-u32 categoryToValue(ESpnCategory cat) {
+u32 categoryToValue(ESpnCategoryCross cat) {
     switch (cat) {
         case SPN_CAT_TEMPERATURE {
             return 0;
@@ -27,30 +27,30 @@ u32 categoryToValue(ESpnCategory cat) {
     return 99;
 }
 
-u32 main() {
+u32 runValid() {
     // Test return from enum function
-    mut ESpnCategory cat <- getCategory(100);
-    if (cat != ESpnCategory.SPN_CAT_PRESSURE) {
+    mut ESpnCategoryCross cat <- getCategoryValid(100);
+    if (cat != ESpnCategoryCross.SPN_CAT_PRESSURE) {
         return 1;
     }
 
-    cat <- getCategory(0);
-    if (cat != ESpnCategory.SPN_CAT_UNKNOWN) {
+    cat <- getCategoryValid(0);
+    if (cat != ESpnCategoryCross.SPN_CAT_UNKNOWN) {
         return 2;
     }
 
     // Test switch on enum (extract to variable for MISRA compliance)
-    u32 val1 <- categoryToValue(ESpnCategory.SPN_CAT_TEMPERATURE);
+    u32 val1 <- categoryToValue(ESpnCategoryCross.SPN_CAT_TEMPERATURE);
     if (val1 != 0) {
         return 3;
     }
 
-    u32 val2 <- categoryToValue(ESpnCategory.SPN_CAT_PRESSURE);
+    u32 val2 <- categoryToValue(ESpnCategoryCross.SPN_CAT_PRESSURE);
     if (val2 != 1) {
         return 4;
     }
 
-    u32 val3 <- categoryToValue(ESpnCategory.SPN_CAT_UNKNOWN);
+    u32 val3 <- categoryToValue(ESpnCategoryCross.SPN_CAT_UNKNOWN);
     if (val3 != 2) {
         return 5;
     }

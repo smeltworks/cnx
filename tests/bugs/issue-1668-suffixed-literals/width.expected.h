@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 uint8_t addAtU8(const uint8_t b);
+uint32_t runWid(void);
 
 #ifdef __cplusplus
 }

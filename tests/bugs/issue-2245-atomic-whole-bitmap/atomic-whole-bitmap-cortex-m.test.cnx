@@ -4,20 +4,20 @@
 // write to its field take the same form, an `__LDREXH` loop on the backing
 // `uint16_t`. Before #2155 the compound write took PRIMASK while the field
 // write took LDREX/STREX.
-bitmap16 F {
+bitmap16 FWhole {
     A,
     Mode[3],
     Rest[12]
 }
 
-atomic F fl <- 0;
+atomic FWhole flWhole <- 0;
 
-void set(u8 m) {
-    fl +<- 1;
-    fl.Mode <- m[0, 3];
+void setWhole(u8 m) {
+    flWhole +<- 1;
+    flWhole.Mode <- m[0, 3];
 }
 
-u32 main() {
-    set(2);
+u32 entryWhole() {
+    setWhole(2);
     return 0;
 }

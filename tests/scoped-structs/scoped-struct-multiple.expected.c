@@ -48,7 +48,7 @@ uint32_t DataManager__getViewportArea(void) {
     return cnx_clamp_mul_u32((uint32_t)DataManager__viewport.dimensions.width, (uint32_t)DataManager__viewport.dimensions.height);
 }
 
-int main(void) {
+uint32_t runStructMultiple(void) {
     DataManager__setCursor(10, 20);
     if (DataManager__cursor.x != 10) {
         return 1U;

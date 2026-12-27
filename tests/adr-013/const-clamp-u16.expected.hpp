@@ -16,6 +16,9 @@ extern "C" {
 extern const uint16_t MAX_ADC;
 extern const uint16_t THRESHOLD;
 
+/* Function prototypes */
+uint32_t runClamp(void);
+
 #ifdef __cplusplus
 }
 #endif

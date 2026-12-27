@@ -7,10 +7,10 @@
 // the control.
 #include "lib/struct-field-named-holder.cnx"
 
-i32 main() {
+i32 entryMacro() {
     mut NamedHolder half;
     half.n.value <- 1;
-    i32 fromHalf <- Named.sum(half);
+    i32 fromHalf <- NamedNamed.sum(half);
     mut NamedHolder other;
     other.n.value <- 1;
     i32 fromOther <- other.n.level;
@@ -18,6 +18,6 @@ i32 main() {
     mut NamedHolder whole;
     whole.n.value <- 1;
     whole.n.level <- 2;
-    i32 fromWhole <- Named.sum(whole);
+    i32 fromWhole <- NamedNamed.sum(whole);
     return fromHalf + fromOther + fromWhole;
 }

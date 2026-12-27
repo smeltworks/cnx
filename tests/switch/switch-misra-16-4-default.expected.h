@@ -14,15 +14,16 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Status__OK = 0,
-    Status__ERROR = 1,
-    Status__PENDING = 2
-} Status;
+    StatusMisra__OK = 0,
+    StatusMisra__ERROR = 1,
+    StatusMisra__PENDING = 2
+} StatusMisra;
 
 /* Function prototypes */
-uint32_t getStatusCode(const Status s);
+uint32_t getStatusCodeMisra(const StatusMisra s);
 uint32_t mapValue(const uint32_t val);
 uint32_t withDefault(const uint32_t val);
+uint32_t runMisra(void);
 
 #ifdef __cplusplus
 }

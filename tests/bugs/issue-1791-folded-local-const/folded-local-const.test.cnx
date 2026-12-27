@@ -5,7 +5,7 @@
 // declaration is not emitted. A const that is also read at runtime keeps its
 // declaration: KEEP_W and KEEP_N are the controls.
 
-u32 main() {
+u32 runFoldedLocal() {
     // Read only as a bit-range width, by a write and by a read
     u8 W <- 32;
     mut u32 b <- 0;

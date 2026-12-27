@@ -2,10 +2,10 @@
 //
 // #1402: the matrix measures each position to the declaration it is about, so
 // an include added here would not move its consumer's cells.
-struct Reading {
+struct ReadingLib {
     u32 value;
 }
 
-u32 readSensor() {
+u32 readSensorLib() {
     return 42;
 }

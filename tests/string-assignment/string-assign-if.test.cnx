@@ -1,47 +1,47 @@
 // test-execution
 // Issue #139: Test string assignment inside if/else blocks
-mut string<32> status <- "Unknown";
+mut string<32> statusAssignIf <- "Unknown";
 
-void setStatus(bool ok) {
+void setStatusAssignIf(bool ok) {
     if (ok = true) {
-        status <- "Success";
+        statusAssignIf <- "Success";
     } else {
-        status <- "Failure";
+        statusAssignIf <- "Failure";
     }
 }
 
 void setNested(u32 level) {
     if (level > 0) {
         if (level > 1) {
-            status <- "Nested";
+            statusAssignIf <- "Nested";
         } else {
-            status <- "Level1";
+            statusAssignIf <- "Level1";
         }
     }
 }
 
-u32 main() {
+u32 runAssignIf() {
 
     // Test if branch
-    setStatus(true);
-    if (status.value_char_count != 7) {
+    setStatusAssignIf(true);
+    if (statusAssignIf.value_char_count != 7) {
         return 1;
     }
 
     // Test else branch
-    setStatus(false);
-    if (status.value_char_count != 7) {
+    setStatusAssignIf(false);
+    if (statusAssignIf.value_char_count != 7) {
         return 2;
     }
 
     // Test nested if via function
     setNested(2);
-    if (status.value_char_count != 6) {
+    if (statusAssignIf.value_char_count != 6) {
         return 3;
     }
 
     setNested(1);
-    if (status.value_char_count != 6) {
+    if (statusAssignIf.value_char_count != 6) {
         return 4;
     }
 

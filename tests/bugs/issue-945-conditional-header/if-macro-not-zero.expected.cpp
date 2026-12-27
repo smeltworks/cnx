@@ -14,11 +14,11 @@
 //   #define FEATURE_LABEL 1
 //
 // Therefore create_label() should be visible to the transpiler.
-#include "conditional_features.h"
+#include "../../../../../../tests/bugs/issue-945-conditional-header/conditional_features.h"
 
 #include <stdint.h>
 
-void test(void) {
+void testNot(void) {
     const uint32_t x = always_available();
     const widget_t* label = create_label();
 }

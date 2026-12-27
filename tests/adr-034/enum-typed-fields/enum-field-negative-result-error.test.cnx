@@ -9,19 +9,19 @@
 // NEGATIVE CONTROLS: `~0x00 & 0xFE` is a bitwise result, accepted, and
 // `5 + -3` is 2, which the bitmap holds.
 
-enum Mode {
+enum ModeResult {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlResult {
+    ModeResult MODE[2],
     COUNT[6]
 }
 
-Control DIFFERENCE <- 1 - 3;
-Control SUM <- 1 + -3;
-Control LITERAL <- -2;
-Control ACCEPTED <- ~0x00 & 0xFE;
-Control POSITIVE <- 5 + -3;
+ControlResult DIFFERENCEResult <- 1 - 3;
+ControlResult SUMResult <- 1 + -3;
+ControlResult LITERAL <- -2;
+ControlResult ACCEPTEDResult <- ~0x00 & 0xFE;
+ControlResult POSITIVEResult <- 5 + -3;

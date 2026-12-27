@@ -13,25 +13,26 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*handler_fp)(const uint32_t);
-typedef void (*takes_fp)(handler_fp);
+typedef void (*handlerVoidCall_fp)(const uint32_t);
+typedef void (*takesVoidCall_fp)(handlerVoidCall_fp);
 
 /* Struct definitions */
-typedef struct Ops {
-    handler_fp op;
-    takes_fp t;
-} Ops;
+typedef struct OpsVoidCall {
+    handlerVoidCall_fp op;
+    takesVoidCall_fp t;
+} OpsVoidCall;
 
 /* External variables */
-extern uint32_t seen;
+extern uint32_t seenVoidCall;
 
 /* Function prototypes */
-void record(const uint32_t v);
-void handler(const uint32_t v);
-void takes(handler_fp h);
-Ops make(void);
+void recordVoidCall(const uint32_t v);
+void handlerVoidCall(const uint32_t v);
+void takesVoidCall(handlerVoidCall_fp h);
+OpsVoidCall makeVoidCall(void);
+uint32_t runVoidCall(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Ops Ops_init(void);
+OpsVoidCall OpsVoidCall_init(void);
 
 #ifdef __cplusplus
 }

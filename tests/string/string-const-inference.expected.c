@@ -8,6 +8,6 @@
 #include <string.h>
 
 // ADR-045: Test const string capacity inference from literal
-const char VERSION[6] = "1.0.0";
+const char VERSIONInference[6] = "1.0.0";
 
-const char APP_NAME[6] = "MyApp";
+const char APP_NAMEInference[6] = "MyApp";

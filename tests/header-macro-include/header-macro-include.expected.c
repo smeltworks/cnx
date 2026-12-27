@@ -11,12 +11,12 @@
 //
 // Note: We avoid accessing the array here because macro-defined array
 // sizes have a known limitation with bit-indexing detection.
-#include "config.h"
+#include "../../../../../tests/header-macro-include/config.h"
 
 #include <stdint.h>
 
-const uint32_t devices[DEVICE_COUNT] = {0};
+const uint32_t devicesHeaderInclude[DEVICE_COUNT] = {0};
 
-int main(void) {
+uint32_t entryHeaderInclude(void) {
     return 0U;
 }

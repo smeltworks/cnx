@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Config {
+typedef struct ConfigParamField {
     uint32_t id;
     char label[17];
-} Config;
+} ConfigParamField;
 
 /* Function prototypes */
-void assignStructField(Config* cfg);
+void assignStructField(ConfigParamField* cfg);
+uint32_t runParamField(void);
 
 #ifdef __cplusplus
 }

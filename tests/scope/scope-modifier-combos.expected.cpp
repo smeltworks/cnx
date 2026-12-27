@@ -169,7 +169,7 @@ void Combos__adjustAllWrap(void) {
     Combos__decrementPrivateWrapByte();
 }
 
-int main(void) {
+void entryCombos(void) {
     static_cast<void>(Combos__getMaxBrightness());
     static_cast<void>(Combos__getMaxSensor());
     static_cast<void>(Combos__getMinTemp());

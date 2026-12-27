@@ -34,99 +34,99 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // A call through it must shape its arguments the way a direct call to the
 // function does. It shaped them with no parameters in view at all, so a struct
 // argument went by value where the typedef takes a pointer: `h.onPeek(p)`
-// against `const Point*` is "incompatible type for argument 1" in C, while the
+// against `const PointCallbackCall*` is "incompatible type for argument 1" in C, while the
 // transpiler exited 0. C++ compiled only because its typedef takes a reference.
 //
 // Controls: a primitive argument goes by value through the typedef exactly as
 // it does in a direct call, and the direct calls themselves are unchanged.
-uint32_t peek(const Point& p) {
+uint32_t peekCallbackCall(const PointCallbackCall& p) {
     return p.x;
 }
 
-void poke(Point& p) {
+void poke(PointCallbackCall& p) {
     p.x = cnx_clamp_add_u32(p.x, 5U);
 }
 
-uint32_t twice(const uint32_t v) {
+uint32_t twiceCallbackCall(const uint32_t v) {
     return cnx_clamp_mul_u32(v, 2U);
 }
 
-Point shifted(const Point& p) {
-    const Point out = { .x = cnx_clamp_add_u32(p.x, 1U) };
+PointCallbackCall shiftedCallbackCall(const PointCallbackCall& p) {
+    const PointCallbackCall out = { .x = cnx_clamp_add_u32(p.x, 1U) };
     return out;
 }
 
-Handlers Handlers_init(void) {
-    Handlers value = { peek, poke, twice, shifted };
+HandlersCallbackCall HandlersCallbackCall_init(void) {
+    HandlersCallbackCall value = { peekCallbackCall, poke, twiceCallbackCall, shiftedCallbackCall };
     return value;
 }
 
 // The defect, through a parameter of the callback type.
-uint32_t peekVia(peek_fp cb, const Point& p) {
+uint32_t peekVia(peekCallbackCall_fp cb, const PointCallbackCall& p) {
     return cb(p);
 }
 
 // #1561: a local struct through a parameter of the callback type takes its
 // address, as a direct call does -- the other argument form of the defect.
-uint32_t peekLocalVia(peek_fp cb) {
-    const Point local = { .x = 30U };
+uint32_t peekLocalVia(peekCallbackCall_fp cb) {
+    const PointCallbackCall local = { .x = 30U };
     return cb(local);
 }
 
 // #1561 control: a primitive through a parameter of the callback type stays
 // by value, so a fix that takes the address of every argument fails here.
-uint32_t twiceVia(twice_fp cb, const uint32_t v) {
+uint32_t twiceVia(twiceCallbackCall_fp cb, const uint32_t v) {
     return cb(v);
 }
 
-int main(void) {
-    Handlers h = { peek, poke, twice, shifted };
-    h.onPeek = peek;
+uint32_t runCallbackCall(void) {
+    HandlersCallbackCall h = { peekCallbackCall, poke, twiceCallbackCall, shiftedCallbackCall };
+    h.onPeek = peekCallbackCall;
     h.onPoke = poke;
-    h.onTwice = twice;
-    h.onShift = shifted;
-    Point p = { .x = 7U };
+    h.onTwice = twiceCallbackCall;
+    h.onShift = shiftedCallbackCall;
+    PointCallbackCall p = { .x = 7U };
     const uint32_t viaField = h.onPeek(p);
     if (viaField != 7) {
-        return 1;
+        return 1U;
     }
     h.onPoke(p);
     if (p.x != 12) {
-        return 2;
+        return 2U;
     }
-    const peek_fp local = peek;
+    const peekCallbackCall_fp local = peekCallbackCall;
     const uint32_t viaLocal = local(p);
     if (viaLocal != 12) {
-        return 3;
+        return 3U;
     }
-    const uint32_t viaParam = peekVia(peek, p);
+    const uint32_t viaParam = peekVia(peekCallbackCall, p);
     if (viaParam != 12) {
-        return 4;
+        return 4U;
     }
     const uint32_t shiftedX = h.onShift(p).x;
     if (shiftedX != 13) {
-        return 5;
+        return 5U;
     }
     const uint32_t n = 21U;
     const uint32_t viaTwice = h.onTwice(n);
     if (viaTwice != 42) {
-        return 6;
+        return 6U;
     }
-    const uint32_t direct = twice(n);
+    const uint32_t direct = twiceCallbackCall(n);
     if (direct != 42) {
-        return 7;
+        return 7U;
     }
-    const uint32_t directPeek = peek(p);
+    const uint32_t directPeek = peekCallbackCall(p);
     if (directPeek != 12) {
-        return 8;
+        return 8U;
     }
-    const uint32_t viaParamLocal = peekLocalVia(peek);
+    const uint32_t viaParamLocal = peekLocalVia(peekCallbackCall);
     if (viaParamLocal != 30) {
-        return 9;
+        return 9U;
     }
-    const uint32_t viaParamScalar = twiceVia(twice, n);
+    const uint32_t viaParamScalar = twiceVia(twiceCallbackCall, n);
     if (viaParamScalar != 42) {
-        return 10;
+        return 10U;
     }
-    return 0;
+    return 0U;
 }

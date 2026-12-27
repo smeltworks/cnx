@@ -44,26 +44,26 @@ static inline uint8_t cnx_clamp_bounds_u8(uint8_t value, uint8_t low, uint8_t hi
 // run-time 12 filled into `clamp(0, 9)` elements reads 9.
 // NEGATIVE CONTROL: `panel.side[1]` takes 12, which is inside 0 to 100, and
 // stays 12.
-/* Scope: Meter */
-static uint8_t Meter__level = 0U;
+/* Scope: MeterStores */
+static uint8_t MeterStores__level = 0U;
 
-void Meter__set(const uint8_t v) {
-    Meter__level = cnx_clamp_bounds_u8(v, 0U, 100U);
+void MeterStores__set(const uint8_t v) {
+    MeterStores__level = cnx_clamp_bounds_u8(v, 0U, 100U);
 }
 
-void Meter__setThis(const uint8_t v) {
-    Meter__level = cnx_clamp_bounds_u8(v, 0U, 100U);
+void MeterStores__setThis(const uint8_t v) {
+    MeterStores__level = cnx_clamp_bounds_u8(v, 0U, 100U);
 }
 
-uint8_t Meter__get(void) {
-    return Meter__level;
+uint8_t MeterStores__get(void) {
+    return MeterStores__level;
 }
 
-volatile uint8_t shared = 0U;
+volatile uint8_t sharedStores = 0U;
 
-Gauge gauges[3] = {{ .level = 0U }, { .level = 0U }, { .level = 0U }};
+GaugeStores gauges[3] = {{ .level = 0U }, { .level = 0U }, { .level = 0U }};
 
-void feed(Gauge* g, const uint8_t v) {
+void feed(GaugeStores* g, const uint8_t v) {
     g->level = cnx_clamp_bounds_u8(v, 0U, 100U);
 }
 
@@ -71,7 +71,7 @@ void fillFirst(uint8_t digits[4], const uint8_t v) {
     digits[0] = cnx_clamp_bounds_u8(v, 0U, 9U);
 }
 
-uint32_t stores(const uint8_t v, const uint8_t i, const uint8_t k) {
+uint32_t storesStores(const uint8_t v, const uint8_t i, const uint8_t k) {
     uint8_t passes = 0U;
     for (uint8_t d = cnx_clamp_bounds_u8(v, 0U, 9U); d < 9; d = cnx_clamp_bounds_u8(cnx_clamp_add_u8(d, k), 0U, 9U)) {
         passes = cnx_clamp_add_u8(passes, 1U);
@@ -85,16 +85,16 @@ uint32_t stores(const uint8_t v, const uint8_t i, const uint8_t k) {
     if (passes != 1) {
         return 11U;
     }
-    shared = cnx_clamp_bounds_u8(v, 0U, 100U);
-    if (shared != 100) {
+    sharedStores = cnx_clamp_bounds_u8(v, 0U, 100U);
+    if (sharedStores != 100) {
         return 12U;
     }
     gauges[i].level = cnx_clamp_bounds_u8(v, 0U, 100U);
     if (gauges[i].level != 100) {
         return 13U;
     }
-    const Panel panel = { .main = { .level = cnx_clamp_bounds_u8(v, 0U, 100U) }, .side = {{ .level = cnx_clamp_bounds_u8(v, 0U, 100U) }, { .level = cnx_clamp_bounds_u8(k, 0U, 100U) }} };
-    if (panel.main.level != 100) {
+    const PanelStores panel = { .runStores = { .level = cnx_clamp_bounds_u8(v, 0U, 100U) }, .side = {{ .level = cnx_clamp_bounds_u8(v, 0U, 100U) }, { .level = cnx_clamp_bounds_u8(k, 0U, 100U) }} };
+    if (panel.runStores.level != 100) {
         return 14U;
     }
     if (panel.side[0U].level != 100) {
@@ -107,7 +107,7 @@ uint32_t stores(const uint8_t v, const uint8_t i, const uint8_t k) {
     if (run[2U] != 9) {
         return 17U;
     }
-    Gauge local = { .level = 0U };
+    GaugeStores local = { .level = 0U };
     feed(&local, v);
     if (local.level != 100) {
         return 18U;
@@ -120,17 +120,17 @@ uint32_t stores(const uint8_t v, const uint8_t i, const uint8_t k) {
     return 0U;
 }
 
-int main(void) {
-    Meter__set(150U);
-    const uint8_t first = Meter__get();
+uint32_t runStores(void) {
+    MeterStores__set(150U);
+    const uint8_t first = MeterStores__get();
     if (first != 100) {
         return 1U;
     }
-    Meter__set(5U);
-    Meter__setThis(200U);
-    const uint8_t second = Meter__get();
+    MeterStores__set(5U);
+    MeterStores__setThis(200U);
+    const uint8_t second = MeterStores__get();
     if (second != 100) {
         return 2U;
     }
-    return stores(150U, 1U, 12U);
+    return storesStores(150U, 1U, 12U);
 }

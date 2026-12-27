@@ -4,7 +4,7 @@
 // Validates: Loop counters and accumulators are properly used
 // Coverage: While loops, compound assignment in loops
 
-u32 main() {
+u32 runVariables() {
     // Test basic while loop counter
     mut u32 counter <- 0;
     while (counter < 10) {

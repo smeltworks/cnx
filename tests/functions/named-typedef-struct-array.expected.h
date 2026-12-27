@@ -7,21 +7,22 @@
  */
 
 #include <stdint.h>
-#include "named-typedef-struct-array.h"
+#include "../../../../../tests/functions/named-typedef-struct-array.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Handler__processBuffer(const uint8_t data[8], const uint8_t len);
-uint32_t Handler__processData(const uint8_t data[16], const uint8_t len);
-uint32_t Handler__handleMessage(const CAN_message_t* msg);
-uint32_t Handler__processMultiArray(const MultiArray_t* multi);
-uint32_t Handler__handleMutableMessage(const CAN_message_t* msg);
+uint32_t HandlerNam__processBuffer(const uint8_t data[8], const uint8_t len);
+uint32_t HandlerNam__processData(const uint8_t data[16], const uint8_t len);
+uint32_t HandlerNam__handleMessage(const CAN_message_t* msg);
+uint32_t HandlerNam__processMultiArray(const MultiArray_t* multi);
+uint32_t HandlerNam__handleMutableMessage(const CAN_message_t* msg);
 uint32_t testNamedTypedefConstArrayMember(void);
-uint32_t testMultipleArrayMembers(void);
+uint32_t testMultipleArrayMembersNam(void);
 uint32_t testNonConstArrayMember(void);
+uint32_t runNam(void);
 
 #ifdef __cplusplus
 }

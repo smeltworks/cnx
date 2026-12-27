@@ -6,10 +6,10 @@
 // a struct it does not define -- transpiler exit 0, suite green.
 #include "lib/callback-owner.cnx"
 
-struct Plain {
+struct PlainNot {
     u32 count;
 }
 
-u32 readPlain(Plain p) {
+u32 readPlain(PlainNot p) {
     return p.count;
 }

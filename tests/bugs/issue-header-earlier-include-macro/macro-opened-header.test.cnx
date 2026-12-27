@@ -5,7 +5,7 @@
 #include "lib/hide-class-config.h"
 #include "lib/pins-by-macro.h"
 
-u32 main() {
+u32 runOpened() {
     u32 count <- pins.type_element_count;
     if (count != 2) {
         return 1;

@@ -13,19 +13,20 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Cfg {
+typedef struct CfgFieldWrite {
     uint32_t word;
     char name[17];
-} Cfg;
+} CfgFieldWrite;
 
 /* External variables */
-extern Cfg S__cfg;
-extern char S__sname[9];
-extern Cfg S__cfgs[2];
+extern CfgFieldWrite SFieldWrite__cfg;
+extern char SFieldWrite__sname[9];
+extern CfgFieldWrite SFieldWrite__cfgs[2];
 
 /* Function prototypes */
-void S__setInside(void);
-uint32_t S__insideLength(void);
+void SFieldWrite__setInside(void);
+uint32_t SFieldWrite__insideLength(void);
+uint32_t runFieldWrite(void);
 
 #ifdef __cplusplus
 }

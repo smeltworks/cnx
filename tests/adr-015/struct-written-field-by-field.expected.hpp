@@ -13,21 +13,22 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Pair {
+typedef struct PairStruct {
     uint8_t a;
     uint8_t b;
-} Pair;
-typedef struct Outer {
-    Pair inner;
+} PairStruct;
+typedef struct OuterStruct {
+    PairStruct inner;
     uint8_t n;
-} Outer;
+} OuterStruct;
 
 /* External variables */
-extern Pair shared;
+extern PairStruct sharedStruct;
 
 /* Function prototypes */
-void fill(void);
-uint8_t sum(const Pair& p);
+void fillStruct(void);
+uint8_t sumStruct(const PairStruct& p);
+uint32_t runStruct(void);
 
 #ifdef __cplusplus
 }

@@ -2,6 +2,6 @@
 // file that includes this one.
 #include <deep-enum.cnx>
 
-u32 midLayerFn() {
+u32 midLayerFnMid() {
     return 2;
 }

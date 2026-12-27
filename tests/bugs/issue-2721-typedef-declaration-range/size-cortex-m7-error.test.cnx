@@ -6,5 +6,5 @@
 #include <stddef.h>
 
 // NEGATIVE CONTROL -- the widest value a 32-bit size_t holds
-size_t widest <- 4294967295;
-size_t count <- 5000000000;
+size_t widestCortex <- 4294967295;
+size_t countCortex <- 5000000000;

@@ -14,11 +14,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t calls;
+extern uint32_t callsCppClass;
 
 /* Function prototypes */
-int32_t w(const CppTestClass& x);
-int16_t bump(void);
+int32_t wCppClass(const CppTestClass& x);
+int16_t bumpCppClass(void);
+uint32_t runCppClass(void);
 
 #ifdef __cplusplus
 }

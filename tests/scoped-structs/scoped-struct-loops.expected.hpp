@@ -13,19 +13,20 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Sensor__Reading {
+typedef struct SensorLoops__Reading {
     uint16_t value;
     uint8_t channel;
-} Sensor__Reading;
+} SensorLoops__Reading;
 
 /* External variables */
-extern Sensor__Reading Sensor__buffer[4];
-extern uint8_t Sensor__count;
+extern SensorLoops__Reading SensorLoops__buffer[4];
+extern uint8_t SensorLoops__count;
 
 /* Function prototypes */
-void Sensor__addReading(const uint16_t val, const uint8_t ch);
-uint16_t Sensor__sumValues(void);
-void Sensor__clear(void);
+void SensorLoops__addReading(const uint16_t val, const uint8_t ch);
+uint16_t SensorLoops__sumValues(void);
+void SensorLoops__clear(void);
+uint32_t runLoops(void);
 
 #ifdef __cplusplus
 }

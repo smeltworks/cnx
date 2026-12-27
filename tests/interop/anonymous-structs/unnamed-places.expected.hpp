@@ -7,18 +7,19 @@
  */
 
 #include <stdint.h>
-#include "unnamed_places.h"
+#include "../../../../../../tests/interop/anonymous-structs/unnamed_places.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t calls;
+extern uint32_t callsPlaces;
 
 /* Function prototypes */
-uint32_t pick(void);
-void fill(Panel& panel, const uint32_t i, const uint8_t k);
+uint32_t pickPlaces(void);
+void fillPlaces(Panel& panel, const uint32_t i, const uint8_t k);
+uint32_t runPlaces(void);
 
 #ifdef __cplusplus
 }

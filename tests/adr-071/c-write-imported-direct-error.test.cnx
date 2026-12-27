@@ -11,7 +11,7 @@
 // #1881: the C functions are named here, so their header is included here
 #include "c-writer.h"
 
-void f() {
+void fCDirect() {
     c_fill(LIBS);
     c_fill(LIBS_M);
     c_show(LIBS);
@@ -24,7 +24,7 @@ void f() {
     dev_close(handleM);
 }
 
-scope User {
+scope UserCDirect {
     public void g() {
         c_fill(global.LIBS);
         c_fill_bytes(global.LIBA);

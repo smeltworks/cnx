@@ -5,8 +5,8 @@
 // the C struct, and this one does not include its header.
 #include "rig.cnx"
 
-u32 main() {
-    Rig rig <- standardRig();
+u32 runCalledImported() {
+    RigRig rig <- standardRigRig();
     if (rig.decoder.decode[0] != C_NULL) {
         u32 value <- rig.decoder.decode[0](rig.raw);
         if (value != 8) {

@@ -5,48 +5,50 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "array-init.test.hpp"
+
 // test-cpp-only
 // test-execution
 // Test: Array of structs with anonymous members
-#include "anon_types.h"
+#include "../../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runArr(void) {
     const SimpleConfig configs[3] = {{ .value = 1, .flags = { .flag_a = 1U, .flag_b = 0U, .reserved = 0U } }, { .value = 2, .flags = { .flag_a = 0U, .flag_b = 1U, .reserved = 0U } }, { .value = 3, .flags = { .flag_a = 1U, .flag_b = 1U, .reserved = 0U } }};
     if (configs[0U].value != 1) {
-        return 1;
+        return 1U;
     }
     if (configs[0U].flags.flag_a != 1) {
-        return 2;
+        return 2U;
     }
     if (configs[1U].value != 2) {
-        return 3;
+        return 3U;
     }
     if (configs[1U].flags.flag_b != 1) {
-        return 4;
+        return 4U;
     }
     if (configs[2U].value != 3) {
-        return 5;
+        return 5U;
     }
     if (configs[2U].flags.flag_a != 1) {
-        return 6;
+        return 6U;
     }
     if (configs[2U].flags.flag_b != 1) {
-        return 7;
+        return 7U;
     }
     const DisplayConfig displays[2] = {{ .resolution = { .width = 800U, .height = 600U }, .settings = { .brightness = 50U, .contrast = 0U } }, { .resolution = { .width = 1920U, .height = 1080U }, .settings = { .brightness = 100U, .contrast = 0U } }};
     if (displays[0U].resolution.width != 800) {
-        return 8;
+        return 8U;
     }
     if (displays[0U].settings.brightness != 50) {
-        return 9;
+        return 9U;
     }
     if (displays[1U].resolution.width != 1920) {
-        return 10;
+        return 10U;
     }
     if (displays[1U].settings.brightness != 100) {
-        return 11;
+        return 11U;
     }
-    return 0;
+    return 0U;
 }

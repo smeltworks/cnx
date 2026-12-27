@@ -11,7 +11,7 @@
 // too. A cnx value of it holds a cnx function and is called through, a
 // header variable of it is called once checked against C_NULL, and a C
 // parameter of it takes a cnx function, in C and C++.
-#include "aliases.h"
+#include "../../../../../../tests/bugs/issue-1498-function-pointer-typedef-alias/aliases.h"
 
 #include <stdint.h>
 #include <stddef.h>
@@ -29,12 +29,12 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-uint32_t tripled(const uint32_t value) {
+uint32_t tripledAliasCall(const uint32_t value) {
     return cnx_clamp_mul_u32(value, 3U);
 }
 
-int main(void) {
-    const operation_alias_t local = tripled;
+uint32_t runAliasCall(void) {
+    const operation_alias_t local = tripledAliasCall;
     const uint32_t called = local(4U);
     if (called != 12) {
         return 1U;
@@ -46,7 +46,7 @@ int main(void) {
     if (held != 10) {
         return 2U;
     }
-    const uint32_t applied = apply(tripled, 6U);
+    const uint32_t applied = apply(tripledAliasCall, 6U);
     if (applied != 18) {
         return 3U;
     }

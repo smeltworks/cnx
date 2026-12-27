@@ -13,20 +13,21 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointPositions {
     uint32_t x;
     uint32_t y;
-} Point;
-typedef struct Box {
-    Point corner;
-} Box;
+} PointPositions;
+typedef struct BoxPositions {
+    PointPositions corner;
+} BoxPositions;
 
 /* External variables */
-extern const Point atFileScope;
+extern const PointPositions atFileScopePositions;
 
 /* Function prototypes */
-Point fromReturn(void);
-Point Shapes__fromScopeMethod(void);
+PointPositions fromReturn(void);
+PointPositions ShapesPositions__fromScopeMethod(void);
+uint32_t runPositions(void);
 
 #ifdef __cplusplus
 }

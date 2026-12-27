@@ -10,49 +10,49 @@
 // test-execution
 // Issue #107: Negative Case Labels - i8 Edge Cases
 // Tests: boundary values and edge cases for i8 switch
-int32_t result = 0;
+int32_t resultI8Edge = 0;
 
 // Test all critical i8 boundary values
 void testI8Boundaries(const int8_t val) {
     switch (val) {
         case -128: {
-            result = 1;
+            resultI8Edge = 1;
             break;
         }
         case -127: {
-            result = 2;
+            resultI8Edge = 2;
             break;
         }
         case -64: {
-            result = 3;
+            resultI8Edge = 3;
             break;
         }
         case -1: {
-            result = 4;
+            resultI8Edge = 4;
             break;
         }
         case 0: {
-            result = 5;
+            resultI8Edge = 5;
             break;
         }
         case 1: {
-            result = 6;
+            resultI8Edge = 6;
             break;
         }
         case 64: {
-            result = 7;
+            resultI8Edge = 7;
             break;
         }
         case 126: {
-            result = 8;
+            resultI8Edge = 8;
             break;
         }
         case 127: {
-            result = 9;
+            resultI8Edge = 9;
             break;
         }
         default: {
-            result = 99;
+            resultI8Edge = 99;
             break;
         }
     }
@@ -62,33 +62,33 @@ void testI8Boundaries(const int8_t val) {
 void testConsecutiveNegatives(const int8_t val) {
     switch (val) {
         case -5: {
-            result = 10;
+            resultI8Edge = 10;
             break;
         }
         case -4: {
-            result = 11;
+            resultI8Edge = 11;
             break;
         }
         case -3: {
-            result = 12;
+            resultI8Edge = 12;
             break;
         }
         case -2: {
-            result = 13;
+            resultI8Edge = 13;
             break;
         }
         case -1: {
-            result = 14;
+            resultI8Edge = 14;
             break;
         }
         default: {
-            result = 99;
+            resultI8Edge = 99;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runI8Edge(void) {
     const int8_t minVal = -128;
     const int8_t minPlus1 = -127;
     const int8_t midNeg = -64;
@@ -100,43 +100,43 @@ int main(void) {
     const int8_t maxVal = 127;
     const int8_t other = 50;
     testI8Boundaries(minVal);
-    if (result != 1) {
+    if (resultI8Edge != 1) {
         return 1U;
     }
     testI8Boundaries(minPlus1);
-    if (result != 2) {
+    if (resultI8Edge != 2) {
         return 2U;
     }
     testI8Boundaries(midNeg);
-    if (result != 3) {
+    if (resultI8Edge != 3) {
         return 3U;
     }
     testI8Boundaries(negOne);
-    if (result != 4) {
+    if (resultI8Edge != 4) {
         return 4U;
     }
     testI8Boundaries(zero);
-    if (result != 5) {
+    if (resultI8Edge != 5) {
         return 5U;
     }
     testI8Boundaries(one);
-    if (result != 6) {
+    if (resultI8Edge != 6) {
         return 6U;
     }
     testI8Boundaries(midPos);
-    if (result != 7) {
+    if (resultI8Edge != 7) {
         return 7U;
     }
     testI8Boundaries(maxMinus1);
-    if (result != 8) {
+    if (resultI8Edge != 8) {
         return 8U;
     }
     testI8Boundaries(maxVal);
-    if (result != 9) {
+    if (resultI8Edge != 9) {
         return 9U;
     }
     testI8Boundaries(other);
-    if (result != 99) {
+    if (resultI8Edge != 99) {
         return 10U;
     }
     const int8_t neg5 = -5;
@@ -145,23 +145,23 @@ int main(void) {
     const int8_t neg2 = -2;
     const int8_t neg1 = -1;
     testConsecutiveNegatives(neg5);
-    if (result != 10) {
+    if (resultI8Edge != 10) {
         return 11U;
     }
     testConsecutiveNegatives(neg4);
-    if (result != 11) {
+    if (resultI8Edge != 11) {
         return 12U;
     }
     testConsecutiveNegatives(neg3);
-    if (result != 12) {
+    if (resultI8Edge != 12) {
         return 13U;
     }
     testConsecutiveNegatives(neg2);
-    if (result != 13) {
+    if (resultI8Edge != 13) {
         return 14U;
     }
     testConsecutiveNegatives(neg1);
-    if (result != 14) {
+    if (resultI8Edge != 14) {
         return 15U;
     }
     return 0U;

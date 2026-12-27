@@ -9,8 +9,8 @@
 // test-adr: 058
 // #1975 review: a type answers its length properties two include hops from
 // where it is declared, as a value of it does: a struct, a field of it, an
-// enum, and a scope's struct. `Geo.Box`, `global.Point` and `this.P` name a
-// type as a bare `Point` does; they reached the C as `Geo__Box.type_byte_length`,
+// enum, and a scope's struct. `Geo.Box`, `global.PointBase` and `this.P` name a
+// type as a bare `PointBase` does; they reached the C as `Geo__Box.type_byte_length`,
 // which gcc rejects. An array is sized by one alike, an enum's too.
 //
 // NEGATIVE CONTROL: each length is checked against its number, so a rule
@@ -23,13 +23,13 @@ extern const uint8_t boxBytes[3] = {};
 
 extern const uint8_t modeBytes[1] = {};
 
-/* Scope: Shapes */
+/* Scope: ShapesTypeLength */
 
-typedef struct Shapes__P {
+typedef struct ShapesTypeLength__P {
     uint32_t q;
-} Shapes__P;
+} ShapesTypeLength__P;
 
-uint32_t Shapes__own(void) {
+uint32_t ShapesTypeLength__own(void) {
     if (4 != 4) {
         return 1U;
     }
@@ -39,7 +39,7 @@ uint32_t Shapes__own(void) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runTypeLength(void) {
     if (5 != 5) {
         return 10U;
     }
@@ -61,5 +61,5 @@ int main(void) {
     if (1 != 1) {
         return 16U;
     }
-    return Shapes__own();
+    return ShapesTypeLength__own();
 }

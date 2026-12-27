@@ -4,51 +4,51 @@
 // Covers: nested conditionals, switch, do-while, compound assignments,
 // this.method calls, nested calls, multiple params
 
-scope ConstEdge {
+scope ConstEdgeCases {
     public struct Config {
         u32 value;
         bool enabled;
     }
 }
 
-scope Handler {
+scope HandlerCases {
     // Modifies first param
-    public u8 setValue(mut ConstEdge.Config cfg, u32 val) {
+    public u8 setValue(mut ConstEdgeCases.Config cfg, u32 val) {
         cfg.value <- val;
         return 0;
     }
 
     // Modifies second param only
-    public u8 setSecond(u32 dummy, mut ConstEdge.Config cfg) {
+    public u8 setSecond(u32 dummy, mut ConstEdgeCases.Config cfg) {
         cfg.value <- 999;
         return 0;
     }
 
     // Reads only - should allow const
-    public u32 getValue(ConstEdge.Config cfg) {
+    public u32 getValue(ConstEdgeCases.Config cfg) {
         return cfg.value;
     }
 
     // Wrapper that calls setValue - transitive modification
-    public u8 wrapSetValue(mut ConstEdge.Config cfg, u32 val) {
+    public u8 wrapSetValue(mut ConstEdgeCases.Config cfg, u32 val) {
         return this.setValue(cfg, val);
     }
 }
 
 // Edge case 1: Nested conditionals
-void handleNestedIf(mut ConstEdge.Config config) {
+void handleNestedIf(mut ConstEdgeCases.Config config) {
     mut u8 errorCode <- 0;
     bool a <- true;
     bool b <- true;
     if (a = true) {
         if (b = true) {
-            errorCode <- global.Handler.setValue(config, 10); // Deeply nested
+            errorCode <- global.HandlerCases.setValue(config, 10); // Deeply nested
         }
     }
 }
 
 // Edge case 2: Switch statement
-void handleSwitch(mut ConstEdge.Config config) {
+void handleSwitch(mut ConstEdgeCases.Config config) {
     mut u8 errorCode <- 0;
     u32 choice <- 1;
     switch (choice) {
@@ -56,7 +56,7 @@ void handleSwitch(mut ConstEdge.Config config) {
             errorCode <- 0;
         }
         case 1 {
-            errorCode <- global.Handler.setValue(config, 20); // In switch case
+            errorCode <- global.HandlerCases.setValue(config, 20); // In switch case
         }
         default {
             errorCode <- 2;
@@ -65,86 +65,86 @@ void handleSwitch(mut ConstEdge.Config config) {
 }
 
 // Edge case 3: do-while loop
-void handleDoWhile(mut ConstEdge.Config config) {
+void handleDoWhile(mut ConstEdgeCases.Config config) {
     mut u8 errorCode <- 0;
     mut u32 count <- 0;
     do {
-        errorCode <- global.Handler.setValue(config, 30);
+        errorCode <- global.HandlerCases.setValue(config, 30);
         count <- count + 1;
     } while (count < 1);
 }
 
 // Edge case 5: this.method() call in reassignment (within a scope)
-scope Processor {
+scope ProcessorCases {
     // Helper defined first to avoid forward reference
-    u8 helper(mut ConstEdge.Config cfg) {
+    u8 helper(mut ConstEdgeCases.Config cfg) {
         cfg.value <- 50;
         return 0;
     }
 
-    public void process(mut ConstEdge.Config config) {
+    public void process(mut ConstEdgeCases.Config config) {
         mut u8 errorCode <- 0;
         errorCode <- this.helper(config); // this.method call in reassignment
     }
 }
 
 // Edge case 6: Second parameter is modified (not first)
-void handleSecondParam(mut ConstEdge.Config config) {
+void handleSecondParam(mut ConstEdgeCases.Config config) {
     mut u8 errorCode <- 0;
     u32 dummy <- 0;
-    errorCode <- global.Handler.setSecond(dummy, config); // config is 2nd param
+    errorCode <- global.HandlerCases.setSecond(dummy, config); // config is 2nd param
 }
 
 // Edge case 7: Nested function call in RHS
-void handleNestedCall(ConstEdge.Config config) {
+void handleNestedCall(ConstEdgeCases.Config config) {
     mut u32 result <- 0;
     // getValue returns u32, which we assign - but config passed to modifying inner call first
     // Actually this tests that we walk ALL expressions in the RHS
-    result <- global.Handler.getValue(config); // This should be const since getValue only reads
+    result <- global.HandlerCases.getValue(config); // This should be const since getValue only reads
 }
 
 // Edge case 8: Transitive modification via wrapper
-void handleTransitive(mut ConstEdge.Config config) {
+void handleTransitive(mut ConstEdgeCases.Config config) {
     mut u8 errorCode <- 0;
-    errorCode <- global.Handler.wrapSetValue(config, 60); // Calls setValue internally
+    errorCode <- global.HandlerCases.wrapSetValue(config, 60); // Calls setValue internally
 }
 
 // Edge case 9: Multiple reassignments, only one modifies
-void handleMultipleReassign(mut ConstEdge.Config config) {
+void handleMultipleReassign(mut ConstEdgeCases.Config config) {
     mut u8 errorCode <- 0;
     mut u32 readVal <- 0;
 
-    readVal <- global.Handler.getValue(config); // Read-only call
-    errorCode <- global.Handler.setValue(config, 70); // Modifying call
+    readVal <- global.HandlerCases.getValue(config); // Read-only call
+    errorCode <- global.HandlerCases.setValue(config, 70); // Modifying call
 }
 
 // Edge case 10: Compound assignment with modifying call
 // Note: compound assignment like a +<- b is equivalent to a <- a + b
 // The RHS here is an expression, so we need to ensure it's walked
-void handleCompoundAssign(ConstEdge.Config config) {
+void handleCompoundAssign(ConstEdgeCases.Config config) {
     mut u32 total <- 0;
-    total +<- global.Handler.getValue(config); // RHS is a call - though this one is read-only
+    total +<- global.HandlerCases.getValue(config); // RHS is a call - though this one is read-only
 }
 
 // Edge case 11: Compound assignment where the call modifies
-void handleCompoundModify(mut ConstEdge.Config config) {
+void handleCompoundModify(mut ConstEdgeCases.Config config) {
     mut u32 total <- 0;
-    u8 code <- global.Handler.setValue(config, 80); // First modification
+    u8 code <- global.HandlerCases.setValue(config, 80); // First modification
     total +<- code; // This is safe, but the line above should mark config as modified
 }
 
 // Edge case 12: Bare function call (expression statement, no assignment)
-void handleBareCall(mut ConstEdge.Config config) {
-    (void)global.Handler.setValue(config, 90); // No assignment, just call
+void handleBareCall(mut ConstEdgeCases.Config config) {
+    (void)global.HandlerCases.setValue(config, 90); // No assignment, just call
 }
 
 // Edge case 13: Bare function call that only reads (should be const)
-void handleBareReadOnly(ConstEdge.Config config) {
-    (void)global.Handler.getValue(config); // No assignment, read-only call
+void handleBareReadOnly(ConstEdgeCases.Config config) {
+    (void)global.HandlerCases.getValue(config); // No assignment, read-only call
 }
 
-u32 main() {
-    mut ConstEdge.Config cfg <- { value: 0, enabled: false };
+u32 runCases() {
+    mut ConstEdgeCases.Config cfg <- { value: 0, enabled: false };
 
     // Test 1: Nested if
     cfg.value <- 0;
@@ -169,7 +169,7 @@ u32 main() {
 
     // Test 5: this.method
     cfg.value <- 0;
-    global.Processor.process(cfg);
+    global.ProcessorCases.process(cfg);
     if (cfg.value != 50) {
         return 5;
     }

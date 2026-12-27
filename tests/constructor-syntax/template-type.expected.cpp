@@ -11,13 +11,13 @@
 
 #include <stdint.h>
 
-extern const uint8_t canBus = 1U;
+extern const uint8_t canBusTemplateType = 1U;
 
 extern const uint16_t rxSize = 256U;
 
 extern const uint16_t txSize = 16U;
 
-FlexCAN_T4<CAN1,256,16> canController(canBus);
+FlexCAN_T4<CAN1,256,16> canController(canBusTemplateType);
 
-int main(void) {
+void entryTemplateType(void) {
 }

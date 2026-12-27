@@ -42,17 +42,17 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // test-no-warnings
 // Tests: #2332 - a ternary building a struct initializer in a for update reads the loop variable; it is not lowered before the loop (where j is not declared), so the loop runs three times. How often its arm runs is #2343
-uint32_t w(const Named& x) {
+uint32_t wForUpdate(const NamedForUpdate& x) {
     return x.n;
 }
 
-int main(void) {
+uint32_t runForUpdate(void) {
     const char t[9] = "hi";
     uint32_t n = 0U;
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Named cnx_tmp0 = { .s = { 0 }, .n = 1U };
+    NamedForUpdate cnx_tmp0 = { .s = { 0 }, .n = 1U };
     cnx_string_copy(cnx_tmp0.s, t, 8U);
-    for (uint32_t j = 0U; j < 3; j = cnx_clamp_add_u32(j, ((j == 0) ? w(cnx_tmp0) : 1U))) {
+    for (uint32_t j = 0U; j < 3; j = cnx_clamp_add_u32(j, ((j == 0) ? wForUpdate(cnx_tmp0) : 1U))) {
         n = cnx_clamp_add_u32(n, 1U);
     }
     if (n != 3) {

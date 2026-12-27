@@ -31,27 +31,27 @@ static inline uint16_t cnx_clamp_mul_u16(uint16_t a, uint32_t b) {
 // `bitmap16` at all ones saturates at 0xFFFF, as a compound, written whole
 // and in a chain, whose `<<` then keeps bit 15 alone.
 // NEGATIVE CONTROL: a product that fits the width is stored as computed.
-uint16_t atRunTime(const uint16_t value) {
+uint16_t atRunTimeBitmap16(const uint16_t value) {
     return value;
 }
 
-int main(void) {
-    const Half full = atRunTime(0xFFFFU);
-    Half compound = atRunTime(0xFFFFU);
+uint32_t runBitmap16(void) {
+    const HalfBitmap16 full = atRunTimeBitmap16(0xFFFFU);
+    HalfBitmap16 compound = atRunTimeBitmap16(0xFFFFU);
     compound = cnx_clamp_mul_u16(compound, full);
     if (compound != 0xFFFF) {
         return 1U;
     }
-    const Half whole = cnx_clamp_mul_u16(full, full);
+    const HalfBitmap16 whole = cnx_clamp_mul_u16(full, full);
     if (whole != 0xFFFF) {
         return 2U;
     }
-    const Half chained = (uint16_t)((uint32_t)(cnx_clamp_mul_u16(full, full)) << 15);
+    const HalfBitmap16 chained = (uint16_t)((uint32_t)(cnx_clamp_mul_u16(full, full)) << 15);
     if (chained != 0x8000) {
         return 3U;
     }
-    const Half small = atRunTime(0x00FFU);
-    const Half fits = cnx_clamp_mul_u16(small, small);
+    const HalfBitmap16 small = atRunTimeBitmap16(0x00FFU);
+    const HalfBitmap16 fits = cnx_clamp_mul_u16(small, small);
     if (fits != 0xFE01) {
         return 4U;
     }

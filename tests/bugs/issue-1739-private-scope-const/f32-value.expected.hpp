@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t S__check(void);
+uint32_t SF32Value__check(void);
+uint32_t runF32Value(void);
 
 #ifdef __cplusplus
 }

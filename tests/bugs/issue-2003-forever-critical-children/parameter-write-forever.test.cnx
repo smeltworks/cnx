@@ -1,22 +1,22 @@
 // #2003: a parameter written inside `forever` is a modified parameter, so it
 // is passed by pointer (by reference in C++) and not as const
-struct Point {
+struct PointParameter {
     u32 x;
     u32 y;
 }
 
-mut u32 sink <- 0;
+mut u32 sinkParameter <- 0;
 
-void spin(mut Point p) {
+void spinParameter(mut PointParameter p) {
     forever {
         p.x <- 3;
-        sink <- p.x;
+        sinkParameter <- p.x;
     }
 }
 
 void spinScalar(mut u32 n) {
     forever {
         n <- n + 1;
-        sink <- n;
+        sinkParameter <- n;
     }
 }

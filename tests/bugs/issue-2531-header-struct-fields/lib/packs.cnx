@@ -5,15 +5,15 @@
 
 // A reader and a check for Pack's function pointers, so that each Pack
 // initializer below gives every field a value
-u32 readNothing() {
+u32 readNothingPacks() {
     return 0;
 }
 
-u8 checkNothing() {
+u8 checkNothingPacks() {
     return 0;
 }
 
-struct PackRecord {
+struct PackRecordPacks {
     Pack pack;
 }
 
@@ -27,12 +27,12 @@ scope PackBox {
         kind: 0,
         bytes: [0, 0, 0, 0],
         samples: [0, 0, 0],
-        reader: readNothing,
-        check: checkNothing
+        reader: readNothingPacks,
+        check: checkNothingPacks
     };
 }
 
-mut Pack sharedPack <- {
+mut Pack sharedPackPacks <- {
     level: 0,
     named: 0,
     inner: { low: 0 },
@@ -41,10 +41,10 @@ mut Pack sharedPack <- {
     kind: 0,
     bytes: [0, 0, 0, 0],
     samples: [0, 0, 0],
-    reader: readNothing,
-    check: checkNothing
+    reader: readNothingPacks,
+    check: checkNothingPacks
 };
-mut PackRecord packRecord <- {
+mut PackRecordPacks packRecordPacks <- {
     pack: {
         level: 0,
         named: 0,
@@ -54,15 +54,15 @@ mut PackRecord packRecord <- {
         kind: 0,
         bytes: [0, 0, 0, 0],
         samples: [0, 0, 0],
-        reader: readNothing,
-        check: checkNothing
+        reader: readNothingPacks,
+        check: checkNothingPacks
     }
 };
-mut Gauge sharedGauge;
-mut Tally sharedTally;
-mut Signal sharedSignal;
+mut Gauge sharedGaugePacks;
+mut Tally sharedTallyPacks;
+mut Signal sharedSignalPacks;
 
-Pack givePack() {
+Pack givePackPacks() {
     Pack pack <- {
         level: 70004,
         named: 70005,
@@ -72,8 +72,8 @@ Pack givePack() {
         kind: 0,
         bytes: [0, 0, 0, 0],
         samples: [0, 0, 0],
-        reader: readNothing,
-        check: checkNothing
+        reader: readNothingPacks,
+        check: checkNothingPacks
     };
     return pack;
 }

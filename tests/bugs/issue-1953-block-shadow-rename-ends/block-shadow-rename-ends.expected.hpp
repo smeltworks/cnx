@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t buf[4];
-extern const uint8_t count;
+extern const uint8_t bufRename[4];
+extern const uint8_t countRename;
+
+/* Function prototypes */
+uint32_t runRename(void);
 
 #ifdef __cplusplus
 }

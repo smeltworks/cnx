@@ -4,10 +4,10 @@ import { dirname } from "node:path";
 import type ITargetDescription from "../../src/cnx/types/ITargetDescription";
 import ProgramTarget from "../ProgramTarget";
 import TestMarkers from "../TestMarkers";
-import TestUtils from "../test-utils";
 import type ICheckReport from "../types/ICheckReport";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import type ITargetCompiler from "../types/ITargetCompiler";
+import type IWrittenFile from "../types/IWrittenFile";
 import SourceText from "../utils/SourceText";
 import CheckReport from "./CheckReport";
 
@@ -31,13 +31,15 @@ class GeneratedFiles {
    * report the others: no tool can say anything of a file without code, or be
    * told what the file is for without a compiler.
    *
-   * @param paths - the `.c` and `.cpp` files the test runner generated, each
-   *   beside the `.cnx` it comes from
+   * @param written - the `.c` and `.cpp` files the test runner generated
    * @param catalog - `TargetMatrix.catalog`
+   * @param sharedInclude - the include folder that the test runner gave the
+   *   run of every program (`TestPlace.sharedInclude`)
    */
   static read(
-    paths: readonly string[],
+    written: readonly IWrittenFile[],
     catalog: ReadonlyMap<string, ITargetDescription>,
+    sharedInclude: string,
   ): {
     readonly files: readonly IGeneratedFile[];
     readonly report: ICheckReport;
@@ -45,7 +47,7 @@ class GeneratedFiles {
     const programs = new Map<string, IProgramFacts>();
     const files: IGeneratedFile[] = [];
     const reports: ICheckReport[] = [];
-    for (const path of paths) {
+    for (const { path, source: entry, folders } of written) {
       if (!GeneratedFiles.hasCode(path)) {
         const message = "there is no code in it";
         reports.push(
@@ -54,9 +56,9 @@ class GeneratedFiles {
         continue;
       }
       // A program's `.c` and `.cpp` have the same target
-      const entry = path.replace(/\.(?:c|cpp)$/, ".cnx");
       const program =
-        programs.get(entry) ?? GeneratedFiles.programAt(entry, catalog);
+        programs.get(entry) ??
+        GeneratedFiles.programAt(entry, catalog, sharedInclude);
       programs.set(entry, program);
       const { compiler, includeDirs, uncompilable } = program;
       if (typeof compiler === "string") {
@@ -64,7 +66,14 @@ class GeneratedFiles {
         reports.push(CheckReport.unanalyzed(problem, uncompilable));
       } else {
         const language = path.endsWith(".cpp") ? "cpp" : "c";
-        files.push({ path, language, compiler, includeDirs, uncompilable });
+        files.push({
+          path,
+          language,
+          compiler,
+          includeDirs,
+          folders,
+          uncompilable,
+        });
       }
     }
     return { files, report: CheckReport.join(reports) };
@@ -84,14 +93,16 @@ class GeneratedFiles {
   private static programAt(
     entry: string,
     catalog: ReadonlyMap<string, ITargetDescription>,
+    sharedInclude: string,
   ): IProgramFacts {
     const source = existsSync(entry) ? readFileSync(entry, "utf-8") : "";
-    const transpileOnly = TestUtils.hasTranspileOnlyMarker(source);
+    const transpileOnly = TestMarkers.has("test-transpile-only", source);
     return {
       compiler: ProgramTarget.compilerOf(
         entry,
-        TestUtils.harnessTarget(source),
+        ProgramTarget.givenTo(source),
         catalog,
+        sharedInclude,
       ),
       includeDirs: ProgramTarget.projectIncludeDirs(dirname(entry)),
       uncompilable:

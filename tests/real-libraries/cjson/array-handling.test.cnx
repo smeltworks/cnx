@@ -7,7 +7,7 @@
 // #1881: cJSON is named here, so cJSON.h is included here
 #include "../../libs/cJSON/cJSON.h"
 
-u32 main() {
+u32 runHandling() {
     string<64> payload <- "[10,20,30]";
 
     mut cJSON root <- global.cjson_api_parse(payload);

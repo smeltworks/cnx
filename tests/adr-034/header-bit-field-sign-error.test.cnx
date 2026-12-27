@@ -8,31 +8,31 @@
 
 #include "header-bit-field-sign.h"
 
-mut SReg r;
+mut SReg rBitSign;
 
-void main() {
+void entryBitSign() {
     // NEGATIVE CONTROLS -- each stays silent.
-    r.si <- -4;
-    r.sb <- 3;
-    r.salias <- -1;
-    r.ui <- 7;
-    r.u32 <- 7;
-    r.whole <- -1;
-    r.ucomputed <- 0;
-    i8 level <- r.si;
-    global.r.si <- 1;
+    rBitSign.si <- -4;
+    rBitSign.sb <- 3;
+    rBitSign.salias <- -1;
+    rBitSign.ui <- 7;
+    rBitSign.u32 <- 7;
+    rBitSign.whole <- -1;
+    rBitSign.ucomputed <- 0;
+    i8 level <- rBitSign.si;
+    global.rBitSign.si <- 1;
 
     // ASSERTIONS
-    r.pi <- 1;
-    i8 read <- r.pi;
-    r.ps <- 1;
-    r.pl <- 1;
-    r.pc <- 1;
-    r.fixed <- 1;
-    r.alias <- 1;
-    u8 bits <- r.fixed[0, 2];
-    global.r.pi <- 1;
-    r.computed <- 1;
+    rBitSign.pi <- 1;
+    i8 read <- rBitSign.pi;
+    rBitSign.ps <- 1;
+    rBitSign.pl <- 1;
+    rBitSign.pc <- 1;
+    rBitSign.fixed <- 1;
+    rBitSign.alias <- 1;
+    u8 bits <- rBitSign.fixed[0, 2];
+    global.rBitSign.pi <- 1;
+    rBitSign.computed <- 1;
     SReg init <- {
         si: 1,
         pi: 1,

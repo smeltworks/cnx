@@ -13,7 +13,7 @@
 //
 // The rule lived only in HeaderSymbolAdapter.resolveArrayDimension() and served
 // variables. Struct fields had no path to it at all: TSymbolInfoAdapter filtered
-// non-numeric dimensions out, so `u8[EColor.COUNT] slots` reached the header as
+// non-numeric dimensions out, so `u8[EColorSource.COUNT] slots` reached the header as
 // a scalar and the body as a bit-indexed value.
 //
 //   .c decl:  uint8_t slots[EColor__COUNT];   (via the AST fallback)
@@ -23,28 +23,28 @@
 // The rule now lives on QualifiedCName.resolveDimensionName and is applied once,
 // in a second pass over the collected symbols -- after every enum is known, so
 // the answer does not depend on whether the enum is declared above the struct.
-uint8_t globalSlots[3] = {0};
+uint8_t globalSlotsSource[3] = {0};
 
-// EColor.COUNT is 3, so both arrays hold 3 elements and index 2 is the last
+// EColorSource.COUNT is 3, so both arrays hold 3 elements and index 2 is the last
 // valid one. An earlier draft of this test indexed [3] and overflowed the
 // struct; the transpiler did not reject it, because a dimension that stays
 // symbolic ("EColor__COUNT") gives TypeValidator.checkArrayBounds nothing
 // numeric to compare against -- even though the enum value is known at compile
 // time. That gap is #1174, and is not addressed here.
-int main(void) {
-    Palette p = {0};
+uint32_t runSource(void) {
+    PaletteSource p = {0};
     p.slots[0] = 10U;
     p.slots[1] = 0U;
     p.slots[2] = 40U;
-    globalSlots[2] = 40U;
+    globalSlotsSource[2] = 40U;
     if (p.slots[0U] != 10) {
-        return 1;
+        return 1U;
     }
     if (p.slots[2U] != 40) {
-        return 2;
+        return 2U;
     }
-    if (globalSlots[2U] != 40) {
-        return 3;
+    if (globalSlotsSource[2U] != 40) {
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

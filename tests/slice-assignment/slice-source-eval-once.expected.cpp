@@ -33,7 +33,7 @@ uint32_t nextSliceValue(void) {
     return 0x11223344U;
 }
 
-int main(void) {
+uint32_t runEval(void) {
     uint8_t buffer[8] = {};
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */
     const uint32_t cnx_tmp0 = (uint32_t)(nextSliceValue());

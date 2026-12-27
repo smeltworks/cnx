@@ -6,13 +6,13 @@
 //
 // NEGATIVE CONTROL: `ok`, sized by a member the scope has.
 
-scope S {
+scope SMissing {
     public u8 MAX <- 4;
 }
 
-struct T {
-    u8[S.NOPE] f;
-    u8[S.MAX] ok;
+struct TMissing {
+    u8[SMissing.NOPE] f;
+    u8[SMissing.MAX] ok;
 }
 
-void main() {}
+void entryMissing() {}

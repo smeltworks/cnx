@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "wrap-compound-mul.test.h"
+
 #include <stdint.h>
 
 // test-execution
@@ -10,7 +12,7 @@
 // Tests: wrap modifier with compound multiplication (*<-)
 // Validates multiplication overflow wraps around
 // ADR-044: Per-variable overflow semantics
-int main(void) {
+uint32_t runCompoundMul(void) {
     uint8_t val8 = 20U;
     val8 = (uint8_t)(val8 * 20U);
     if (val8 != 144) {

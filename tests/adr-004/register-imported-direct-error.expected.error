@@ -1,4 +1,4 @@
-21:18 error[E0870]: cannot read from write-only register member 'COMMAND' (HW.COMMAND has 'wo' access modifier)
+21:24 error[E0870]: cannot read from write-only register member 'COMMAND' (HW.COMMAND has 'wo' access modifier)
        help: A `wo` register member is hardware that returns nothing meaningful when read (ADR-004). Read the register's own readable member, or keep a shadow copy of what was written.
 25:4 error[E0871]: cannot assign to read-only register member 'STATUS' (HW.STATUS has 'ro' access modifier)
        help: An `ro` register member is hardware that cannot be written (ADR-004); the generated C declares it `const`. Write the register's own writable member, or change the declaration if the hardware allows writes.

@@ -10,18 +10,18 @@
 #include <stdbool.h>
 
 // Test: Bit indexing on scoped registers
-/* Scope: Board */
+/* Scope: BoardScopedBit */
 
-/* Register: Board__GPIO @ 0x40000000U */
-#define Board__GPIO__DR (*(volatile uint32_t*)(0x40000000U))
-#define Board__GPIO__DR_SET (*(volatile uint32_t*)(0x40000084U))
+/* Register: BoardScopedBit__GPIO @ 0x40000000U */
+#define BoardScopedBit__GPIO__DR (*(volatile uint32_t*)(0x40000000U))
+#define BoardScopedBit__GPIO__DR_SET (*(volatile uint32_t*)(0x40000084U))
 
 
-void Board__toggleLed(void) {
-    Board__GPIO__DR_SET = ((uint32_t)1U << 3);
+void BoardScopedBit__toggleLed(void) {
+    BoardScopedBit__GPIO__DR_SET = ((uint32_t)1U << 3);
 }
 
-int main(void) {
-    Board__toggleLed();
-    Board__GPIO__DR = (Board__GPIO__DR & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
+void entryScopedBit(void) {
+    BoardScopedBit__toggleLed();
+    BoardScopedBit__GPIO__DR = (BoardScopedBit__GPIO__DR & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
 }

@@ -13,17 +13,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Named {
+typedef struct NamedTernaryLiteral {
     char s[9];
     uint32_t n;
-} Named;
+} NamedTernaryLiteral;
 
 /* External variables */
-extern uint32_t calls;
+extern uint32_t callsTernaryLiteral;
 
 /* Function prototypes */
-uint32_t w(const Named& x);
-uint32_t bump(void);
+uint32_t wTernaryLiteral(const NamedTernaryLiteral& x);
+uint32_t bumpTernaryLiteral(void);
+uint32_t runTernaryLiteral(void);
 
 #ifdef __cplusplus
 }

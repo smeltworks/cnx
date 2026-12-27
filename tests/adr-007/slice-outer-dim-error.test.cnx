@@ -15,7 +15,7 @@ u32 innermost() {
     return 0;
 }
 
-u32 main() {
+u32 entryOuter() {
     u8[4][8] board;
 
     // INVALID: Trying to slice the outer dimension

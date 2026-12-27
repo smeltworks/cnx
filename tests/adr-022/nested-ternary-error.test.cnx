@@ -12,7 +12,7 @@
 // A ternary is an EXPRESSION, so unlike a `critical` block it reaches an
 // initializer as well as a function body -- probed, not assumed.
 
-u32 n <- 1;
+u32 nNested <- 1;
 
 // NEGATIVE CONTROL -- a TERNARY whose branch is a string containing `?` and
 // `:`. This is the regression, and it has to be a ternary: the substring check
@@ -24,24 +24,24 @@ u32 n <- 1;
 // Declared first, so an over-broad check reports it and changes the message the
 // assertions below expect.
 string<16> labelFor() {
-    return (n = 1) ? "a?b:c" : "plain";
+    return (nNested = 1) ? "a?b:c" : "plain";
 }
 
 // NEGATIVE CONTROL -- two ternaries that are siblings, not nested. Only nesting
 // is forbidden; a check that looked at the enclosing STATEMENT would reject
 // this.
 u32 siblings() {
-    u32 a <- (n = 1) ? 3 : 4;
-    u32 b <- (n = 2) ? 5 : 6;
+    u32 a <- (nNested = 1) ? 3 : 4;
+    u32 b <- (nNested = 2) ? 5 : 6;
     return a + b;
 }
 
 // ASSERTION 1 -- global variable initializer.
-u32 globalNested <- (n = 1) ? ((n = 2) ? 3 : 4) : 5;
+u32 globalNestedNested <- (nNested = 1) ? ((nNested = 2) ? 3 : 4) : 5;
 
 // ASSERTION 2 -- top-level function.
-u32 nested() {
-    return (n = 1) ? ((n = 2) ? 3 : 4) : 5;
+u32 nestedNested() {
+    return (nNested = 1) ? ((nNested = 2) ? 3 : 4) : 5;
 }
 
 // ASSERTION 5 -- a ternary in the CONDITION. Codegen checked only the two
@@ -49,10 +49,10 @@ u32 nested() {
 // because the whole nest sits inside a comparison and a comparison is what
 // E0701 asks for. ADR-022 says no nesting, unqualified.
 u32 inCondition() {
-    return (((n = 1) ? 2 : 3) = 2) ? 4 : 5;
+    return (((nNested = 1) ? 2 : 3) = 2) ? 4 : 5;
 }
 
-scope Board {
+scope BoardNested {
     u32 m <- 1;
 
     // NEGATIVE CONTROL, inside a scope -- the string-literal branch again, in

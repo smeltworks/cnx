@@ -14,22 +14,23 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*onA_fp)(const uint32_t);
+typedef uint32_t (*onACal_fp)(const uint32_t);
 
 /* Struct definitions */
-typedef struct Bank {
-    onA_fp handler;
-} Bank;
+typedef struct BankCal {
+    onACal_fp handler;
+} BankCal;
 
 /* External variables */
-extern const Bank first;
-extern const Bank second;
-extern bool flag;
+extern const BankCal firstCal;
+extern const BankCal secondCal;
+extern bool flagCal;
 
 /* Function prototypes */
-uint32_t onA(const uint32_t input);
+uint32_t onACal(const uint32_t input);
+uint32_t runCal(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Bank Bank_init(void);
+BankCal BankCal_init(void);
 
 #ifdef __cplusplus
 }

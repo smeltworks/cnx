@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void calculate(const uint32_t value);
-void process(const uint32_t process__process);
-void update(const uint32_t upd_value);
-float Math__add(const float x, const float y);
-float Math__multiply(const float mult_factor, const float value);
+void calculatePrefixValid(const uint32_t value);
+void processPrefixValid(const uint32_t processPrefixValid__processPrefixValid);
+void updatePrefixValid(const uint32_t upd_value);
+float MathPrefixValid__add(const float x, const float y);
+float MathPrefixValid__multiply(const float mult_factor, const float value);
+void entryPrefixValid(void);
 
 #ifdef __cplusplus
 }

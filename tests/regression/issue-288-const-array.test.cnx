@@ -17,7 +17,7 @@ scope ConstArrayTest {
     }
 }
 
-u32 main() {
+u32 runCon() {
     // Test 1: Direct array access
     if (ConstArrayTest.LOOKUP_TABLE[0] != 10) {
         return 1;

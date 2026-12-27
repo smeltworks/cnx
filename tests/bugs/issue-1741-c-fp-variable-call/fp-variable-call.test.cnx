@@ -4,15 +4,15 @@
 // of that type (ADR-029). Each call is after its C_NULL check (#2559).
 #include "getters.h"
 
-f32 scaled(u32 i) {
+f32 scaledFp(u32 i) {
     if (h_getter = C_NULL) {
         return 0.0;
     }
     return (f32)i * h_getter();
 }
 
-u32 main() {
-    f32 scaled_value <- scaled(4);
+u32 runFp() {
+    f32 scaled_value <- scaledFp(4);
     if (scaled_value != 2.0) {
         return 1;
     }

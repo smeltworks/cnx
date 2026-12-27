@@ -9,16 +9,16 @@
 // through the value and through the type -- stays silent, and a scope with a
 // member genuinely named `type_bit_length` is written through normally.
 
-struct Point {
+struct PointLengthProperty {
     u32 x;
 }
 
-u32 main() {
-    mut Point p <- { x: 1 };
+u32 entryLengthProperty() {
+    mut PointLengthProperty p <- { x: 1 };
     p.type_byte_length <- 3;
-    Point.type_byte_length <- 3;
+    PointLengthProperty.type_byte_length <- 3;
     p.byte_length <- 3;
-    Point.byte_length <- 3;
+    PointLengthProperty.byte_length <- 3;
     // The through forms (#2079 review): the chain need not END on the
     // property -- a subscript past it still writes it -- and a compound
     // `+<-` through one is E0977 too, not E0857: "split the read from the
@@ -50,15 +50,15 @@ u32 main() {
         u32 k <- 0;
     }
     u32 n <- p.type_byte_length;
-    u32 m <- Point.type_bit_length;
+    u32 m <- PointLengthProperty.type_bit_length;
     return n + m + p.x;
 }
 
-scope Named {
+scope NamedLengthProperty {
     mut u32 type_bit_length <- 0;
 
     public void grow() {
         this.type_bit_length <- 5;
-        Point.type_byte_length <- 4;
+        PointLengthProperty.type_byte_length <- 4;
     }
 }

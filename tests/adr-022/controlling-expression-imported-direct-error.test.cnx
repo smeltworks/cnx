@@ -8,40 +8,40 @@
 
 // NEGATIVE CONTROL -- the same imported names in explicit comparisons, with
 // the call stored first.
-u32 okGlobal <- (libFlag = true) ? 1 : 0;
+u32 okGlobalExpression <- (libFlag = true) ? 1 : 0;
 
 // ASSERTION 1 -- global variable initializer (E0701).
-u32 globalBare <- (libFlag) ? 1 : 0;
+u32 globalBareExpression <- (libFlag) ? 1 : 0;
 
 // ASSERTION 2 -- global variable initializer (E0702).
-u32 globalCall <- (libReady() = true) ? 1 : 0;
+u32 globalCallExpression <- (libReady() = true) ? 1 : 0;
 
 // ASSERTION 3 -- top-level function (E0701, E0702).
-void check() {
+void checkExpression() {
     bool ready <- libReady();
     if (ready = true) {
-        libCount <- 2;
+        libCountLib <- 2;
     }
     if (libFlag) {
-        libCount <- 3;
+        libCountLib <- 3;
     }
     if (libReady() = true) {
-        libCount <- 4;
+        libCountLib <- 4;
     }
 }
 
-void loop() {
+void loopExpression() {
     // ASSERTION 4 -- `for` header declaration (E0701).
     for (u32 i <- (libFlag) ? 1 : 0; i < 3; i +<- 1) {
-        libCount <- i;
+        libCountLib <- i;
     }
     // ASSERTION 5 -- `for` header declaration (E0702).
     for (u32 j <- (libReady() = true) ? 1 : 0; j < 3; j +<- 1) {
-        libCount <- j;
+        libCountLib <- j;
     }
 }
 
-scope Board {
+scope BoardExpression {
     // ASSERTION 6 -- scope member initializer (E0701).
     u32 memberBare <- (libFlag) ? 1 : 0;
 
@@ -51,10 +51,10 @@ scope Board {
     // ASSERTION 8 -- scope method (E0701, E0702).
     public void run() {
         if (libFlag) {
-            libCount <- 5;
+            libCountLib <- 5;
         }
         while (libReady() = true) {
-            libCount <- 6;
+            libCountLib <- 6;
         }
     }
 }

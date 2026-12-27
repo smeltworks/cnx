@@ -4,7 +4,7 @@
 // Validates: Array indexing and iteration generate bounds-safe code
 // Coverage: Direct indexing, loop iteration, constant indices
 
-u32 main() {
+u32 runArrayBounds() {
     // Test direct constant indexing
     u32[5] arr <- [10, 20, 30, 40, 50];
 

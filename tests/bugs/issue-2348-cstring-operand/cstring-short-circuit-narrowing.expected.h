@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char haystack[33];
+extern const char haystackNarrowing[33];
 
 /* Function prototypes */
 uint32_t lengthAfterGuard(void);
 uint32_t lengthAfterSpelledGuard(void);
+uint32_t runNarrowing(void);
 
 #ifdef __cplusplus
 }

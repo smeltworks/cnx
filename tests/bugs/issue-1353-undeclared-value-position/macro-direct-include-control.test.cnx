@@ -6,12 +6,12 @@
 #include "macro-header.h"
 #include <macro-bridge.cnx>
 
-mut shared_point_t sharedOrigin;
+mut shared_point_t sharedOriginInclude;
 
-u32 main() {
+u32 runInclude() {
     u32 limit <- SHARED_LIMIT_MACRO;
     if (limit != 42) {
         return 1;
     }
-    return macroBridgeFn() - 1;
+    return macroBridgeFnBridge() - 1;
 }

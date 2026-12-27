@@ -15,6 +15,7 @@ extern "C" {
 /* Function prototypes */
 void SharedState__increment(void);
 uint32_t SharedState__getCount(void);
+uint32_t runSharedVariable(void);
 
 #ifdef __cplusplus
 }

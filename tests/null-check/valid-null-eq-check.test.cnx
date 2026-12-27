@@ -1,11 +1,11 @@
 // ADR-046: Valid C_NULL check using = (equality) comparison with c_ prefix
 #include <stdio.h>
 
-mut string<64> buffer;
+mut string<64> bufferEq;
 
 void handleEof() {
     // Using = C_NULL instead of != C_NULL
-    cstring c_result <- fgets(buffer, buffer.size, stdin);
+    cstring c_result <- fgets(bufferEq, bufferEq.size, stdin);
     if (c_result = C_NULL) {
         // EOF or error occurred
         (void)printf("End of input\n");

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "shift-composite-width.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -24,7 +26,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // codegen emits it by). It measured the first leaf's: `a + b << 9` with a u8
 // `a` and a u32 `b` was rejected as `9 >= 8`, while the C is
 // `cnx_clamp_add_u32(a, b) << 9U`, a u32 shift.
-int main(void) {
+uint32_t runShiftComposite(void) {
     const uint8_t a = 1U;
     const uint32_t b = 2U;
     const uint32_t r = cnx_clamp_add_u32(a, b) << 9U;

@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t Internal__callHelper(void);
+uint8_t InternalPrivate__callHelper(void);
+uint32_t runPrivate(void);
 
 #ifdef __cplusplus
 }

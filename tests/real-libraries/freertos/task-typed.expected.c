@@ -13,7 +13,7 @@
 // - cnx code is pure and type-safe (no void*)
 // - cnx includes shared types header
 // - C wrapper (separate file) handles void* casting
-#include "task_types.h"
+#include "../../../../../../tests/real-libraries/freertos/task_types.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -33,7 +33,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // Typed task function - will be called by C wrapper
 // The C wrapper casts void* to TaskData* and calls this
-void counterTask_typed(TaskData* data) {
+void counterTask_typedTask(TaskData* data) {
     data->counter = cnx_clamp_add_u32(data->counter, 1U);
     data->taskRan = !false;
 }
@@ -41,5 +41,5 @@ void counterTask_typed(TaskData* data) {
 // Test function demonstrating typed usage
 void testTypedAccess(void) {
     TaskData data = { .counter = 0U, .maxCount = 10U, .taskRan = !true };
-    counterTask_typed(&data);
+    counterTask_typedTask(&data);
 }

@@ -10,68 +10,68 @@
 // test-adr: 030
 // test-link: dev_impl.c
 // ADR-030 makes a variable of an opaque type a pointer, and the `.c` applied
-// it: `Dev* gdev = {0};`. The generated header declared the same variable from
-// its own reading of the type -- `extern Dev gdev;` -- and since the `.c`
+// it: `Dev* gdevVar = {0};`. The generated header declared the same variable from
+// its own reading of the type -- `extern Dev gdevVar;` -- and since the `.c`
 // includes its own header, the pair was a conflicting-types error in one
 // translation unit, while the transpiler exited 0.
 //
 // The header has one declaration path for every variable it exports, so the
-// same defect reached an array of handles (`extern Dev gdevs[2];`) and a
+// same defect reached an array of handles (`extern Dev gdevsVar[2];`) and a
 // public scope member (`extern Dev Board__primary;`). Each is declared from the
 // decision its definition was made from.
 //
 // An element of a file-scope array of handles is the handle itself, so it
 // reaches a C function without an `&` -- the #996 rule for scope members.
-#include "dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 
 #include <stdint.h>
 #include <stddef.h>
 
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-Dev* gdev = NULL;
+Dev* gdevVar = NULL;
 
-Dev* gdevs[2] = {0};
+Dev* gdevsVar[2] = {0};
 
-/* Scope: Board */
+/* Scope: BoardVar */
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-Dev* Board__primary = NULL;
-Dev* Board__spares[2] = {0};
+Dev* BoardVar__primary = NULL;
+Dev* BoardVar__spares[2] = {0};
 
-void Board__attach(void) {
-    Board__primary = dev_create();
-    Board__spares[0] = dev_create();
-    Board__spares[1] = dev_create();
+void BoardVar__attach(void) {
+    BoardVar__primary = device_create();
+    BoardVar__spares[0] = device_create();
+    BoardVar__spares[1] = device_create();
 }
 
-void Board__pokeAll(void) {
-    dev_poke(Board__primary);
-    dev_poke(Board__spares[0U]);
-    dev_poke(Board__spares[1U]);
+void BoardVar__pokeAll(void) {
+    device_poke(BoardVar__primary);
+    device_poke(BoardVar__spares[0U]);
+    device_poke(BoardVar__spares[1U]);
 }
 
-int main(void) {
-    gdev = dev_create();
-    dev_poke(gdev);
-    const int32_t single = dev_pokes(gdev);
+uint32_t runVar(void) {
+    gdevVar = device_create();
+    device_poke(gdevVar);
+    const int32_t single = device_pokes(gdevVar);
     if (single != 1) {
-        return 1;
+        return 1U;
     }
-    gdevs[0] = dev_create();
-    gdevs[1] = dev_create();
-    dev_poke(gdevs[1U]);
-    const int32_t element = dev_pokes(gdevs[1U]);
+    gdevsVar[0] = device_create();
+    gdevsVar[1] = device_create();
+    device_poke(gdevsVar[1U]);
+    const int32_t element = device_pokes(gdevsVar[1U]);
     if (element != 1) {
-        return 2;
+        return 2U;
     }
-    Board__attach();
-    Board__pokeAll();
-    const int32_t primary = dev_pokes(Board__primary);
+    BoardVar__attach();
+    BoardVar__pokeAll();
+    const int32_t primary = device_pokes(BoardVar__primary);
     if (primary != 1) {
-        return 3;
+        return 3U;
     }
-    const int32_t spare = dev_pokes(Board__spares[1U]);
+    const int32_t spare = device_pokes(BoardVar__spares[1U]);
     if (spare != 1) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

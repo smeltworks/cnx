@@ -27,6 +27,7 @@ void AtomicTest__decrementPosition(void);
 void AtomicTest__maskTicks(void);
 void AtomicTest__setTickFlag(void);
 void AtomicTest__incrementAll(void);
+void entryModifier(void);
 
 #ifdef __cplusplus
 }

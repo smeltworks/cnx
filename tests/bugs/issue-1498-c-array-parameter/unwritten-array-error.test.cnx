@@ -1,7 +1,7 @@
 // test-error
 #include "c-names.h"
 
-u32 unwritten() {
+u32 unwrittenUnwritten() {
     // CONTROL -- a call that writes each element defines the array
     mut cstring[2] names;
     global.fill_names(names);

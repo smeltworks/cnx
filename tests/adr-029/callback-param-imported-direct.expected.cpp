@@ -12,9 +12,9 @@
 // imported function-as-type is written as that type's function-pointer typedef.
 #include "callback-declarations.hpp"
 
-/* Scope: Board */
+/* Scope: BoardParamDirect */
 
-void Board__listen(onDown_fp handler) {
-    const Pixel p = { .v = 1U };
+void BoardParamDirect__listen(onDownDeclarations_fp handler) {
+    const PixelDeclarations p = { .v = 1U };
     handler(p);
 }

@@ -1,7 +1,7 @@
 // test-execution
 // Bug #949: E0852 incorrectly rejects enum type as array subscript index
 
-enum EColor {
+enum EColorEnumSubscript {
     RED,
     GREEN,
     BLUE,
@@ -12,36 +12,36 @@ struct TValue {
     u32 data;
 }
 
-mut TValue[4] values <- [{ data: 0 }*];
+mut TValue[4] valuesEnumSubscript <- [{ data: 0 }*];
 
-scope Test {
-    public u32 getValue(EColor color) {
-        // E0852: Subscript index must be an unsigned integer type; got 'EColor'
-        return values[color].data;
+scope TestEnumSubscript {
+    public u32 getValue(EColorEnumSubscript color) {
+        // E0852: Subscript index must be an unsigned integer type; got 'EColorEnumSubscript'
+        return valuesEnumSubscript[color].data;
     }
 
-    public void setValue(EColor color, u32 val) {
-        values[color].data <- val;
+    public void setValue(EColorEnumSubscript color, u32 val) {
+        valuesEnumSubscript[color].data <- val;
     }
 }
 
-i32 main() {
-    Test.setValue(EColor.GREEN, 42);
-    u32 result <- Test.getValue(EColor.GREEN);
+u32 runEnumSubscript() {
+    TestEnumSubscript.setValue(EColorEnumSubscript.GREEN, 42);
+    u32 result <- TestEnumSubscript.getValue(EColorEnumSubscript.GREEN);
     if (result != 42) {
         return 1;
     }
 
     // Test with RED (index 0)
-    Test.setValue(EColor.RED, 10);
-    u32 redVal <- Test.getValue(EColor.RED);
+    TestEnumSubscript.setValue(EColorEnumSubscript.RED, 10);
+    u32 redVal <- TestEnumSubscript.getValue(EColorEnumSubscript.RED);
     if (redVal != 10) {
         return 2;
     }
 
     // Test with BLUE (index 2)
-    Test.setValue(EColor.BLUE, 99);
-    u32 blueVal <- Test.getValue(EColor.BLUE);
+    TestEnumSubscript.setValue(EColorEnumSubscript.BLUE, 99);
+    u32 blueVal <- TestEnumSubscript.getValue(EColorEnumSubscript.BLUE);
     if (blueVal != 99) {
         return 3;
     }

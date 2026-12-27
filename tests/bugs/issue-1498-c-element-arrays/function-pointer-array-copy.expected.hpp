@@ -13,8 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t assigned(void);
-uint32_t declared(void);
+uint32_t assignedCopy(void);
+uint32_t declaredCopy(void);
 
 #ifdef __cplusplus
 }

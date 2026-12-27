@@ -3,17 +3,17 @@
 // type_bit_length = capacity x 8, no terminator (ADR-058); the buffer with its
 // terminator is the memory row: string<64> = 512 type bits, 520 memory bits
 
-string<64> globalStr <- "Hello";
+string<64> globalStrStringBit <- "Hello";
 
-struct TestStruct {
+struct TestStructStringBit {
     string<32> name;
 }
 
-i32 main() {
-    if (globalStr.memory_bit_length != 520) {
+u32 runStringBit() {
+    if (globalStrStringBit.memory_bit_length != 520) {
         return 10;
     }
-    if (globalStr.type_bit_length != 512) {
+    if (globalStrStringBit.type_bit_length != 512) {
         return 1;
     }
 
@@ -30,7 +30,7 @@ i32 main() {
     }
 
     // Test struct member string<32> = 256 bits
-    mut TestStruct ts;
+    mut TestStructStringBit ts;
     ts.name <- "Test";
     if (ts.name.type_bit_length != 256) {
         return 4;

@@ -1,20 +1,20 @@
 // test-execution
 // #1701: a `u32` global behind an `f32` local is still clamped as a u32. It
-// was emitted `x += 1000;` and wrapped to 999.
-mut u32 x <- 4294967295;
+// was emitted `xF32Local += 1000;` and wrapped to 999.
+mut u32 xF32Local <- 4294967295;
 
-f32 f() {
-    f32 x <- 1.0;
-    global.x +<- 1000;
-    return x;
+f32 fF32Local() {
+    f32 xF32Local <- 1.0;
+    global.xF32Local +<- 1000;
+    return xF32Local;
 }
 
-u32 main() {
-    f32 local <- f();
+u32 runF32Local() {
+    f32 local <- fF32Local();
     if (local != 1.0) {
         return 2;
     }
-    if (global.x != 4294967295) {
+    if (global.xF32Local != 4294967295) {
         return 1;
     }
     return 0;

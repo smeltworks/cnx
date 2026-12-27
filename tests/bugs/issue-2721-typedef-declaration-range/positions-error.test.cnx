@@ -6,7 +6,7 @@
 // twin, which reports the same error at the same position.
 #include "types.h"
 
-struct Reading {
+struct ReadingPosi {
     Byte level;
 }
 
@@ -15,25 +15,25 @@ struct NativeReading {
 }
 
 // NEGATIVE CONTROL -- every element fits
-Byte[2] fits <- [1, 255];
-Byte[2] elements <- [1, 300];
+Byte[2] fitsPosi <- [1, 255];
+Byte[2] elementsPosi <- [1, 300];
 u8[2] nativeElements <- [1, 300];
 // NEGATIVE CONTROL -- an array typedef's elements that fit
 Buf fitsBuffer <- [1, 2, 3, 255];
-Buf buffer <- [1, 2, 3, 300];
+Buf bufferPosi <- [1, 2, 3, 300];
 u8[4] nativeBuffer <- [1, 2, 3, 300];
-Byte[2][2] rows <- [[1, 2], [3, 300]];
+Byte[2][2] rowsPosi <- [[1, 2], [3, 300]];
 u8[2][2] nativeRows <- [[1, 2], [3, 300]];
-Byte[4] filled <- [300*];
+Byte[4] filledPosi <- [300*];
 u8[4] nativeFilled <- [300*];
 
-void take(Byte b) {}
+void takePosi(Byte b) {}
 
 void takeNative(u8 b) {}
 
 void takeBuffer(Buf whole) {}
 
-Byte give() {
+Byte givePosi() {
     return 300;
 }
 
@@ -46,15 +46,15 @@ Byte giveFits() {
     return 255;
 }
 
-void main() {
+void entryPosi() {
     // NEGATIVE CONTROL -- an argument that fits
-    take(255);
-    take(300);
+    takePosi(255);
+    takePosi(300);
     takeNative(300);
     // NEGATIVE CONTROL -- a whole array typedef is passed whole
     takeBuffer(fitsBuffer);
     // NEGATIVE CONTROL -- a field value that fits
-    Reading fitsReading <- { level: 255 };
-    Reading reading <- { level: 300 };
+    ReadingPosi fitsReading <- { level: 255 };
+    ReadingPosi reading <- { level: 300 };
     NativeReading nativeReading <- { level: 300 };
 }

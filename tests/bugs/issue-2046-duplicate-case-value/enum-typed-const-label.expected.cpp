@@ -10,18 +10,18 @@
 // test-execution
 // test-adr: 016, 025
 // #2085 review: a const of an enum type is a case label written as its
-// member, at file scope (`M`, `global.M`) and in a scope (`this.M`, bare `M`).
+// member, at file scope (`MTyped`, `global.MTyped`) and in a scope (`this.MTyped`, bare `MTyped`).
 // Keying the label for E0713 must not stop on an internal invariant, and the
 // two members stay two cases.
-extern const EMode M = EMode__IDLE;
+extern const EModeTyped MTyped = EModeTyped__IDLE;
 
-uint32_t atFile(const EMode s) {
+uint32_t atFile(const EModeTyped s) {
     switch (s) {
-        case EMode__IDLE: {
+        case EModeTyped__IDLE: {
             return 1U;
             break;
         }
-        case EMode__RUN: {
+        case EModeTyped__RUN: {
             return 2U;
             break;
         }
@@ -32,15 +32,15 @@ uint32_t atFile(const EMode s) {
     return 0U;
 }
 
-/* Scope: Panel */
+/* Scope: PanelTyped */
 
-uint32_t Panel__rooted(const Panel__State s) {
+uint32_t PanelTyped__rooted(const PanelTyped__State s) {
     switch (s) {
-        case Panel__State__ON: {
+        case PanelTyped__State__ON: {
             return 10U;
             break;
         }
-        case Panel__State__OFF: {
+        case PanelTyped__State__OFF: {
             return 20U;
             break;
         }
@@ -51,13 +51,13 @@ uint32_t Panel__rooted(const Panel__State s) {
     return 0U;
 }
 
-uint32_t Panel__bare(const Panel__State s) {
+uint32_t PanelTyped__bare(const PanelTyped__State s) {
     switch (s) {
-        case Panel__State__ON: {
+        case PanelTyped__State__ON: {
             return 30U;
             break;
         }
-        case Panel__State__OFF: {
+        case PanelTyped__State__OFF: {
             return 40U;
             break;
         }
@@ -68,20 +68,20 @@ uint32_t Panel__bare(const Panel__State s) {
     return 0U;
 }
 
-int main(void) {
-    uint32_t got = atFile(EMode__IDLE);
+uint32_t runTyped(void) {
+    uint32_t got = atFile(EModeTyped__IDLE);
     if (got != 1) {
         return 1U;
     }
-    got = atFile(EMode__RUN);
+    got = atFile(EModeTyped__RUN);
     if (got != 2) {
         return 2U;
     }
-    got = Panel__rooted(Panel__State__ON);
+    got = PanelTyped__rooted(PanelTyped__State__ON);
     if (got != 10) {
         return 3U;
     }
-    got = Panel__bare(Panel__State__OFF);
+    got = PanelTyped__bare(PanelTyped__State__OFF);
     if (got != 40) {
         return 4U;
     }

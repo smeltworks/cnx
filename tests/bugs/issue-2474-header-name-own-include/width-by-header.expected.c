@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "width-by-header.test.h"
+
 // test-execution
 // Issue #2474 review: two headers declare wreg_t with mode : REG_BITS, and
 // each defines REG_BITS itself, 3 in a-width.h and 5 in b-width.h. Each
@@ -12,12 +14,12 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t a = aWidest();
+uint32_t runWidthBy(void) {
+    const uint32_t a = aWidestWidth();
     if (a != 7) {
         return 1U;
     }
-    const uint32_t b = bWidest();
+    const uint32_t b = bWidestWidthB();
     if (b != 31) {
         return 2U;
     }

@@ -1,14 +1,11 @@
 /**
- * The transpiler bundle the integration harness runs (#2563).
+ * The transpiler bundle that the tests run (#2563).
  *
- * The harness transpiles every fixture through `node dist/index.js`. It used to
- * rebuild only a bundle that existed and was stale, and to run every call
- * through `npx tsx src/cli/index.ts` when there was no bundle at all. That path
- * said nothing and was about 8x slower per call under the suite's own load (21
- * seconds against 2.5 on 24 cores), so a full run from a fresh checkout took
- * more than an hour instead of minutes. There is now one way to run the
- * transpiler. A missing bundle is built like a stale one, and a build that fails
- * stops the run.
+ * A launch of cnx runs `dist/index.js`. With no bundle it runs the sources
+ * through `tsx` and says nothing. That was about 8x slower per call under the
+ * load of a run that launched cnx once for every test (21 seconds against 2.5
+ * on 24 cores). So a missing bundle is built like a stale one, and a build
+ * that fails stops the run.
  */
 
 import {
@@ -40,25 +37,16 @@ class DistBundle {
   /**
    * What to do about the bundle.
    *
-   * A forked process never builds: a harness worker, whose main process built
-   * before it forked, or a vitest worker. A forked process with no bundle stops
-   * at once. `CNX_SKIP_DIST_REBUILD` accepts a stale bundle, because a test
-   * that sets it asserts on how the harness reports, not on transpiler output
-   * (#1488). It does not accept a missing bundle, since there is nothing to
-   * run. Concurrent builders are safe because `publish` replaces the files
-   * atomically.
+   * `CNX_SKIP_DIST_REBUILD` accepts a stale bundle, for a run that is about
+   * something else than what the transpiler writes (#1488). It does not accept
+   * a missing bundle, since there is nothing to run. Concurrent builders are
+   * safe because `publish` replaces the files atomically.
    */
   static decide(state: IDistBundleState): TDistBundleAction {
-    if (state.isWorker) {
-      return state.exists ? "use" : "missing";
-    }
     if (!state.exists) {
       return "build";
     }
-    if (state.fresh || state.skipRebuild) {
-      return "use";
-    }
-    return "build";
+    return state.fresh || state.skipRebuild ? "use" : "build";
   }
 
   /**
@@ -66,21 +54,15 @@ class DistBundle {
    * says to, and returns its path. Throws when the bundle cannot be had. It
    * never falls back to a slower way of running the transpiler.
    */
-  static ensure(projectRoot: string, isWorker: boolean): string {
+  static ensure(projectRoot: string): string {
     const entry = DistBundle.entryPath(projectRoot);
     const exists = existsSync(entry);
     const action = DistBundle.decide({
       exists,
       fresh: exists && DistBundle.isFresh(projectRoot),
-      isWorker,
       skipRebuild: Boolean(process.env.CNX_SKIP_DIST_REBUILD),
     });
 
-    if (action === "missing") {
-      throw new Error(
-        `${entry} does not exist, and a forked process does not build it. Run \`npm run build\`. scripts/test.ts builds it before it forks its workers.`,
-      );
-    }
     if (action === "build") {
       console.warn(
         exists
@@ -168,7 +150,7 @@ class DistBundle {
     });
     if (result.status !== 0 || !existsSync(DistBundle.entryPath(projectRoot))) {
       throw new Error(
-        `npm run build failed (${result.end}), so the harness has no transpiler to run:\n${result.stdout}${result.stderr}`,
+        `npm run build failed (${result.end}), so there is no transpiler to run:\n${result.stdout}${result.stderr}`,
       );
     }
   }

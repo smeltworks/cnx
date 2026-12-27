@@ -13,17 +13,20 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: MotorFlags
+/* Bitmap: MotorFlagsBasic
  *   Running: bit 0
  *   Direction: bit 1
  *   Fault: bit 2
  *   Mode: bits 3-5 (3 bits)
  *   Reserved: bits 6-7 (2 bits)
  */
-typedef uint8_t MotorFlags;
+typedef uint8_t MotorFlagsBasic;
 
 /* External variables */
-extern MotorFlags flags;
+extern MotorFlagsBasic flagsBasic;
+
+/* Function prototypes */
+void entryBasic(void);
 
 #ifdef __cplusplus
 }

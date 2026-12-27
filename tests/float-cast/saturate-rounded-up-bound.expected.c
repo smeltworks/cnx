@@ -34,11 +34,11 @@ const float belowI32 = 2147483520.0;
 const float f255 = 255.0;
 
 // A call is evaluated once, through the helper form of the same rule
-float edge(void) {
+float edgeRounded(void) {
     return 4294967296.0;
 }
 
-int main(void) {
+uint32_t runRounded(void) {
     const uint32_t a = ((edgeU32) >= ((float)UINT32_MAX) ? (uint32_t)UINT32_MAX : (edgeU32) < 0.0f ? (uint32_t)0 : (uint32_t)(edgeU32));
     if (a != 0xFFFFFFFF) {
         return 1U;
@@ -59,7 +59,7 @@ int main(void) {
     if (e != 255) {
         return 5U;
     }
-    const uint32_t h = cnx_cast_sat_f32_u32(edge());
+    const uint32_t h = cnx_cast_sat_f32_u32(edgeRounded());
     if (h != 0xFFFFFFFF) {
         return 6U;
     }

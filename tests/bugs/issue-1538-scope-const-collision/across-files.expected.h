@@ -14,7 +14,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t Big__N;
+extern const uint8_t BigAcross__N;
+
+/* Function prototypes */
+uint32_t runAcross(void);
 
 #ifdef __cplusplus
 }

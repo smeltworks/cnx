@@ -14,17 +14,20 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EMode__IDLE = 0,
-    EMode__RUN = 1,
-    EMode__STOP = 2
-} EMode;
+    EModeRegisterEnum__IDLE = 0,
+    EModeRegisterEnum__RUN = 1,
+    EModeRegisterEnum__STOP = 2
+} EModeRegisterEnum;
 
 /* Registers (ADR-072) */
-/* Register: DEV @ 0x40000000U */
-#define DEV__EM (*(volatile EMode*)(0x40000004U))
+/* Register: DEVRegisterEnum @ 0x40000000U */
+#define DEVRegisterEnum__EM (*(volatile EModeRegisterEnum*)(0x40000004U))
 
 /* External variables */
-extern uint8_t sink;
+extern uint8_t sinkRegisterEnum;
+
+/* Function prototypes */
+void entryRegisterEnum(void);
 
 #ifdef __cplusplus
 }

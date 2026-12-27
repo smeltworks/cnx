@@ -11,7 +11,7 @@
 // test-execution
 // #2602: a C++ header's member whose struct has no name takes a value whose
 // type decltype names from the member, an element's as well
-#include "unnamed_gauge.hpp"
+#include "../../../../../../tests/interop/anonymous-structs/unnamed_gauge.hpp"
 
 #include <stdint.h>
 

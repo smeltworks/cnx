@@ -21,21 +21,21 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 }
 
 // test-execution
-// #1701: `global.x` is the file-scope `u32 x` wherever it is written, including
-// after a local `u8 x` shadows it. ADR-057 held for the emitted name but not
+// #1701: `global.xGlobalCompound` is the file-scope `u32 xGlobalCompound` wherever it is written, including
+// after a local `u8 xGlobalCompound` shadows it. ADR-057 held for the emitted name but not
 // the type: the write saturated as a u8 (255), the read clamped as a u8, and
 // `.type_bit_length` was 8. The card's checks, each with its own code: the minimal
-// program's write (1), the read `global.x + 1000` = 1000, taken before that
-// write (2), `.type_bit_length` (3), and the bare `x` still the local (4).
-uint32_t x = 0U;
+// program's write (1), the read `global.xGlobalCompound + 1000` = 1000, taken before that
+// write (2), `.type_bit_length` (3), and the bare `xGlobalCompound` still the local (4).
+uint32_t xGlobalCompound = 0U;
 
-uint32_t f(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `x` emitted as `f__x` (a plain `x` would hide the file-scope `x` for the rest of its scope, so `global.x` would reach the local). */
-    const uint8_t f__x = 1U;
-    const uint32_t r = cnx_clamp_add_u32(x, 1000U);
-    x = cnx_clamp_add_u32(x, 1000U);
+uint32_t fGlobalCompound(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `xGlobalCompound` emitted as `fGlobalCompound__xGlobalCompound` (a plain `xGlobalCompound` would hide the file-scope `xGlobalCompound` for the rest of its scope, so `global.xGlobalCompound` would reach the local). */
+    const uint8_t fGlobalCompound__xGlobalCompound = 1U;
+    const uint32_t r = cnx_clamp_add_u32(xGlobalCompound, 1000U);
+    xGlobalCompound = cnx_clamp_add_u32(xGlobalCompound, 1000U);
     const uint32_t n = 32;
-    const uint32_t local = f__x;
+    const uint32_t local = fGlobalCompound__xGlobalCompound;
     if (r != 1000) {
         return 2U;
     }
@@ -48,9 +48,9 @@ uint32_t f(void) {
     return 0U;
 }
 
-int main(void) {
-    const uint32_t checks = f();
-    if (x != 1000) {
+uint32_t runGlobalCompound(void) {
+    const uint32_t checks = fGlobalCompound();
+    if (xGlobalCompound != 1000) {
         return 1U;
     }
     if (checks != 0) {

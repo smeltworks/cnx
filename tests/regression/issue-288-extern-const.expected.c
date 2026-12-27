@@ -35,7 +35,7 @@ uint32_t ExternConstTest__getMagic(void) {
     return ExternConstTest__MAGIC_NUMBER;
 }
 
-int main(void) {
+uint32_t runExternConst(void) {
     if (ExternConstTest__STATUS_OK != 0) {
         return 1U;
     }

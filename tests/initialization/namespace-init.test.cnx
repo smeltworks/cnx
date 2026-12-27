@@ -1,7 +1,7 @@
 // Test: Initialization tracking with scopes (ADR-016)
-u8 globalCount; // Global - uninitialized
+u8 globalCountNamespace; // Global - uninitialized
 
-scope Counter {
+scope CounterNamespace {
     mut u8 count; // Scope member - uninitialized
     public void init() {
         count <- 0; // Initialize scope member
@@ -12,7 +12,7 @@ scope Counter {
     }
 }
 
-void main() {
-    Counter.init();
-    Counter.increment();
+void entryNamespace() {
+    CounterNamespace.init();
+    CounterNamespace.increment();
 }

@@ -3,19 +3,19 @@
 
 #include "device-events.h"
 
-enum Counter {
+enum CounterHea {
     idle_count,
     current_count
 }
 
-scope Device {
+scope DeviceHea {
     public void change() {
         on_event <- on_other;
         global.on_event <- global.on_other;
     }
 }
 
-u32 main() {
+u32 entryHea() {
     on_event <- on_other;
     on_event <- 1;
     event_state <- 1;

@@ -1,15 +1,15 @@
 // test-error
 // test-adr: 036
 // Issue #1175 / ADR-023: a file-scope array sized by a variable transpiled at
-// exit 0 to `uint8_t grid[count]`, which C rejects ("variably modified at file
+// exit 0 to `uint8_t gridVariableGlobal[countVariableGlobal]`, which C rejects ("variably modified at file
 // scope").
 //
-// NEGATIVE CONTROL: `fine` is sized by a read-only binding and must stay silent.
+// NEGATIVE CONTROL: `fineVariableGlobal` is sized by a read-only binding and must stay silent.
 
-mut u8 count <- 3;
-u8 K <- 3;
+mut u8 countVariableGlobal <- 3;
+u8 KVariableGlobal <- 3;
 
-u8[count] grid;
-u8[K] fine;
+u8[countVariableGlobal] gridVariableGlobal;
+u8[KVariableGlobal] fineVariableGlobal;
 
-void main() {}
+void entryVariableGlobal() {}

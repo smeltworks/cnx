@@ -3,11 +3,13 @@
  * A safer C for embedded systems
  */
 
+#include "bit-range-read.test.hpp"
+
 #include <stdint.h>
 
 // ADR-007: Bit range read
 // Tests: reading multiple bits with [start, width] syntax
-int main(void) {
+void entryRangeRead(void) {
     const uint8_t config = 0b11110101U;
     const uint8_t lowNibble = static_cast<uint8_t>(((config) & 0xFU));
     const uint8_t highNibble = static_cast<uint8_t>(((config >> 4U) & 0xFU));

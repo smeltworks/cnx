@@ -13,48 +13,48 @@
 // Tests: Bitmap as struct member
 /* Scope: BitmapMember */
 
-BitmapMember__Device device = {0};
+BitmapMember__Device deviceBitmapStruct = {0};
 
 BitmapMember__Controller ctrl = {0};
 
-int main(void) {
-    device.id = 12345U;
-    device.value = 100U;
-    device.flags = 0;
-    device.status = 0;
-    device.flags = (uint8_t)((device.flags & ~(1U << 0)) | (1U << 0));
-    device.flags = (uint8_t)((device.flags & ~(1U << 1)) | (1U << 1));
-    device.flags = (uint8_t)((device.flags & ~(1U << 2)) | (0U << 2));
-    if (((device.flags >> 0) & 0x1U) != true) {
+uint32_t runBitmapStruct(void) {
+    deviceBitmapStruct.id = 12345U;
+    deviceBitmapStruct.value = 100U;
+    deviceBitmapStruct.flags = 0;
+    deviceBitmapStruct.status = 0;
+    deviceBitmapStruct.flags = (uint8_t)((deviceBitmapStruct.flags & ~(1U << 0)) | (1U << 0));
+    deviceBitmapStruct.flags = (uint8_t)((deviceBitmapStruct.flags & ~(1U << 1)) | (1U << 1));
+    deviceBitmapStruct.flags = (uint8_t)((deviceBitmapStruct.flags & ~(1U << 2)) | (0U << 2));
+    if (((deviceBitmapStruct.flags >> 0) & 0x1U) != true) {
         return 1U;
     }
-    if (((device.flags >> 1) & 0x1U) != true) {
+    if (((deviceBitmapStruct.flags >> 1) & 0x1U) != true) {
         return 2U;
     }
-    if (((device.flags >> 2) & 0x1U) != false) {
+    if (((deviceBitmapStruct.flags >> 2) & 0x1U) != false) {
         return 3U;
     }
-    device.flags = (uint8_t)((device.flags & ~(0x1FU << 3)) | (15U << 3));
-    if (((device.flags >> 3) & 0x1FU) != 15) {
+    deviceBitmapStruct.flags = (uint8_t)((deviceBitmapStruct.flags & ~(0x1FU << 3)) | (15U << 3));
+    if (((deviceBitmapStruct.flags >> 3) & 0x1FU) != 15) {
         return 4U;
     }
-    device.status = (uint16_t)((device.status & ~(1U << 0)) | (1U << 0));
-    device.status = (uint16_t)((device.status & ~(1U << 1)) | (0U << 1));
-    device.status = (uint16_t)((device.status & ~(1U << 2)) | (0U << 2));
-    device.status = (uint16_t)((device.status & ~(0xFFU << 8)) | (50U << 8));
-    if (((device.status >> 0) & 0x1U) != true) {
+    deviceBitmapStruct.status = (uint16_t)((deviceBitmapStruct.status & ~(1U << 0)) | (1U << 0));
+    deviceBitmapStruct.status = (uint16_t)((deviceBitmapStruct.status & ~(1U << 1)) | (0U << 1));
+    deviceBitmapStruct.status = (uint16_t)((deviceBitmapStruct.status & ~(1U << 2)) | (0U << 2));
+    deviceBitmapStruct.status = (uint16_t)((deviceBitmapStruct.status & ~(0xFFU << 8)) | (50U << 8));
+    if (((deviceBitmapStruct.status >> 0) & 0x1U) != true) {
         return 5U;
     }
-    if (((device.status >> 1) & 0x1U) != false) {
+    if (((deviceBitmapStruct.status >> 1) & 0x1U) != false) {
         return 6U;
     }
-    if (((device.status >> 8) & 0xFFU) != 50) {
+    if (((deviceBitmapStruct.status >> 8) & 0xFFU) != 50) {
         return 7U;
     }
-    if (device.id != 12345) {
+    if (deviceBitmapStruct.id != 12345) {
         return 8U;
     }
-    if (device.value != 100) {
+    if (deviceBitmapStruct.value != 100) {
         return 9U;
     }
     ctrl.counter = 999U;
@@ -70,26 +70,26 @@ int main(void) {
     if (ctrl.counter != 999) {
         return 12U;
     }
-    device.status = (uint16_t)((device.status & ~(0xFFU << 8)) | (100U << 8));
-    device.status = (uint16_t)((device.status & ~(1U << 2)) | (1U << 2));
-    if (((device.status >> 8) & 0xFFU) != 100) {
+    deviceBitmapStruct.status = (uint16_t)((deviceBitmapStruct.status & ~(0xFFU << 8)) | (100U << 8));
+    deviceBitmapStruct.status = (uint16_t)((deviceBitmapStruct.status & ~(1U << 2)) | (1U << 2));
+    if (((deviceBitmapStruct.status >> 8) & 0xFFU) != 100) {
         return 13U;
     }
-    if (((device.status >> 2) & 0x1U) != true) {
+    if (((deviceBitmapStruct.status >> 2) & 0x1U) != true) {
         return 14U;
     }
-    if (((device.status >> 0) & 0x1U) != true) {
+    if (((deviceBitmapStruct.status >> 0) & 0x1U) != true) {
         return 15U;
     }
-    const bool isActive = ((((device.flags >> 0) & 0x1U)) != 0U);
+    const bool isActive = ((((deviceBitmapStruct.flags >> 0) & 0x1U)) != 0U);
     if (isActive != true) {
         return 16U;
     }
-    const uint8_t progress = (uint8_t)((device.status >> 8) & 0xFFU);
+    const uint8_t progress = (uint8_t)((deviceBitmapStruct.status >> 8) & 0xFFU);
     if (progress != 100) {
         return 17U;
     }
-    const uint8_t mode = (uint8_t)((device.flags >> 3) & 0x1FU);
+    const uint8_t mode = (uint8_t)((deviceBitmapStruct.flags >> 3) & 0x1FU);
     if (mode != 15) {
         return 18U;
     }

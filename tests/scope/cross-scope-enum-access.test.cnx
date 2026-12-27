@@ -8,7 +8,7 @@ enum GlobalState {
     STOPPED
 }
 
-scope Motor {
+scope MotorEnumAccess {
     public GlobalState test() {
         // No conflict - GlobalState is unambiguous (no scope member named GlobalState)
         GlobalState current <- GlobalState.IDLE;
@@ -16,8 +16,8 @@ scope Motor {
     }
 }
 
-u32 main() {
-    GlobalState result <- Motor.test();
+u32 runEnumAccess() {
+    GlobalState result <- MotorEnumAccess.test();
     if (result != GlobalState.IDLE) {
         return 1;
     }

@@ -5,7 +5,7 @@
 // whole value: in place, through a temporary, in a concatenation, as an
 // argument, and as an operand of a length read.
 
-string<16> label <- "label";
+string<16> labelStringReturn <- "label";
 
 string<16> greet() {
     string<16> s <- "hi";
@@ -13,25 +13,25 @@ string<16> greet() {
 }
 
 string<16> getLabel() {
-    return label;
+    return labelStringReturn;
 }
 
-string<16> pick(bool first) {
+string<16> pickStringReturn(bool first) {
     if (first = true) {
         return "first";
     }
-    return label;
+    return labelStringReturn;
 }
 
-u32 lengthOf(string<16> s) {
+u32 lengthOfStringReturn(string<16> s) {
     return s.value_char_count;
 }
 
-string<16> echo(string<16> s) {
+string<16> echoStringReturn(string<16> s) {
     return s;
 }
 
-u32 main() {
+u32 runStringReturn() {
     string<16> a <- greet();
     if (a != "hi") {
         return 1;
@@ -49,20 +49,20 @@ u32 main() {
     if (d != "hi!") {
         return 4;
     }
-    u32 n <- lengthOf(getLabel());
+    u32 n <- lengthOfStringReturn(getLabel());
     if (n != 5) {
         return 5;
     }
-    string<16> e <- pick(true);
+    string<16> e <- pickStringReturn(true);
     if (e != "first") {
         return 6;
     }
-    string<16> f <- pick(false);
+    string<16> f <- pickStringReturn(false);
     if (f != "label") {
         return 7;
     }
     // An assignment fills a temporary, so a call reading its target is safe
-    c <- echo(c);
+    c <- echoStringReturn(c);
     if (c != "label") {
         return 8;
     }

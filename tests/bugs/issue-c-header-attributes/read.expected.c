@@ -3,10 +3,12 @@
  * A safer C for embedded systems
  */
 
+#include "read.test.h"
+
 // test-execution
 // A C struct, union or enum with an attribute before its tag, or before a
 // member, keeps its members and what the header declares after it
-#include "message.h"
+#include "../../../../../../tests/bugs/issue-c-header-attributes/message.h"
 
 #include <stdint.h>
 
@@ -23,7 +25,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-int main(void) {
+uint32_t runRea(void) {
     const struct Header header = { .kind = 1U, .value = 70000U };
     if (header.kind != 1) {
         return 1U;

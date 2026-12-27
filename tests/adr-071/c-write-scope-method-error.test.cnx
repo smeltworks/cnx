@@ -7,7 +7,7 @@
 
 #include "c-writer.h"
 
-scope Board {
+scope BoardScopeMethod {
     public void fill(string<8> p, mut string<8> pm) {
         string<8> s <- "";
         mut string<8> sm <- "";

@@ -2,7 +2,7 @@
 // test-adr: 057
 // #2004: a `for`-header variable that shadows a scope member is initialized
 // by its header, so reading and writing it is not E0381
-scope S {
+scope SForRead {
     u32 count;
 
     public u32 f() {
@@ -14,8 +14,8 @@ scope S {
     }
 }
 
-u32 main() {
-    u32 sum <- S.f();
+u32 runForRead() {
+    u32 sum <- SForRead.f();
     if (sum != 3) {
         return 1;
     }

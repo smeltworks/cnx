@@ -41,10 +41,10 @@ uint32_t shadowPrimitive(uint32_t& x) {
     return x;
 }
 
-uint32_t shadowStruct(const Pair& cfg) {
+uint32_t shadowStruct(const PairBlockLocal& cfg) {
     const uint32_t flag = 1U;
     if (flag == 1) {
-        const Pair cfg = { .a = 7U, .b = 9U };
+        const PairBlockLocal cfg = { .a = 7U, .b = 9U };
         const uint8_t inner = cfg.a;
         if (inner != 7) {
             return 8U;
@@ -53,7 +53,7 @@ uint32_t shadowStruct(const Pair& cfg) {
     return cfg.b;
 }
 
-int main(void) {
+uint32_t runBlockLocal(void) {
     uint32_t v = 3U;
     const uint32_t primitive = shadowPrimitive(v);
     if (primitive == 9) {
@@ -62,7 +62,7 @@ int main(void) {
     if (primitive != 4) {
         return 2U;
     }
-    const Pair p = { .a = 1U, .b = 4U };
+    const PairBlockLocal p = { .a = 1U, .b = 4U };
     const uint32_t member = shadowStruct(p);
     if (member == 8) {
         return 3U;

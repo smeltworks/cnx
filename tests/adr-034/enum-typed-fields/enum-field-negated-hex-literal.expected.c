@@ -18,8 +18,8 @@
 // byte is a member's and this fixture changes with it.
 // The same written as C reads it, `0x80000002 % 0x7FFFFFFF`, is judged:
 // its MODE bits are 3, E0428.
-int main(void) {
-    const Control c = (uint8_t)((uint64_t)0x80000002 % (uint64_t)-0x80000001);
+uint32_t runNegated(void) {
+    const ControlNegated c = (uint8_t)((uint64_t)0x80000002 % (uint64_t)-0x80000001);
     const uint8_t bits = c;
     if (bits != 0x03) {
         return 1U;

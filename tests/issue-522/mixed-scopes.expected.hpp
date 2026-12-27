@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const int32_t MyScope__scopeVar;
+extern const int32_t MyScopeMixed__scopeVar;
 
 #ifdef __cplusplus
 }

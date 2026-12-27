@@ -5,34 +5,34 @@
 // position a value lands in, in every scope, and in an ISR. The controls stay silent: a
 // function of the slot's own type (callback-control.test.cnx compiles it),
 // and a string literal where a string goes.
-u32 handler() {
+u32 handlerStringCallback() {
     return 1;
 }
 
-struct Slot {
-    handler run;
+struct SlotStringCallback {
+    handlerStringCallback run;
 }
 
-void call(handler h) {}
+void callStringCallback(handlerStringCallback h) {}
 
-handler atFileScope <- "go";
+handlerStringCallback atFileScopeStringCallback <- "go";
 
-scope Panel {
-    handler action <- "go";
+scope PanelStringCallback {
+    handlerStringCallback action <- "go";
 }
 
-void slots() {
-    handler fromLiteral <- "go";
-    mut handler written <- handler;
+void slotsStringCallback() {
+    handlerStringCallback fromLiteral <- "go";
+    mut handlerStringCallback written <- handlerStringCallback;
     written <- "go";
-    call("go");
-    Slot slot <- { run: "go" };
-    handler[1] list <- ["go"];
+    callStringCallback("go");
+    SlotStringCallback slot <- { run: "go" };
+    handlerStringCallback[1] list <- ["go"];
     bool first <- true;
-    handler chosen <- (first = true) ? "go" : handler;
+    handlerStringCallback chosen <- (first = true) ? "go" : handlerStringCallback;
     ISR interrupt <- "go";
 
-    handler good <- handler;
-    call(good);
+    handlerStringCallback good <- handlerStringCallback;
+    callStringCallback(good);
     string<8> text <- "go";
 }

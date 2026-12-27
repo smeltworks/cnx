@@ -14,20 +14,21 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Polarity__Low = 0,
-    Polarity__High = 1
-} Polarity;
+    PolarityFieldClamp__Low = 0,
+    PolarityFieldClamp__High = 1
+} PolarityFieldClamp;
 
 /* Bitmaps */
-/* Bitmap: Lines
+/* Bitmap: LinesFieldClamp
  *   ONE: bit 0
  *   TWO: bits 1-2 (2 bits)
  *   REST: bits 3-7 (5 bits)
  */
-typedef uint8_t Lines;
+typedef uint8_t LinesFieldClamp;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t bits);
+uint8_t atRunTimeFieldClamp(const uint8_t bits);
+uint32_t runFieldClamp(void);
 
 #ifdef __cplusplus
 }

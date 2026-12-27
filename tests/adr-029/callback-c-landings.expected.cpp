@@ -13,24 +13,24 @@
 // parameter, its pointer const or not. The callback type here has no
 // parameter: one whose parameter is read-only differs from a C typedef's in
 // that parameter's `const`, which #2791 holds.
-#include "callback-c-landings.h"
+#include "../../../../../tests/adr-029/callback-c-landings.h"
 
 #include <stdint.h>
 
 
-typedef void (*onTick_fp)(void);
+typedef void (*onTickCLandings_fp)(void);
 
-void onCode(const uint32_t code) {
+void onCodeCLandings(const uint32_t code) {
 }
 
-void onTick(void) {
+void onTickCLandings(void) {
 }
 
-void test(void) {
-    const onTick_fp tick = onTick;
+void testCLandings(void) {
+    const onTickCLandings_fp tick = onTickCLandings;
     const tick_handler_t fromTick = tick;
     const ISR fromHandler = g_tick_handler;
-    apply_code(onCode);
+    apply_code(onCodeCLandings);
     apply_code(g_code_handler);
-    apply_fixed(onCode);
+    apply_fixed(onCodeCLandings);
 }

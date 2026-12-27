@@ -34,31 +34,31 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // A scope method writing another file's scope member: matrix cell scope
 // method, imported direct
-/* Scope: Writer */
+/* Scope: WriterFileScope */
 
-void Writer__relabel(void) {
-    cnx_string_copy(Cfg__label, "method", 16U);
+void WriterFileScope__relabel(void) {
+    cnx_string_copy(CfgLib__label, "method", 16U);
 }
 
-int main(void) {
-    cnx_string_copy(Cfg__label, "hello", 16U);
-    if (strcmp(Cfg__label, "hello") != 0) {
+uint32_t runFileScope(void) {
+    cnx_string_copy(CfgLib__label, "hello", 16U);
+    if (strcmp(CfgLib__label, "hello") != 0) {
         return 1U;
     }
-    cnx_string_copy(Cfg__tags[1], "tag", 8U);
-    if (strcmp(Cfg__tags[1U], "tag") != 0) {
+    cnx_string_copy(CfgLib__tags[1], "tag", 8U);
+    if (strcmp(CfgLib__tags[1U], "tag") != 0) {
         return 2U;
     }
-    cnx_string_copy(Cfg__structField.member, "fld", 12U);
-    if (strcmp(Cfg__structField.member, "fld") != 0) {
+    cnx_string_copy(CfgLib__structField.member, "fld", 12U);
+    if (strcmp(CfgLib__structField.member, "fld") != 0) {
         return 3U;
     }
-    Cfg__setInFile();
-    if (strcmp(Cfg__label, "inner") != 0) {
+    CfgLib__setInFile();
+    if (strcmp(CfgLib__label, "inner") != 0) {
         return 4U;
     }
-    Writer__relabel();
-    if (strcmp(Cfg__label, "method") != 0) {
+    WriterFileScope__relabel();
+    if (strcmp(CfgLib__label, "method") != 0) {
         return 5U;
     }
     return 0U;

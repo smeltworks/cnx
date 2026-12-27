@@ -6,7 +6,7 @@
 
 #include "switch-subjects.h"
 
-enum EState {
+enum EStateCounted {
     IDLE,
     RUNNING,
     STOPPED
@@ -14,21 +14,21 @@ enum EState {
 
 // NEGATIVE CONTROL -- a counted default on a cnx enum switch, whose count adds
 // up.
-void okEnum(EState s) {
+void okEnumCounted(EStateCounted s) {
     switch (s) {
-        case EState.IDLE {}
+        case EStateCounted.IDLE {}
         default(2) {}
     }
 }
 
-void onInteger(u32 v) {
+void onIntegerCounted(u32 v) {
     switch (v) {
         case 1 {}
         default(1) {}
     }
 }
 
-void onHeaderEnum(HeaderLevel level) {
+void onHeaderEnumCounted(HeaderLevel level) {
     switch (level) {
         case HEADER_LOW {}
         default(1) {}

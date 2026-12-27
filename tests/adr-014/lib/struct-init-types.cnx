@@ -1,15 +1,15 @@
-bitmap8 Flags {
+bitmap8 FlagsTypes {
     A,
     B,
     C[6]
 }
 
-struct Cfg {
+struct CfgTypes {
     u32 word;
-    Flags f;
+    FlagsTypes flagBits;
 }
 
-struct Batch {
-    Cfg[2] items;
+struct BatchTypes {
+    CfgTypes[2] items;
     u32 n;
 }

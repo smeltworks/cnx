@@ -9,12 +9,12 @@
 // fill-all form on an inferred size, are syntax that 1.2 reports before any
 // count is made (#1991): array-form-error.test.cnx.
 
-struct Point {
+struct PointInit {
     u8 x;
     u8 y;
 }
 
-u8 THREE <- 3;
+u8 THREEInit <- 3;
 
 // NEGATIVE CONTROLS -- every accepted form: exact counts, nested exact
 // counts, fill-all with a size (outer and inner), an inferred size from a
@@ -25,8 +25,8 @@ u8[4] okFill <- [0*];
 u8[2][3] okInnerFill <- [[1*], [2*]];
 u8[] okInferred <- [7, 8, 9, 10];
 u8[] okText <- "Hello";
-Point[2] okPoints <- [{ x: 1, y: 2 }, { x: 3, y: 4 }];
-u8[THREE] okConst <- [1, 2, 3];
+PointInit[2] okPoints <- [{ x: 1, y: 2 }, { x: 3, y: 4 }];
+u8[THREEInit] okConst <- [1, 2, 3];
 
 // ASSERTION 1 -- too few elements.
 u8[3] tooFew <- [1, 2];
@@ -37,13 +37,13 @@ u8[3] tooMany <- [1, 2, 3, 4, 5];
 // ASSERTION 3 -- an inner level with the wrong count (the closed hole).
 u8[2][2] innerBad <- [[1, 2, 3], [4, 5]];
 
-void main() {
+void entryInit() {
     u8[2] a <- [1, 2];
     // ASSERTION 6 -- a const dimension counted like a literal one.
-    u8[THREE] viaConst <- [1, 2];
+    u8[THREEInit] viaConst <- [1, 2];
 }
 
-scope Table {
+scope TableInit {
     // ASSERTION 7 -- a scope member.
     u8[2] rows <- [1, 2, 3];
 

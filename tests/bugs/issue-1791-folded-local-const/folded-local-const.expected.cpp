@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "folded-local-const.test.hpp"
+
 #include <stdint.h>
 
 // test-execution
@@ -11,7 +13,7 @@
 // bit-range width, an array dimension -- is read by nothing in the C, so its
 // declaration is not emitted. A const that is also read at runtime keeps its
 // declaration: KEEP_W and KEEP_N are the controls.
-int main(void) {
+uint32_t runFoldedLocal(void) {
     uint32_t b = 0U;
     b = (b & ~((uint32_t)0xFFFFFFFFU << 0)) | ((uint32_t)5U << 0);
     if (((b) & 0xFFFFFFFFU) != 5) {

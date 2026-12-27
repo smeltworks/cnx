@@ -13,23 +13,23 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointInferred {
     int32_t x;
     int32_t y;
-} Point;
-typedef struct Box {
-    Point corner;
-} Box;
+} PointInferred;
+typedef struct BoxInferred {
+    PointInferred corner;
+} BoxInferred;
 
 /* External variables */
-extern const Point ORIGIN;
-extern const Point atFileScope;
+extern const PointInferred ORIGINInferred;
+extern const PointInferred atFileScopeInferred;
 
 /* Function prototypes */
-void takes(const Point& p);
-Point returned(void);
-void Shapes__wire(void);
-void controls(void);
+void takesInferred(const PointInferred& p);
+PointInferred returnedInferred(void);
+void ShapesInferred__wire(void);
+void controlsInferred(void);
 
 #ifdef __cplusplus
 }

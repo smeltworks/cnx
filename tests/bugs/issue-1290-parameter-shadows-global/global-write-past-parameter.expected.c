@@ -9,66 +9,66 @@
 
 // test-execution
 // test-adr: 057
-// #1290 review: `global.total <- ...` writes the file-scope `total`, never the
+// #1290 review: `global.totalPast <- ...` writes the file-scope `totalPast`, never the
 // parameter that shadows it. So the parameter is not modified: it stays by
-// value (a struct one stays `const Point*`), and in C++ a literal argument
+// value (a struct one stays `const PointPast*`), and in C++ a literal argument
 // still binds. Each shadowing function has a control beside it whose
 // parameter shadows nothing; both must take the same parameter shape.
-uint32_t total = 7U;
+uint32_t totalPast = 7U;
 
-Point pt = { .x = 1U, .y = 2U };
+PointPast ptPast = { .x = 1U, .y = 2U };
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `total` emitted as `shadowWritesGlobal__total` (a plain `total` would hide the file-scope `total` for the rest of its scope, so `global.total` would reach the local). */
-uint32_t shadowWritesGlobal(const uint32_t shadowWritesGlobal__total) {
-    total = shadowWritesGlobal__total;
-    return shadowWritesGlobal__total;
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `totalPast` emitted as `shadowWritesGlobal__totalPast` (a plain `totalPast` would hide the file-scope `totalPast` for the rest of its scope, so `global.totalPast` would reach the local). */
+uint32_t shadowWritesGlobal(const uint32_t shadowWritesGlobal__totalPast) {
+    totalPast = shadowWritesGlobal__totalPast;
+    return shadowWritesGlobal__totalPast;
 }
 
 uint32_t controlWritesGlobal(const uint32_t other) {
-    total = other;
+    totalPast = other;
     return other;
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `pt` emitted as `shadowWritesGlobalMember__pt` (a plain `pt` would hide the file-scope `pt` for the rest of its scope, so `global.pt` would reach the local). */
-uint32_t shadowWritesGlobalMember(const Point* shadowWritesGlobalMember__pt) {
-    pt.y = shadowWritesGlobalMember__pt->x;
-    return shadowWritesGlobalMember__pt->y;
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `ptPast` emitted as `shadowWritesGlobalMember__ptPast` (a plain `ptPast` would hide the file-scope `ptPast` for the rest of its scope, so `global.ptPast` would reach the local). */
+uint32_t shadowWritesGlobalMember(const PointPast* shadowWritesGlobalMember__ptPast) {
+    ptPast.y = shadowWritesGlobalMember__ptPast->x;
+    return shadowWritesGlobalMember__ptPast->y;
 }
 
-uint32_t controlWritesGlobalMember(const Point* other) {
-    pt.y = other->x;
+uint32_t controlWritesGlobalMember(const PointPast* other) {
+    ptPast.y = other->x;
     return other->y;
 }
 
-/* Scope: S */
-static uint32_t S__count = 1U;
+/* Scope: SPast */
+static uint32_t SPast__count = 1U;
 
-uint32_t S__viaThis(const uint32_t count) {
-    S__count = count;
-    return S__count;
+uint32_t SPast__viaThis(const uint32_t count) {
+    SPast__count = count;
+    return SPast__count;
 }
 
-int main(void) {
+uint32_t runPast(void) {
     const uint32_t r1 = shadowWritesGlobal(5U);
     if (r1 != 5) {
         return 1U;
     }
-    if (total != 5) {
+    if (totalPast != 5) {
         return 2U;
     }
     const uint32_t r2 = controlWritesGlobal(6U);
     if (r2 != 6) {
         return 3U;
     }
-    if (total != 6) {
+    if (totalPast != 6) {
         return 4U;
     }
-    const Point arg = { .x = 30U, .y = 40U };
+    const PointPast arg = { .x = 30U, .y = 40U };
     const uint32_t r3 = shadowWritesGlobalMember(&arg);
     if (r3 != 40) {
         return 5U;
     }
-    if (pt.y != 30) {
+    if (ptPast.y != 30) {
         return 6U;
     }
     if (arg.y != 40) {
@@ -78,7 +78,7 @@ int main(void) {
     if (r4 != 40) {
         return 8U;
     }
-    const uint32_t r5 = S__viaThis(9U);
+    const uint32_t r5 = SPast__viaThis(9U);
     if (r5 != 9) {
         return 9U;
     }

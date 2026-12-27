@@ -18,7 +18,7 @@
 // struct is not an opaque handle. Dropping the dereference for struct
 // parameters in general, rather than for opaque handles only, reddens this
 // fixture.
-#include "full.h"
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/full.h"
 
 #include <stdint.h>
 
@@ -48,15 +48,15 @@ uint32_t fullSnapshot(const Full& f) {
     return copy.pokes;
 }
 
-int main(void) {
+uint32_t runComplete(void) {
     Full f = { .pokes = 0U };
     fullForward(f);
     if (f.pokes != 1) {
-        return 1;
+        return 1U;
     }
     const uint32_t snapshot = fullSnapshot(f);
     if (snapshot != 1) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

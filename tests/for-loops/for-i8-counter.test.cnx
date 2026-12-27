@@ -1,7 +1,7 @@
 // test-execution
 // For loop tests: i8 as loop counter
 // Tests: i8 type can be used as for-loop counter
-i8 main() {
+u32 runI8Counter() {
     mut i8 sum <- 0;
     for (mut i8 i <- 0; i < 10; i +<- 1) {
         sum +<- i;

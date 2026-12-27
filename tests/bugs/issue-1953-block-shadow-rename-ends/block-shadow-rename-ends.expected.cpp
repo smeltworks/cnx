@@ -10,15 +10,15 @@
 // test-execution
 // Issue #1953: a block-local that shadows a global is renamed only inside its block
 // The .type_byte_length after the block measures the global, and a sibling block renames its own local
-extern const uint8_t buf[4] = {0U, 0U, 0U, 0U};
+extern const uint8_t bufRename[4] = {0U, 0U, 0U, 0U};
 
-extern const uint8_t count = 7U;
+extern const uint8_t countRename = 7U;
 
-int main(void) {
+uint32_t runRename(void) {
     const uint32_t flag = 1U;
     if (flag == 1) {
-        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `buf` emitted as `main__buf` (a plain `buf` would hide the file-scope `buf` for the rest of its scope, so `global.buf` would reach the local). */
-        const uint8_t main__buf[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
+        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `bufRename` emitted as `runRename__bufRename` (a plain `bufRename` would hide the file-scope `bufRename` for the rest of its scope, so `global.bufRename` would reach the local). */
+        const uint8_t runRename__bufRename[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
         if (8 != 8) {
             return 1U;
         }
@@ -27,8 +27,8 @@ int main(void) {
         return 2U;
     }
     if (flag == 1) {
-        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `buf` emitted as `main__buf` (a plain `buf` would hide the file-scope `buf` for the rest of its scope, so `global.buf` would reach the local). */
-        const uint8_t main__buf[2] = {0U, 0U};
+        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `bufRename` emitted as `runRename__bufRename` (a plain `bufRename` would hide the file-scope `bufRename` for the rest of its scope, so `global.bufRename` would reach the local). */
+        const uint8_t runRename__bufRename[2] = {0U, 0U};
         if (2 != 2) {
             return 3U;
         }
@@ -37,13 +37,13 @@ int main(void) {
         return 4U;
     }
     if (flag == 1) {
-        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `count` emitted as `main__count` (a plain `count` would hide the file-scope `count` for the rest of its scope, so `global.count` would reach the local). */
-        const uint8_t main__count = 3U;
-        if (main__count != 3) {
+        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `countRename` emitted as `runRename__countRename` (a plain `countRename` would hide the file-scope `countRename` for the rest of its scope, so `global.countRename` would reach the local). */
+        const uint8_t runRename__countRename = 3U;
+        if (runRename__countRename != 3) {
             return 5U;
         }
     }
-    if (count != 7) {
+    if (countRename != 7) {
         return 6U;
     }
     const uint32_t fresh = 5U;

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "use-c-struct-anonymous.test.h"
+
 // test-execution
 // test-coverage: 30-use-c-struct-anonymous
 // Tests: Using anonymous C structs with typedef
@@ -12,7 +14,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-int main(void) {
+uint32_t runAnonymous(void) {
     SimpleRecord sr = {0};
     sr.id = 99999U;
     sr.flags = 0x1234U;

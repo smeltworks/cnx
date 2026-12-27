@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "machine-kinds.h"
-#include "states.h"
+#include "../../../../../../tests/bugs/issue-name-shared-with-enum-member/states.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,26 +16,27 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Light__dark = 0,
-    Light__dim = 1,
-    Light__bright = 2
-} Light;
+    LightLabe__dark = 0,
+    LightLabe__dimLabe = 1,
+    LightLabe__bright = 2
+} LightLabe;
 typedef enum {
-    Mode__paused = 0,
-    Mode__running = 1
-} Mode;
+    ModeLabe__paused = 0,
+    ModeLabe__running = 1
+} ModeLabe;
 
 /* External variables */
-extern const Light dim;
+extern const LightLabe dimLabe;
 
 /* Function prototypes */
-uint32_t fileConst(const Light light);
-uint32_t localConst(const Light light);
-uint32_t Panel__scopeConst(const Light light);
-uint32_t headerConstant(const MachineKind kind);
+uint32_t fileConstLabe(const LightLabe light);
+uint32_t localConstLabe(const LightLabe light);
+uint32_t PanelLabe__scopeConst(const LightLabe light);
+uint32_t headerConstant(const MachineKindMachine kind);
 uint32_t headerType(const state_t state);
-uint32_t number(const uint32_t value);
-uint32_t headerNames(const Mode mode);
+uint32_t numberLabe(const uint32_t value);
+uint32_t headerNames(const ModeLabe mode);
+uint32_t runLabe(void);
 
 #ifdef __cplusplus
 }

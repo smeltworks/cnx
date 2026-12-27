@@ -5,28 +5,28 @@
 // struct type is what makes each the right access, and no fixture read one
 // through either spelling: without it, `.value_char_count` on the string field
 // failed in codegen though 2.1 had accepted it.
-bitmap8 Flags {
+bitmap8 FlagsChains {
     A,
     B,
     C[6]
 }
 
-struct Cfg {
+struct CfgChains {
     u8[4] arr;
     u32 word;
     string<16> name;
-    Flags f;
+    FlagsChains f;
 }
 
-scope S {
-    public mut Cfg cfg;
+scope SChains {
+    public mut CfgChains cfg;
 
     public void init() {
         // The string field and the flag are set on a local and assigned
         // whole: writing them through `this.cfg` is #1731 part (2) and
         // #1801. The array and the word are then written through
         // `this.cfg`, where a subscripted field was #1731 part (1).
-        mut Cfg c <- { arr: [0*], word: 0, name: "", f: 0 };
+        mut CfgChains c <- { arr: [0*], word: 0, name: "", f: 0 };
         c.arr[0] <- 0;
         c.word <- 0;
         c.name <- "abc";
@@ -62,32 +62,32 @@ scope S {
     }
 }
 
-u32 main() {
-    S.init();
+u32 runChains() {
+    SChains.init();
     // 10 + the failing check, so the exit code says which one
-    u32 inside <- S.inside();
+    u32 inside <- SChains.inside();
     if (inside != 0) {
         return 10 + inside;
     }
 
-    u8 a <- S.cfg.arr[1];
+    u8 a <- SChains.cfg.arr[1];
     if (a != 7) {
         return 2;
     }
-    bool b <- S.cfg.word[3];
+    bool b <- SChains.cfg.word[3];
     if (b != true) {
         return 3;
     }
-    u32 n <- S.cfg.name.value_char_count;
+    u32 n <- SChains.cfg.name.value_char_count;
     if (n != 3) {
         return 4;
     }
-    bool fa <- S.cfg.f.A;
+    bool fa <- SChains.cfg.f.A;
     if (fa != true) {
         return 5;
     }
     // NEGATIVE CONTROL
-    bool fb <- S.cfg.f.B;
+    bool fb <- SChains.cfg.f.B;
     if (fb != false) {
         return 6;
     }

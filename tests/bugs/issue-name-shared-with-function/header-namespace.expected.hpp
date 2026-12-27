@@ -16,14 +16,15 @@ extern "C" {
 typedef uint32_t (*onSend_fp)(const uint32_t);
 
 /* Struct definitions */
-typedef struct Handlers {
+typedef struct HandlersHeaderNamespace {
     onSend_fp send;
-} Handlers;
+} HandlersHeaderNamespace;
 
 /* Function prototypes */
 uint32_t onSend(const uint32_t count);
+uint32_t runHeaderNamespace(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Handlers Handlers_init(void);
+HandlersHeaderNamespace HandlersHeaderNamespace_init(void);
 
 #ifdef __cplusplus
 }

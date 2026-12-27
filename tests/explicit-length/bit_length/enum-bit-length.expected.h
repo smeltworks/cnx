@@ -6,29 +6,34 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    Color__Red = 0,
-    Color__Green = 1,
-    Color__Blue = 2
-} Color;
+    ColorEnumBit__Red = 0,
+    ColorEnumBit__Green = 1,
+    ColorEnumBit__Blue = 2
+} ColorEnumBit;
 typedef enum {
-    State__IDLE = 0,
-    State__RUNNING = 1,
-    State__STOPPED = 2
-} State;
+    StateEnumBit__IDLE = 0,
+    StateEnumBit__RUNNING = 1,
+    StateEnumBit__STOPPED = 2
+} StateEnumBit;
 
 /* Struct definitions */
 typedef struct EnumBitLen__TestStruct {
-    State state;
+    StateEnumBit state;
 } EnumBitLen__TestStruct;
 
 /* External variables */
-extern const Color globalColor;
+extern const ColorEnumBit globalColorEnumBit;
+
+/* Function prototypes */
+uint32_t runEnumBit(void);
 
 #ifdef __cplusplus
 }

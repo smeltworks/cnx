@@ -13,30 +13,33 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags8
+/* Bitmap: Flags8BitmapByte
  *   Active: bit 0
  *   Ready: bit 1
  *   Error: bit 2
  *   Reserved: bits 3-7 (5 bits)
  */
-typedef uint8_t Flags8;
-/* Bitmap: Flags16
+typedef uint8_t Flags8BitmapByte;
+/* Bitmap: Flags16BitmapByte
  *   Mode: bits 0-3 (4 bits)
  *   Status: bits 4-7 (4 bits)
  *   Counter: bits 8-15 (8 bits)
  */
-typedef uint16_t Flags16;
-/* Bitmap: Flags32
+typedef uint16_t Flags16BitmapByte;
+/* Bitmap: Flags32BitmapByte
  *   ID: bits 0-15 (16 bits)
  *   Version: bits 16-23 (8 bits)
  *   Type: bits 24-31 (8 bits)
  */
-typedef uint32_t Flags32;
+typedef uint32_t Flags32BitmapByte;
 
 /* External variables */
-extern const Flags8 global8;
-extern const Flags16 global16;
-extern const Flags32 global32;
+extern const Flags8BitmapByte global8BitmapByte;
+extern const Flags16BitmapByte global16BitmapByte;
+extern const Flags32BitmapByte global32BitmapByte;
+
+/* Function prototypes */
+uint32_t runBitmapByte(void);
 
 #ifdef __cplusplus
 }

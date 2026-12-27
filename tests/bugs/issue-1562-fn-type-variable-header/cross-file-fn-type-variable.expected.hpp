@@ -14,13 +14,14 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*libTick_fp)(void);
+typedef uint32_t (*libTickLib_fp)(void);
 
 /* External variables */
-extern libTick_fp sink;
+extern libTickLib_fp sinkCrossVariable;
 
 /* Function prototypes */
 uint32_t localTick(void);
+uint32_t runCrossVariable(void);
 
 #ifdef __cplusplus
 }

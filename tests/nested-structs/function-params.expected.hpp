@@ -13,23 +13,23 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointFunction {
     int32_t x;
     int32_t y;
-} Point;
-typedef struct Rectangle {
-    Point topLeft;
-    Point bottomRight;
-} Rectangle;
+} PointFunction;
+typedef struct RectangleFunction {
+    PointFunction topLeft;
+    PointFunction bottomRight;
+} RectangleFunction;
 
 /* External variables */
-extern const Rectangle bounds;
+extern const RectangleFunction boundsFunction;
 
 /* Function prototypes */
-int32_t getWidth(const Rectangle& rect);
-int32_t getHeight(const Rectangle& rect);
-int32_t getArea(const Rectangle& rect);
-void moveRect(Rectangle& rect, const int32_t dx, const int32_t dy);
+int32_t getWidth(const RectangleFunction& rect);
+int32_t getHeight(const RectangleFunction& rect);
+int32_t getArea(const RectangleFunction& rect);
+void moveRect(RectangleFunction& rect, const int32_t dx, const int32_t dy);
 
 #ifdef __cplusplus
 }

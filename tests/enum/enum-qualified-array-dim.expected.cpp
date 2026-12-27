@@ -8,11 +8,11 @@
 #include <stdint.h>
 
 // Tests: Qualified enum member used as array dimension
-// EColor.COUNT should generate EColor_COUNT in both code and header
-extern const uint8_t DATA[3] = {10U, 20U, 30U};
+// EColorQualified.COUNT should generate EColor_COUNT in both code and header
+extern const uint8_t DATAQualified[3] = {10U, 20U, 30U};
 
-/* Scope: Test */
+/* Scope: TestQualified */
 
-uint8_t Test__get(const uint8_t idx) {
-    return DATA[idx];
+uint8_t TestQualified__get(const uint8_t idx) {
+    return DATAQualified[idx];
 }

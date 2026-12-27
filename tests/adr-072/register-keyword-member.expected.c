@@ -15,24 +15,25 @@
 // ADR-072 ruling 15: a register member named with a C or C++ keyword keeps
 // its cnx name; its type's C layout spells the field with the reserved cnx__
 // prefix, so the struct compiles as C and as C++.
-/* ADR-072: Ctl must sit at the offsets and widths its register declares */
-_Static_assert(offsetof(Ctl, cnx__this) == 0x00U, "Ctl.cnx__this is at 0x00");
-_Static_assert(sizeof(((Ctl*)0)->cnx__this) == 4U, "Ctl.cnx__this is 4 byte(s)");
-_Static_assert(offsetof(Ctl, cnx__template) == 0x04U, "Ctl.cnx__template is at 0x04");
-_Static_assert(sizeof(((Ctl*)0)->cnx__template) == 4U, "Ctl.cnx__template is 4 byte(s)");
-_Static_assert(offsetof(Ctl, cnx__delete) == 0x08U, "Ctl.cnx__delete is at 0x08");
-_Static_assert(sizeof(((Ctl*)0)->cnx__delete) == 4U, "Ctl.cnx__delete is 4 byte(s)");
-_Static_assert(offsetof(Ctl, cnx__auto) == 0x0CU, "Ctl.cnx__auto is at 0x0C");
-_Static_assert(sizeof(((Ctl*)0)->cnx__auto) == 4U, "Ctl.cnx__auto is 4 byte(s)");
+/* ADR-072: CtlKeyword must sit at the offsets and widths its register declares */
+_Static_assert(offsetof(CtlKeyword, cnx__this) == 0x00U, "CtlKeyword.cnx__this is at 0x00");
+_Static_assert(sizeof(((CtlKeyword*)0)->cnx__this) == 4U, "CtlKeyword.cnx__this is 4 byte(s)");
+_Static_assert(offsetof(CtlKeyword, cnx__template) == 0x04U, "CtlKeyword.cnx__template is at 0x04");
+_Static_assert(sizeof(((CtlKeyword*)0)->cnx__template) == 4U, "CtlKeyword.cnx__template is 4 byte(s)");
+_Static_assert(offsetof(CtlKeyword, cnx__delete) == 0x08U, "CtlKeyword.cnx__delete is at 0x08");
+_Static_assert(sizeof(((CtlKeyword*)0)->cnx__delete) == 4U, "CtlKeyword.cnx__delete is 4 byte(s)");
+_Static_assert(offsetof(CtlKeyword, cnx__auto) == 0x0CU, "CtlKeyword.cnx__auto is at 0x0C");
+_Static_assert(sizeof(((CtlKeyword*)0)->cnx__auto) == 4U, "CtlKeyword.cnx__auto is 4 byte(s)");
 
-uint32_t reset(Ctl* c) {
+uint32_t resetKeyword(CtlKeyword* c) {
     c->cnx__this = 0U;
     c->cnx__template = 1U;
     c->cnx__delete = 2U;
     return c->cnx__auto;
 }
 
-int main(void) {
-    const uint32_t status = reset((Ctl*)0x40000000U);
+uint32_t runKeyword(void) {
+    const uint32_t status = resetKeyword((CtlKeyword*)0x40000000U);
     CTL0__this = status;
+    return 0U;
 }

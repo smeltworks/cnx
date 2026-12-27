@@ -34,7 +34,7 @@ bool getFalse(const uint32_t x) {
     return x > 1000;
 }
 
-int main(void) {
+uint32_t runOperator(void) {
     const uint32_t a = 10U;
     const uint32_t b = 20U;
     const uint32_t c = 30U;

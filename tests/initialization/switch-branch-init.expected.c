@@ -10,25 +10,25 @@
 // test-coverage: 26-switch-branch-init
 // test-execution
 // Tests: Variable initialization in switch case branches
-uint32_t calculatePower(const Mode mode) {
+uint32_t calculatePower(const ModeSwitchBranch mode) {
     uint32_t power = 0U;
     switch (mode) {
-        case Mode__OFF: {
+        case ModeSwitchBranch__OFF: {
             const uint32_t offValue = 0U;
             power = offValue;
             break;
         }
-        case Mode__LOW: {
+        case ModeSwitchBranch__LOW: {
             const uint32_t lowValue = 10U;
             power = lowValue;
             break;
         }
-        case Mode__MEDIUM: {
+        case ModeSwitchBranch__MEDIUM: {
             const uint32_t medValue = 50U;
             power = medValue;
             break;
         }
-        case Mode__HIGH: {
+        case ModeSwitchBranch__HIGH: {
             const uint32_t highValue = 100U;
             power = highValue;
             break;
@@ -42,20 +42,20 @@ uint32_t calculatePower(const Mode mode) {
     return power;
 }
 
-int main(void) {
-    const uint32_t offPower = calculatePower(Mode__OFF);
+uint32_t runSwitchBranch(void) {
+    const uint32_t offPower = calculatePower(ModeSwitchBranch__OFF);
     if (offPower != 0) {
         return 1U;
     }
-    const uint32_t lowPower = calculatePower(Mode__LOW);
+    const uint32_t lowPower = calculatePower(ModeSwitchBranch__LOW);
     if (lowPower != 10) {
         return 2U;
     }
-    const uint32_t medPower = calculatePower(Mode__MEDIUM);
+    const uint32_t medPower = calculatePower(ModeSwitchBranch__MEDIUM);
     if (medPower != 50) {
         return 3U;
     }
-    const uint32_t highPower = calculatePower(Mode__HIGH);
+    const uint32_t highPower = calculatePower(ModeSwitchBranch__HIGH);
     if (highPower != 100) {
         return 4U;
     }

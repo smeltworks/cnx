@@ -4,7 +4,9 @@
  * Requires: C11.
  */
 
-#include "double_bits.h"
+#include "header-double-bits.test.h"
+
+#include "../../../../../../tests/bugs/issue-1668-bit-write-value/double_bits.h"
 
 // test-execution
 // #1760 review: a header `double`'s subscript was typed as an element, not as
@@ -18,7 +20,7 @@
 _Static_assert(sizeof(float) == 4, "Float bit indexing requires 32-bit float");
 _Static_assert(sizeof(double) == 8, "Float bit indexing requires 64-bit double");
 
-int main(void) {
+uint32_t runDouble(void) {
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: double* vs uint64_t*). */
     union { double f; uint64_t u; } __bits_dd;
     __bits_dd.f = dd;

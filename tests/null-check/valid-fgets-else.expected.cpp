@@ -11,12 +11,12 @@
 
 #include <string.h>
 
-char line[129] = "";
+char lineElse[129] = "";
 
 void processLine(void) {
-    const char* c_result = fgets(line, 129, stdin);
+    const char* c_result = fgets(lineElse, 129, stdin);
     if (c_result != nullptr) {
-        static_cast<void>(printf("Read: %s", line));
+        static_cast<void>(printf("Read: %s", lineElse));
     } else {
         static_cast<void>(printf("No more input\n"));
     }

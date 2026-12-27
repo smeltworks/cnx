@@ -1,7 +1,7 @@
 // test-execution
 // test-no-warnings
 // test-link: dev_impl.c
-// The cross-file form of `struct-field` (#1744): `Motor` is declared in an
+// The cross-file form of `struct-field` (#1744): `MotorMotors` is declared in an
 // included `.cnx`, so this file sees its opaque-handle field only through that
 // file's generated header.
 //
@@ -11,14 +11,14 @@
 #include "dev.h"
 #include "motors.cnx"
 
-i32 main() {
-    mut Motor m;
-    m.d <- dev_create();
+u32 runFieldCross() {
+    mut MotorMotors m;
+    m.d <- device_create();
     m.speed <- 9;
 
-    dev_poke(m.d);
-    spinMotor(m);
-    i32 pokes <- dev_pokes(m.d);
+    device_poke(m.d);
+    spinMotorMotors(m);
+    i32 pokes <- device_pokes(m.d);
     if (pokes != 2) {
         return 1;
     }

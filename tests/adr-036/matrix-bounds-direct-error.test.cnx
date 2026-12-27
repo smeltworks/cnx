@@ -7,19 +7,19 @@
 #include "matrix-lib.cnx"
 
 // NEGATIVE CONTROL -- the last valid index stays silent.
-u8 okGlobal <- libTable[3];
+u8 okGlobalBoundsDirect <- libTable[3];
 
 // E0854 -- a global initializer.
-u8 badGlobal <- libTable[4];
+u8 badGlobalBoundsDirect <- libTable[4];
 
-void f() {
+void fBoundsDirect() {
     // E0854 -- a function body.
     u8 r <- libTable[5];
     // E0854 -- a for header's initializer.
     for (u8 i <- libTable[6]; i < 1; i +<- 1) {}
 }
 
-scope Motor {
+scope MotorBoundsDirect {
     // E0854 -- a scope member initializer.
     u8 first <- libTable[7];
 
@@ -31,4 +31,4 @@ scope Motor {
     }
 }
 
-void main() {}
+void entryBoundsDirect() {}

@@ -20,7 +20,7 @@ u32 twiceFn() {
 }
 
 // Gate reopened here, with a member and a method each defined twice.
-scope Gate {
+scope GateLib {
     u32 twiceMember <- 1;
     u32 twiceMember <- 2;
 
@@ -35,10 +35,10 @@ scope Gate {
 
 // NEGATIVE CONTROL -- reopening the imported scope with a NEW member is not a
 // conflict.
-scope Gate {
+scope GateLib {
     public u32 added <- 3;
 }
 
 u32 main() {
-    return Gate.added;
+    return GateLib.added;
 }

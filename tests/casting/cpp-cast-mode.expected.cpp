@@ -9,16 +9,16 @@
 // test-coverage: 267-cpp-casts
 // test-execution
 // Tests: C++ casts are generated when cppMode is enabled (Issue #267)
-#include "cpp-cast-mode.hpp"
+#include "../../../../../tests/casting/cpp-cast-mode.hpp"
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t val = static_cast<uint32_t>(Priority__LOW);
+uint32_t runMode(void) {
+    const uint32_t val = static_cast<uint32_t>(PriorityMode__LOW);
     if (val != 1) {
         return 1U;
     }
-    const uint32_t highVal = static_cast<uint32_t>(Priority__HIGH);
+    const uint32_t highVal = static_cast<uint32_t>(PriorityMode__HIGH);
     if (highVal != 10) {
         return 2U;
     }

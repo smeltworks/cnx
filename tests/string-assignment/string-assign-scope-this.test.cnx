@@ -1,7 +1,7 @@
 // test-execution
 // test-adr: 045
 // Issue #139: Test this.member string assignment in scopes (ADR-016)
-scope Logger {
+scope LoggerAssignScope {
     public mut string<64> message <- "";
     public void setMessage() {
         this.message <- "Hello from scope";
@@ -14,19 +14,19 @@ scope Logger {
     }
 }
 
-u32 main() {
-    Logger.setMessage();
-    if (Logger.message.value_char_count != 16) {
+u32 runAssignScope() {
+    LoggerAssignScope.setMessage();
+    if (LoggerAssignScope.message.value_char_count != 16) {
         return 1;
     }
 
-    Logger.clear();
-    if (Logger.message.value_char_count != 0) {
+    LoggerAssignScope.clear();
+    if (LoggerAssignScope.message.value_char_count != 0) {
         return 2;
     }
 
-    Logger.setCustom();
-    if (Logger.message.value_char_count != 6) {
+    LoggerAssignScope.setCustom();
+    if (LoggerAssignScope.message.value_char_count != 6) {
         return 3;
     }
 

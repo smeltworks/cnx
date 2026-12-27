@@ -18,6 +18,9 @@ typedef struct SerialLength__Config {
     uint8_t version;
 } SerialLength__Config;
 
+/* Function prototypes */
+uint32_t runSerialization(void);
+
 #ifdef __cplusplus
 }
 #endif

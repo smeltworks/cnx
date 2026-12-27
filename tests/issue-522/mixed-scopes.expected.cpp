@@ -10,14 +10,14 @@
 // test-cpp-only
 // Tests: Issue #522 - Mixed cnx scopes and C++ namespaces
 // cnx scope types should appear in header, C++ namespace types should not
-#include "Lib.hpp"
+#include "../../../../../tests/issue-522/Lib.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>
 
 // cnx scope with public variable - should appear in header
-/* Scope: MyScope */
-const int32_t MyScope__scopeVar = 10;
+/* Scope: MyScopeMixed */
+const int32_t MyScopeMixed__scopeVar = 10;
 
 // C++ namespace type - should NOT appear in header
 extern const Lib::Sub::Data cppVar = { .value = 20, .active = !false };

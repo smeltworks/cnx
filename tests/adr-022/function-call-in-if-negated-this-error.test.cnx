@@ -4,7 +4,7 @@
 // This is the exact bug case from the issue report
 // MISRA C:2012 Rule 13.5 - Short-circuit evaluation may skip function calls
 
-scope ConfigStorage {
+scope ConfigStorageThis {
     bool validateConfig() {
         return true;
     }

@@ -4,22 +4,22 @@
 // takes its struct from two includes away, through a helper fires it in every context.
 // A subscript supplies no type for what sits inside the brackets, at file scope
 // and in a scope member; a bare statement supplies none in a function. Each
-// `Cfg` declaration beside them is the control, and stays silent.
+// `CfgTypes` declaration beside them is the control, and stays silent.
 #include "lib/struct-init-chain.cnx"
 
-u8[4] table <- [1, 2, 3, 4];
-Cfg control <- { word: 1, f: 0 };
-u8 atFileScope <- table[{ word: 2, f: 0 }];
+u8[4] tableStruct <- [1, 2, 3, 4];
+CfgTypes controlStruct <- { word: 1, flagBits: 0 };
+u8 atFileScopeStruct <- tableStruct[{ word: 2, flagBits: 0 }];
 
-void f() {
-    Cfg local <- { word: 3, f: 0 };
-    { word: 4, f: 0 };
+void fStruct() {
+    CfgTypes local <- { word: 3, flagBits: 0 };
+    { word: 4, flagBits: 0 };
 }
 
-scope S {
-    u8 member <- table[{ word: 5, f: 0 }];
+scope SStruct {
+    u8 member <- tableStruct[{ word: 5, flagBits: 0 }];
 
     public void method() {
-        { word: 6, f: 0 };
+        { word: 6, flagBits: 0 };
     }
 }

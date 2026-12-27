@@ -5,66 +5,66 @@
 // A call through it must shape its arguments the way a direct call to the
 // function does. It shaped them with no parameters in view at all, so a struct
 // argument went by value where the typedef takes a pointer: `h.onPeek(p)`
-// against `const Point*` is "incompatible type for argument 1" in C, while the
+// against `const PointCallbackCall*` is "incompatible type for argument 1" in C, while the
 // transpiler exited 0. C++ compiled only because its typedef takes a reference.
 //
 // Controls: a primitive argument goes by value through the typedef exactly as
 // it does in a direct call, and the direct calls themselves are unchanged.
 
-struct Point {
+struct PointCallbackCall {
     u32 x;
 }
 
-u32 peek(Point p) {
+u32 peekCallbackCall(PointCallbackCall p) {
     return p.x;
 }
 
-void poke(mut Point p) {
+void poke(mut PointCallbackCall p) {
     p.x <- p.x + 5;
 }
 
-u32 twice(u32 v) {
+u32 twiceCallbackCall(u32 v) {
     return v * 2;
 }
 
-Point shifted(Point p) {
-    Point out <- { x: p.x + 1 };
+PointCallbackCall shiftedCallbackCall(PointCallbackCall p) {
+    PointCallbackCall out <- { x: p.x + 1 };
     return out;
 }
 
-struct Handlers {
-    peek onPeek;
+struct HandlersCallbackCall {
+    peekCallbackCall onPeek;
     poke onPoke;
-    twice onTwice;
-    shifted onShift;
+    twiceCallbackCall onTwice;
+    shiftedCallbackCall onShift;
 }
 
 // The defect, through a parameter of the callback type.
-u32 peekVia(peek cb, Point p) {
+u32 peekVia(peekCallbackCall cb, PointCallbackCall p) {
     return cb(p);
 }
 
 // #1561: a local struct through a parameter of the callback type takes its
 // address, as a direct call does -- the other argument form of the defect.
-u32 peekLocalVia(peek cb) {
-    Point local <- { x: 30 };
+u32 peekLocalVia(peekCallbackCall cb) {
+    PointCallbackCall local <- { x: 30 };
     return cb(local);
 }
 
 // #1561 control: a primitive through a parameter of the callback type stays
 // by value, so a fix that takes the address of every argument fails here.
-u32 twiceVia(twice cb, u32 v) {
+u32 twiceVia(twiceCallbackCall cb, u32 v) {
     return cb(v);
 }
 
-i32 main() {
-    mut Handlers h;
-    h.onPeek <- peek;
+u32 runCallbackCall() {
+    mut HandlersCallbackCall h;
+    h.onPeek <- peekCallbackCall;
     h.onPoke <- poke;
-    h.onTwice <- twice;
-    h.onShift <- shifted;
+    h.onTwice <- twiceCallbackCall;
+    h.onShift <- shiftedCallbackCall;
 
-    mut Point p <- { x: 7 };
+    mut PointCallbackCall p <- { x: 7 };
 
     // The defect: a struct argument through a struct field.
     u32 viaField <- h.onPeek(p);
@@ -80,14 +80,14 @@ i32 main() {
     }
 
     // Through a local of the callback type.
-    peek local <- peek;
+    peekCallbackCall local <- peekCallbackCall;
     u32 viaLocal <- local(p);
     if (viaLocal != 12) {
         return 3;
     }
 
     // Through a parameter of the callback type.
-    u32 viaParam <- peekVia(peek, p);
+    u32 viaParam <- peekVia(peekCallbackCall, p);
     if (viaParam != 12) {
         return 4;
     }
@@ -105,22 +105,22 @@ i32 main() {
     if (viaTwice != 42) {
         return 6;
     }
-    u32 direct <- twice(n);
+    u32 direct <- twiceCallbackCall(n);
     if (direct != 42) {
         return 7;
     }
 
     // Control: the direct call to the struct function is unchanged.
-    u32 directPeek <- peek(p);
+    u32 directPeek <- peekCallbackCall(p);
     if (directPeek != 12) {
         return 8;
     }
 
-    u32 viaParamLocal <- peekLocalVia(peek);
+    u32 viaParamLocal <- peekLocalVia(peekCallbackCall);
     if (viaParamLocal != 30) {
         return 9;
     }
-    u32 viaParamScalar <- twiceVia(twice, n);
+    u32 viaParamScalar <- twiceVia(twiceCallbackCall, n);
     if (viaParamScalar != 42) {
         return 10;
     }

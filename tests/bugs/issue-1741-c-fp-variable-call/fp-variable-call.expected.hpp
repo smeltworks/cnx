@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-float scaled(const uint32_t i);
+float scaledFp(const uint32_t i);
+uint32_t runFp(void);
 
 #ifdef __cplusplus
 }

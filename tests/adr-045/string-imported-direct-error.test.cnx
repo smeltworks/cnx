@@ -4,7 +4,7 @@
 // global-variable and top-level-function contexts.
 //
 // The destination's capacity is in this file and the SOURCE's is not. A check
-// reading only this file finds no capacity for `wideShared`, and an unknown
+// reading only this file finds no capacity for `wideSharedString`, and an unknown
 // capacity never rejects -- so the rule would go quiet across an include.
 
 #include "string-declarations.cnx"
@@ -13,14 +13,14 @@
 // rule and needs no imported capacity, so `string-imported-global-error`
 // asserts it (#1991). The capacity rule below needs a function to be reachable.
 
-u32 main() {
+u32 entryStringDirect() {
     // NEGATIVE CONTROL -- a destination wide enough for the imported source.
     // Only reachable inside a function, for the reason above. If the capacity
     // did not cross the include boundary this would be unresolvable and the
     // assertion below would go silent with it.
-    string<16> okSameWidth <- wideShared;
+    string<16> okSameWidth <- wideSharedString;
 
     // ASSERTION -- the capacity rule (E0864) against an imported source.
-    string<8> narrowLocal <- wideShared;
+    string<8> narrowLocal <- wideSharedString;
     return 0;
 }

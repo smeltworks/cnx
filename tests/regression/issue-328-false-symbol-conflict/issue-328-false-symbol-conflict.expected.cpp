@@ -17,31 +17,31 @@
 //
 // The transpiler should NOT report a conflict because Display/AppData.hpp was generated
 // from Display/AppData.cnx and contains the generated-by-cnx banner.
-#include "SomeModule.hpp"
-#include <Display/AppData.hpp>
+#include "../../../../../../tests/regression/issue-328-false-symbol-conflict/SomeModule.hpp"
+#include <regression/issue-328-false-symbol-conflict/Display/AppData.hpp>
 
 #include <stdint.h>
 
 // Use the struct from the included .cnx file
-AppData sensorData = {};
+AppData sensorDataFalse = {};
 
-int main(void) {
-    sensorData.humidity = 65.5;
-    sensorData.temperature = 22.3;
-    const int32_t valid = SomeModule::validateHumidity(sensorData.humidity);
+uint32_t runFalse(void) {
+    sensorDataFalse.humidity = 65.5;
+    sensorDataFalse.temperature = 22.3;
+    const int32_t valid = SomeModule::validateHumidity(sensorDataFalse.humidity);
     if (valid != 1) {
         return 1U;
     }
-    if (sensorData.humidity < 65.0) {
+    if (sensorDataFalse.humidity < 65.0) {
         return 2U;
     }
-    if (sensorData.humidity > 66.0) {
+    if (sensorDataFalse.humidity > 66.0) {
         return 3U;
     }
-    if (sensorData.temperature < 22.0) {
+    if (sensorDataFalse.temperature < 22.0) {
         return 4U;
     }
-    if (sensorData.temperature > 23.0) {
+    if (sensorDataFalse.temperature > 23.0) {
         return 5U;
     }
     return 0U;

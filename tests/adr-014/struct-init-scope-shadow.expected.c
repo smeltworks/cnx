@@ -10,32 +10,32 @@
 // test-adr: 014
 // A struct initializer builds the struct its position holds: an assignment's
 // target and a parameter name a struct already, which a scope's own struct
-// of the same name does not replace. `global.shared <- { x: 1, z: 2 }` and
-// `keep({ x: 1, z: 2 })` were E0963 against the scope's `Point`, which
+// of the same name does not replace. `global.sharedScope <- { x: 1, z: 2 }` and
+// `keepScope({ x: 1, z: 2 })` were E0963 against the scope's `PointScope`, which
 // declares only `a`.
-Point shared = {0};
+PointScope sharedScope = {0};
 
-/* Scope: S */
+/* Scope: SScope */
 
-typedef struct S__Point {
+typedef struct SScope__PointScope {
     uint8_t a;
-} S__Point;
+} SScope__PointScope;
 
-void S__store(void) {
-    shared = (Point){ .x = 1U, .z = 2U };
-    const S__Point own = { .a = 3U };
-    shared.z = own.a;
+void SScope__store(void) {
+    sharedScope = (PointScope){ .x = 1U, .z = 2U };
+    const SScope__PointScope own = { .a = 3U };
+    sharedScope.z = own.a;
 }
 
-void keep(const Point* p) {
+void keepScope(const PointScope* p) {
 }
 
-/* Scope: R */
+/* Scope: RScope */
 
-typedef struct R__Point {
+typedef struct RScope__PointScope {
     uint8_t a;
-} R__Point;
+} RScope__PointScope;
 
-void R__call(void) {
-    keep(&(Point){ .x = 1U, .z = 2U });
+void RScope__call(void) {
+    keepScope(&(PointScope){ .x = 1U, .z = 2U });
 }

@@ -1,7 +1,7 @@
 // test-error
 // ADR-030: Error - calling undefined method via this.
 // Tests: calling this.method() where method doesn't exist in scope produces error
-scope Test {
+scope TestThisMethod {
     void helper() {
         u32 x <- 1;
     }
@@ -11,6 +11,6 @@ scope Test {
     }
 }
 
-void main() {
-    Test.callsUndefined();
+void entryThisMethod() {
+    TestThisMethod.callsUndefined();
 }

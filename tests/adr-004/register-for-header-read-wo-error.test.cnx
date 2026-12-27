@@ -8,26 +8,26 @@
 // of a `wo` member there returns nothing meaningful just as it would in the
 // loop's body.
 
-register LoopBlock {
+register LoopBlockFor {
     0x00 rw u32 CTRL,
     0x04 ro u32 STATUS,
     0x08 wo u32 COMMAND,
 }
 
-LoopBlock LOOP_REG(0x40000000);
+LoopBlockFor LOOP_REG(0x40000000);
 
 // NEGATIVE CONTROL -- the same `for` header reading the rw and ro members.
-void okReads() {
+void okReadsFor() {
     for (mut u32 i <- LOOP_REG.CTRL; i < 3; i <- i + 1) {}
     for (mut u32 j <- LOOP_REG.STATUS; j < 3; j <- j + 1) {}
 }
 
 // ASSERTION 1 -- a `for` header in a top-level function.
-void main() {
+void entryFor() {
     for (mut u32 i <- LOOP_REG.COMMAND; i < 3; i <- i + 1) {}
 }
 
-scope Board {
+scope BoardFor {
     // ASSERTION 2 -- a `for` header in a scope method.
     public void scan() {
         for (mut u32 i <- global.LOOP_REG.COMMAND; i < 3; i <- i + 1) {}

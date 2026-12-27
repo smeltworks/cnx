@@ -4,12 +4,12 @@
 // file scope, which always reported E0886 at the use. A mutation that loses
 // only scope-declared struct fields must leave this green.
 
-struct Cfg {
+struct CfgTop {
     u8[4] data;
 }
 
-scope S {
-    Cfg cfg <- { data: [0*] };
+scope STop {
+    CfgTop cfg <- { data: [0*] };
 
     public u32 n() {
         return this.cfg.data.length;

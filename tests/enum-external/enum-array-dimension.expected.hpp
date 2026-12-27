@@ -14,7 +14,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t DATA[3];
+extern const uint8_t DATAArrayDimension[3];
+
+/* Function prototypes */
+uint32_t runArrayDimension(void);
 
 #ifdef __cplusplus
 }

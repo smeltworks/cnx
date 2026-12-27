@@ -33,7 +33,7 @@ int8_t negateConstI8(const int8_t value) {
     return cnx_clamp_sub_i8(0, value);
 }
 
-int main(void) {
+uint32_t runI8Parameter(void) {
     const int8_t result = readConstI8(100);
     if (result != 100) {
         return 1U;

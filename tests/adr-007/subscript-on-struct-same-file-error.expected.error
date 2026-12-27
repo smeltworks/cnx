@@ -1,10 +1,10 @@
-16:17 error[E0925]: Subscript 'pair[0]' is not valid on a struct: 'pair' is a 'Pair'
+16:21 error[E0925]: Subscript 'pairFile[0]' is not valid on a struct: 'pairFile' is a 'PairFile'
        help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
-20:21 error[E0925]: Subscript 'pair[0, 8]' is not valid on a struct: 'pair' is a 'Pair'
+20:21 error[E0925]: Subscript 'pairFile[0, 8]' is not valid on a struct: 'pairFile' is a 'PairFile'
        help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
-24:8 error[E0925]: Subscript 'pairs[1][0]' is not valid on a struct: 'pairs[1]' is a 'Pair'
+24:8 error[E0925]: Subscript 'pairsFile[1][0]' is not valid on a struct: 'pairsFile[1]' is a 'PairFile'
        help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
-30:14 error[E0925]: Subscript 'pairs[0][0]' is not valid on a struct: 'pairs[0]' is a 'Pair'
+30:14 error[E0925]: Subscript 'pairsFile[0][0]' is not valid on a struct: 'pairsFile[0]' is a 'PairFile'
        help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
-31:21 error[E0925]: Subscript 'pair[0]' is not valid on a struct: 'pair' is a 'Pair'
+31:21 error[E0925]: Subscript 'pairFile[0]' is not valid on a struct: 'pairFile' is a 'PairFile'
        help: ADR-007: a struct's members are named, not indexed. Use one of its fields.

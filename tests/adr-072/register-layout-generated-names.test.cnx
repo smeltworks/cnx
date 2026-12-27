@@ -5,7 +5,7 @@
 // groups carry `__`, which ADR-063 keeps out of a cnx name, so a member
 // spelled like one of them never collides with it.
 
-register Odd {
+register OddGenerated {
     0x00 rw u8 A,
     0x04 rw u8 RESERVED_0x01,
     0x08 {
@@ -15,14 +15,15 @@ register Odd {
     0x0C rw u8 AT_0x08,
 }
 
-Odd ODD0(0x40003000);
+OddGenerated ODD0Generated(0x40003000);
 
-void touch(Odd o) {
+void touchGenerated(OddGenerated o) {
     o.RESERVED_0x01 <- 1;
     o.B <- 2;
     o.AT_0x08 <- 3;
 }
 
-void main() {
-    touch(ODD0);
+u32 runGenerated() {
+    touchGenerated(ODD0Generated);
+    return 0;
 }

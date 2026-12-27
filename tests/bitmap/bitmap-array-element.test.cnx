@@ -2,7 +2,7 @@
 // Tests: Bitmap field access on array elements
 // Validates that arr[i].field generates correct RMW bit manipulation
 // Issue #201: Bitmap array element field access generates invalid C
-bitmap8 StatusFlags {
+bitmap8 StatusFlagsElement {
     active, // bit 0 (1 bit)
     ready, // bit 1 (1 bit)
     error, // bit 2 (1 bit)
@@ -10,9 +10,9 @@ bitmap8 StatusFlags {
     priority[2] // bits 6-7 (2 bits)
 }
 
-u32 main() {
+u32 runElement() {
     // Create array of bitmap type with fill syntax
-    mut StatusFlags[4] arr <- [0*];
+    mut StatusFlagsElement[4] arr <- [0*];
 
     // Test 1: Set single-bit field on array element
     arr[0].active <- true;

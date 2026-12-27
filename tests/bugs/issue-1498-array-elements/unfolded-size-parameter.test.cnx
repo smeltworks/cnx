@@ -5,21 +5,21 @@
 // (`tests/bugs/issue-1209-string-array-return/macro-size-copy-error`).
 #include "sizes.h"
 
-u8 first(u8[N] buffer) {
+u8 firstUnfolded(u8[N] buffer) {
     return buffer[0];
 }
 
-u8 second(u8[4] buffer) {
+u8 secondUnfolded(u8[4] buffer) {
     return buffer[1];
 }
 
-u32 main() {
+u32 runUnfolded() {
     u8[4] folded <- [7, 8, 9, 10];
     u8[N] unfolded <- [3, 4, 5, 6];
     // A folded size for an unfolded parameter, and an unfolded size for a
     // folded one
-    u8 a <- first(folded);
-    u8 b <- second(unfolded);
+    u8 a <- firstUnfolded(folded);
+    u8 b <- secondUnfolded(unfolded);
     if (a != 7) {
         return 1;
     }

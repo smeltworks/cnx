@@ -14,7 +14,7 @@
 // pointers has the type its header gives it, for a local, a scope's member
 // and a header's variable, and whatever the index is. An element takes a
 // cnx function of its type.
-#include "decoders.h"
+#include "../../../../../../tests/bugs/issue-header-member-array-of-functions/decoders.h"
 
 #include <stdint.h>
 
@@ -36,25 +36,25 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-uint32_t triple(const uint32_t raw) {
+uint32_t tripleCa(const uint32_t raw) {
     return cnx_clamp_mul_u32(raw, 3U);
 }
 
-/* Scope: Panel */
-static uint32_t Panel__total = 0U;
+/* Scope: PanelCa */
+static uint32_t PanelCa__total = 0U;
 
-uint32_t Panel__sum(const decoder_t& decoder, const uint32_t raw) {
-    Panel__total = 0U;
+uint32_t PanelCa__sum(const decoder_t& decoder, const uint32_t raw) {
+    PanelCa__total = 0U;
     for (uint32_t index = 0U; index < 2; index = cnx_clamp_add_u32(index, 1U)) {
         if (decoder.decode[index] != nullptr) {
-            Panel__total = cnx_clamp_add_u32(Panel__total, decoder.decode[index](raw));
+            PanelCa__total = cnx_clamp_add_u32(PanelCa__total, decoder.decode[index](raw));
         }
     }
-    return Panel__total;
+    return PanelCa__total;
 }
 
-int main(void) {
-    decoder_t decoder = { .decode = {decode_twice, triple}, .named = {triple, decode_next}, .grid = {{decode_next, decode_next, decode_next}, {decode_twice, decode_twice, decode_twice}}, .count = 2U };
+uint32_t runCa(void) {
+    decoder_t decoder = { .decode = {decode_twice, tripleCa}, .named = {tripleCa, decode_next}, .grid = {{decode_next, decode_next, decode_next}, {decode_twice, decode_twice, decode_twice}}, .count = 2U };
     if (decoder.decode[1U] != nullptr) {
         const uint32_t second = decoder.decode[1U](5U);
         if (second != 15) {
@@ -73,8 +73,8 @@ int main(void) {
             return 3U;
         }
     }
-    decoder.decode[0] = triple;
-    const uint32_t summed = Panel__sum(decoder, 2U);
+    decoder.decode[0] = tripleCa;
+    const uint32_t summed = PanelCa__sum(decoder, 2U);
     if (summed != 12) {
         return 4U;
     }

@@ -4,51 +4,51 @@
 // member of its spelling (ADR-057). Reading each of these stopped the
 // transpiler with an internal error.
 
-enum Kind {
-    limit,
+enum KindNameRead {
+    limitNameRead,
     local,
-    total,
+    totalNameRead,
     count,
     point,
     index,
     bytes,
-    Panel,
-    helper,
-    Color,
-    Slot
+    PanelNameRead,
+    helperNameRead,
+    ColorNameRead,
+    SlotNameRead
 }
 
-enum Color {
+enum ColorNameRead {
     RED,
     GREEN
 }
 
-struct Slot {
+struct SlotNameRead {
     u32 value;
 }
 
-mut u32 total <- 3;
-u32 limit <- 4;
+mut u32 totalNameRead <- 3;
+u32 limitNameRead <- 4;
 
-u32 helper(u32 count) {
+u32 helperNameRead(u32 count) {
     return count + 1;
 }
 
-scope Panel {
+scope PanelNameRead {
     public mut u32 presses <- 5;
     mut u32 count <- 6;
 
     public u32 sum(u32 local) {
         u32 point <- 1;
         count <- count + 1;
-        return local + point + count + total;
+        return local + point + count + totalNameRead;
     }
 }
 
 // A const names its value as a case label too
 u32 labelOf(u32 number) {
     switch (number) {
-        case limit {
+        case limitNameRead {
             return 2;
         }
         default {
@@ -57,7 +57,7 @@ u32 labelOf(u32 number) {
     }
 }
 
-u32 main() {
+u32 runNameRead() {
     u32 local <- 1;
     if (local != 1) {
         return 1;
@@ -67,12 +67,12 @@ u32 main() {
         return 2;
     }
 
-    total <- total + 1;
-    if (total != 4) {
+    totalNameRead <- totalNameRead + 1;
+    if (totalNameRead != 4) {
         return 3;
     }
 
-    Slot point <- { value: 7 };
+    SlotNameRead point <- { value: 7 };
     if (point.value != 7) {
         return 4;
     }
@@ -90,36 +90,36 @@ u32 main() {
         return 6;
     }
 
-    if (Panel.presses != 5) {
+    if (PanelNameRead.presses != 5) {
         return 7;
     }
-    u32 sum <- Panel.sum(local);
+    u32 sum <- PanelNameRead.sum(local);
     if (sum != 13) {
         return 8;
     }
 
-    u32 helped <- helper(local);
+    u32 helped <- helperNameRead(local);
     if (helped != 2) {
         return 9;
     }
-    helper held <- helper;
+    helperNameRead held <- helperNameRead;
     u32 called <- held(2);
     if (called != 3) {
         return 10;
     }
 
-    Color color <- Color.GREEN;
-    if (color != Color.GREEN) {
+    ColorNameRead color <- ColorNameRead.GREEN;
+    if (color != ColorNameRead.GREEN) {
         return 11;
     }
-    u32 size <- Slot.type_byte_length;
+    u32 size <- SlotNameRead.type_byte_length;
     if (size != 4) {
         return 12;
     }
 
     // Unchanged: a bare member where an enum's type is expected
-    Kind kind <- index;
-    if (kind != Kind.index) {
+    KindNameRead kind <- index;
+    if (kind != KindNameRead.index) {
         return 13;
     }
 

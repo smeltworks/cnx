@@ -8,21 +8,21 @@
 
 f32 ZF <- 0.0f32;
 
-f32 single(f32 k) {
+f32 singleSuffixed(f32 k) {
     f32 a <- k / 0.0f32;
     f32 b <- k / ZF;
     f32 c <- k / 2.0f32;
     return a + b + c;
 }
 
-f64 wide(f64 k) {
+f64 wideSuffixed(f64 k) {
     f64 a <- k / 0.0f64;
     f64 b <- k / 0e0f64;
     f64 c <- k / 1e0f64;
     return a + b + c;
 }
 
-i32 negated(i32 k) {
+i32 negatedSuffixed(i32 k) {
     i32 x <- k / -0;
     return x;
 }

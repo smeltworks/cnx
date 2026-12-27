@@ -1,13 +1,13 @@
 // test-execution
 // ADR-014: Struct member access
 // Tests: reading and writing struct members
-struct Point {
+struct PointStructAccess {
     i32 x;
     i32 y;
 }
 
-u32 main() {
-    mut Point p <- { x: 10, y: 20 };
+u32 runStructAccess() {
+    mut PointStructAccess p <- { x: 10, y: 20 };
 
     // Test initial values
     if (p.x != 10) {

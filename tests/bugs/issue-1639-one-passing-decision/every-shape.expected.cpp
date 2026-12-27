@@ -14,7 +14,7 @@
 // all read one 2.2 decision per parameter. Decided apart, the signature and
 // the prototype could disagree, and gcc rejects that pair as conflicting
 // types -- so this file fails to compile, in C and in C++, if they diverge.
-#include "lib/passing-types.h"
+#include "../../../../../../tests/bugs/issue-1639-one-passing-decision/lib/passing-types.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -39,7 +39,7 @@ uint32_t readScalar(const uint32_t n) {
 }
 
 // a `mut` scalar: by pointer
-void bump(uint32_t& n) {
+void bumpEveryShape(uint32_t& n) {
     n = cnx_clamp_add_u32(n, 1U);
 }
 
@@ -50,14 +50,14 @@ uint32_t readFloat(const float x) {
     return 0U;
 }
 
-uint32_t readMode(const Mode m) {
-    if (m == Mode__ON) {
+uint32_t readModeEveryShape(const ModeEveryShape m) {
+    if (m == ModeEveryShape__ON) {
         return 1U;
     }
     return 0U;
 }
 
-uint32_t readFlag(const bool f) {
+uint32_t readFlagEveryShape(const bool f) {
     if (f == true) {
         return 1U;
     }
@@ -65,29 +65,29 @@ uint32_t readFlag(const bool f) {
 }
 
 // a struct: by pointer, read-only or `mut`
-uint32_t sumPair(const Pair& p) {
+uint32_t sumPair(const PairEveryShape& p) {
     return cnx_clamp_add_u32(p.a, p.b);
 }
 
-void setPair(Pair& p) {
+void setPair(PairEveryShape& p) {
     p.a = 7U;
 }
 
-uint32_t lengthOf(const char* s) {
+uint32_t lengthOfEveryShape(const char* s) {
     return (uint32_t) strlen(s);
 }
 
-uint32_t firstOf(const uint8_t arr[4]) {
+uint32_t firstOfEveryShape(const uint8_t arr[4]) {
     return arr[0U];
 }
 
 // an external typedef: by value
-uint32_t readTicks(const ticks_t t) {
+uint32_t readTicksEveryShape(const ticks_t t) {
     return cnx_clamp_add_u32(t, 2U);
 }
 
 // ADR-029: a callback-typed parameter is a function pointer, by value
-uint32_t apply(readScalar_fp f, const uint32_t n) {
+uint32_t applyEveryShape(readScalar_fp f, const uint32_t n) {
     return f(n);
 }
 
@@ -96,14 +96,14 @@ uint32_t onPoint(const CPt p) {
     return cnx_clamp_add_u32(p.x, p.y);
 }
 
-int main(void) {
+uint32_t runEveryShape(void) {
     set_cpt_cb(onPoint);
     const uint32_t r1 = readScalar(4U);
     if (r1 != 5) {
         return 1U;
     }
     uint32_t k = 1U;
-    bump(k);
+    bumpEveryShape(k);
     if (k != 2) {
         return 2U;
     }
@@ -111,15 +111,15 @@ int main(void) {
     if (r2 != 1) {
         return 3U;
     }
-    const uint32_t r3 = readMode(Mode__ON);
+    const uint32_t r3 = readModeEveryShape(ModeEveryShape__ON);
     if (r3 != 1) {
         return 4U;
     }
-    const uint32_t r4 = readFlag(!false);
+    const uint32_t r4 = readFlagEveryShape(!false);
     if (r4 != 1) {
         return 5U;
     }
-    Pair p = { .a = 1U, .b = 2U };
+    PairEveryShape p = { .a = 1U, .b = 2U };
     const uint32_t r5 = sumPair(p);
     if (r5 != 3) {
         return 6U;
@@ -129,21 +129,21 @@ int main(void) {
         return 7U;
     }
     const char s[17] = "hello";
-    const uint32_t r6 = lengthOf(s);
+    const uint32_t r6 = lengthOfEveryShape(s);
     if (r6 != 5) {
         return 8U;
     }
     const uint8_t arr[4] = {9U, 8U, 7U, 6U};
-    const uint32_t r7 = firstOf(arr);
+    const uint32_t r7 = firstOfEveryShape(arr);
     if (r7 != 9) {
         return 9U;
     }
     const ticks_t t = 3U;
-    const uint32_t r8 = readTicks(t);
+    const uint32_t r8 = readTicksEveryShape(t);
     if (r8 != 5) {
         return 10U;
     }
-    const uint32_t r9 = apply(readScalar, 9U);
+    const uint32_t r9 = applyEveryShape(readScalar, 9U);
     if (r9 != 10) {
         return 11U;
     }

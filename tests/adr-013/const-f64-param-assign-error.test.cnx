@@ -5,14 +5,14 @@
 
 // NEGATIVE CONTROL -- a mutable sibling assigned and passed the same way
 // the const one is; only the const target below is reported.
-mut u8 ctlMutable <- 0;
-void ctlTake(mut u8 v) {
+mut u8 ctlMutableF64Param <- 0;
+void ctlTakeF64Param(mut u8 v) {
     v <- 1;
 }
-void ctlAssign() {
-    ctlMutable <- 1;
-    ctlMutable +<- 1;
-    ctlTake(ctlMutable);
+void ctlAssignF64Param() {
+    ctlMutableF64Param <- 1;
+    ctlMutableF64Param +<- 1;
+    ctlTakeF64Param(ctlMutableF64Param);
 }
 void setRatio(f64 ratio) {
     ratio <- 0.0; // ERROR: cannot assign to const parameter

@@ -10,7 +10,7 @@ enum EHex {
     LONE <- 0x20
 }
 
-u32 main() {
+u32 runValues() {
     if ((u32)EHex.SUM != 17) {
         return 1;
     }

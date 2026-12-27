@@ -12,19 +12,19 @@
 // bitmap-operation-overflow-error.
 // NEGATIVE CONTROL: `0x8000 * BIG_A` at run time fits, so HIGH holds 0x8000.
 
-bitmap32 Word {
+bitmap32 WordMacroWidth {
     LOW[16],
     HIGH[16]
 }
 
-u32 scaled(u32 start) {
-    mut Word w <- start;
+u32 scaledMacroWidth(u32 start) {
+    mut WordMacroWidth w <- start;
     w *<- BIG_A;
     return w;
 }
 
-u32 main() {
-    Word fits <- BIG_A * 3;
+u32 runMacroWidth() {
+    WordMacroWidth fits <- BIG_A * 3;
     if (fits.HIGH != 3) {
         return 1;
     }
@@ -32,12 +32,12 @@ u32 main() {
         return 2;
     }
     // 0x10000 * 0x10000 at run time saturates at the bitmap's width
-    u32 saturated <- scaled(0x10000);
+    u32 saturated <- scaledMacroWidth(0x10000);
     if (saturated != 0xFFFFFFFF) {
         return 3;
     }
     // NEGATIVE CONTROL
-    u32 exact <- scaled(0x8000);
+    u32 exact <- scaledMacroWidth(0x8000);
     if (exact != 0x80000000) {
         return 4;
     }

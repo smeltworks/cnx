@@ -6,12 +6,17 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern char result[17];
+extern char resultAssignFor[17];
+
+/* Function prototypes */
+uint32_t runAssignFor(void);
 
 #ifdef __cplusplus
 }

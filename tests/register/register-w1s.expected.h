@@ -13,21 +13,22 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: GPIO @ 0x40000000U */
-#define GPIO__DR (*(volatile uint32_t*)(0x40000000U))
-#define GPIO__DR_SET (*(volatile uint32_t*)(0x40000084U))
-#define GPIO__DR_CLEAR (*(volatile uint32_t*)(0x40000088U))
-#define GPIO__DR_TOGGLE (*(volatile uint32_t*)(0x4000008CU))
+/* Register: GPIOW1s @ 0x40000000U */
+#define GPIOW1s__DR (*(volatile uint32_t*)(0x40000000U))
+#define GPIOW1s__DR_SET (*(volatile uint32_t*)(0x40000084U))
+#define GPIOW1s__DR_CLEAR (*(volatile uint32_t*)(0x40000088U))
+#define GPIOW1s__DR_TOGGLE (*(volatile uint32_t*)(0x4000008CU))
 
-/* Register: CTRL @ 0x40001000U */
-#define CTRL__ENABLE (*(volatile uint32_t*)(0x40001000U))
-#define CTRL__FLAGS (*(volatile uint32_t*)(0x40001004U))
+/* Register: CTRLW1s @ 0x40001000U */
+#define CTRLW1s__ENABLE (*(volatile uint32_t*)(0x40001000U))
+#define CTRLW1s__FLAGS (*(volatile uint32_t*)(0x40001004U))
 
 /* Function prototypes */
 void setGpioBit(const uint8_t pin);
 void setGpioMask(const uint32_t mask);
 void enableFeature(const uint8_t feature);
 void setFlags(const uint32_t flagMask);
+void entryW1s(void);
 
 #ifdef __cplusplus
 }

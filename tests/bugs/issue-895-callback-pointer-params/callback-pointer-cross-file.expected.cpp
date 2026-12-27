@@ -5,23 +5,25 @@
  * GNU/Clang extensions: compound literals in C++, designated initializers in C++.
  */
 
+#include "callback-pointer-cross-file.test.hpp"
+
 // test-execution
 // Issue #2140 review: the pointer decision is read from the typedef the callee
 // is wired to, even where the wiring is in an included file: a direct call
 // from the includer passes a variable and a struct literal by address.
-#include "struct-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/struct-cb.h"
 #include "struct-cb-lib.hpp"
 
 #include <stdint.h>
 
-int main(void) {
-    wireLib();
+uint32_t runCallbackCross(void) {
+    wireLibCb();
     const CPt a = { .x = 1U, .y = 2U };
-    const uint32_t v = libHandler(&a);
+    const uint32_t v = libHandlerCb(&a);
     if (v != 3) {
         return 1U;
     }
-    const uint32_t w = libHandler(&static_cast<const CPt&>((CPt){ .x = 3U, .y = 4U }));
+    const uint32_t w = libHandlerCb(&static_cast<const CPt&>((CPt){ .x = 3U, .y = 4U }));
     if (w != 7) {
         return 2U;
     }

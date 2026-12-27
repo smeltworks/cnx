@@ -2,4 +2,4 @@
 // header cannot declare (ADR-030). It still declares something public.
 #include "template-stubs.h"
 
-Buffer<256, 16> exportedBuffer;
+Buffer<256, 16> exportedBufferTemplate;

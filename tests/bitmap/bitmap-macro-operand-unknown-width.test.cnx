@@ -14,40 +14,40 @@
 // is: (2^64 - 7) / 3 ends in the byte 0x53.
 // NEGATIVE CONTROL: a literal operand is converted as before.
 
-bitmap32 Word {
+bitmap32 WordUnknown {
     LOW[16],
     HIGH[16]
 }
 
-bitmap8 Byte {
+bitmap8 ByteUnknown {
     LOW[4],
     HIGH[4]
 }
 
-u8 atRunTime(u8 value) {
+u8 atRunTimeUnknown(u8 value) {
     return value;
 }
 
-u32 main() {
-    Word top <- CAST_ONE << 31;
+u32 runUnknown() {
+    WordUnknown top <- CAST_ONE << 31;
     if (top.HIGH != 0x8000) {
         return 1;
     }
-    Byte product <- CAST_BIG * 4;
+    ByteUnknown product <- CAST_BIG * 4;
     if (product != 0) {
         return 2;
     }
-    Byte quotient <- CAST_NEGATIVE / 3;
+    ByteUnknown quotient <- CAST_NEGATIVE / 3;
     if (quotient != 0x53) {
         return 3;
     }
-    mut Byte scaled <- atRunTime(2);
+    mut ByteUnknown scaled <- atRunTimeUnknown(2);
     scaled <- scaled * CAST_BIG;
     if (scaled != 0) {
         return 4;
     }
     // NEGATIVE CONTROL
-    Byte literal <- atRunTime(3) * 5;
+    ByteUnknown literal <- atRunTimeUnknown(3) * 5;
     if (literal != 0x0F) {
         return 5;
     }

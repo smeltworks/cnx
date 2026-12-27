@@ -10,16 +10,16 @@
 // test-execution
 // #1538: each scope folds an array dimension with its OWN const. Two sibling
 // scopes declaring `N` shared one bare key, the last written won, and
-// `Small.t` was sized by `Big.N`. Declared Small first: it emitted [10].
-/* Scope: Small */
-const uint8_t Small__N = 2U;
-const uint8_t Small__t[2] = {0};
+// `SmallSmallFirst.t` was sized by `BigSmallFirst.N`. Declared Small first: it emitted [10].
+/* Scope: SmallSmallFirst */
+const uint8_t SmallSmallFirst__N = 2U;
+const uint8_t SmallSmallFirst__t[2] = {0};
 
-/* Scope: Big */
-const uint8_t Big__N = 10U;
-const uint8_t Big__b[10] = {0};
+/* Scope: BigSmallFirst */
+const uint8_t BigSmallFirst__N = 10U;
+const uint8_t BigSmallFirst__b[10] = {0};
 
-int main(void) {
+uint32_t runSmallFirst(void) {
     const uint32_t small = 2;
     if (small != 2) {
         return 1U;

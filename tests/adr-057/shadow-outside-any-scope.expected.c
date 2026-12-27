@@ -30,34 +30,34 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // all -- the rule's behaviour outside a scope was untested, not merely
 // unobservable. A local that shadows a file-scope name must still be renamed
 // here, where the middle resolution step does not exist.
-const uint32_t counter = 100U;
+const uint32_t counterOutside = 100U;
 
-const uint32_t limit = 7U;
+const uint32_t limitOutside = 7U;
 
-uint32_t doubled(const uint32_t v) {
+uint32_t doubledOutside(const uint32_t v) {
     return cnx_clamp_add_u32(v, v);
 }
 
-int main(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `counter` emitted as `main__counter` (a plain `counter` would hide the file-scope `counter` for the rest of its scope, so `global.counter` would reach the local). */
-    uint32_t main__counter = 1U;
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `limit` emitted as `main__limit` (a plain `limit` would hide the file-scope `limit` for the rest of its scope, so `global.limit` would reach the local). */
-    const uint32_t main__limit = 2U;
-    main__counter = cnx_clamp_add_u32(main__counter, main__limit);
-    const uint32_t viaCall = doubled(main__counter);
-    if (main__counter != 3) {
+uint32_t runOutside(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `counterOutside` emitted as `runOutside__counterOutside` (a plain `counterOutside` would hide the file-scope `counterOutside` for the rest of its scope, so `global.counterOutside` would reach the local). */
+    uint32_t runOutside__counterOutside = 1U;
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `limitOutside` emitted as `runOutside__limitOutside` (a plain `limitOutside` would hide the file-scope `limitOutside` for the rest of its scope, so `global.limitOutside` would reach the local). */
+    const uint32_t runOutside__limitOutside = 2U;
+    runOutside__counterOutside = cnx_clamp_add_u32(runOutside__counterOutside, runOutside__limitOutside);
+    const uint32_t viaCall = doubledOutside(runOutside__counterOutside);
+    if (runOutside__counterOutside != 3) {
         return 1U;
     }
-    if (main__limit != 2) {
+    if (runOutside__limitOutside != 2) {
         return 2U;
     }
     if (viaCall != 6) {
         return 3U;
     }
-    if (counter != 100) {
+    if (counterOutside != 100) {
         return 4U;
     }
-    if (limit != 7) {
+    if (limitOutside != 7) {
         return 5U;
     }
     return 0U;

@@ -4,11 +4,11 @@
 
 #include "adr-030-lib.cnx"
 
-NopeGlobal g;
+NopeGlobal gE0426;
 // NEGATIVE CONTROL: LibKnown is defined, so its uses below never fire E0426.
-LibKnown knownGlobal <- { x: 0 };
+LibKnown knownGlobalE0426 <- { x: 0 };
 
-void top() {
+void topE0426() {
     u32 seen <- libValue();
     NopeLocal a;
     LibKnown knownLocal <- { x: 0 };
@@ -17,7 +17,7 @@ void top() {
     }
 }
 
-scope S {
+scope SE0426 {
     NopeMember m;
     LibKnown knownMember <- { x: 0 };
 

@@ -11,38 +11,38 @@
 
 #include "static-limit.h"
 
-enum EColor {
+enum EColorNotConstant {
     RED,
     GREEN
 }
-struct Pt {
+struct PtNotConstant {
     u32 x;
     u32 y;
 }
 
-mut u32 g <- 4;
-u32 K <- 4;
-mut EColor gColor <- EColor.RED;
-mut Pt gPoint <- { x: 1, y: 2 };
+mut u32 gNotConstant <- 4;
+u32 KNotConstant <- 4;
+mut EColorNotConstant gColor <- EColorNotConstant.RED;
+mut PtNotConstant gPoint <- { x: 1, y: 2 };
 
-bool f() {
-    g <- 5;
-    gColor <- EColor.GREEN;
+bool fNotConstant() {
+    gNotConstant <- 5;
+    gColor <- EColorNotConstant.GREEN;
     gPoint.x <- 3;
     return true;
 }
 
-u32 FromVariable <- g;
-bool FromCall <- f();
-u32 FromConst <- K + 1;
-EColor FromEnum <- gColor;
-Pt FromStruct <- gPoint;
+u32 FromVariable <- gNotConstant;
+bool FromCall <- fNotConstant();
+u32 FromConst <- KNotConstant + 1;
+EColorNotConstant FromEnum <- gColor;
+PtNotConstant FromStruct <- gPoint;
 u8 FromUnread <- (u8)STATIC_UNREAD + 4;
 
-scope S {
+scope SNotConstant {
     mut bool flag <- true;
-    u32 C <- g;
-    bool B <- f();
+    u32 C <- gNotConstant;
+    bool B <- fNotConstant();
     bool F <- this.flag;
 
     public u32 get() {
@@ -51,6 +51,6 @@ scope S {
     }
 }
 
-u32 main() {
+u32 entryNotConstant() {
     return 0;
 }

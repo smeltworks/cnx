@@ -6,7 +6,7 @@
 #include "DefaultConstructible.hpp"
 #include "AggregateType.hpp"
 
-i32 main() {
+u32 runAggregate() {
     // Non-aggregate (has constructor) - must use field assignment
     DefaultConstructible nonAgg <- { value: 42, name: "test" };
 

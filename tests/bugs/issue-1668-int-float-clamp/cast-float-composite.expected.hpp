@@ -6,14 +6,19 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const float k;
-extern const double d;
-extern const float neg;
+extern const float kCastComposite;
+extern const double dCastComposite;
+extern const float negCastComposite;
+
+/* Function prototypes */
+uint32_t runCastComposite(void);
 
 #ifdef __cplusplus
 }

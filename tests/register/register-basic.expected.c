@@ -10,8 +10,8 @@
 
 // ADR-004: Basic register declaration and access
 // Tests: standalone register definition outside of scope
-int main(void) {
-    GPIO__DR = 0xFFU;
-    const uint32_t status = GPIO__PSR;
-    const uint32_t data = GPIO__DR;
+void entryRegisterBasic(void) {
+    GPIORegisterBasic__DR = 0xFFU;
+    const uint32_t status = GPIORegisterBasic__PSR;
+    const uint32_t data = GPIORegisterBasic__DR;
 }

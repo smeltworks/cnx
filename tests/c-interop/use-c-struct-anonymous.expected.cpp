@@ -5,6 +5,8 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "use-c-struct-anonymous.test.hpp"
+
 // test-execution
 // test-coverage: 30-use-c-struct-anonymous
 // Tests: Using anonymous C structs with typedef
@@ -14,7 +16,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-int main(void) {
+uint32_t runAnonymous(void) {
     SimpleRecord sr = {};
     sr.id = 99999U;
     sr.flags = 0x1234U;

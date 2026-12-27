@@ -22,23 +22,23 @@
 #endif
 
 // Use const for values (not #define)
-const uint32_t LED_BIT = 3U;
+const uint32_t LED_BITConditional = 3U;
 
 const uint32_t BLINK_DELAY = 1000U;
 
-/* Scope: LED */
+/* Scope: LEDConditional */
 
-void LED__on(void) {
-    GPIO7__DR_SET = ((uint32_t)1U << LED_BIT);
+void LEDConditional__on(void) {
+    GPIO7__DR_SET = ((uint32_t)1U << LED_BITConditional);
 }
 
-void LED__off(void) {
-    GPIO7__DR_CLEAR = ((uint32_t)1U << LED_BIT);
+void LEDConditional__off(void) {
+    GPIO7__DR_CLEAR = ((uint32_t)1U << LED_BITConditional);
 }
 
-void setup(void) {
+void setupConditional(void) {
 }
 
-void loop(void) {
-    LED__on();
+void loopConditional(void) {
+    LEDConditional__on();
 }

@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "u64-bitwise-ops.test.h"
+
 #include <stdint.h>
 
 // test-coverage: 5.1-u64-and, 5.2-u64-or, 5.3-u64-xor, 5.4-u64-not
 // test-execution
 // Test u64 bitwise operations: AND, OR, XOR, NOT
 // Coverage: Section 5.1-5.4 for u64 type
-int main(void) {
+uint32_t runU64Bitwise(void) {
     const uint64_t a = 0xFFFFFFFF00000000ULL;
     const uint64_t b = 0xAAAAAAAAAAAAAAAAULL;
     const uint64_t and_result = a & b;

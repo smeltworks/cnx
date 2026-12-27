@@ -23,9 +23,9 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-no-warnings
 // test-adr: 029
 // #1565: every element of a callback array field holds the default function,
-// not element 0 only. test-no-warnings: the old `.handlers = onSample` was a
+// not element 0 only. test-no-warnings: the old `.handlers = onSampleArray` was a
 // -Wmissing-braces warning that still compiled.
-uint32_t onSample(const uint32_t input) {
+uint32_t onSampleArray(const uint32_t input) {
     return cnx_clamp_add_u32(input, 1U);
 }
 
@@ -33,11 +33,11 @@ uint32_t onSample(const uint32_t input) {
 // default: the snapshots assert the initializer each declaration gets.
 // Each is `mut`: a read-only struct is given every field where it is
 // declared (E0966), and that declaration would assert nothing here.
-Bank Bank_init(void) {
-    Bank value = { { onSample, onSample, onSample } };
+BankArray BankArray_init(void) {
+    BankArray value = { { onSampleArray, onSampleArray, onSampleArray } };
     return value;
 }
 
-Bank globalBank = { { onSample, onSample, onSample } };
+BankArray globalBankArray = { { onSampleArray, onSampleArray, onSampleArray } };
 
-Bank b = { { onSample, onSample, onSample } };
+BankArray bArray = { { onSampleArray, onSampleArray, onSampleArray } };

@@ -78,7 +78,7 @@ scope Visibility {
     }
 }
 
-u32 main() {
+u32 runPublicPrivate() {
 
     // Test 1-2: Read public variables directly
     if (Visibility.publicCounter != 10) {

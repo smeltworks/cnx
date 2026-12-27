@@ -2,7 +2,7 @@
 // Tests: Basic arithmetic operators
 // Demonstrates: +, -, *, /, % with different types
 
-u32 main() {
+u32 runSimple() {
     // Addition
     u32 a <- 10;
     u32 b <- 20;

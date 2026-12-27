@@ -1,7 +1,7 @@
 // test-coverage: 10-enum-function-return
 // test-execution
 // Tests: Enum as function return type
-enum Color {
+enum ColorEnumReturn {
     RED <- 0,
     GREEN <- 1,
     BLUE <- 2,
@@ -15,17 +15,17 @@ enum TrafficLight {
 }
 
 // Function that returns enum based on input
-Color getColorByIndex(u32 index) {
+ColorEnumReturn getColorByIndex(u32 index) {
     if (index = 0) {
-        return Color.RED;
+        return ColorEnumReturn.RED;
     }
     if (index = 1) {
-        return Color.GREEN;
+        return ColorEnumReturn.GREEN;
     }
     if (index = 2) {
-        return Color.BLUE;
+        return ColorEnumReturn.BLUE;
     }
-    return Color.YELLOW;
+    return ColorEnumReturn.YELLOW;
 }
 
 // Function that returns enum based on condition
@@ -40,36 +40,36 @@ TrafficLight getNextLight(TrafficLight current) {
 }
 
 // Function that maps one enum to another
-TrafficLight colorToLight(Color c) {
-    if (c = Color.RED) {
+TrafficLight colorToLight(ColorEnumReturn c) {
+    if (c = ColorEnumReturn.RED) {
         return TrafficLight.STOP;
     }
-    if (c = Color.GREEN) {
+    if (c = ColorEnumReturn.GREEN) {
         return TrafficLight.GO;
     }
     return TrafficLight.CAUTION;
 }
 
-u32 main() {
+u32 runEnumReturn() {
 
     // Test getColorByIndex
-    mut Color c <- getColorByIndex(0);
-    if (c != Color.RED) {
+    mut ColorEnumReturn c <- getColorByIndex(0);
+    if (c != ColorEnumReturn.RED) {
         return 1;
     }
 
     c <- getColorByIndex(1);
-    if (c != Color.GREEN) {
+    if (c != ColorEnumReturn.GREEN) {
         return 2;
     }
 
     c <- getColorByIndex(2);
-    if (c != Color.BLUE) {
+    if (c != ColorEnumReturn.BLUE) {
         return 3;
     }
 
     c <- getColorByIndex(99);
-    if (c != Color.YELLOW) {
+    if (c != ColorEnumReturn.YELLOW) {
         return 4;
     }
 
@@ -91,15 +91,15 @@ u32 main() {
     }
 
     // Test colorToLight mapping
-    mut TrafficLight mapped <- colorToLight(Color.RED);
+    mut TrafficLight mapped <- colorToLight(ColorEnumReturn.RED);
     if (mapped != TrafficLight.STOP) {
         return 8;
     }
-    mapped <- colorToLight(Color.GREEN);
+    mapped <- colorToLight(ColorEnumReturn.GREEN);
     if (mapped != TrafficLight.GO) {
         return 9;
     }
-    mapped <- colorToLight(Color.BLUE);
+    mapped <- colorToLight(ColorEnumReturn.BLUE);
     if (mapped != TrafficLight.CAUTION) {
         return 10;
     }

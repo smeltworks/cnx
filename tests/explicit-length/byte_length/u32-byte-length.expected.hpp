@@ -18,13 +18,14 @@ typedef struct U32ByteLen__TestStruct {
 } U32ByteLen__TestStruct;
 
 /* External variables */
-extern const uint32_t globalVar;
-extern const uint32_t TestScope__publicMember;
+extern const uint32_t globalVarU32Byte;
+extern const uint32_t TestScopeU32Byte__publicMember;
 
 /* Function prototypes */
-uint32_t TestScope__getGlobalByteLength(void);
-uint32_t TestScope__getMemberByteLength(void);
+uint32_t TestScopeU32Byte__getGlobalByteLength(void);
+uint32_t TestScopeU32Byte__getMemberByteLength(void);
 uint32_t checkParamByteLength(const uint32_t param);
+uint32_t runU32Byte(void);
 
 #ifdef __cplusplus
 }

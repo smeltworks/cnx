@@ -7,19 +7,19 @@
 
 // test-execution
 // test-adr: 030, 057
-// #1866 negative control: reopening `scope Lib`, a bare `go` is `this.go`, and
-// `Lib.go` is declared in the included file, so the call is defined before use.
+// #1866 negative control: reopening `scope LibScope`, a bare `go` is `this.go`, and
+// `LibScope.go` is declared in the included file, so the call is defined before use.
 #include "scope-lib.hpp"
 
 #include <stdint.h>
 
-/* Scope: Lib */
+/* Scope: LibScope */
 
-void Lib__run(void) {
-    Lib__go();
+void LibScope__run(void) {
+    LibScope__go();
 }
 
-int main(void) {
-    Lib__run();
+uint32_t runIncludedReopened(void) {
+    LibScope__run();
     return 0U;
 }

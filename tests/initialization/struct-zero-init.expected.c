@@ -14,17 +14,17 @@
 // write of each field defines it before any read
 /* Scope: ZeroInit */
 
-Point origin = {0};
+PointStructZero originStructZero = {0};
 
-ZeroInit__Config settings = {0};
+ZeroInit__Config settingsStructZero = {0};
 
-int main(void) {
-    origin = (Point){ .x = 0, .y = 0 };
-    settings.baudRate = 9600U;
-    settings.dataBits = 8U;
-    settings.enabled = !false;
-    if (origin.x == 0 && origin.y == 0) {
-        if (settings.baudRate == 9600 && settings.dataBits == 8 && settings.enabled == true) {
+uint32_t runStructZero(void) {
+    originStructZero = (PointStructZero){ .x = 0, .y = 0 };
+    settingsStructZero.baudRate = 9600U;
+    settingsStructZero.dataBits = 8U;
+    settingsStructZero.enabled = !false;
+    if (originStructZero.x == 0 && originStructZero.y == 0) {
+        if (settingsStructZero.baudRate == 9600 && settingsStructZero.dataBits == 8 && settingsStructZero.enabled == true) {
             return 0U;
         }
     }

@@ -11,21 +11,21 @@
 // test-execution
 // ADR-001: Basic assignment operator
 // Tests: <- operator transpiles to = in C
-uint32_t counter = 0U;
+uint32_t counterBasic = 0U;
 
-int32_t offset = -10;
+int32_t offsetBasic = -10;
 
-bool flag = !false;
+bool flagBasic = !false;
 
 void updateValues(void) {
-    counter = 42U;
-    offset = 100;
-    flag = !true;
+    counterBasic = 42U;
+    offsetBasic = 100;
+    flagBasic = !true;
 }
 
-int main(void) {
+uint32_t runBasic(void) {
     updateValues();
-    if (counter == 42 && offset == 100 && flag == false) {
+    if (counterBasic == 42 && offsetBasic == 100 && flagBasic == false) {
         return 0U;
     }
     return 1U;

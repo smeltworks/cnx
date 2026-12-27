@@ -1,33 +1,33 @@
 // test-execution
 // #1668 review: a chain written `global.x...` that ends in bits writes the
 // bits. The qualified-access handler wrote the chain as a plain assignment:
-// `global.gp.bits[3] <- true` emitted `gp.bits[3] = true;` and
-// `global.gp.bits[4, 2] <- 3` emitted `gp.bits[4, 2] = 3U;`, both rejected by
+// `global.gpBits.bits[3] <- true` emitted `gpBits.bits[3] = true;` and
+// `global.gpBits.bits[4, 2] <- 3` emitted `gpBits.bits[4, 2] = 3U;`, both rejected by
 // the C compiler, at exit 0.
-struct P {
+struct PBits {
     u8 bits;
 }
 
-mut P gp <- { bits: 0 };
+mut PBits gpBits <- { bits: 0 };
 
-scope S {
-    public mut P gp <- { bits: 0 };
+scope SBits {
+    public mut PBits gpBits <- { bits: 0 };
 
     public void f() {
-        global.gp.bits[3] <- true;
-        global.gp.bits[4, 2] <- 3;
+        global.gpBits.bits[3] <- true;
+        global.gpBits.bits[4, 2] <- 3;
         // The scope's own, through `this.`: #1660's shape, which wrote the
         // whole struct before this branch
-        this.gp.bits[1] <- true;
+        this.gpBits.bits[1] <- true;
     }
 }
 
-u32 main() {
-    S.f();
-    if (gp.bits != 0x38) {
+u32 runBits() {
+    SBits.f();
+    if (gpBits.bits != 0x38) {
         return 1;
     }
-    u8 own <- S.gp.bits;
+    u8 own <- SBits.gpBits.bits;
     if (own != 2) {
         return 2;
     }

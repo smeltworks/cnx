@@ -4,17 +4,17 @@
 14:0 error[E0425]: Symbol conflict: 'twiceFn' is defined multiple times in cnx:
   tests/adr-016/duplicate-definition-imported-direct-error.test.cnx:14
   tests/adr-016/duplicate-definition-imported-direct-error.test.cnx:18
-24:4 error[E0425]: Symbol conflict: 'Gate.twiceMember' is defined multiple times in cnx:
+24:4 error[E0425]: Symbol conflict: 'GateLib.twiceMember' is defined multiple times in cnx:
   tests/adr-016/duplicate-definition-imported-direct-error.test.cnx:24
   tests/adr-016/duplicate-definition-imported-direct-error.test.cnx:25
-  scope 'Gate' is declared in:
+  scope 'GateLib' is declared in:
     tests/adr-016/duplicate-definition-imported-direct-error.test.cnx:23
     tests/adr-016/duplicate-definition-imported-direct-error.test.cnx:38
     tests/adr-016/scope-rules-lib.cnx:5
-27:4 error[E0425]: Symbol conflict: 'Gate.twiceMethod' is defined multiple times in cnx:
+27:4 error[E0425]: Symbol conflict: 'GateLib.twiceMethod' is defined multiple times in cnx:
   tests/adr-016/duplicate-definition-imported-direct-error.test.cnx:27
   tests/adr-016/duplicate-definition-imported-direct-error.test.cnx:31
-  scope 'Gate' is declared in:
+  scope 'GateLib' is declared in:
     tests/adr-016/duplicate-definition-imported-direct-error.test.cnx:23
     tests/adr-016/duplicate-definition-imported-direct-error.test.cnx:38
     tests/adr-016/scope-rules-lib.cnx:5

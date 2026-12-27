@@ -3,7 +3,7 @@
 // Validates non-overlapping regions with compile-time constant offsets
 // Simulates real-world buffer building with explicit layout
 
-u32 main() {
+u32 runMultipleCopies() {
     mut u8[256] buffer;
 
     // Sequential writes building a protocol packet

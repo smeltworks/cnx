@@ -11,39 +11,39 @@
 // test-adr: 057
 // #2380 negative control: a scope member, a local and a parameter that share
 // a file-level name are at different levels, so they shadow it silently.
-const uint8_t Motor = 1U;
+const uint8_t MotorConflict = 1U;
 
-/* Scope: Ctl */
+/* Scope: CtlConflict */
 
-uint32_t Ctl__own(void) {
+uint32_t CtlConflict__own(void) {
     return 2U;
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `Motor` emitted as `viaParam__Motor` (a plain `Motor` would hide the file-scope `Motor` for the rest of its scope, so `global.Motor` would reach the local). */
-uint32_t viaParam(const uint8_t viaParam__Motor) {
-    return viaParam__Motor;
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `MotorConflict` emitted as `viaParamConflict__MotorConflict` (a plain `MotorConflict` would hide the file-scope `MotorConflict` for the rest of its scope, so `global.MotorConflict` would reach the local). */
+uint32_t viaParamConflict(const uint8_t viaParamConflict__MotorConflict) {
+    return viaParamConflict__MotorConflict;
 }
 
-uint32_t viaLocal(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `Motor` emitted as `viaLocal__Motor` (a plain `Motor` would hide the file-scope `Motor` for the rest of its scope, so `global.Motor` would reach the local). */
-    const uint8_t viaLocal__Motor = 4U;
-    return viaLocal__Motor;
+uint32_t viaLocalConflict(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `MotorConflict` emitted as `viaLocalConflict__MotorConflict` (a plain `MotorConflict` would hide the file-scope `MotorConflict` for the rest of its scope, so `global.MotorConflict` would reach the local). */
+    const uint8_t viaLocalConflict__MotorConflict = 4U;
+    return viaLocalConflict__MotorConflict;
 }
 
-int main(void) {
-    const uint32_t a = Ctl__own();
+uint32_t runConflict(void) {
+    const uint32_t a = CtlConflict__own();
     if (a != 2) {
         return 1U;
     }
-    const uint32_t b = viaParam(3U);
+    const uint32_t b = viaParamConflict(3U);
     if (b != 3) {
         return 2U;
     }
-    const uint32_t c = viaLocal();
+    const uint32_t c = viaLocalConflict();
     if (c != 4) {
         return 3U;
     }
-    const uint32_t d = Motor;
+    const uint32_t d = MotorConflict;
     if (d != 1) {
         return 4U;
     }

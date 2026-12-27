@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "f64-to-i64-clamp.test.h"
+
 #include <stdint.h>
 #include <limits.h>
 
 // test-execution
 // Tests: f64 to i64 cast should clamp values within range
 // Note: f64 can represent values beyond i64 range but with precision loss
-int main(void) {
+uint32_t runF64I64(void) {
     const double in_range = 1000000000000.0;
     const double negative = -500000000000.0;
     int64_t result = ((in_range) >= ((double)INT64_MAX) ? (int64_t)INT64_MAX : (in_range) < ((double)INT64_MIN) ? (int64_t)INT64_MIN : (int64_t)(in_range));

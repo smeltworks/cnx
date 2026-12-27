@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "full.h"
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/full.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -17,6 +17,7 @@ extern "C" {
 void fullPoke(Full& f);
 void fullForward(Full& f);
 uint32_t fullSnapshot(const Full& f);
+uint32_t runComplete(void);
 
 #ifdef __cplusplus
 }

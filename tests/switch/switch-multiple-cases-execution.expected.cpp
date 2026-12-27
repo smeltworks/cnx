@@ -11,7 +11,7 @@
 // ADR-025: Multiple cases execution test
 // Tests: case A || B syntax with result validation
 // Coverage: Section 7 (Control Flow) - multiple cases per block
-uint32_t result = 0;
+uint32_t resultMultipleExecution = 0;
 
 // Basic multiple case syntax
 void testMultiCase(const uint32_t val) {
@@ -19,20 +19,20 @@ void testMultiCase(const uint32_t val) {
         case 0:
         case 1:
         case 2: {
-            result = 100U;
+            resultMultipleExecution = 100U;
             break;
         }
         case 10:
         case 20: {
-            result = 200U;
+            resultMultipleExecution = 200U;
             break;
         }
         case 100: {
-            result = 300U;
+            resultMultipleExecution = 300U;
             break;
         }
         default: {
-            result = 999U;
+            resultMultipleExecution = 999U;
             break;
         }
     }
@@ -43,20 +43,20 @@ void testMultiCaseHex(const uint8_t val) {
     switch (val) {
         case 0x00:
         case 0x01: {
-            result = 10U;
+            resultMultipleExecution = 10U;
             break;
         }
         case 0x0A:
         case 0x0B: {
-            result = 20U;
+            resultMultipleExecution = 20U;
             break;
         }
         case 0xFF: {
-            result = 30U;
+            resultMultipleExecution = 30U;
             break;
         }
         default: {
-            result = 99U;
+            resultMultipleExecution = 99U;
             break;
         }
     }
@@ -67,20 +67,20 @@ void testMultiCaseBinary(const uint8_t val) {
     switch (val) {
         case 0x0:
         case 0x1: {
-            result = 40U;
+            resultMultipleExecution = 40U;
             break;
         }
         case 0xA:
         case 0xB: {
-            result = 50U;
+            resultMultipleExecution = 50U;
             break;
         }
         case 0xFF: {
-            result = 60U;
+            resultMultipleExecution = 60U;
             break;
         }
         default: {
-            result = 99U;
+            resultMultipleExecution = 99U;
             break;
         }
     }
@@ -92,22 +92,22 @@ void testMultiCaseSigned(const int8_t val) {
         case 0:
         case 1:
         case 2: {
-            result = 1U;
+            resultMultipleExecution = 1U;
             break;
         }
         case 50:
         case 51:
         case 52: {
-            result = 2U;
+            resultMultipleExecution = 2U;
             break;
         }
         case 126:
         case 127: {
-            result = 3U;
+            resultMultipleExecution = 3U;
             break;
         }
         default: {
-            result = 9U;
+            resultMultipleExecution = 9U;
             break;
         }
     }
@@ -121,23 +121,23 @@ void testManyMultiCases(const uint16_t val) {
         case 3:
         case 4:
         case 5: {
-            result = 500U;
+            resultMultipleExecution = 500U;
             break;
         }
         case 100:
         case 200:
         case 300: {
-            result = 600U;
+            resultMultipleExecution = 600U;
             break;
         }
         default: {
-            result = 999U;
+            resultMultipleExecution = 999U;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runMultipleExecution(void) {
     const uint32_t val0 = 0U;
     const uint32_t val1 = 1U;
     const uint32_t val2 = 2U;
@@ -146,31 +146,31 @@ int main(void) {
     const uint32_t val100 = 100U;
     const uint32_t val50 = 50U;
     testMultiCase(val0);
-    if (result != 100) {
+    if (resultMultipleExecution != 100) {
         return 1U;
     }
     testMultiCase(val1);
-    if (result != 100) {
+    if (resultMultipleExecution != 100) {
         return 2U;
     }
     testMultiCase(val2);
-    if (result != 100) {
+    if (resultMultipleExecution != 100) {
         return 3U;
     }
     testMultiCase(val10);
-    if (result != 200) {
+    if (resultMultipleExecution != 200) {
         return 4U;
     }
     testMultiCase(val20);
-    if (result != 200) {
+    if (resultMultipleExecution != 200) {
         return 5U;
     }
     testMultiCase(val100);
-    if (result != 300) {
+    if (resultMultipleExecution != 300) {
         return 6U;
     }
     testMultiCase(val50);
-    if (result != 999) {
+    if (resultMultipleExecution != 999) {
         return 7U;
     }
     const uint8_t hex0 = 0x00U;
@@ -179,23 +179,23 @@ int main(void) {
     const uint8_t hexFF = 0xFFU;
     const uint8_t hexOther = 0x50U;
     testMultiCaseHex(hex0);
-    if (result != 10) {
+    if (resultMultipleExecution != 10) {
         return 8U;
     }
     testMultiCaseHex(hex1);
-    if (result != 10) {
+    if (resultMultipleExecution != 10) {
         return 9U;
     }
     testMultiCaseHex(hexA);
-    if (result != 20) {
+    if (resultMultipleExecution != 20) {
         return 10U;
     }
     testMultiCaseHex(hexFF);
-    if (result != 30) {
+    if (resultMultipleExecution != 30) {
         return 11U;
     }
     testMultiCaseHex(hexOther);
-    if (result != 99) {
+    if (resultMultipleExecution != 99) {
         return 12U;
     }
     const uint8_t bin0 = 0b00000000U;
@@ -204,23 +204,23 @@ int main(void) {
     const uint8_t binFF = 0b11111111U;
     const uint8_t binOther = 0b00100000U;
     testMultiCaseBinary(bin0);
-    if (result != 40) {
+    if (resultMultipleExecution != 40) {
         return 13U;
     }
     testMultiCaseBinary(bin1);
-    if (result != 40) {
+    if (resultMultipleExecution != 40) {
         return 14U;
     }
     testMultiCaseBinary(binA);
-    if (result != 50) {
+    if (resultMultipleExecution != 50) {
         return 15U;
     }
     testMultiCaseBinary(binFF);
-    if (result != 60) {
+    if (resultMultipleExecution != 60) {
         return 16U;
     }
     testMultiCaseBinary(binOther);
-    if (result != 99) {
+    if (resultMultipleExecution != 99) {
         return 17U;
     }
     const int8_t sZero = 0;
@@ -232,35 +232,35 @@ int main(void) {
     const int8_t sMax = 127;
     const int8_t sNeg = -50;
     testMultiCaseSigned(sZero);
-    if (result != 1) {
+    if (resultMultipleExecution != 1) {
         return 18U;
     }
     testMultiCaseSigned(sOne);
-    if (result != 1) {
+    if (resultMultipleExecution != 1) {
         return 19U;
     }
     testMultiCaseSigned(sTwo);
-    if (result != 1) {
+    if (resultMultipleExecution != 1) {
         return 20U;
     }
     testMultiCaseSigned(sFifty);
-    if (result != 2) {
+    if (resultMultipleExecution != 2) {
         return 21U;
     }
     testMultiCaseSigned(sFiftyOne);
-    if (result != 2) {
+    if (resultMultipleExecution != 2) {
         return 22U;
     }
     testMultiCaseSigned(sMax1);
-    if (result != 3) {
+    if (resultMultipleExecution != 3) {
         return 23U;
     }
     testMultiCaseSigned(sMax);
-    if (result != 3) {
+    if (resultMultipleExecution != 3) {
         return 24U;
     }
     testMultiCaseSigned(sNeg);
-    if (result != 9) {
+    if (resultMultipleExecution != 9) {
         return 25U;
     }
     const uint16_t m1 = 1U;
@@ -271,31 +271,31 @@ int main(void) {
     const uint16_t m300 = 300U;
     const uint16_t mOther = 999U;
     testManyMultiCases(m1);
-    if (result != 500) {
+    if (resultMultipleExecution != 500) {
         return 26U;
     }
     testManyMultiCases(m3);
-    if (result != 500) {
+    if (resultMultipleExecution != 500) {
         return 27U;
     }
     testManyMultiCases(m5);
-    if (result != 500) {
+    if (resultMultipleExecution != 500) {
         return 28U;
     }
     testManyMultiCases(m100);
-    if (result != 600) {
+    if (resultMultipleExecution != 600) {
         return 29U;
     }
     testManyMultiCases(m200);
-    if (result != 600) {
+    if (resultMultipleExecution != 600) {
         return 30U;
     }
     testManyMultiCases(m300);
-    if (result != 600) {
+    if (resultMultipleExecution != 600) {
         return 31U;
     }
     testManyMultiCases(mOther);
-    if (result != 999) {
+    if (resultMultipleExecution != 999) {
         return 32U;
     }
     return 0U;

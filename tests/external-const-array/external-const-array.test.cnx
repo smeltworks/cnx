@@ -5,16 +5,21 @@
 
 #include "config.cnx"
 
-mut bool[DEVICE_COUNT] enabled <- [false, false, false, false];
+mut bool[DEVICE_COUNTConfig] enabledExternalConst <- [
+    false,
+    false,
+    false,
+    false
+];
 
-u32 main() {
+u32 entryExternalConst() {
     // Simple test - enable first device
-    enabled[0] <- true;
+    enabledExternalConst[0] <- true;
 
-    if (enabled[0] != true) {
+    if (enabledExternalConst[0] != true) {
         return 1;
     }
-    if (enabled[1] != false) {
+    if (enabledExternalConst[1] != false) {
         return 2;
     }
 

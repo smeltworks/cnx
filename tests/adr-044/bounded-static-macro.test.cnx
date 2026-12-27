@@ -13,12 +13,12 @@
 #include "bounded-static-macro.h"
 
 mut clamp(0, 100) u8 unread <- BOUNDED_UNREAD;
-mut clamp(0, 100) u8 start <- BOUNDED_START;
+mut clamp(0, 100) u8 startMacro <- BOUNDED_START;
 
-scope Holder {
+scope HolderMacro {
     clamp(0, 100) u8 held <- BOUNDED_UNREAD;
 }
 
-void run() {
+void runMacro() {
     unread <- BOUNDED_UNREAD;
 }

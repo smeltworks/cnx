@@ -1,7 +1,7 @@
 // test-execution
 // Tests: Function returning enum - the suspected bug
 
-scope Motor {
+scope MotorFunctionReturn {
     public enum EMode {
         OFF <- 0,
         LOW <- 1
@@ -14,10 +14,10 @@ scope Motor {
     }
 }
 
-u32 main() {
+u32 runFunctionReturn() {
     // BUG: Function call returning enum fails validation
-    Motor.EMode motorMode <- Motor.getMode();
-    if (motorMode != Motor.EMode.OFF) {
+    MotorFunctionReturn.EMode motorMode <- MotorFunctionReturn.getMode();
+    if (motorMode != MotorFunctionReturn.EMode.OFF) {
         return 1;
     }
     return 0;

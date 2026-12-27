@@ -11,14 +11,14 @@
 // Tests: global.EnumType as function return type inside scope
 // Issue #478: global.EnumType not recognized as type reference inside scope
 // Define enum in same file to avoid cross-file header conflicts
-/* Scope: TestScope */
+/* Scope: TestScopeGlobalReturn */
 
-ETestCategory TestScope__getCategory(void) {
+ETestCategory TestScopeGlobalReturn__getCategory(void) {
     return ETestCategory__TEST_CAT_B;
 }
 
-int main(void) {
-    const int32_t catValue = (int32_t)TestScope__getCategory();
+uint32_t runGlobalReturn(void) {
+    const int32_t catValue = (int32_t)TestScopeGlobalReturn__getCategory();
     if (catValue != 1) {
         return 1U;
     }

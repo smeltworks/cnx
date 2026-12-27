@@ -31,7 +31,7 @@ uint16_t doubleConstU16(const uint16_t value) {
     return cnx_clamp_mul_u16(value, 2U);
 }
 
-int main(void) {
+uint32_t runU16Parameter(void) {
     const uint16_t result = readConstU16(1000U);
     if (result != 1000) {
         return 1U;

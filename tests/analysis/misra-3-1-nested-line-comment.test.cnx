@@ -3,6 +3,6 @@
 
 /* This comment has // nested line marker */
 
-u32 main() {
+u32 entryNested() {
     return 0;
 }

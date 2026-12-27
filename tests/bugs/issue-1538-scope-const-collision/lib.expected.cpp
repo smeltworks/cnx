@@ -7,6 +7,6 @@
 
 #include <stdint.h>
 
-/* Scope: Small */
-const uint8_t Small__N = 2U;
-const uint8_t Small__t[2] = {};
+/* Scope: SmallLib */
+const uint8_t SmallLib__N = 2U;
+const uint8_t SmallLib__t[2] = {};

@@ -11,10 +11,13 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: PERIPH @ 0x50000000U */
-#define PERIPH__CTRL (*(volatile uint32_t*)(0x50000000U))
-#define PERIPH__STATUS (*(volatile uint32_t const *)(0x50000004U))
-#define PERIPH__CMD (*(volatile uint32_t*)(0x50000008U))
+/* Register: PERIPHAccessModifiers @ 0x50000000U */
+#define PERIPHAccessModifiers__CTRL (*(volatile uint32_t*)(0x50000000U))
+#define PERIPHAccessModifiers__STATUS (*(volatile uint32_t const *)(0x50000004U))
+#define PERIPHAccessModifiers__CMD (*(volatile uint32_t*)(0x50000008U))
+
+/* Function prototypes */
+void entryAccessModifiers(void);
 
 #ifdef __cplusplus
 }

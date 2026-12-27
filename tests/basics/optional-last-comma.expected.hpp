@@ -14,34 +14,37 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EMode__OFF = 0,
-    EMode__SLOW = 1,
-    EMode__FAST = 2
-} EMode;
+    EModeOptional__OFF = 0,
+    EModeOptional__SLOW = 1,
+    EModeOptional__FAST = 2
+} EModeOptional;
 typedef enum {
-    ELevel__LOW = 0,
-    ELevel__HIGH = 1
-} ELevel;
+    ELevelOptional__LOW = 0,
+    ELevelOptional__HIGH = 1
+} ELevelOptional;
 typedef enum {
     EOnly__ONE = 7
 } EOnly;
 
 /* Bitmaps */
-/* Bitmap: Status
+/* Bitmap: StatusOptional
  *   ready: bit 0
  *   mode: bits 1-2 (2 bits)
  *   Reserved: bits 3-7 (5 bits)
  */
-typedef uint8_t Status;
+typedef uint8_t StatusOptional;
 /* Bitmap: Fault
  *   overheated: bit 0
  *   Reserved: bits 1-7 (7 bits)
  */
 typedef uint8_t Fault;
-/* Bitmap: Level
+/* Bitmap: LevelOptional
  *   percent: bits 0-7 (8 bits)
  */
-typedef uint8_t Level;
+typedef uint8_t LevelOptional;
+
+/* Function prototypes */
+uint32_t runOptional(void);
 
 #ifdef __cplusplus
 }

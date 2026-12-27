@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t result;
+extern uint32_t resultTernaryExpressions;
 
 /* Function prototypes */
-uint32_t identity(const uint32_t value);
-uint32_t add(const uint32_t a, const uint32_t b);
-uint32_t max(const uint32_t a, const uint32_t b);
+uint32_t identityTernaryExpressions(const uint32_t value);
+uint32_t addTernaryExpressions(const uint32_t a, const uint32_t b);
+uint32_t maxTernaryExpressions(const uint32_t a, const uint32_t b);
+uint32_t runTernaryExpressions(void);
 
 #ifdef __cplusplus
 }

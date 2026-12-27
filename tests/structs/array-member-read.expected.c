@@ -23,11 +23,11 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Regression test: reading array members within structs in loops
 // Verifies postfix chain ordering: cfg.items[i].value
-int main(void) {
-    Container cfg = {0};
-    const Item item0 = { .value = 100U, .flags = 0U };
-    const Item item1 = { .value = 200U, .flags = 0U };
-    const Item item2 = { .value = 300U, .flags = 0U };
+uint32_t runMemberRead(void) {
+    ContainerMemberRead cfg = {0};
+    const ItemMemberRead item0 = { .value = 100U, .flags = 0U };
+    const ItemMemberRead item1 = { .value = 200U, .flags = 0U };
+    const ItemMemberRead item2 = { .value = 300U, .flags = 0U };
     cfg.items[0] = item0;
     cfg.items[1] = item1;
     cfg.items[2] = item2;
@@ -36,7 +36,7 @@ int main(void) {
         sum = cnx_clamp_add_u32(sum, cfg.items[i].value);
     }
     if (sum != 600) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

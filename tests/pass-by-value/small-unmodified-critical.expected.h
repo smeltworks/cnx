@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 void modifyInCritical(uint32_t* x);
+uint32_t runSmallCritical(void);
 
 #ifdef __cplusplus
 }

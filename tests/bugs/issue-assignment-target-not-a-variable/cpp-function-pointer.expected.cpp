@@ -10,7 +10,7 @@
 // test-no-warnings
 // A C++ header's pointer to a function is a variable, so it takes a function;
 // E0981 is for the function itself, which `cpp-header-error` holds.
-#include "hooks.hpp"
+#include "../../../../../../tests/bugs/issue-assignment-target-not-a-variable/hooks.hpp"
 
 #include <stdint.h>
 
@@ -27,32 +27,32 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-uint32_t triple(const uint32_t code) {
+uint32_t tripleCppPointer(const uint32_t code) {
     return cnx_clamp_mul_u32(code, 3U);
 }
 
-int main(void) {
-    hook = triple;
+uint32_t runCppPointer(void) {
+    hook = tripleCppPointer;
     const uint32_t plain = hook(5U);
     if (plain != 15) {
         return 1U;
     }
-    hooks[1] = triple;
+    hooks[1] = tripleCppPointer;
     const uint32_t element = hooks[1U](6U);
     if (element != 18) {
         return 2U;
     }
-    radio::hook = triple;
+    radio::hook = tripleCppPointer;
     const uint32_t spaced = radio::hook(7U);
     if (spaced != 21) {
         return 3U;
     }
-    port.hook = triple;
+    port.hook = tripleCppPointer;
     const uint32_t member = port.hook(8U);
     if (member != 24) {
         return 4U;
     }
-    started = triple;
+    started = tripleCppPointer;
     const uint32_t begun = started(9U);
     if (begun != 27) {
         return 5U;

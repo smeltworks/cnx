@@ -2,36 +2,36 @@
 // test-execution
 // ADR-022: Ternary operator test for u64
 // Tests: ternary with u64 in conditions and branches
-u64 getMax(u64 a, u64 b) {
+u64 getMaxTernaryU64(u64 a, u64 b) {
     return (a > b) ? a : b;
 }
 
-u64 getMin(u64 a, u64 b) {
+u64 getMinTernaryU64(u64 a, u64 b) {
     return (a < b) ? a : b;
 }
 
-u32 main() {
+u32 runTernaryU64() {
     u64 a <- 1000;
     u64 b <- 2000;
     u64 c <- 3000;
     u64 d <- 500;
 
     // Test max function
-    u64 maxResult1 <- getMax(a, b);
+    u64 maxResult1 <- getMaxTernaryU64(a, b);
     if (maxResult1 != 2000) {
         return 1;
     }
-    u64 maxResult2 <- getMax(c, d);
+    u64 maxResult2 <- getMaxTernaryU64(c, d);
     if (maxResult2 != 3000) {
         return 2;
     }
 
     // Test min function
-    u64 minResult1 <- getMin(a, b);
+    u64 minResult1 <- getMinTernaryU64(a, b);
     if (minResult1 != 1000) {
         return 3;
     }
-    u64 minResult2 <- getMin(c, d);
+    u64 minResult2 <- getMinTernaryU64(c, d);
     if (minResult2 != 500) {
         return 4;
     }

@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void sample(void);
+void sampleCpp(void);
 
 #ifdef __cplusplus
 }

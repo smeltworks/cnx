@@ -35,11 +35,11 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 }
 
 int main(void) {
-    const uint8_t fromCall = giveSample();
+    const uint8_t fromCall = giveSampleSamples();
     if (fromCall != 44) {
         return 1U;
     }
-    const SampleRecord sampleRecord = { .value = 5U };
+    const SampleRecordSamples sampleRecord = { .value = 5U };
     const uint8_t fromField = sampleRecord.value;
     if (fromField != 5) {
         return 2U;
@@ -48,21 +48,21 @@ int main(void) {
     if (fromScope != 0) {
         return 3U;
     }
-    const uint8_t fromGlobal = sharedSample;
+    const uint8_t fromGlobal = sharedSampleSamples;
     if (fromGlobal != 7) {
         return 4U;
     }
-    const uint8_t fromChain = giveDepth();
+    const uint8_t fromChain = giveDepthSamples();
     if (fromChain != 45) {
         return 5U;
     }
-    const uint8_t fromRow = sampleRow[1U];
+    const uint8_t fromRow = sampleRowSamples[1U];
     if (fromRow != 2) {
         return 6U;
     }
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     Sample cnx_tmp0[2] = {0};
-    giveSampleRow(cnx_tmp0);
+    giveSampleRowSamples(cnx_tmp0);
     const uint8_t fromReturned = cnx_tmp0[1U];
     if (fromReturned != 4) {
         return 7U;
@@ -79,12 +79,12 @@ int main(void) {
     if (chainBits != 8) {
         return 10U;
     }
-    const HandleRecord handleRecord = makeHandleRecord();
+    const HandleRecordSamples handleRecord = makeHandleRecordSamples();
     const uint8_t handleField = handleRecord.data[1U];
     if (handleField != 0x21) {
         return 11U;
     }
-    const uint8_t handleCall = giveHandle()[2U];
+    const uint8_t handleCall = giveHandleSamples()[2U];
     if (handleCall != 0x32) {
         return 12U;
     }
@@ -93,16 +93,16 @@ int main(void) {
     if (handleScope != 0x43) {
         return 13U;
     }
-    sharedLevel = 200U;
-    sharedLevel = cnx_clamp_add_u32(sharedLevel, 100U);
-    if (sharedLevel != 300) {
+    sharedLevelLevels = 200U;
+    sharedLevelLevels = cnx_clamp_add_u32(sharedLevelLevels, 100U);
+    if (sharedLevelLevels != 300) {
         return 14U;
     }
-    sharedLevel = 70000U;
-    if (sharedLevel != 70000) {
+    sharedLevelLevels = 70000U;
+    if (sharedLevelLevels != 70000) {
         return 15U;
     }
-    LevelRecord levelRecord = { .value = 0U };
+    LevelRecordLevels levelRecord = { .value = 0U };
     levelRecord.value = 70000U;
     if (levelRecord.value != 70000) {
         return 16U;
@@ -111,25 +111,25 @@ int main(void) {
     if (LevelBox__value != 70000) {
         return 17U;
     }
-    const uint32_t passed = passLevel(70000U);
+    const uint32_t passed = passLevelLevels(70000U);
     if (passed != 70000) {
         return 18U;
     }
-    const uint32_t levelCall = giveLevel();
+    const uint32_t levelCall = giveLevelLevels();
     if (levelCall != 70000) {
         return 19U;
     }
-    sharedHeight = 70001U;
-    if (sharedHeight != 70001) {
+    sharedHeightLevels = 70001U;
+    if (sharedHeightLevels != 70001) {
         return 20U;
     }
-    levelRow[1] = 70000U;
-    if (levelRow[1U] != 70000) {
+    levelRowLevels[1] = 70000U;
+    if (levelRowLevels[1U] != 70000) {
         return 21U;
     }
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     Level cnx_tmp1[2] = {0};
-    giveLevelRow(cnx_tmp1);
+    giveLevelRowLevels(cnx_tmp1);
     const uint32_t levelReturned = cnx_tmp1[1U];
     if (levelReturned != 70001) {
         return 22U;
@@ -146,12 +146,12 @@ int main(void) {
     if (heightBits != 32) {
         return 25U;
     }
-    const WindowRecord windowRecord = makeWindowRecord();
+    const WindowRecordLevels windowRecord = makeWindowRecordLevels();
     const uint8_t windowField = windowRecord.data[1U];
     if (windowField != 0x61) {
         return 26U;
     }
-    const uint8_t windowCall = giveWindow()[2U];
+    const uint8_t windowCall = giveWindowLevels()[2U];
     if (windowCall != 0x72) {
         return 27U;
     }

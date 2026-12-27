@@ -6,11 +6,11 @@ struct Known {
     u8 x;
 }
 
-NopeGlobal g;
+NopeGlobal gSameE0426;
 // NEGATIVE CONTROL: Known is defined, so its uses below never fire E0426.
-Known knownGlobal <- { x: 0 };
+Known knownGlobalSameE0426 <- { x: 0 };
 
-void top() {
+void topSameE0426() {
     u32 seen <- 1;
     NopeLocal a;
     Known knownLocal <- { x: 0 };
@@ -19,7 +19,7 @@ void top() {
     }
 }
 
-scope S {
+scope SSameE0426 {
     NopeMember m;
     Known knownMember <- { x: 0 };
 

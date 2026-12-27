@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*Motor__onTick_fp)(const uint32_t);
+typedef void (*MotorScopeCallback__onTick_fp)(const uint32_t);
 
 /* External variables */
-extern uint32_t Motor__ticks;
+extern uint32_t MotorScopeCallback__ticks;
 
 /* Function prototypes */
-void Motor__onTick(const uint32_t ms);
-void Motor__runBare(Motor__onTick_fp handler);
-void runQualified(Motor__onTick_fp handler);
+void MotorScopeCallback__onTick(const uint32_t ms);
+void MotorScopeCallback__runBare(MotorScopeCallback__onTick_fp handler);
+void runQualified(MotorScopeCallback__onTick_fp handler);
+uint32_t runScopeCallback(void);
 
 #ifdef __cplusplus
 }

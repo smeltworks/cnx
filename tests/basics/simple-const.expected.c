@@ -25,34 +25,34 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Tests: Const variable declarations and usage
 // Demonstrates: const primitives, const in expressions
 // Module-level constants
-const uint32_t MAX_VALUE = 100U;
+const uint32_t MAX_VALUESimpleConst = 100U;
 
-const uint8_t VERSION_MAJOR = 1U;
+const uint8_t VERSION_MAJORSimpleConst = 1U;
 
-const uint8_t VERSION_MINOR = 2U;
+const uint8_t VERSION_MINORSimpleConst = 2U;
 
-const float PI = 3.14159;
+const float PISimpleConst = 3.14159;
 
-const bool ENABLED = !false;
+const bool ENABLEDSimpleConst = !false;
 
-int main(void) {
-    if (MAX_VALUE != 100) {
+uint32_t runSimpleConst(void) {
+    if (MAX_VALUESimpleConst != 100) {
         return 1U;
     }
-    if (VERSION_MAJOR != 1) {
+    if (VERSION_MAJORSimpleConst != 1) {
         return 2U;
     }
-    if (VERSION_MINOR != 2) {
+    if (VERSION_MINORSimpleConst != 2) {
         return 3U;
     }
-    if (ENABLED != true) {
+    if (ENABLEDSimpleConst != true) {
         return 4U;
     }
     const uint32_t LOCAL_LIMIT = 50U;
     if (LOCAL_LIMIT != 50) {
         return 5U;
     }
-    const uint32_t result = cnx_clamp_add_u32(MAX_VALUE, LOCAL_LIMIT);
+    const uint32_t result = cnx_clamp_add_u32(MAX_VALUESimpleConst, LOCAL_LIMIT);
     if (result != 150) {
         return 6U;
     }
@@ -70,7 +70,7 @@ int main(void) {
         return 8U;
     }
     const float radius = 2.0;
-    const float circumference = 2.0 * PI * radius;
+    const float circumference = 2.0 * PISimpleConst * radius;
     if (circumference < 12.5 || circumference > 12.6) {
         return 9U;
     }

@@ -16,6 +16,9 @@ extern "C" {
 extern const uint64_t MAX_FILE_SIZE;
 extern const uint64_t CHUNK_SIZE;
 
+/* Function prototypes */
+uint32_t runU64Variable(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -9,12 +9,12 @@
 // of function pointers, so a whole-array copy of a header's array of them is
 // a copy element by element (#1498 review: code generation failed on it,
 // "a whole array's element type is named").
-#include "c-elements.h"
+#include "../../../../../../tests/bugs/issue-1498-c-element-arrays/c-elements.h"
 
 #include <stdint.h>
 #include <stddef.h>
 
-uint32_t assigned(void) {
+uint32_t assignedCopy(void) {
     operation_t local[2] = {0};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 2U; cnx_tmp0++) {
@@ -26,7 +26,7 @@ uint32_t assigned(void) {
     return 0U;
 }
 
-uint32_t declared(void) {
+uint32_t declaredCopy(void) {
     operation_t copy[2] = {0};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 2U; cnx_tmp1++) {

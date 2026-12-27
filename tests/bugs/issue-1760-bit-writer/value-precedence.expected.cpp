@@ -13,7 +13,7 @@
 // parentheses, as `(value & mask)`. `&` binds tighter than `|`, `^` and `?:`,
 // so each value below wrote bits outside its range. The values are chosen so
 // the unparenthesized form gives a different result.
-int main(void) {
+uint32_t runValuePrecedence(void) {
     const uint32_t a = 0x100U;
     const uint32_t b = 0x1U;
     const uint32_t c = 0x13U;
@@ -36,7 +36,7 @@ int main(void) {
     uint8_t low8 = 0U;
     low8 = 0x10U;
     const uint8_t one = 0x1U;
-    Flags f = 0;
+    FlagsValuePrecedence f = 0;
     f = (uint8_t)((f & ~(0x7U << 1)) | ((((low8 | one)) & 0x7U) << 1));
     if (((f >> 1) & 0x7U) != 1) {
         return 4U;

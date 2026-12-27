@@ -1,6 +1,6 @@
-22:24 error[E0881]: Value 5000 exceeds 12-bit field 'flags' maximum of 4095
+22:29 error[E0881]: Value 5000 exceeds 12-bit field 'flags' maximum of 4095
        help: A 12-bit field holds 0 through 4095; widen the bit-field in its header, or write a value that fits (ADR-034).
-23:23 error[E0881]: Value 100 exceeds 3-bit field 'kind' maximum of 7
+23:28 error[E0881]: Value 100 exceeds 3-bit field 'kind' maximum of 7
        help: A 3-bit field holds 0 through 7; widen the bit-field in its header, or write a value that fits (ADR-034).
 25:14 error[E0881]: Value 100 exceeds 3-bit field 'kind' maximum of 7
        help: A 3-bit field holds 0 through 7; widen the bit-field in its header, or write a value that fits (ADR-034).

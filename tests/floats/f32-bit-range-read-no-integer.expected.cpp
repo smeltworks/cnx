@@ -14,13 +14,14 @@ static_assert(sizeof(double) == 8, "Float bit indexing requires 64-bit double");
 // test-target-xfail: atmega328p #1709 "Float bit indexing requires 64-bit double"
 // #1927: the float-bit read's union has the file's only fixed-width type
 // (uint32_t), so <stdint.h> must come from that union alone
-float value = 1.5;
+float valueF32Range = 1.5;
 
-int main(void) {
+uint32_t runF32Range(void) {
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
-    union { float f; uint32_t u; } __bits_value;
-    __bits_value.f = value;
-    if (((__bits_value.u >> 23U) & 0xFFU) == 127) {
-        value = 2.5;
+    union { float f; uint32_t u; } __bits_valueF32Range;
+    __bits_valueF32Range.f = valueF32Range;
+    if (((__bits_valueF32Range.u >> 23U) & 0xFFU) == 127) {
+        valueF32Range = 2.5;
     }
+    return 0U;
 }

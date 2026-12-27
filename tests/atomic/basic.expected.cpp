@@ -29,20 +29,20 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-volatile uint32_t counter = 0U;
+volatile uint32_t counterBasi = 0U;
 
-volatile uint8_t brightness = 100U;
+volatile uint8_t brightnessBasi = 100U;
 
-volatile uint32_t ticks = 0U;
+volatile uint32_t ticksBasi = 0U;
 
-void increment(void) {
+void incrementBasi(void) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint64_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&counter);
+            uint32_t __old = __LDREXW(&counterBasi);
             uint32_t __new = cnx_clamp_add_u32(__old, __operand);
-            if (__STREXW(__new, &counter) == 0) {
+            if (__STREXW(__new, &counterBasi) == 0) {
                 break;
             }
         } while (1);
@@ -51,9 +51,9 @@ void increment(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 10U;
         do {
-            uint8_t __old = __LDREXB(&brightness);
+            uint8_t __old = __LDREXB(&brightnessBasi);
             uint8_t __new = cnx_clamp_add_u8(__old, __operand);
-            if (__STREXB(__new, &brightness) == 0) {
+            if (__STREXB(__new, &brightnessBasi) == 0) {
                 break;
             }
         } while (1);
@@ -62,9 +62,9 @@ void increment(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&ticks);
+            uint32_t __old = __LDREXW(&ticksBasi);
             uint32_t __new = __old + __operand;
-            if (__STREXW(__new, &ticks) == 0) {
+            if (__STREXW(__new, &ticksBasi) == 0) {
                 break;
             }
         } while (1);

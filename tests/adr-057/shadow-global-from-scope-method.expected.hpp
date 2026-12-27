@@ -13,43 +13,44 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Holder {
+typedef struct HolderMethod {
     uint32_t x;
-} Holder;
-typedef struct Wide {
+} HolderMethod;
+typedef struct WideMethod {
     uint32_t x;
-} Wide;
-typedef struct Narrow {
+} WideMethod;
+typedef struct NarrowMethod {
     uint8_t x;
-} Narrow;
+} NarrowMethod;
 
 /* External variables */
-extern const uint32_t count;
-extern const uint32_t buf[2];
-extern const uint32_t tick;
+extern const uint32_t countMethod;
+extern const uint32_t bufMethod[2];
+extern const uint32_t tickMethod;
 extern const uint32_t wbuf[2];
-extern const Holder wcfg;
+extern const HolderMethod wcfg;
 extern const uint8_t wflags;
 extern const char wmsg[17];
-extern const uint32_t sarr[4];
-extern const Wide scfg;
+extern const uint32_t sarrMethod[4];
+extern const WideMethod scfg;
 
 /* Function prototypes */
-uint32_t Counter__plain(void);
-uint32_t Counter__allThreeLevels(void);
-uint32_t Counter__arrayShadow(void);
-uint32_t Counter__loopShadow(void);
-uint32_t Counter__writeSubscript(void);
-uint32_t Counter__writeStructField(void);
-uint32_t Counter__writeBitRange(void);
-uint32_t Counter__shadowingString(void);
-uint32_t Counter__sizeofArray(void);
-uint32_t Counter__sizeofMember(void);
-uint32_t Counter__elementCount(void);
-uint32_t Counter__globalSubscript(void);
-uint32_t Counter__globalStructField(void);
-uint32_t Counter__globalBits(void);
-uint32_t Counter__globalStringLength(void);
+uint32_t CounterMethod__plain(void);
+uint32_t CounterMethod__allThreeLevels(void);
+uint32_t CounterMethod__arrayShadow(void);
+uint32_t CounterMethod__loopShadow(void);
+uint32_t CounterMethod__writeSubscript(void);
+uint32_t CounterMethod__writeStructField(void);
+uint32_t CounterMethod__writeBitRange(void);
+uint32_t CounterMethod__shadowingString(void);
+uint32_t CounterMethod__sizeofArray(void);
+uint32_t CounterMethod__sizeofMember(void);
+uint32_t CounterMethod__elementCount(void);
+uint32_t CounterMethod__globalSubscript(void);
+uint32_t CounterMethod__globalStructField(void);
+uint32_t CounterMethod__globalBits(void);
+uint32_t CounterMethod__globalStringLength(void);
+uint32_t runMethod(void);
 
 #ifdef __cplusplus
 }

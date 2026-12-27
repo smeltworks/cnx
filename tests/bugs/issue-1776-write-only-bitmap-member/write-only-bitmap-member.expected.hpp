@@ -21,15 +21,15 @@ extern "C" {
 typedef uint8_t CtrlBits;
 
 /* Registers (ADR-072) */
-/* Register: MOTOR @ 0x40000000U */
-#define MOTOR__CTRL (*(volatile CtrlBits*)(0x40000000U))
-#define MOTOR__FLAGS (*(volatile CtrlBits*)(0x40000004U))
-#define MOTOR__CONFIG (*(volatile CtrlBits*)(0x40000008U))
+/* Register: MOTORWrite @ 0x40000000U */
+#define MOTORWrite__CTRL (*(volatile CtrlBits*)(0x40000000U))
+#define MOTORWrite__FLAGS (*(volatile CtrlBits*)(0x40000004U))
+#define MOTORWrite__CONFIG (*(volatile CtrlBits*)(0x40000008U))
 
 /* Function prototypes */
-void Drive__start(void);
-void Drive__viaBare(void);
-void go(void);
+void DriveWrite__start(void);
+void DriveWrite__viaBare(void);
+void goWrite(void);
 
 #ifdef __cplusplus
 }

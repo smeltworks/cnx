@@ -4,7 +4,7 @@
 // not declared is read by nothing either. A and C are read only by B and D;
 // B is a width, D a dimension. W, in a for header, is read only as a width.
 
-u32 main() {
+u32 runChained() {
     u8 A <- 4;
     u8 B <- A * 2;
     u32 x <- 0xFFFF;

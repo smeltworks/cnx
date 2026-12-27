@@ -8,7 +8,7 @@
 // test-execution
 // test-adr: 057
 // #1402: ADR-057's scope-first resolution of names DECLARED two include(s) away.
-// The fixture reopens the provider's `Sensor`, so a bare `offset` in a member
+// The fixture reopens the provider's `SensorProvider`, so a bare `offset` in a member
 // initializer and a bare `raw()` in a method bind declarations in
 // cross-file-provider.cnx -- the binds-scope cells of the imported columns.
 #include "cross-file-middle.hpp"
@@ -28,18 +28,18 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-/* Scope: Sensor */
-static uint32_t Sensor__shifted = 3U;
+/* Scope: SensorProvider */
+static uint32_t SensorProvider__shiftedFar = 3U;
 
-uint32_t Sensor__doubled(void) {
-    Sensor__shifted = cnx_clamp_add_u32(Sensor__shifted, 1U);
-    return cnx_clamp_add_u32(Sensor__raw(), Sensor__raw());
+uint32_t SensorProvider__doubledFar(void) {
+    SensorProvider__shiftedFar = cnx_clamp_add_u32(SensorProvider__shiftedFar, 1U);
+    return cnx_clamp_add_u32(SensorProvider__raw(), SensorProvider__raw());
 }
 
-int main(void) {
-    const uint32_t v = Sensor__doubled();
+uint32_t runReopenTransitive(void) {
+    const uint32_t v = SensorProvider__doubledFar();
     if (v != 14) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

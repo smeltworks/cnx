@@ -30,7 +30,7 @@ scope ByteCaller {
     }
 }
 
-u32 main() {
+u32 runSmallPrimitive() {
     ByteCaller.init();
     u8 result <- ByteCaller.test();
 

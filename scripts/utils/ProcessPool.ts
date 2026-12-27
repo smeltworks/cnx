@@ -2,8 +2,10 @@ import { execFile, type ExecFileException } from "node:child_process";
 
 import ExecFailure from "../../src/cnx/utils/ExecFailure";
 import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import type IPooledEnd from "../types/IPooledEnd";
 import type IProcessEnd from "../types/IProcessEnd";
 import IProcessRunner from "../types/IProcessRunner";
+import type IToolOptions from "../types/IToolOptions";
 import ProcessEnd from "./ProcessEnd";
 import ToolProcess from "./ToolProcess";
 
@@ -19,7 +21,14 @@ class ProcessPool implements IProcessRunner {
   private free: number;
   private readonly waiting: (() => void)[] = [];
 
-  constructor(limit: number) {
+  /**
+   * @param launch - the working folder and the environment of every program
+   *   that it starts. What is left out is as for this process.
+   */
+  constructor(
+    limit: number,
+    readonly launch: Pick<IToolOptions, "cwd" | "env"> = {},
+  ) {
     this.free = limit;
   }
 
@@ -36,25 +45,35 @@ class ProcessPool implements IProcessRunner {
     args: readonly string[],
     timeout: number,
   ): Promise<IExecFailure | null> {
+    return (await this.end(command, args, timeout)).failure;
+  }
+
+  /** The same, for a program whose output is read when it exits 0. */
+  async end(
+    command: string,
+    args: readonly string[],
+    timeout: number,
+  ): Promise<IPooledEnd> {
     await this.takePlace();
     try {
-      return await ProcessPool.execute(command, args, timeout);
+      return await this.execute(command, args, timeout);
     } finally {
       this.givePlace();
     }
   }
 
-  private static execute(
+  private execute(
     command: string,
     args: readonly string[],
     timeout: number,
-  ): Promise<IExecFailure | null> {
+  ): Promise<IPooledEnd> {
     return new Promise((resolve) => {
       try {
         const child = execFile(
           command,
           [...args],
           {
+            ...this.launch,
             encoding: "utf-8",
             timeout,
             maxBuffer: ToolProcess.OUTPUT_LIMIT,
@@ -64,22 +83,19 @@ class ProcessPool implements IProcessRunner {
             // own. That says nothing: its work and its output were cut off.
             const stopped = child.killed || error?.killed === true;
             if (error === null && !stopped) {
-              resolve(null);
+              resolve({ stdout, failure: null });
               return;
             }
-            resolve({
-              ...ProcessPool.failureOf(
-                error,
-                stopped ? ProcessPool.limitReached(error, timeout) : null,
-              ),
-              stdout,
-              stderr,
-            });
+            const limit = stopped
+              ? ProcessPool.limitReached(error, timeout)
+              : null;
+            const failure = ProcessPool.failureOf(error, limit);
+            resolve({ stdout, failure: { ...failure, stdout, stderr } });
           },
         );
       } catch (error: unknown) {
         // Arguments the system does not take, such as too many, throw at once
-        resolve(ExecFailure.of(error));
+        resolve({ stdout: "", failure: ExecFailure.of(error) });
       }
     });
   }

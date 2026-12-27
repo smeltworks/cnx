@@ -3,20 +3,20 @@
 
 #include "declarations.cnx"
 
-u32 unsignedValue <- 1;
+u32 unsignedValueMixed <- 1;
 
-i32 globalMixed <- signedValue + unsignedValue;
+i32 globalMixedMixed <- signedValueDecl + unsignedValueMixed;
 
-i32 topLevelFunction() {
-    i32 mixed <- signedValue + unsignedValue;
+i32 topLevelFunctionMixed() {
+    i32 mixed <- signedValueDecl + unsignedValueMixed;
     return mixed;
 }
 
-scope Widget {
-    i32 memberMixed <- signedValue + unsignedValue;
+scope WidgetMixed {
+    i32 memberMixed <- signedValueDecl + unsignedValueMixed;
 
     i32 methodValue() {
-        i32 mixed <- signedValue + unsignedValue;
+        i32 mixed <- signedValueDecl + unsignedValueMixed;
         return mixed;
     }
 }

@@ -7,7 +7,7 @@
  * interop fixtures as though the transpiler had emitted them.
  */
 
-import FixtureFiles from "../headers/FixtureFiles";
+import FixtureFiles from "./FixtureFiles";
 
 /** A filesystem that contains exactly these paths. */
 const only =

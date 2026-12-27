@@ -7,15 +7,16 @@
  */
 
 #include <stdint.h>
-#include <case-label-farther.h>
+#include <bugs/issue-1629-case-label-undeclared/case-label-farther.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Gauge__read(const uint8_t s);
-uint32_t bare(const uint8_t s);
+uint32_t GaugeImportedDirect__read(const uint8_t s);
+uint32_t bareImportedDirect(const uint8_t s);
+uint32_t runImportedDirect(void);
 
 #ifdef __cplusplus
 }

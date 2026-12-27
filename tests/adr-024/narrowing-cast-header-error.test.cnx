@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include "narrowing-cast-header.h"
 
-void run(u32 wide, u8 narrow) {
+void runCastHeader(u32 wide, u8 narrow) {
     uint32_t sameWidth <- (uint32_t)wide;
     uint16_t widened <- (uint16_t)narrow;
     byte_t fits <- (byte_t)narrow;
@@ -21,10 +21,10 @@ void run(u32 wide, u8 narrow) {
     int8_t flipped <- (int8_t)narrow;
 }
 
-scope Holder {
+scope HolderCastHeader {
     public u8 low(u16 value) {
         return (uint8_t)value;
     }
 }
 
-void main() {}
+void entryCastHeader() {}

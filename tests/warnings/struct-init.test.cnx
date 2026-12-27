@@ -4,14 +4,14 @@
 // Validates: Struct initializers are complete and warning-free
 // Coverage: Full struct init, nested structs, struct with mixed types
 
-struct Point {
+struct PointStructInit {
     i32 x;
     i32 y;
 }
 
-struct Rectangle {
-    Point topLeft;
-    Point bottomRight;
+struct RectangleStructInit {
+    PointStructInit topLeft;
+    PointStructInit bottomRight;
 }
 
 scope StructInit {
@@ -22,9 +22,9 @@ scope StructInit {
     }
 }
 
-u32 main() {
+u32 runStructInit() {
     // Test basic struct initialization
-    Point p <- { x: 10, y: 20 };
+    PointStructInit p <- { x: 10, y: 20 };
     if (p.x != 10) {
         return 1;
     }
@@ -33,7 +33,7 @@ u32 main() {
     }
 
     // Test nested struct initialization
-    Rectangle rect <- {
+    RectangleStructInit rect <- {
         topLeft: { x: 0, y: 0 },
         bottomRight: { x: 100, y: 100 }
     };
@@ -57,7 +57,7 @@ u32 main() {
     }
 
     // Test struct field assignment
-    mut Point p2;
+    mut PointStructInit p2;
     p2.x <- 10;
     p2.y <- 20;
     if (p2.x != 10) {

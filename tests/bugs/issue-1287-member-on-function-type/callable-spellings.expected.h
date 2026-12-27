@@ -13,37 +13,38 @@
 extern "C" {
 #endif
 
-typedef struct Point Point;
+typedef struct PointCallable PointCallable;
 
 /* Callback typedefs */
 typedef uint32_t (*tick2_fp)(void);
-typedef uint32_t (*Timing__Config_fp)(void);
-typedef uint32_t (*Timing__Measure_fp)(const Point*);
-typedef void (*Timing__Bump_fp)(uint32_t*);
-typedef uint32_t (*Clock__Now_fp)(void);
+typedef uint32_t (*TimingCallable__Config_fp)(void);
+typedef uint32_t (*TimingCallable__Measure_fp)(const PointCallable*);
+typedef void (*TimingCallable__Bump_fp)(uint32_t*);
+typedef uint32_t (*ClockLib__Now_fp)(void);
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointCallable {
     uint32_t x;
-} Point;
+} PointCallable;
 
 /* External variables */
-extern const Timing__Config_fp g;
+extern const TimingCallable__Config_fp gCallable;
 
 /* Function prototypes */
 uint32_t tick2(void);
-uint32_t Timing__Config(void);
-uint32_t Timing__Measure(const Point* p);
-void Timing__Bump(uint32_t* v);
-uint32_t Timing__tick2(void);
-uint32_t Timing__viaThisLocal(void);
-uint32_t Timing__viaMember(void);
-uint32_t Timing__viaGlobalType(tick2_fp f);
-uint32_t Timing__viaStructArgument(Timing__Measure_fp m);
-uint32_t Timing__viaMutArgument(Timing__Bump_fp b);
-uint32_t viaScopeType(Timing__Config_fp settings);
-uint32_t viaIncludedScopeType(Clock__Now_fp n);
-uint32_t viaGlobal(void);
+uint32_t TimingCallable__Config(void);
+uint32_t TimingCallable__Measure(const PointCallable* p);
+void TimingCallable__Bump(uint32_t* v);
+uint32_t TimingCallable__tick2(void);
+uint32_t TimingCallable__viaThisLocal(void);
+uint32_t TimingCallable__viaMember(void);
+uint32_t TimingCallable__viaGlobalType(tick2_fp f);
+uint32_t TimingCallable__viaStructArgument(TimingCallable__Measure_fp m);
+uint32_t TimingCallable__viaMutArgument(TimingCallable__Bump_fp b);
+uint32_t viaScopeType(TimingCallable__Config_fp settings);
+uint32_t viaIncludedScopeType(ClockLib__Now_fp n);
+uint32_t viaGlobalCallable(void);
+uint32_t runCallable(void);
 
 #ifdef __cplusplus
 }

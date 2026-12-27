@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "direct-includer.test.hpp"
+
 // test-cpp-only
 // test-execution
 // A file whose only public symbol is a variable of a namespaced C++ type
@@ -12,6 +14,6 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runIncluder(void) {
     return 0U;
 }

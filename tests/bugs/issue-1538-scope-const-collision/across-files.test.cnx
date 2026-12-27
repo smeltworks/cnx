@@ -1,16 +1,16 @@
 // test-execution
 // test-no-warnings
-// #1538 repro 2: `Small` is declared in lib.cnx and a second scope's `N`
+// #1538 repro 2: `SmallLib` is declared in lib.cnx and a second scope's `N`
 // here. lib.c and lib.h must agree on Small__t's size; they disagreed, and
 // C rejected lib.c against its own header (`conflicting types`).
 #include "lib.cnx"
 
-scope Big {
+scope BigAcross {
     public u8 N <- 10;
 }
 
-u32 main() {
-    u32 small <- Small.t.type_element_count;
+u32 runAcross() {
+    u32 small <- SmallLib.t.type_element_count;
     if (small != 2) {
         return 1;
     }

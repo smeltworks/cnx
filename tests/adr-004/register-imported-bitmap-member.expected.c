@@ -3,9 +3,11 @@
  * A safer C for embedded systems
  */
 
+#include "register-imported-bitmap-member.test.h"
+
 // A public scoped register declared in an INCLUDED file, typed by a bitmap
 // that is PRIVATE to its scope, used here through a bitmap field. The macro
-// exported for `Chip.R.DR` casts to `Chip__Pins`, so the consumer compiles
+// exported for `ChipBitmap.R.DR` casts to `Chip__Pins`, so the consumer compiles
 // only if the header defines that typedef -- the closure that pulls a private
 // type into the interface behind a public declaration has to follow a
 // register's member types as well as a function's signature (#1453).
@@ -16,11 +18,11 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-int main(void) {
-    Chip__R__DIR = 0x01U;
-    Chip__R__DR = (uint8_t)((Chip__R__DR & ~(1U << 0)) | (1U << 0));
-    const bool pressed = ((((Chip__R__DR >> 1) & 0x1U)) != 0U);
+void entryMember(void) {
+    ChipBitmap__R__DIR = 0x01U;
+    ChipBitmap__R__DR = (uint8_t)((ChipBitmap__R__DR & ~(1U << 0)) | (1U << 0));
+    const bool pressed = ((((ChipBitmap__R__DR >> 1) & 0x1U)) != 0U);
     if (pressed == true) {
-        Chip__R__DR = (uint8_t)((Chip__R__DR & ~(1U << 0)) | (0U << 0));
+        ChipBitmap__R__DR = (uint8_t)((ChipBitmap__R__DR & ~(1U << 0)) | (0U << 0));
     }
 }

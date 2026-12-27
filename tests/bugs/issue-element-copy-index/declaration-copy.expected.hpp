@@ -11,10 +11,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const float pattern[4];
+extern const float patternDeclaration[4];
 
 /* Function prototypes */
-float lastOf(void);
+float lastOfDeclaration(void);
 
 #ifdef __cplusplus
 }

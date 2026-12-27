@@ -13,18 +13,19 @@
 
 // ADR-072: a scope's register type that only a parameter takes is still
 // written as its struct, with the headers its member types need.
-/* Scope: Board */
+/* Scope: BoardScopedLayout */
 
-/* ADR-072: Board__Port must sit at the offsets and widths its register declares */
-static_assert(offsetof(Board__Port, DR) == 0x00U, "Board__Port.DR is at 0x00");
-static_assert(sizeof(((Board__Port*)0)->DR) == 4U, "Board__Port.DR is 4 byte(s)");
-static_assert(offsetof(Board__Port, ODR) == 0x08U, "Board__Port.ODR is at 0x08");
-static_assert(sizeof(((Board__Port*)0)->ODR) == 4U, "Board__Port.ODR is 4 byte(s)");
+/* ADR-072: BoardScopedLayout__Port must sit at the offsets and widths its register declares */
+static_assert(offsetof(BoardScopedLayout__Port, DR) == 0x00U, "BoardScopedLayout__Port.DR is at 0x00");
+static_assert(sizeof(((BoardScopedLayout__Port*)0)->DR) == 4U, "BoardScopedLayout__Port.DR is 4 byte(s)");
+static_assert(offsetof(BoardScopedLayout__Port, ODR) == 0x08U, "BoardScopedLayout__Port.ODR is at 0x08");
+static_assert(sizeof(((BoardScopedLayout__Port*)0)->ODR) == 4U, "BoardScopedLayout__Port.ODR is 4 byte(s)");
 
 
-void Board__set(Board__Port* p) {
+void BoardScopedLayout__set(BoardScopedLayout__Port* p) {
     p->DR = 1U;
 }
 
-int main(void) {
+uint32_t runScopedLayout(void) {
+    return 0U;
 }

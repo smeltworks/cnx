@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern char messageBuffer[65];
+extern char messageBufferStringBuffer[65];
 extern const char logBuffer[129];
 
 /* Function prototypes */
@@ -21,6 +21,7 @@ uint32_t getMessageLength(void);
 uint32_t getLogLength(void);
 void copyMessage(const char* source);
 void setDefaultMessage(void);
+uint32_t runStringBuffer(void);
 
 #ifdef __cplusplus
 }

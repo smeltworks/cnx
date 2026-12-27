@@ -11,50 +11,50 @@
 // variable is. Each was a pointer made from an integer, exit 0. A header's
 // size_t is compared as C declares it. Each call also carries warning E0896:
 // cnx cannot see how the C function uses it.
-#include "object-header.h"
+#include "../../../../../../tests/bugs/issue-1978-const-u8-to-c-byte-pointer/object-header.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runObject(void) {
     const uint32_t local = 9U;
     const uint32_t fromLocal = read_count(&local);
     if (fromLocal != 9) {
-        return 1;
+        return 1U;
     }
-    const Counter counter = { .count = 7U, .at = { .x = 2, .y = 3 } };
+    const CounterObject counter = { .count = 7U, .at = { .x = 2, .y = 3 } };
     const uint32_t fromField = read_count(&counter.count);
     if (fromField != 7) {
-        return 2;
+        return 2U;
     }
     const uint32_t table[3] = {1U, 2U, 3U};
     const uint32_t fromElement = read_count(&table[2U]);
     if (fromElement != 3) {
-        return 3;
+        return 3U;
     }
     const uint32_t fromHeader = read_count(&shared_count);
     if (fromHeader != 11) {
-        return 4;
+        return 4U;
     }
     const int32_t fromStructField = point_sum(&counter.at);
     if (fromStructField != 5) {
-        return 5;
+        return 5U;
     }
     const int32_t fromHeaderStruct = point_sum(&shared_point);
     if (fromHeaderStruct != 9) {
-        return 6;
+        return 6U;
     }
-    Counter written = { .count = 0U, .at = { .x = 0, .y = 0 } };
+    CounterObject written = { .count = 0U, .at = { .x = 0, .y = 0 } };
     put_count(&written.count);
     if (written.count != 42) {
-        return 7;
+        return 7U;
     }
     const uint32_t fromSize = read_size(&shared_size);
     if (fromSize != 13) {
-        return 8;
+        return 8U;
     }
     const uint8_t fromPointer = read_byte(next_pointer());
     if (fromPointer != 6) {
-        return 9;
+        return 9U;
     }
-    return 0;
+    return 0U;
 }

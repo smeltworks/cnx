@@ -31,32 +31,32 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Tests: Valid write-only register bit operations with various index types
 // Coverage: Section 12 - Register Declaration (write-only bit access)
 // Extracted from: write-only-register-chain.test.cnx.skip
-const uint32_t LED_BIT = 3U;
+const uint32_t LED_BITOperations = 3U;
 
 const uint32_t BUTTON_BIT = 7U;
 
 const uint32_t dynamicBit = 5U;
 
-int main(void) {
-    GPIO__DR_SET = ((uint32_t)1U << 0);
-    GPIO__DR_SET = ((uint32_t)1U << 31);
-    GPIO__DR_SET = ((uint32_t)1U << LED_BIT);
-    GPIO__DR_CLEAR = ((uint32_t)1U << LED_BIT);
-    GPIO__DR_TOGGLE = ((uint32_t)1U << LED_BIT);
-    GPIO__DR_SET = ((uint32_t)1U << BUTTON_BIT);
-    GPIO__DR_CLEAR = ((uint32_t)1U << BUTTON_BIT);
-    GPIO__DR_SET = ((uint32_t)1U << dynamicBit);
-    GPIO__DR_CLEAR = ((uint32_t)1U << dynamicBit);
-    GPIO__DR_SET = ((uint32_t)1U << cnx_clamp_add_u32(LED_BIT, 1));
-    GPIO__DR_CLEAR = ((uint32_t)1U << cnx_clamp_mul_u32(LED_BIT, 2));
-    const uint32_t targetBit = LED_BIT;
-    GPIO__DR_TOGGLE = ((uint32_t)1U << targetBit);
-    GPIO__DR = (GPIO__DR & ~((uint32_t)1U << LED_BIT)) | ((uint32_t)1U << LED_BIT);
-    GPIO__DR = (GPIO__DR & ~((uint32_t)1U << BUTTON_BIT)) | ((uint32_t)0U << BUTTON_BIT);
-    const bool state = ((((GPIO__DR >> LED_BIT) & 0x1U)) != 0U);
+void entryOperations(void) {
+    GPIOOperations__DR_SET = ((uint32_t)1U << 0);
+    GPIOOperations__DR_SET = ((uint32_t)1U << 31);
+    GPIOOperations__DR_SET = ((uint32_t)1U << LED_BITOperations);
+    GPIOOperations__DR_CLEAR = ((uint32_t)1U << LED_BITOperations);
+    GPIOOperations__DR_TOGGLE = ((uint32_t)1U << LED_BITOperations);
+    GPIOOperations__DR_SET = ((uint32_t)1U << BUTTON_BIT);
+    GPIOOperations__DR_CLEAR = ((uint32_t)1U << BUTTON_BIT);
+    GPIOOperations__DR_SET = ((uint32_t)1U << dynamicBit);
+    GPIOOperations__DR_CLEAR = ((uint32_t)1U << dynamicBit);
+    GPIOOperations__DR_SET = ((uint32_t)1U << cnx_clamp_add_u32(LED_BITOperations, 1));
+    GPIOOperations__DR_CLEAR = ((uint32_t)1U << cnx_clamp_mul_u32(LED_BITOperations, 2));
+    const uint32_t targetBit = LED_BITOperations;
+    GPIOOperations__DR_TOGGLE = ((uint32_t)1U << targetBit);
+    GPIOOperations__DR = (GPIOOperations__DR & ~((uint32_t)1U << LED_BITOperations)) | ((uint32_t)1U << LED_BITOperations);
+    GPIOOperations__DR = (GPIOOperations__DR & ~((uint32_t)1U << BUTTON_BIT)) | ((uint32_t)0U << BUTTON_BIT);
+    const bool state = ((((GPIOOperations__DR >> LED_BITOperations) & 0x1U)) != 0U);
     if (state == true) {
-        GPIO__DR_CLEAR = ((uint32_t)1U << LED_BIT);
+        GPIOOperations__DR_CLEAR = ((uint32_t)1U << LED_BITOperations);
     } else {
-        GPIO__DR_SET = ((uint32_t)1U << LED_BIT);
+        GPIOOperations__DR_SET = ((uint32_t)1U << LED_BITOperations);
     }
 }

@@ -3,16 +3,16 @@
 
 #include "array-types.cnx"
 
-u8[EColor.COUNT] DATA <- [10, 20, 30];
+u8[EColorArrayTypes.COUNT] DATAArrayDimension <- [10, 20, 30];
 
-u32 main() {
-    if (DATA[0] != 10) {
+u32 runArrayDimension() {
+    if (DATAArrayDimension[0] != 10) {
         return 1;
     }
-    if (DATA[1] != 20) {
+    if (DATAArrayDimension[1] != 20) {
         return 2;
     }
-    if (DATA[2] != 30) {
+    if (DATAArrayDimension[2] != 30) {
         return 3;
     }
     return 0;

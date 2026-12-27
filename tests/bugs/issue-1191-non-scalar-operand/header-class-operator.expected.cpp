@@ -9,22 +9,22 @@
 // test-execution
 // #2347 review: a C++ header class may declare the operator, so Rule 10.1
 // leaves its operands to the C++ compiler, as on main
-#include "header-class-operator.hpp"
+#include "../../../../../../tests/bugs/issue-1191-non-scalar-operand/header-class-operator.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-Vec2 a = {};
+Vec2 aClass = {};
 
-Vec2 b = {};
+Vec2 bClass = {};
 
-int main(void) {
-    a.x = 1.0;
-    a.y = 0.0;
-    b.x = 2.0;
-    b.y = 0.0;
-    const Vec2 c = a + b;
-    const bool less = a < b;
+uint32_t runClass(void) {
+    aClass.x = 1.0;
+    aClass.y = 0.0;
+    bClass.x = 2.0;
+    bClass.y = 0.0;
+    const Vec2 c = aClass + bClass;
+    const bool less = aClass < bClass;
     if (less != true) {
         return 1U;
     }

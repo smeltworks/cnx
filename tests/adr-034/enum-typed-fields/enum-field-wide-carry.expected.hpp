@@ -14,20 +14,21 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeCarry__Idle = 0,
+    ModeCarry__Run = 1,
+    ModeCarry__Fault = 2
+} ModeCarry;
 
 /* Bitmaps */
-/* Bitmap: Big
+/* Bitmap: BigCarry
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-23 (22 bits)
  */
-typedef uint32_t Big;
+typedef uint32_t BigCarry;
 
 /* Function prototypes */
-uint32_t atRunTime(const uint32_t value);
+uint32_t atRunTimeCarry(const uint32_t value);
+uint32_t runCarry(void);
 
 #ifdef __cplusplus
 }

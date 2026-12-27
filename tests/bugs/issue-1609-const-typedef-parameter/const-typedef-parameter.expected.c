@@ -12,7 +12,7 @@
 // spelling, `const_char_t *`, saw no `const`, and refused a string, a C string
 // and a read-only array for it (E0900). `writable-typedef-error` is the
 // control: a typedef with no `const` is still one C may write through.
-#include "const-typedef-parameter.h"
+#include "../../../../../../tests/bugs/issue-1609-const-typedef-parameter/const-typedef-parameter.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -22,46 +22,46 @@ void hear(const char* text) {
 }
 
 // `line_ref_t` is `const char (*)[4]`, and `first` writes no element of it
-uint32_t lead(const line_ref_t line) {
+uint32_t leadConstParameter(const line_ref_t line) {
     return first(line);
 }
 
-int main(void) {
+uint32_t runConstParameter(void) {
     say("B");
     caption("-C");
     if (total != 133) {
-        return 1;
+        return 1U;
     }
     const char name[9] = "D";
     say(name);
     if (total != 201) {
-        return 2;
+        return 2U;
     }
     const char* label = "-E";
     caption(label);
     if (total != 270) {
-        return 3;
+        return 3U;
     }
     hand(hear);
     if (total != 335) {
-        return 4;
+        return 4U;
     }
     const uint8_t data[3] = {1U, 2U, 3U};
     const uint32_t added = sum(data, 3U);
     if (added != 6) {
-        return 5;
+        return 5U;
     }
     const uint32_t packed = sum_packet(data);
     if (packed != 6) {
-        return 6;
+        return 6U;
     }
     const uint32_t three = sum_three(data);
     if (three != 6) {
-        return 7;
+        return 7U;
     }
-    const uint32_t letter = lead(get_line());
+    const uint32_t letter = leadConstParameter(get_line());
     if (letter != 70) {
-        return 8;
+        return 8U;
     }
-    return 0;
+    return 0U;
 }

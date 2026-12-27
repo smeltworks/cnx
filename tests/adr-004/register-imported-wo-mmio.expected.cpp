@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "register-imported-wo-mmio.test.hpp"
+
 // A byte-aligned write to a write-only member of a register declared in an
 // INCLUDED file is one memory access through the declaring file's base and
 // offset. 2.2 plans those expressions and the uint8_t the access is written
@@ -13,6 +15,6 @@
 
 #include <stdint.h>
 
-int main(void) {
+void entryWo(void) {
     *((volatile uint8_t*)(0x40000009U)) = (5U);
 }

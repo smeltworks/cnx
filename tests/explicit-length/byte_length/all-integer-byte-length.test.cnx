@@ -2,53 +2,53 @@
 // Tests .type_byte_length property for all integer types (ADR-058)
 // Each integer type should return its byte size
 
-u8 global_u8 <- 255;
-u16 global_u16 <- 65535;
-u32 global_u32 <- 100000;
-u64 global_u64 <- 1000000000;
-i8 global_i8 <- -128;
-i16 global_i16 <- -32768;
-i32 global_i32 <- -100000;
-i64 global_i64 <- -1000000000;
+u8 global_u8AllByte <- 255;
+u16 global_u16AllByte <- 65535;
+u32 global_u32AllByte <- 100000;
+u64 global_u64AllByte <- 1000000000;
+i8 global_i8AllByte <- -128;
+i16 global_i16AllByte <- -32768;
+i32 global_i32AllByte <- -100000;
+i64 global_i64AllByte <- -1000000000;
 
-i32 main() {
+u32 runAllByte() {
     // Test u8 byte_length = 1
-    if (global_u8.type_byte_length != 1) {
+    if (global_u8AllByte.type_byte_length != 1) {
         return 1;
     }
 
     // Test u16 byte_length = 2
-    if (global_u16.type_byte_length != 2) {
+    if (global_u16AllByte.type_byte_length != 2) {
         return 2;
     }
 
     // Test u32 byte_length = 4
-    if (global_u32.type_byte_length != 4) {
+    if (global_u32AllByte.type_byte_length != 4) {
         return 3;
     }
 
     // Test u64 byte_length = 8
-    if (global_u64.type_byte_length != 8) {
+    if (global_u64AllByte.type_byte_length != 8) {
         return 4;
     }
 
     // Test i8 byte_length = 1
-    if (global_i8.type_byte_length != 1) {
+    if (global_i8AllByte.type_byte_length != 1) {
         return 5;
     }
 
     // Test i16 byte_length = 2
-    if (global_i16.type_byte_length != 2) {
+    if (global_i16AllByte.type_byte_length != 2) {
         return 6;
     }
 
     // Test i32 byte_length = 4
-    if (global_i32.type_byte_length != 4) {
+    if (global_i32AllByte.type_byte_length != 4) {
         return 7;
     }
 
     // Test i64 byte_length = 8
-    if (global_i64.type_byte_length != 8) {
+    if (global_i64AllByte.type_byte_length != 8) {
         return 8;
     }
 

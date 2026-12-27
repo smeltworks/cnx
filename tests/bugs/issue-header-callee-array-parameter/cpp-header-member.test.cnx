@@ -4,7 +4,7 @@
 // Tests: the same call through a member of a C++ header's struct.
 #include "radio-link.hpp"
 
-u32 main() {
+u32 runCppHeader() {
     u8[6] address <- [1, 2, 3, 4, 5, 6];
     RadioLink link <- { connected: link_sum, count: 3 };
     if (link.connected != C_NULL) {

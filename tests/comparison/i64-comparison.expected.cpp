@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "i64-comparison.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 #include <limits.h>
@@ -10,7 +12,7 @@
 // test-execution
 // Test i64 comparison operations
 // Coverage: Section 3.1-3.6 for i64 type
-int main(void) {
+uint32_t runI64Comparison(void) {
     const int64_t a = 5000000000;
     const int64_t b = 3000000000;
     const int64_t c = 5000000000;

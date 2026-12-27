@@ -14,13 +14,14 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EColor__RED = 0,
-    EColor__GREEN = 1,
-    EColor__BLUE = 2
-} EColor;
+    EColorScopeAccess__RED = 0,
+    EColorScopeAccess__GREEN = 1,
+    EColorScopeAccess__BLUE = 2
+} EColorScopeAccess;
 
 /* Function prototypes */
-uint32_t Test__checkRed(const EColor c);
+uint32_t TestScopeAccess__checkRed(const EColorScopeAccess c);
+uint32_t runScopeAccess(void);
 
 #ifdef __cplusplus
 }

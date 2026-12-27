@@ -1,7 +1,7 @@
 // test-execution
 // Tests: u8 arithmetic operations (+, -, *, /, %)
 // Coverage: Section 4.1-4.5 for u8 type
-u32 main() {
+u32 runU8Arithmetic() {
     // === Addition ===
     u8 a <- 100;
     u8 b <- 50;

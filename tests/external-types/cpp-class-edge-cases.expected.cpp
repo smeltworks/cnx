@@ -10,7 +10,7 @@
 // Tests various edge cases for C++ class struct initialization
 #include "CppTestClass.hpp"
 
-void test(void) {
+void testCases(void) {
     CppTestClass localMulti = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
     localMulti.value = 50;
@@ -24,6 +24,6 @@ void test(void) {
     obj.name = "updated";
 }
 
-int main(void) {
-    test();
+void entryCases(void) {
+    testCases();
 }

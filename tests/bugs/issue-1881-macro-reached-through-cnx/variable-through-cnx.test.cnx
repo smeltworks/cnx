@@ -3,7 +3,7 @@
 // through lib/hw-user.cnx. It is not defined here.
 #include "lib/hw-user.cnx"
 
-u32 main() {
+u32 entryVariableThrough() {
     i32 count <- hw_count;
     return 0;
 }

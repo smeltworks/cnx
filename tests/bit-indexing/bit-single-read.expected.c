@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "bit-single-read.test.h"
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // test-execution
 // ADR-007: Single bit read
 // Tests: reading individual bits from integer
-int main(void) {
+uint32_t runSingle(void) {
     const uint8_t flags = 0b01010101U;
     const bool b0 = ((((flags) & 0x1U)) != 0U);
     const bool b1 = ((((flags >> 1U) & 0x1U)) != 0U);

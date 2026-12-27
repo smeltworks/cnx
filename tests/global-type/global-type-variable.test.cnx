@@ -3,27 +3,27 @@
 // Issue #478: global.EnumType not recognized as type reference inside scope
 
 // Define enum in same file to avoid cross-file header conflicts
-enum EState {
+enum EStateGlobalVariable {
     IDLE <- 0,
     RUNNING <- 1,
     STOPPED <- 2
 }
 
 scope StateMachine {
-    // Variable declaration uses global.EState
-    mut global.EState currentState;
+    // Variable declaration uses global.EStateGlobalVariable
+    mut global.EStateGlobalVariable currentState;
 
-    public void setState(global.EState state) {
+    public void setState(global.EStateGlobalVariable state) {
         this.currentState <- state;
     }
 
-    public global.EState getState() {
+    public global.EStateGlobalVariable getState() {
         return this.currentState;
     }
 }
 
-u32 main() {
-    StateMachine.setState(global.EState.RUNNING);
+u32 runGlobalVariable() {
+    StateMachine.setState(global.EStateGlobalVariable.RUNNING);
     mut i32 result <- (i32)StateMachine.getState();
 
     // RUNNING has value 1
@@ -31,7 +31,7 @@ u32 main() {
         return 1;
     }
 
-    StateMachine.setState(global.EState.STOPPED);
+    StateMachine.setState(global.EStateGlobalVariable.STOPPED);
     result <- (i32)StateMachine.getState();
 
     // STOPPED has value 2

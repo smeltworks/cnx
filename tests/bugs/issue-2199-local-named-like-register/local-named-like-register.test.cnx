@@ -9,45 +9,45 @@
 // control is `viaRegister`, never called: with nothing shadowing it, the
 // register is written, and the snapshot pins its C.
 
-register MotorController {
+register MotorControllerLike {
     0x04 w1c u8 FLAGS,
     0x08 rw u8 CONFIG,
 }
 
-MotorController MOTOR(0x40002000);
+MotorControllerLike MOTORLike(0x40002000);
 
-struct Shadow {
+struct ShadowLike {
     u8 FLAGS;
     u8 CONFIG;
 }
 
-u8 viaLocal() {
-    mut Shadow MOTOR <- { FLAGS: 0, CONFIG: 0 };
-    MOTOR.CONFIG <- 7;
-    MOTOR.FLAGS[0] <- true;
-    MOTOR.CONFIG[4, 2] <- 3;
-    return MOTOR.CONFIG + MOTOR.FLAGS;
+u8 viaLocalLike() {
+    mut ShadowLike MOTORLike <- { FLAGS: 0, CONFIG: 0 };
+    MOTORLike.CONFIG <- 7;
+    MOTORLike.FLAGS[0] <- true;
+    MOTORLike.CONFIG[4, 2] <- 3;
+    return MOTORLike.CONFIG + MOTORLike.FLAGS;
 }
 
-void viaParam(mut Shadow MOTOR) {
-    MOTOR.CONFIG <- 7;
-    MOTOR.FLAGS[0] <- true;
-    MOTOR.CONFIG[4, 2] <- 3;
+void viaParamLike(mut ShadowLike MOTORLike) {
+    MOTORLike.CONFIG <- 7;
+    MOTORLike.FLAGS[0] <- true;
+    MOTORLike.CONFIG[4, 2] <- 3;
 }
 
 void viaRegister() {
-    MOTOR.CONFIG <- 7;
-    MOTOR.FLAGS[0] <- true;
+    MOTORLike.CONFIG <- 7;
+    MOTORLike.FLAGS[0] <- true;
 }
 
-u32 main() {
+u32 runLike() {
     // 7 | (3 << 4) = 55, plus FLAGS bit 0
-    u8 local <- viaLocal();
+    u8 local <- viaLocalLike();
     if (local != 56) {
         return 1;
     }
-    mut Shadow s <- { FLAGS: 0, CONFIG: 0 };
-    viaParam(s);
+    mut ShadowLike s <- { FLAGS: 0, CONFIG: 0 };
+    viaParamLike(s);
     if (s.CONFIG != 55) {
         return 2;
     }

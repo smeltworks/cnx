@@ -7,17 +7,18 @@
  */
 
 #include <stdint.h>
-#include "full.h"
+#include "../../../../../../tests/bugs/issue-1994-pointer-local-shadow/full.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const Full held;
+extern const Full heldPointerLocal;
 
 /* Function prototypes */
 int32_t readThrough(void);
+uint32_t runPointerLocal(void);
 
 #ifdef __cplusplus
 }

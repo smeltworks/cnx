@@ -14,17 +14,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Lib__Line {
-    Lib__Point start;
-    Lib__Point end;
-} Lib__Line;
+typedef struct LibSpan__Line {
+    LibSpan__Point start;
+    LibSpan__Point end;
+} LibSpan__Line;
 
 /* Function prototypes */
-uint32_t Lib__useBoth(void);
-uint32_t Lib__sumThrough(const Lib__Point* p);
-Lib__Point Lib__makeOrigin(void);
-uint8_t Lib__useFlags(void);
-uint32_t Lib__runAll(void);
+uint32_t LibSpan__useBoth(void);
+uint32_t LibSpan__sumThrough(const LibSpan__Point* p);
+LibSpan__Point LibSpan__makeOrigin(void);
+uint8_t LibSpan__useFlags(void);
+uint32_t LibSpan__runAll(void);
+uint32_t runCrossSpan(void);
 
 #ifdef __cplusplus
 }

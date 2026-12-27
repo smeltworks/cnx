@@ -14,37 +14,38 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Kind__limit = 0,
-    Kind__local = 1,
-    Kind__total = 2,
-    Kind__count = 3,
-    Kind__point = 4,
-    Kind__index = 5,
-    Kind__bytes = 6,
-    Kind__Panel = 7,
-    Kind__helper = 8,
-    Kind__Color = 9,
-    Kind__Slot = 10
-} Kind;
+    KindNameRead__limitNameRead = 0,
+    KindNameRead__local = 1,
+    KindNameRead__totalNameRead = 2,
+    KindNameRead__count = 3,
+    KindNameRead__point = 4,
+    KindNameRead__index = 5,
+    KindNameRead__bytes = 6,
+    KindNameRead__PanelNameRead = 7,
+    KindNameRead__helperNameRead = 8,
+    KindNameRead__ColorNameRead = 9,
+    KindNameRead__SlotNameRead = 10
+} KindNameRead;
 typedef enum {
-    Color__RED = 0,
-    Color__GREEN = 1
-} Color;
+    ColorNameRead__RED = 0,
+    ColorNameRead__GREEN = 1
+} ColorNameRead;
 
 /* Struct definitions */
-typedef struct Slot {
+typedef struct SlotNameRead {
     uint32_t value;
-} Slot;
+} SlotNameRead;
 
 /* External variables */
-extern uint32_t total;
-extern const uint32_t limit;
-extern uint32_t Panel__presses;
+extern uint32_t totalNameRead;
+extern const uint32_t limitNameRead;
+extern uint32_t PanelNameRead__presses;
 
 /* Function prototypes */
-uint32_t helper(const uint32_t count);
-uint32_t Panel__sum(const uint32_t local);
+uint32_t helperNameRead(const uint32_t count);
+uint32_t PanelNameRead__sum(const uint32_t local);
 uint32_t labelOf(const uint32_t number);
+uint32_t runNameRead(void);
 
 #ifdef __cplusplus
 }

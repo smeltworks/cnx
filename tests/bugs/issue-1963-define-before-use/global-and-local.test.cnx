@@ -2,28 +2,28 @@
 // #1963 owner ruling: no type position may name a type declared later in the
 // file (ADR-030) -- a global, a local in a function above it, a parameter and
 // an enum alike are E0426.
-Later g <- { y: 0 };
+LaterGlobalLocal gGlobalLocal <- { y: 0 };
 
 u32 readLater() {
-    Later l <- { y: 1 };
+    LaterGlobalLocal l <- { y: 1 };
     return l.y;
 }
 
-u32 takeLater(Later p) {
+u32 takeLater(LaterGlobalLocal p) {
     return p.y;
 }
 
-Mode early;
+ModeGlobalLocal earlyGlobalLocal;
 
-struct Later {
+struct LaterGlobalLocal {
     u32 y;
 }
 
-enum Mode {
+enum ModeGlobalLocal {
     IDLE,
     RUNNING
 }
 
-u32 main() {
+u32 entryGlobalLocal() {
     return 0;
 }

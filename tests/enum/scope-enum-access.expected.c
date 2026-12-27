@@ -9,18 +9,18 @@
 
 // test-execution
 // Tests: Enum access inside scopes without global. prefix when unambiguous
-/* Scope: Test */
+/* Scope: TestScopeAccess */
 
-uint32_t Test__checkRed(const EColor c) {
-    if (c == EColor__RED) {
+uint32_t TestScopeAccess__checkRed(const EColorScopeAccess c) {
+    if (c == EColorScopeAccess__RED) {
         return 1U;
     }
     return 0U;
 }
 
-int main(void) {
-    const EColor c = EColor__RED;
-    const uint32_t result = Test__checkRed(c);
+uint32_t runScopeAccess(void) {
+    const EColorScopeAccess c = EColorScopeAccess__RED;
+    const uint32_t result = TestScopeAccess__checkRed(c);
     if (result != 1) {
         return 1U;
     }

@@ -3,17 +3,19 @@
  * A safer C for embedded systems
  */
 
+#include "same-slot.test.hpp"
+
 // test-execution
 // test-link: slots.c
 // Issue #2774: a callback passed for a pointer to a pointer to its own
 // function type goes by its address, so the callee's write through it is the
 // caller's: `handler` then calls c_replacement, which returns 7, not
 // c_report's 3.
-#include "slots.h"
+#include "../../../../../../tests/bugs/issue-2774-callback-slot-const/slots.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runSameSlot(void) {
     Callback handler = c_report;
     take_same(&handler);
     uint8_t reported = 0U;
@@ -21,7 +23,7 @@ int main(void) {
         reported = handler(1, "a");
     }
     if (reported != 7) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

@@ -22,22 +22,22 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // test-execution
 // #1701: a `u32` global behind an `f32` local is still clamped as a u32. It
-// was emitted `x += 1000;` and wrapped to 999.
-uint32_t x = 4294967295U;
+// was emitted `xF32Local += 1000;` and wrapped to 999.
+uint32_t xF32Local = 4294967295U;
 
-float f(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `x` emitted as `f__x` (a plain `x` would hide the file-scope `x` for the rest of its scope, so `global.x` would reach the local). */
-    const float f__x = 1.0;
-    x = cnx_clamp_add_u32(x, 1000U);
-    return f__x;
+float fF32Local(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `xF32Local` emitted as `fF32Local__xF32Local` (a plain `xF32Local` would hide the file-scope `xF32Local` for the rest of its scope, so `global.xF32Local` would reach the local). */
+    const float fF32Local__xF32Local = 1.0;
+    xF32Local = cnx_clamp_add_u32(xF32Local, 1000U);
+    return fF32Local__xF32Local;
 }
 
-int main(void) {
-    const float local = f();
+uint32_t runF32Local(void) {
+    const float local = fF32Local();
     if (local != 1.0) {
         return 2U;
     }
-    if (x != 4294967295) {
+    if (xF32Local != 4294967295) {
         return 1U;
     }
     return 0U;

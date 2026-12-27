@@ -14,27 +14,27 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Priority__Low = 1,
-    Priority__Medium = 2,
-    Priority__High = 3
-} Priority;
+    PriorityDefault__Low = 1,
+    PriorityDefault__Medium = 2,
+    PriorityDefault__High = 3
+} PriorityDefault;
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeDefault__Idle = 0,
+    ModeDefault__Run = 1,
+    ModeDefault__Fault = 2
+} ModeDefault;
 
 /* Bitmaps */
-/* Bitmap: Task
+/* Bitmap: TaskDefault
  *   PRIORITY: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Task;
-/* Bitmap: Control
+typedef uint8_t TaskDefault;
+/* Bitmap: ControlDefault
  *   MODE: bits 0-1 (2 bits)
  *   TALLY: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
+typedef uint8_t ControlDefault;
 /* Bitmap: Shifted
  *   FLAGS: bits 0-2 (3 bits)
  *   LEVEL: bits 3-4 (2 bits)
@@ -43,21 +43,22 @@ typedef uint8_t Control;
 typedef uint8_t Shifted;
 
 /* Struct definitions */
-typedef struct Job {
-    Task task;
+typedef struct JobDefault {
+    TaskDefault task;
     uint8_t id;
-} Job;
+} JobDefault;
 
 /* External variables */
-extern Task pending;
-extern Task queue[2];
-extern Job job;
-extern Control control;
-extern Shifted shifted;
+extern TaskDefault pending;
+extern TaskDefault queue[2];
+extern JobDefault job;
+extern ControlDefault controlDefault;
+extern Shifted shiftedDefault;
 
 /* Function prototypes */
+uint32_t entryDefault(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Job Job_init(void);
+JobDefault JobDefault_init(void);
 
 #ifdef __cplusplus
 }

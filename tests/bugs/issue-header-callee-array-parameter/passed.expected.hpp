@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t doubled(const uint32_t code);
-uint32_t filled(void);
+uint32_t doubledPas(const uint32_t code);
+uint32_t filledPas(void);
+uint32_t runPas(void);
 
 #ifdef __cplusplus
 }

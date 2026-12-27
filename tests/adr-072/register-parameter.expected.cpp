@@ -15,63 +15,64 @@
 // ADR-072: a register parameter is bound to an instance at each call. The
 // function reaches the members of whichever instance it is called with,
 // grouped members included, and passes its parameter on to another.
-/* ADR-072: GpioPort must sit at the offsets and widths its register declares */
-static_assert(offsetof(GpioPort, DR) == 0x00U, "GpioPort.DR is at 0x00");
-static_assert(sizeof(((GpioPort*)0)->DR) == 4U, "GpioPort.DR is 4 byte(s)");
-static_assert(offsetof(GpioPort, ISR) == 0x18U, "GpioPort.ISR is at 0x18");
-static_assert(sizeof(((GpioPort*)0)->ISR) == 4U, "GpioPort.ISR is 4 byte(s)");
+/* ADR-072: GpioPortParameter must sit at the offsets and widths its register declares */
+static_assert(offsetof(GpioPortParameter, DR) == 0x00U, "GpioPortParameter.DR is at 0x00");
+static_assert(sizeof(((GpioPortParameter*)0)->DR) == 4U, "GpioPortParameter.DR is 4 byte(s)");
+static_assert(offsetof(GpioPortParameter, ISR) == 0x18U, "GpioPortParameter.ISR is at 0x18");
+static_assert(sizeof(((GpioPortParameter*)0)->ISR) == 4U, "GpioPortParameter.ISR is 4 byte(s)");
 
-/* ADR-072: Uart must sit at the offsets and widths its register declares */
-static_assert(offsetof(Uart, AT__0x00) == 0x00U, "Uart.AT__0x00 is at 0x00");
-static_assert(sizeof(((Uart*)0)->AT__0x00.RBR) == 1U, "Uart.RBR is 1 byte(s)");
-static_assert(sizeof(((Uart*)0)->AT__0x00.THR) == 1U, "Uart.THR is 1 byte(s)");
-static_assert(offsetof(Uart, LSR) == 0x05U, "Uart.LSR is at 0x05");
-static_assert(sizeof(((Uart*)0)->LSR) == 1U, "Uart.LSR is 1 byte(s)");
+/* ADR-072: UartParameter must sit at the offsets and widths its register declares */
+static_assert(offsetof(UartParameter, AT__0x00) == 0x00U, "UartParameter.AT__0x00 is at 0x00");
+static_assert(sizeof(((UartParameter*)0)->AT__0x00.RBR) == 1U, "UartParameter.RBR is 1 byte(s)");
+static_assert(sizeof(((UartParameter*)0)->AT__0x00.THR) == 1U, "UartParameter.THR is 1 byte(s)");
+static_assert(offsetof(UartParameter, LSR) == 0x05U, "UartParameter.LSR is at 0x05");
+static_assert(sizeof(((UartParameter*)0)->LSR) == 1U, "UartParameter.LSR is 1 byte(s)");
 
-void setPin(GpioPort* port, const uint8_t pin) {
+void setPin(GpioPortParameter* port, const uint8_t pin) {
     port->DR = (port->DR & ~((uint32_t)1U << pin)) | ((uint32_t)1U << pin);
 }
 
-void setAndClear(GpioPort* port, const uint8_t pin) {
+void setAndClear(GpioPortParameter* port, const uint8_t pin) {
     setPin(port, pin);
     port->ISR = 1U;
 }
 
-void send(Uart* u, const uint8_t b) {
+void sendParameter(UartParameter* u, const uint8_t b) {
     u->AT__0x00.THR = b;
 }
 
-uint8_t status(Uart* u) {
+uint8_t statusParameter(UartParameter* u) {
     return u->LSR;
 }
 
-/* Scope: Board */
+/* Scope: BoardParameter */
 
-/* ADR-072: Board__Port must sit at the offsets and widths its register declares */
-static_assert(offsetof(Board__Port, DR) == 0x00U, "Board__Port.DR is at 0x00");
-static_assert(sizeof(((Board__Port*)0)->DR) == 4U, "Board__Port.DR is 4 byte(s)");
-
-
+/* ADR-072: BoardParameter__Port must sit at the offsets and widths its register declares */
+static_assert(offsetof(BoardParameter__Port, DR) == 0x00U, "BoardParameter__Port.DR is at 0x00");
+static_assert(sizeof(((BoardParameter__Port*)0)->DR) == 4U, "BoardParameter__Port.DR is 4 byte(s)");
 
 
-void Board__bare(Board__Port* p) {
+
+
+void BoardParameter__bare(BoardParameter__Port* p) {
     p->DR = 1U;
 }
 
-void Board__viaThis(Board__Port* p) {
+void BoardParameter__viaThis(BoardParameter__Port* p) {
     p->DR = 2U;
 }
 
-void qualified(Board__Port* p) {
+void qualifiedParameter(BoardParameter__Port* p) {
     p->DR = 3U;
 }
 
-int main(void) {
-    setPin((GpioPort*)0x401B8000U, 13U);
-    setAndClear((GpioPort*)0x401BC000U, 0U);
-    send((Uart*)0x40001000U, 65U);
-    const uint8_t s = status((Uart*)0x40001000U);
-    Board__bare((Board__Port*)0x40000000U);
-    Board__viaThis((Board__Port*)0x40000000U);
-    qualified((Board__Port*)0x40000000U);
+uint32_t runParameter(void) {
+    setPin((GpioPortParameter*)0x401B8000U, 13U);
+    setAndClear((GpioPortParameter*)0x401BC000U, 0U);
+    sendParameter((UartParameter*)0x40001000U, 65U);
+    const uint8_t s = statusParameter((UartParameter*)0x40001000U);
+    BoardParameter__bare((BoardParameter__Port*)0x40000000U);
+    BoardParameter__viaThis((BoardParameter__Port*)0x40000000U);
+    qualifiedParameter((BoardParameter__Port*)0x40000000U);
+    return 0U;
 }

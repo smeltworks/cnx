@@ -23,27 +23,27 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // ADR-013: Logical AND (&&) must short-circuit
 // If left operand is false, right operand must NOT be evaluated
-uint32_t sideEffectCounter = 0U;
+uint32_t sideEffectCounterShort = 0U;
 
-bool causeSideEffect(void) {
-    sideEffectCounter = cnx_clamp_add_u32(sideEffectCounter, 1U);
+bool causeSideEffectShort(void) {
+    sideEffectCounterShort = cnx_clamp_add_u32(sideEffectCounterShort, 1U);
     return !false;
 }
 
 void testAndShortCircuit(void) {
-    sideEffectCounter = 0U;
-    const bool result1 = !true && causeSideEffect();
-    sideEffectCounter = 0U;
-    const bool result2 = !false && causeSideEffect();
+    sideEffectCounterShort = 0U;
+    const bool result1 = !true && causeSideEffectShort();
+    sideEffectCounterShort = 0U;
+    const bool result2 = !false && causeSideEffectShort();
 }
 
 void testAndShortCircuitWithComparison(void) {
     const uint32_t value = 0U;
-    sideEffectCounter = 0U;
-    const bool result = (value != 0) && causeSideEffect();
+    sideEffectCounterShort = 0U;
+    const bool result = (value != 0) && causeSideEffectShort();
 }
 
 void testAndShortCircuitChained(void) {
-    sideEffectCounter = 0U;
-    const bool result = !true && causeSideEffect() && causeSideEffect();
+    sideEffectCounterShort = 0U;
+    const bool result = !true && causeSideEffectShort() && causeSideEffectShort();
 }

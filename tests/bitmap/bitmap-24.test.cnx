@@ -9,7 +9,7 @@ bitmap24 RGBColor {
 }
 
 // 24-bit bitmap for sensor status
-bitmap24 SensorConfig {
+bitmap24 SensorConfigBitmap {
     Enabled, // bit 0
     AutoCalibrate, // bit 1
     HighPrecision, // bit 2
@@ -18,36 +18,36 @@ bitmap24 SensorConfig {
     Threshold[8] // bits 16-23
 }
 
-mut RGBColor color <- 0;
+mut RGBColor colorBitmap <- 0;
 
-mut SensorConfig sensor <- 0;
+mut SensorConfigBitmap sensor <- 0;
 
-u32 main() {
+u32 runBitmap() {
 
     // Test RGB color fields
-    color.Red <- 255;
-    color.Green <- 128;
-    color.Blue <- 64;
+    colorBitmap.Red <- 255;
+    colorBitmap.Green <- 128;
+    colorBitmap.Blue <- 64;
 
-    if (color.Red != 255) {
+    if (colorBitmap.Red != 255) {
         return 1;
     }
-    if (color.Green != 128) {
+    if (colorBitmap.Green != 128) {
         return 2;
     }
-    if (color.Blue != 64) {
+    if (colorBitmap.Blue != 64) {
         return 3;
     }
 
     // Modify single channel
-    color.Red <- 0;
-    if (color.Red != 0) {
+    colorBitmap.Red <- 0;
+    if (colorBitmap.Red != 0) {
         return 4;
     }
-    if (color.Green != 128) {
+    if (colorBitmap.Green != 128) {
         return 5; // Unchanged
     }
-    if (color.Blue != 64) {
+    if (colorBitmap.Blue != 64) {
         return 6; // Unchanged
     }
 
@@ -98,16 +98,16 @@ u32 main() {
     }
 
     // Test max value for 8-bit field
-    color.Red <- 255;
-    color.Green <- 255;
-    color.Blue <- 255;
-    if (color.Red != 255) {
+    colorBitmap.Red <- 255;
+    colorBitmap.Green <- 255;
+    colorBitmap.Blue <- 255;
+    if (colorBitmap.Red != 255) {
         return 16;
     }
-    if (color.Green != 255) {
+    if (colorBitmap.Green != 255) {
         return 17;
     }
-    if (color.Blue != 255) {
+    if (colorBitmap.Blue != 255) {
         return 18;
     }
 

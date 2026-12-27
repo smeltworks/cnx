@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "cross-file-enum-comparison.test.h"
+
 // test-c-only
 // test-execution
 // Tests: cross-file enum comparison (no local variable assignment) (#786 related)
@@ -23,23 +25,23 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-int main(void) {
+uint32_t runEnumComparison(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
-    const CrossFileEnum__TItem cnx_tmp0[4] = {{ .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }};
+    const CrossFileEnum__TItem cnx_tmp0[4] = {{ .assigned = MyEnumTypes__A, .padding = 0U }, { .assigned = MyEnumTypes__A, .padding = 0U }, { .assigned = MyEnumTypes__A, .padding = 0U }, { .assigned = MyEnumTypes__A, .padding = 0U }};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
-        config.items[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+        configTypes.items[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
     }
-    config.items[0].assigned = MyEnum__A;
-    config.items[1].assigned = MyEnum__NONE;
-    if (config.items[0U].assigned != MyEnum__A) {
+    configTypes.items[0].assigned = MyEnumTypes__A;
+    configTypes.items[1].assigned = MyEnumTypes__NONE;
+    if (configTypes.items[0U].assigned != MyEnumTypes__A) {
         return 1U;
     }
-    if (config.items[1U].assigned != MyEnum__NONE) {
+    if (configTypes.items[1U].assigned != MyEnumTypes__NONE) {
         return 2U;
     }
     uint8_t noneCount = 0U;
     for (uint8_t i = 0U; i < 2; i = cnx_clamp_add_u8(i, 1U)) {
-        if (config.items[i].assigned == MyEnum__NONE) {
+        if (configTypes.items[i].assigned == MyEnumTypes__NONE) {
             noneCount = cnx_clamp_add_u8(noneCount, 1U);
         }
     }

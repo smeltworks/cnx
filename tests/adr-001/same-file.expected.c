@@ -35,20 +35,20 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // each is followed by a check that its left operand is unchanged. Were `=` left
 // as C's assignment, the branch would be truthy AND would overwrite the target,
 // so a regression fails these two ways rather than reading as a passing test.
-const uint8_t FIVE = 5U;
+const uint8_t FIVESame = 5U;
 
-const uint8_t ALSO_FIVE = 5U;
+const uint8_t ALSO_FIVESame = 5U;
 
 // global-variable context: the comparison is decided inside a file-scope
 // variable declaration.
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const bool gEqual = !false;
+const bool gEqualSame = !false;
 
-/* Scope: Cfg */
+/* Scope: CfgSame */
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const bool Cfg__mEqual = !false;
+const bool CfgSame__mEqual = !false;
 
-uint32_t Cfg__check(void) {
+uint32_t CfgSame__check(void) {
     uint8_t seen = 0U;
     seen = cnx_clamp_add_u8(seen, 1U);
     uint32_t i = 0U;
@@ -65,14 +65,14 @@ uint32_t Cfg__check(void) {
 }
 
 // top-level-function context.
-int main(void) {
+uint32_t runSame(void) {
     uint8_t count = 0U;
     count = cnx_clamp_add_u8(count, 1U);
     count = cnx_clamp_add_u8(count, 1U);
-    if (gEqual != true) {
+    if (gEqualSame != true) {
         return 1U;
     }
-    if (Cfg__mEqual != true) {
+    if (CfgSame__mEqual != true) {
         return 2U;
     }
     if (count == 3) {
@@ -81,7 +81,7 @@ int main(void) {
     if (count != 2) {
         return 4U;
     }
-    const uint32_t checked = Cfg__check();
+    const uint32_t checked = CfgSame__check();
     if (checked != 0) {
         return 5U;
     }

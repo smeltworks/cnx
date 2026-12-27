@@ -5,55 +5,55 @@
 // file writes it is E0381 in every context that can read it (direct include).
 #include "adr-044-bounded.cnx"
 
-u8 copiedLevel <- fixedLevel;
-Panel copiedFull <- fullPanel;
+u8 copiedLevelBefore <- fixedLevelAdr;
+PanelAdr copiedFullBefore <- fullPanelAdr;
 
-scope Gauge {
-    public u8 inner <- fixedLevel;
-    public Panel innerFull <- fullPanel;
+scope GaugeBefore {
+    public u8 inner <- fixedLevelAdr;
+    public PanelAdr innerFull <- fullPanelAdr;
 
     u8 read() {
-        return sharedUnwritten;
+        return sharedUnwrittenAdr;
     }
 }
 
 // A write in one function does not define the place in another
-void prime() {
-    sharedDial.level <- 50;
+void primeBefore() {
+    sharedDialAdr.levelNegations <- 50;
 }
 
-u8 first() {
-    return sharedDial.level;
+u8 firstBefore() {
+    return sharedDialAdr.levelNegations;
 }
 
-u8 primed() {
-    sharedDial.level <- 40;
-    return sharedDial.level;
+u8 primedBefore() {
+    sharedDialAdr.levelNegations <- 40;
+    return sharedDialAdr.levelNegations;
 }
 
 // Tagging every panel leaves each bounded width unwritten, and a struct is
 // read whole (ADR-015)
-u8 panel() {
-    tagPanels();
-    u8 tag <- sharedPanel.tag;
-    u8 second <- sharedPanels[1].tag;
-    return tag + second + sharedPanel.width + sharedPanels[0].width;
+u8 panelBefore() {
+    tagPanelsAdr();
+    u8 tag <- sharedPanelAdr.tag;
+    u8 second <- sharedPanelsAdr[1].tag;
+    return tag + second + sharedPanelAdr.width + sharedPanelsAdr[0].width;
 }
 
-u8 tank() {
-    return global.sharedUnwritten + Tank.fill;
+u8 tankBefore() {
+    return global.sharedUnwrittenAdr + TankAdr.fill;
 }
 
-u8 counted() {
+u8 countedBefore() {
     mut u8 total <- 0;
-    for (mut u8 i <- sharedUnwritten; i < 30; i +<- 1) {
+    for (mut u8 i <- sharedUnwrittenAdr; i < 30; i +<- 1) {
         total +<- 1;
     }
     return total;
 }
 
-u8 written() {
-    sharedUnwritten <- 12;
-    sharedDial <- { level: 40 };
-    return sharedUnwritten + sharedDial.level + sharedLevel;
+u8 writtenBefore() {
+    sharedUnwrittenAdr <- 12;
+    sharedDialAdr <- { levelNegations: 40 };
+    return sharedUnwrittenAdr + sharedDialAdr.levelNegations + sharedLevelAdr;
 }

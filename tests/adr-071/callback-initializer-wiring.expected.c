@@ -27,7 +27,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // E0899, though it never writes them, wherever the slot is filled: a global
 // initializer, a struct literal (global or local), a call argument in an
 // initializer, and an array-of-callbacks field's type.
-void onTick(uint32_t* v) {
+void onTickInitializer(uint32_t* v) {
 }
 
 void onTock(uint32_t* v) {
@@ -46,8 +46,8 @@ void myTick3(uint32_t* v) {
 void myTick4(uint32_t* v) {
 }
 
-Handler Handler_init(void) {
-    Handler value = { .tick = onTick };
+HandlerInitializer HandlerInitializer_init(void) {
+    HandlerInitializer value = { .tick = onTickInitializer };
     return value;
 }
 
@@ -56,19 +56,19 @@ Timers Timers_init(void) {
     return value;
 }
 
-bool reg(onTick_fp t) {
+bool regInitializer(onTickInitializer_fp t) {
     uint32_t seen = 0U;
     t(&seen);
     return seen == 0;
 }
 
-const onTick_fp gTick = myTick;
+const onTickInitializer_fp gTick = myTick;
 
-const Handler gh = { .tick = myTick2 };
+const HandlerInitializer gh = { .tick = myTick2 };
 
-int main(void) {
-    const Handler lh = { .tick = myTick3 };
-    const bool ok = reg(myTick4);
+uint32_t runInitializer(void) {
+    const HandlerInitializer lh = { .tick = myTick3 };
+    const bool ok = regInitializer(myTick4);
     uint32_t x = 0U;
     gTick(&x);
     gh.tick(&x);

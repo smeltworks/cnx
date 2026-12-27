@@ -63,7 +63,7 @@ uint32_t complexChain(const uint32_t a, uint32_t& b, const uint32_t c) {
     return sum;
 }
 
-int main(void) {
+uint32_t runNestedCalls(void) {
     uint32_t x = 100U;
     level1DeepModify(x);
     if (x != 999) {

@@ -8,9 +8,9 @@
 #include "kinds-layouts.h"
 
 // Its value is never read, only its memory row
-mut KOdd o;
+mut KOdd oHeader;
 
-u32 main() {
+u32 runHeader() {
     if (KCfg.type_byte_length != 5) {
         return 1;
     }
@@ -42,7 +42,7 @@ u32 main() {
     if (KRen.type_byte_length != 1) {
         return 11;
     }
-    if (o.memory_bit_length != KOdd.memory_byte_length * 8) {
+    if (oHeader.memory_bit_length != KOdd.memory_byte_length * 8) {
         return 9;
     }
     return 0;

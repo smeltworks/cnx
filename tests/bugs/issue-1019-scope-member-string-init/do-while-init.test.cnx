@@ -2,7 +2,7 @@
 // Issue #1019 review feedback: do-while assignment should be detected
 // A scope member assigned inside a do-while body should be readable elsewhere
 
-scope S {
+scope SDo {
     mut string<16> buf;
 
     public void init() {
@@ -18,9 +18,9 @@ scope S {
     }
 }
 
-u32 main() {
-    S.init();
-    u32 length <- S.len();
+u32 runDo() {
+    SDo.init();
+    u32 length <- SDo.len();
     if (length != 11) {
         return 1; // "initialized" has 11 chars
     }

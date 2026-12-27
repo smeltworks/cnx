@@ -21,8 +21,9 @@ import TrackedFiles from "../utils/TrackedFiles";
 
 const repoRoot = join(__dirname, "..", "..");
 
-// Tracked under scripts/ but not source, so no program needs to include it.
-const NOT_SOURCE = /\.(sh|txt)$/;
+// Tracked under scripts/ but nothing that a TypeScript program could include.
+// The `.c` and `.h` are the test runner's own C, which every run compiles.
+const NOT_SOURCE = /\.(sh|txt|c|h)$/;
 
 function trackedScripts(): string[] {
   return TrackedFiles.list(repoRoot, ["scripts"]);
@@ -60,7 +61,7 @@ describe("every source under scripts/ is typechecked (#1489)", () => {
     // One probe per arm, so dropping an arm reddens this rather than turning
     // that kind into an unexplained failure below; and the source kinds the
     // `include` misses must not be exempted by accident.
-    for (const probe of ["gate.sh", "list.txt"]) {
+    for (const probe of ["gate.sh", "list.txt", "report.c", "report.h"]) {
       expect(NOT_SOURCE.test(probe)).toBe(true);
     }
     for (const probe of ["a.ts", "a.js", "a.mjs", "a.mts", "a.cts", "a.tsx"]) {

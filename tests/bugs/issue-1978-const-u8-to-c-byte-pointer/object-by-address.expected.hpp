@@ -7,17 +7,20 @@
  */
 
 #include <stdint.h>
-#include "object-header.h"
+#include "../../../../../../tests/bugs/issue-1978-const-u8-to-c-byte-pointer/object-header.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Counter {
+typedef struct CounterObject {
     uint32_t count;
     CPoint at;
-} Counter;
+} CounterObject;
+
+/* Function prototypes */
+uint32_t runObject(void);
 
 #ifdef __cplusplus
 }

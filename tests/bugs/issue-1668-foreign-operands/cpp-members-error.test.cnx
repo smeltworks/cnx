@@ -9,7 +9,7 @@
 // cnx_clamp_mul_u32.
 #include "fo.hpp"
 
-void f(u32 i) {
+void fMembers(u32 i) {
     f32 a <- i * dev.read();
     u32 b <- i + dev.readI();
     f32 c <- i * NS.nf;

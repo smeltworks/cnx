@@ -5,7 +5,7 @@ clamp u16 MAX_ADC <- 4095;
 
 clamp u16 THRESHOLD <- 2048;
 
-u32 main() {
+u32 runClamp() {
 
     // Test 1: Read const clamp into local
     u16 maxAdc <- MAX_ADC;

@@ -2,4 +2,4 @@
 // reads the same on every target.
 #include "flat.h"
 
-flat_t mask <- 255;
+flat_t maskFlat <- 255;

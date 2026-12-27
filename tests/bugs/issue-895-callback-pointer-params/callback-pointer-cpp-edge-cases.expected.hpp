@@ -23,6 +23,7 @@ extern uint32_t boxCalls;
 /* Function prototypes */
 ByteBox makeBox(void);
 uint32_t readByte(const uint8_t* v);
+uint32_t runEdge(void);
 
 #ifdef __cplusplus
 }

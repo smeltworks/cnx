@@ -32,15 +32,15 @@
 
 #include <stdint.h>
 
-uint32_t onSample(const uint32_t input) {
+uint32_t onSampleDesignated(const uint32_t input) {
     return input;
 }
 
-Device Device_init(void) {
-    Device value = { .handler = onSample, .mode = Mode__IDLE };
+DeviceDesignated DeviceDesignated_init(void) {
+    DeviceDesignated value = { .handler = onSampleDesignated, .mode = ModeDesignated__IDLE };
     return value;
 }
 
-int main(void) {
+uint32_t entryDesignated(void) {
     return 0U;
 }

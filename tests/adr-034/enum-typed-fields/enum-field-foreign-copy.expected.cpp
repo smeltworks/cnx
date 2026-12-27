@@ -5,7 +5,7 @@
 
 #include "enum-field-foreign-copy.test.hpp"
 
-#include "enum_field_foreign_source.h"
+#include "../../../../../../tests/adr-034/enum-typed-fields/enum_field_foreign_source.h"
 
 // test-execution
 // test-adr: 034
@@ -43,7 +43,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeForeign[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -67,13 +67,13 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // whole, since a read of MODE is clamped as well.
 // NEGATIVE CONTROL: a cnx variable copied into another is not clamped
 // again, and holds what was written, Run.
-int main(void) {
-    const Control fromCall = cnx_clamp_enum_field_u8(readControl(), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+uint32_t runForeign(void) {
+    const Control fromCall = cnx_clamp_enum_field_u8(readControl(), 0x3U, 0U, cnx_enum_runs_ModeForeign, 2U);
     const uint8_t callBits = fromCall;
     if (callBits != 0x02) {
         return 1U;
     }
-    const Control fromVariable = cnx_clamp_enum_field_u8(foreignControl, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const Control fromVariable = cnx_clamp_enum_field_u8(foreignControl, 0x3U, 0U, cnx_enum_runs_ModeForeign, 2U);
     const uint8_t variableBits = fromVariable;
     if (variableBits != 0x02) {
         return 2U;

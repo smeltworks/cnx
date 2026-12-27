@@ -13,13 +13,13 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: StatusFlags
+/* Bitmap: StatusFlagsRegisterBitmap
  *   Ready: bit 0
  *   Error: bit 1
  *   Mode: bits 2-4 (3 bits)
  *   Reserved: bits 5-7 (3 bits)
  */
-typedef uint8_t StatusFlags;
+typedef uint8_t StatusFlagsRegisterBitmap;
 /* Bitmap: ControlFlags
  *   Enable: bit 0
  *   Direction: bit 1
@@ -29,10 +29,13 @@ typedef uint8_t StatusFlags;
 typedef uint16_t ControlFlags;
 
 /* Registers (ADR-072) */
-/* Register: MOTOR @ 0x40001000U */
-#define MOTOR__STATUS (*(volatile StatusFlags*)(0x40001000U))
-#define MOTOR__CONTROL (*(volatile ControlFlags*)(0x40001004U))
-#define MOTOR__DATA (*(volatile uint32_t*)(0x40001008U))
+/* Register: MOTORRegisterBitmap @ 0x40001000U */
+#define MOTORRegisterBitmap__STATUS (*(volatile StatusFlagsRegisterBitmap*)(0x40001000U))
+#define MOTORRegisterBitmap__CONTROL (*(volatile ControlFlags*)(0x40001004U))
+#define MOTORRegisterBitmap__DATA (*(volatile uint32_t*)(0x40001008U))
+
+/* Function prototypes */
+void entryRegisterBitmap(void);
 
 #ifdef __cplusplus
 }

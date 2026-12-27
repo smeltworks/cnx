@@ -5,18 +5,20 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "width-by-including-file-cpp.test.hpp"
+
 // test-execution
 // test-cpp-only
 // test-adr: 034
 // #2484 review: a C++ header's bit-field width is read through the macros of
 // the files that include that header, as a C header's is. side.cnx defines
 // WCPP as 5 but never includes hw.hpp, so `a` is 3 bits.
-#include "hw.hpp"
+#include "../../../../../../tests/adr-034/width-by-including-file-cpp/hw.hpp"
 #include "side.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runIncluding(void) {
     HwRegCpp r = { .a = 0U };
     r.a = 7U;
     if (r.a != 7) {

@@ -57,7 +57,7 @@ scope ArrayTest {
     }
 }
 
-u32 main() {
+u32 runScopeConstArray() {
     // Test 1-4: Basic private const array access
     u16 val0 <- ArrayTest.getValueAt(0);
     if (val0 != 10) {

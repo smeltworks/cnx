@@ -44,8 +44,8 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_GpioMode[2U] = {0U, 3U};
-static const uint32_t cnx_enum_runs_Pins__Level[2U] = {0U, 1U};
+static const uint32_t cnx_enum_runs_GpioModeDeclarations[2U] = {0U, 3U};
+static const uint32_t cnx_enum_runs_PinsDeclarations__Level[2U] = {0U, 1U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -66,28 +66,28 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // A pattern known only at run time. Written whole, it is clamped into each
 // typed field's enum (ADR-034), so the field reads back that member and the
 // read's own clamp, which a register's hardware value needs, changes nothing.
-uint8_t atRunTime(const uint8_t bits) {
+uint8_t atRunTimeImportedTransitive(const uint8_t bits) {
     return bits;
 }
 
-int main(void) {
-    Port port = 0;
+uint32_t runImportedTransitive(void) {
+    PortImportedTransitive port = 0;
     port = (uint8_t)((port & ~(0x3U << 3)) | (2U << 3));
     port = (uint8_t)((port & ~(0x1U << 5)) | (1U << 5));
     port = (uint8_t)((port & ~(0x3U << 6)) | (1U << 6));
     if (port != 0x70) {
         return 1U;
     }
-    const GpioMode mode = (GpioMode)cnx_clamp_enum((((uint32_t)port >> 3) & 0x3U), cnx_enum_runs_GpioMode, 2U);
-    if (mode != GpioMode__Alternate) {
+    const GpioModeDeclarations mode = (GpioModeDeclarations)cnx_clamp_enum((((uint32_t)port >> 3) & 0x3U), cnx_enum_runs_GpioModeDeclarations, 2U);
+    if (mode != GpioModeDeclarations__Alternate) {
         return 2U;
     }
-    if ((Pins__Level)cnx_clamp_enum((((uint32_t)port >> 5) & 0x1U), cnx_enum_runs_Pins__Level, 2U) != Pins__Level__High) {
+    if ((PinsDeclarations__Level)cnx_clamp_enum((((uint32_t)port >> 5) & 0x1U), cnx_enum_runs_PinsDeclarations__Level, 2U) != PinsDeclarations__Level__High) {
         return 3U;
     }
-    port = cnx_clamp_enum_field_u8(atRunTime(0x07U), 0x7U, 0U, cnx_enum_runs_Pins__Level, 2U);
-    const Pins__Level wide = (Pins__Level)cnx_clamp_enum((((uint32_t)port >> 0) & 0x7U), cnx_enum_runs_Pins__Level, 2U);
-    if (wide != Pins__Level__High) {
+    port = cnx_clamp_enum_field_u8(atRunTimeImportedTransitive(0x07U), 0x7U, 0U, cnx_enum_runs_PinsDeclarations__Level, 2U);
+    const PinsDeclarations__Level wide = (PinsDeclarations__Level)cnx_clamp_enum((((uint32_t)port >> 0) & 0x7U), cnx_enum_runs_PinsDeclarations__Level, 2U);
+    if (wide != PinsDeclarations__Level__High) {
         return 4U;
     }
     return 0U;

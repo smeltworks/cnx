@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "loop-variables.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -28,7 +30,7 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // Tests: Loop variable usage should not trigger unused variable warnings
 // Validates: Loop counters and accumulators are properly used
 // Coverage: While loops, compound assignment in loops
-int main(void) {
+uint32_t runVariables(void) {
     uint32_t counter = 0U;
     while (counter < 10) {
         counter = cnx_clamp_add_u32(counter, 1U);

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "multifile-no-warnings.test.hpp"
+
 // test-execution
 // test-no-warnings
 // #1553: the no-warnings check answered two questions wrongly for a
@@ -29,12 +31,12 @@
 // covered by scripts/__tests__/no-warnings-include-path.test.ts: that a real
 // warning is still reported, that it is reported AS the warning rather than as
 // a missing include, and that a helper implementation is compiled at all.
-#include <lib.hpp>
+#include <bugs/issue-1553-no-warnings-multifile/lib.hpp>
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t result = doubled(21U);
+uint32_t runMultifile(void) {
+    const uint32_t result = doubledLib(21U);
     if (result != 42) {
         return 1U;
     }

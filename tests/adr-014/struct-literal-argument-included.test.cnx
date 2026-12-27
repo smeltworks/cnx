@@ -7,15 +7,15 @@
 
 #include "lib/struct-literal-geom.cnx"
 
-u32 main() {
+u32 runIncluded() {
     // A literal argument to an included function
-    u32 v <- geomSum({ x: 1, y: 2 });
+    u32 v <- geomSumLiteral({ x: 1, y: 2 });
     if (v != 3) {
         return 1;
     }
 
     // A parenthesized literal argument to an included function
-    u32 p <- geomSum(({ x: 5, y: 6 }));
+    u32 p <- geomSumLiteral(({ x: 5, y: 6 }));
     if (p != 11) {
         return 2;
     }

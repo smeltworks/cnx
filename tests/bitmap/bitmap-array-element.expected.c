@@ -12,8 +12,8 @@
 // Tests: Bitmap field access on array elements
 // Validates that arr[i].field generates correct RMW bit manipulation
 // Issue #201: Bitmap array element field access generates invalid C
-int main(void) {
-    StatusFlags arr[4] = {0};
+uint32_t runElement(void) {
+    StatusFlagsElement arr[4] = {0};
     arr[0] = (uint8_t)((arr[0] & ~(1U << 0)) | (1U << 0));
     if (((arr[0U] >> 0) & 0x1U) != true) {
         return 1U;

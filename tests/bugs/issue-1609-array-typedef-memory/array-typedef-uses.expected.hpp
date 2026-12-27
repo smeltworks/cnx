@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "sensors.h"
+#include "../../../../../../tests/bugs/issue-1609-array-typedef-memory/sensors.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -23,6 +23,7 @@ uint32_t rowGainOf(const sensors_t rows[2]);
 uint8_t lastByteOf(const frames_t frames);
 uint32_t namedBytesOf(const sensor_t sensors[3]);
 uint32_t namedGainOf(const sensor_t sensors[3]);
+uint32_t runUses(void);
 
 #ifdef __cplusplus
 }

@@ -13,7 +13,7 @@
 // supplies, so its C type is void (*)(char cnx_return[17]). A C function of
 // that type is the callback type's own: placing c_fill_name is accepted, and
 // calling the field fills the buffer.
-#include "namer.h"
+#include "../../../../../../tests/bugs/issue-return-buffer-callback-slot/namer.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -46,18 +46,18 @@ Labeler Labeler_init(void) {
     return value;
 }
 
-int main(void) {
+uint32_t runMatching(void) {
     Labeler labeler = { .name = defaultName };
     char before[17] = "";
     labeler.name(before);
     if (strcmp(before, "cnx") != 0) {
-        return 1;
+        return 1U;
     }
     labeler.name = c_fill_name;
     char after[17] = "";
     labeler.name(after);
     if (strcmp(after, "c") != 0) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

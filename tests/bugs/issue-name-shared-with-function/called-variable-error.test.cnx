@@ -1,45 +1,45 @@
 // test-error
 // test-adr: 057
 // A variable that is no callback cannot be called, whatever function has its
-// name: `tick` is the variable (ADR-057). cnx took each of these for a call of
+// name: `tickCalled` is the variable (ADR-057). cnx took each of these for a call of
 // the function.
-u32 tick() {
+u32 tickCalled() {
     return 1;
 }
 
-u32 returned() {
-    mut u32 tick <- 5;
-    tick <- 6;
-    return tick();
+u32 returnedCalled() {
+    mut u32 tickCalled <- 5;
+    tickCalled <- 6;
+    return tickCalled();
 }
 
 u32 alone() {
-    u32 tick <- 5;
-    tick();
-    (void)tick();
-    return tick;
+    u32 tickCalled <- 5;
+    tickCalled();
+    (void)tickCalled();
+    return tickCalled;
 }
 
-u32 passed(u32 tick) {
-    return tick();
+u32 passedCalled(u32 tickCalled) {
+    return tickCalled();
 }
 
-u32 own() {
-    u32 own <- 5;
-    return own();
+u32 ownCalled() {
+    u32 ownCalled <- 5;
+    return ownCalled();
 }
 
-scope Motor {
-    public mut u32 tick <- 3;
+scope MotorCalled {
+    public mut u32 tickCalled <- 3;
 
     public u32 run() {
-        tick <- 4;
-        return tick() + this.tick() + global.tick();
+        tickCalled <- 4;
+        return tickCalled() + this.tickCalled() + global.tickCalled();
     }
 }
 
-u32 main() {
-    u32 direct <- tick();
+u32 entryCalled() {
+    u32 direct <- tickCalled();
     u32 unnamed <- 4;
-    return direct + Motor.tick() + unnamed();
+    return direct + MotorCalled.tickCalled() + unnamed();
 }

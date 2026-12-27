@@ -6,7 +6,7 @@
 
 #include "named-typedef-struct-array.h"
 
-scope Handler {
+scope HandlerNam {
     // Method that takes an array parameter (target of the call)
     public u32 processBuffer(u8[8] data, u8 len) {
         mut u32 sum <- 0;
@@ -66,11 +66,11 @@ u32 testNamedTypedefConstArrayMember() {
     msg.buf[7] <- 0;
     msg.len <- 4;
 
-    u32 result <- Handler.handleMessage(msg);
+    u32 result <- HandlerNam.handleMessage(msg);
     return result;
 }
 
-u32 testMultipleArrayMembers() {
+u32 testMultipleArrayMembersNam() {
     mut MultiArray_t multi <- { header: [0*], body: [0*], sizes: [0*] };
 
     multi.header[0] <- 1;
@@ -85,7 +85,7 @@ u32 testMultipleArrayMembers() {
     multi.sizes[1] <- 2;
     multi.sizes[2] <- 2;
 
-    u32 result <- Handler.processMultiArray(multi);
+    u32 result <- HandlerNam.processMultiArray(multi);
     return result;
 }
 
@@ -96,11 +96,11 @@ u32 testNonConstArrayMember() {
     msg.buf[1] <- 50;
     msg.len <- 2;
 
-    u32 result <- Handler.handleMutableMessage(msg);
+    u32 result <- HandlerNam.handleMutableMessage(msg);
     return result;
 }
 
-u32 main() {
+u32 runNam() {
     // Test 1: Named typedef struct with const parameter (THE BUG FROM #355)
     u32 result1 <- testNamedTypedefConstArrayMember();
     if (result1 != 100) {
@@ -108,7 +108,7 @@ u32 main() {
     }
 
     // Test 2: Multiple array members from same const struct
-    u32 result2 <- testMultipleArrayMembers();
+    u32 result2 <- testMultipleArrayMembersNam();
     if (result2 != 40) {
         return 2;
     }

@@ -9,7 +9,7 @@
 
 // E0811 -- `global.` names the header's macro as the bare name does; the
 // `this.` member that shadows it is the scope's own u8 (control)
-scope Port {
+scope PortUnreadableMacro {
     u8 REG_BYTE <- 0;
 
     public void poke(u8 m) {
@@ -18,7 +18,7 @@ scope Port {
     }
 }
 
-void main() {
+void entryUnreadableMacro() {
     u32 i <- 3;
     u8 m <- 0x0F;
     f32 k <- 1.0;

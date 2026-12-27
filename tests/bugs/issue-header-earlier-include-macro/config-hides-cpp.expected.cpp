@@ -8,15 +8,15 @@
 // test-execution
 // no-cpp-config.h sets NO_CPP_API, so C reads nothing of cpp-api.h, and the
 // C++ class it would declare does not make this a C++ run.
-#include "lib/no-cpp-config.h"
-#include "lib/cpp-api.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/no-cpp-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/cpp-api.h"
 
 #include <stdint.h>
 
-uint8_t seen = 1U;
+uint8_t seenConfig = 1U;
 
-int main(void) {
-    if (seen != 1) {
+uint32_t runConfig(void) {
+    if (seenConfig != 1) {
         return 1U;
     }
     return 0U;

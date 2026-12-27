@@ -9,13 +9,13 @@
 // test-adr: 030
 // NEGATIVE CONTROL for #1582 -- this file must stay SILENT and keep working.
 //
-// `global.crossCounter` is the reason the include is here. A name that arrives
+// `global.crossCounterTarget` is the reason the include is here. A name that arrives
 // through a `.cnx` include is in no frame this file built, so `global.` reaches
 // it only through the include-filtered cross-file term -- and every OTHER
 // `global.` spelling in this directory names something declared in its own
 // file, which `declarationFor` answers first. Without this line, replacing that
 // term with `return false` reddens nothing, read or written.
-#include <write-target-source.h>
+#include <bugs/issue-1582-undeclared-write-target/write-target-source.h>
 
 #include <stdint.h>
 
@@ -32,22 +32,22 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-uint32_t shared = 1U;
+uint32_t sharedShadowed = 1U;
 
-int main(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `shared` emitted as `main__shared` (a plain `shared` would hide the file-scope `shared` for the rest of its scope, so `global.shared` would reach the local). */
-    uint32_t main__shared = 2U;
-    main__shared = 3U;
-    shared = 4U;
-    crossCounter = 9U;
-    crossCounter = cnx_clamp_add_u32(crossCounter, 1U);
-    if (main__shared != 3) {
+uint32_t runShadowed(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `sharedShadowed` emitted as `runShadowed__sharedShadowed` (a plain `sharedShadowed` would hide the file-scope `sharedShadowed` for the rest of its scope, so `global.sharedShadowed` would reach the local). */
+    uint32_t runShadowed__sharedShadowed = 2U;
+    runShadowed__sharedShadowed = 3U;
+    sharedShadowed = 4U;
+    crossCounterTarget = 9U;
+    crossCounterTarget = cnx_clamp_add_u32(crossCounterTarget, 1U);
+    if (runShadowed__sharedShadowed != 3) {
         return 1U;
     }
-    if (shared != 4) {
+    if (sharedShadowed != 4) {
         return 2U;
     }
-    if (crossCounter != 10) {
+    if (crossCounterTarget != 10) {
         return 3U;
     }
     return 0U;

@@ -27,14 +27,14 @@
 // already accepted before the fix, so a fixture that only declared the variable
 // would pass while the bug was live -- presence is not proof (#1222).
 //
-// `sharedNotify` covers the void case deliberately: the visible-here set the
+// `sharedNotifyLib` covers the void case deliberately: the visible-here set the
 // fix reads is `functionReturnTypes`, and a reader could reasonably assume a
 // map named for return types skips functions that return none. It does not.
 //
 // The PARAMETER axis is covered here too, and it is the axis that matters: a
 // callback typedef's parameter list is the only place the symbol path and the
 // parse-tree path can disagree, because it is the only place either consults a
-// type renderer. Every function here took zero parameters until `sharedWithCount`
+// type renderer. Every function here took zero parameters until `sharedWithCountLib`
 // and `localWithText` were added, so `(void)` was the only typedef shape this
 // fixture ever produced and the two renderers were never asked the same question.
 //
@@ -62,13 +62,13 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 }
 
 
-typedef uint32_t (*localHelper_fp)(void);
+typedef uint32_t (*localHelperCrossCallback_fp)(void);
 typedef uint32_t (*localWithText_fp)(const char*);
-typedef uint32_t (*sharedHelper_fp)(void);
-typedef void (*sharedNotify_fp)(void);
-typedef uint32_t (*sharedWithCount_fp)(const uint32_t);
+typedef uint32_t (*sharedHelperLib_fp)(void);
+typedef void (*sharedNotifyLib_fp)(void);
+typedef uint32_t (*sharedWithCountLib_fp)(const uint32_t);
 
-uint32_t localHelper(void) {
+uint32_t localHelperCrossCallback(void) {
     return 5U;
 }
 
@@ -80,13 +80,13 @@ uint32_t localWithText(const char* label) {
     return (uint32_t) strlen(label);
 }
 
-int main(void) {
-    const localHelper_fp ownRef = localHelper;
+uint32_t runCrossCallback(void) {
+    const localHelperCrossCallback_fp ownRef = localHelperCrossCallback;
     const uint32_t ownResult = ownRef();
     if (ownResult != 5) {
         return 1U;
     }
-    const sharedHelper_fp viaInclude = sharedHelper;
+    const sharedHelperLib_fp viaInclude = sharedHelperLib;
     const uint32_t includedResult = viaInclude();
     if (includedResult != 7) {
         return 2U;
@@ -95,7 +95,7 @@ int main(void) {
     if (combined != 12) {
         return 3U;
     }
-    const sharedNotify_fp viaVoid = sharedNotify;
+    const sharedNotifyLib_fp viaVoid = sharedNotifyLib;
     viaVoid();
     const char text[9] = "abcd";
     const localWithText_fp ownText = localWithText;
@@ -103,7 +103,7 @@ int main(void) {
     if (ownLength != 4) {
         return 4U;
     }
-    const sharedWithCount_fp viaCount = sharedWithCount;
+    const sharedWithCountLib_fp viaCount = sharedWithCountLib;
     const uint32_t counted = viaCount(41U);
     if (counted != 42) {
         return 5U;

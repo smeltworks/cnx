@@ -4,7 +4,7 @@
 // read at run time. A `volatile` is read where it is written, whatever its
 // initializer; and a local const's one read keeps its declaration read, so
 // `-Wall -Werror` accepts the file. A file-scope const still folds.
-bitmap8 F {
+bitmap8 FVolatile {
     A,
     B,
     C,
@@ -13,10 +13,10 @@ bitmap8 F {
 
 volatile u8 V <- 0;
 volatile bool VB <- true;
-bool ON <- true;
+bool ONVolatile <- true;
 
-u32 main() {
-    mut F g;
+u32 runVolatile() {
+    mut FVolatile g;
     mut u8 word <- 0;
 
     // ASSERTION -- a volatile read stays a read: `(V != 0 ? 1U : 0U)`
@@ -39,7 +39,7 @@ u32 main() {
     }
 
     // CONTROL -- a file-scope const folds to `1U`
-    g.C <- ON;
+    g.C <- ONVolatile;
     if (g.C != true) {
         return 4;
     }

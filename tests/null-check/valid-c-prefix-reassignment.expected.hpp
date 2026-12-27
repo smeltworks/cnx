@@ -11,10 +11,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern char haystack[65];
+extern char haystackC[65];
 
 /* Function prototypes */
-void testReassignment(void);
+void testReassignmentC(void);
 
 #ifdef __cplusplus
 }

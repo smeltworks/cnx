@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t one;
-extern const uint8_t table[3];
+extern const uint8_t oneConstU8;
+extern const uint8_t tableConstU8[3];
+
+/* Function prototypes */
+uint32_t runConstU8(void);
 
 #ifdef __cplusplus
 }

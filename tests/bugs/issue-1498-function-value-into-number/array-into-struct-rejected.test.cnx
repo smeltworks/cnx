@@ -9,44 +9,44 @@
 // compiles both).
 #include "relay.cnx"
 
-struct Point {
+struct PointArrayStruct {
     u32 x;
 }
 
-struct Holder {
-    Point at;
+struct HolderArrayStruct {
+    PointArrayStruct at;
 }
 
-Point[2] corners <- [{ x: 1 }, { x: 2 }];
-u8[4] bytes <- [1, 2, 3, 4];
-Point atFileScope <- corners;
+PointArrayStruct[2] cornersArrayStruct <- [{ x: 1 }, { x: 2 }];
+u8[4] bytesArrayStruct <- [1, 2, 3, 4];
+PointArrayStruct atFileScopeArrayStruct <- cornersArrayStruct;
 
-scope Shapes {
-    Point origin <- corners;
+scope ShapesArrayStruct {
+    PointArrayStruct origin <- cornersArrayStruct;
 }
 
-void take(Point p) {}
+void takeArrayStruct(PointArrayStruct p) {}
 
-Point give() {
-    return corners;
+PointArrayStruct giveArrayStruct() {
+    return cornersArrayStruct;
 }
 
-void positions() {
-    Point fromStructs <- corners;
-    Point fromNumbers <- bytes;
-    Point fromIncluded <- DEEP_TABLE;
-    mut Point written <- corners[0];
-    written <- corners;
-    take(bytes);
-    Holder held <- { at: corners };
-    Point[1] list <- [bytes];
-    mut Holder holder <- { at: corners[0] };
-    holder.at <- corners;
-    mut Point[2] slots <- corners;
-    slots[0] <- bytes;
+void positionsArrayStruct() {
+    PointArrayStruct fromStructs <- cornersArrayStruct;
+    PointArrayStruct fromNumbers <- bytesArrayStruct;
+    PointArrayStruct fromIncluded <- DEEP_TABLE;
+    mut PointArrayStruct written <- cornersArrayStruct[0];
+    written <- cornersArrayStruct;
+    takeArrayStruct(bytesArrayStruct);
+    HolderArrayStruct held <- { at: cornersArrayStruct };
+    PointArrayStruct[1] list <- [bytesArrayStruct];
+    mut HolderArrayStruct holder <- { at: cornersArrayStruct[0] };
+    holder.at <- cornersArrayStruct;
+    mut PointArrayStruct[2] slots <- cornersArrayStruct;
+    slots[0] <- bytesArrayStruct;
     bool first <- true;
-    Point chosen <- (first = true) ? corners : corners[1];
+    PointArrayStruct chosen <- (first = true) ? cornersArrayStruct : cornersArrayStruct[1];
 
-    Point element <- corners[1];
-    Point[2] copied <- corners;
+    PointArrayStruct element <- cornersArrayStruct[1];
+    PointArrayStruct[2] copied <- cornersArrayStruct;
 }

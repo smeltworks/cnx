@@ -11,7 +11,7 @@
 // Negative control: the member read ONCE (no cache).
 #include "cfg-scope.cnx"
 
-scope Cfg {
+scope CfgCfg {
     public u32 check() {
         if (label.value_char_count != 2 || label.value_char_count < 1) {
             return 1;
@@ -23,7 +23,7 @@ scope Cfg {
     }
 }
 
-u32 main() {
-    u32 result <- Cfg.check();
+u32 runReopened() {
+    u32 result <- CfgCfg.check();
     return result;
 }

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "block-shadow-constructor-reads-outer.test.hpp"
+
 // test-cpp-only
 // test-execution
 // test-adr: 030
@@ -11,17 +13,17 @@
 // local it shadows reads that one -- the new one is not defined until its
 // declaration closes (ADR-030). C++ scopes it from its declarator, so it gets
 // its own C name; emitted as `Tally seed(seed)` it would copy itself.
-#include "Tally.hpp"
+#include "../../../../../../tests/bugs/issue-1953-block-shadow-rename-ends/Tally.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runReads(void) {
     const uint8_t seed = 3U;
     uint8_t result = 0U;
     if (seed == 3) {
-        /* C11 6.2.1p7, C++ [basic.scope.pdecl]: `seed` emitted as `main__seed` (a plain `seed` is in scope from its declarator, so its initializer would read the new, uninitialized `seed` instead of the enclosing one). */
-        Tally main__seed(seed);
-        result = main__seed.start;
+        /* C11 6.2.1p7, C++ [basic.scope.pdecl]: `seed` emitted as `runReads__seed` (a plain `seed` is in scope from its declarator, so its initializer would read the new, uninitialized `seed` instead of the enclosing one). */
+        Tally runReads__seed(seed);
+        result = runReads__seed.start;
     }
     if (result != 3) {
         return 1U;

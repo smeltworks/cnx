@@ -13,14 +13,15 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Pair {
+typedef struct PairBlockLocal {
     uint8_t a;
     uint32_t b;
-} Pair;
+} PairBlockLocal;
 
 /* Function prototypes */
 uint32_t shadowPrimitive(uint32_t* x);
-uint32_t shadowStruct(const Pair* cfg);
+uint32_t shadowStruct(const PairBlockLocal* cfg);
+uint32_t runBlockLocal(void);
 
 #ifdef __cplusplus
 }

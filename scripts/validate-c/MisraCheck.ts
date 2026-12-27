@@ -43,7 +43,10 @@ class MisraCheck {
             toolchain: file.compiler.toolchain,
             headers: [
               ...CFileArguments.headers(file.compiler, "c"),
-              ...file.includeDirs.flatMap((folder) => ["-I", folder]),
+              ...[...file.includeDirs, ...file.folders].flatMap((folder) => [
+                "-I",
+                folder,
+              ]),
             ],
           },
         ]),

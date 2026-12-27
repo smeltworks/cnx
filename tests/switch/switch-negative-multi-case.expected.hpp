@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern int32_t result;
+extern int32_t resultMultiCase;
 
 /* Function prototypes */
 void testNegativeGroup(const int8_t val);
 void testMixedGroup(const int16_t val);
 void testNegativeHexGroup(const int32_t val);
+uint32_t runMultiCase(void);
 
 #ifdef __cplusplus
 }

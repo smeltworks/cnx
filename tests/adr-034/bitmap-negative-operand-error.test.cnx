@@ -11,18 +11,18 @@
 // clears MODE to Idle); and `+` and `-` with a negative step, whose result
 // is clamped.
 
-enum Mode {
+enum ModeNegative {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlNegative {
+    ModeNegative MODE[2],
     COUNT[6]
 }
 
-void adjust(mut Control c) {
+void adjustNegative(mut ControlNegative c) {
     c <- -1;
     c |<- -1;
     c <- c | -1;

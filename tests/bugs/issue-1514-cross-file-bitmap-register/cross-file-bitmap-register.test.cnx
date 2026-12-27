@@ -12,41 +12,41 @@
 // not answer it.
 //
 // Every shape below must lower exactly as its same-file control does (the
-// `Local` bitmap and `OWNREG`), so the two halves of each function differ only
+// `LocalCrossBitmap` bitmap and `OWNREG`), so the two halves of each function differ only
 // in the register's name.
 
 #include "lib/bitmaps.cnx"
 #include "lib/mid.cnx"
 #include "lib/periph.cnx"
 
-bitmap8 Local {
+bitmap8 LocalCrossBitmap {
     En,
     Mode[3],
     Hi[4]
 }
 
-register LoopBlock {
-    0x00 rw Ctl RW,
+register LoopBlockCrossBitmap {
+    0x00 rw CtlBitmaps RW,
 }
 
-LoopBlock LREG(0x40001000);
+LoopBlockCrossBitmap LREGCrossBitmap(0x40001000);
 
 register OwnedBlock {
-    0x00 rw Local RW,
+    0x00 rw LocalCrossBitmap RW,
 }
 
 OwnedBlock OWNREG(0x40002000);
 
 register DeviceBlock {
-    0x00 rw Deep D,
-    0x04 rw EMode M,
+    0x00 rw DeepDeep D,
+    0x04 rw EModeBitmaps M,
 }
 
 DeviceBlock DREG(0x40005000);
 
-scope Dev {
+scope DevCrossBitmap {
     register ControlBlock {
-        0x00 rw Chip.Flags STATUS,
+        0x00 rw ChipCrossBitmap.Flags STATUS,
     }
 
     ControlBlock CTRL(0x40000000);
@@ -60,9 +60,9 @@ scope Dev {
     }
 }
 
-scope Bus {
+scope BusCrossBitmap {
     register GpioPort {
-        0x00 rw global.Ctl C,
+        0x00 rw global.CtlBitmaps C,
     }
 
     GpioPort G(0x40006000);
@@ -72,7 +72,7 @@ scope Bus {
     }
 }
 
-scope Chip {
+scope ChipCrossBitmap {
     register Peripheral {
         0x00 rw Flags DR,
     }
@@ -85,12 +85,12 @@ scope Chip {
     }
 }
 
-void main() {
+void entryCrossBitmap() {
     // ASSERTION -- an included file-scope bitmap: single-bit write, multi-bit
     // write, bit read.
-    LREG.RW.En <- true;
-    LREG.RW.Mode <- 5;
-    bool en <- LREG.RW.En;
+    LREGCrossBitmap.RW.En <- true;
+    LREGCrossBitmap.RW.Mode <- 5;
+    bool en <- LREGCrossBitmap.RW.En;
 
     // NEGATIVE CONTROL -- the same three through a same-file bitmap.
     OWNREG.RW.En <- true;
@@ -98,25 +98,25 @@ void main() {
     bool sen <- OWNREG.RW.En;
 
     // ASSERTION -- an included scope's bitmap, from another scope and from
-    // the bitmap's own scope (bare `Flags` resolving to `Chip.Flags`).
-    Dev.go();
-    bool b <- Dev.busy();
-    Chip.set();
+    // the bitmap's own scope (bare `Flags` resolving to `ChipCrossBitmap.Flags`).
+    DevCrossBitmap.go();
+    bool b <- DevCrossBitmap.busy();
+    ChipCrossBitmap.set();
 
     // ASSERTION -- a bitmap two include hops away, and `global.` naming an
     // included file-scope bitmap from inside a scope.
     DREG.D.A <- true;
     DREG.D.B <- 3;
-    Bus.go();
+    BusCrossBitmap.go();
 
     // ASSERTION -- a public register declared in an included file.
-    Periph.CTRL.CR.Mode <- 2;
+    PeriphPeriph.CTRL.CR.Mode <- 2;
 
     // NEGATIVE CONTROL -- an included enum types its member as that enum,
     // not as a bitmap.
-    DREG.M <- EMode.On;
+    DREG.M <- EModeBitmaps.On;
 
     if ((en = sen) && (b = true)) {
-        LREG.RW.Hi <- 0;
+        LREGCrossBitmap.RW.Hi <- 0;
     }
 }

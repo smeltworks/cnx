@@ -53,7 +53,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeArgument[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -77,14 +77,14 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // `&UNIT__CTRL`, and `&UNIT__RAW` for a `u8` member, and gcc rejected both.
 // NEGATIVE CONTROL: a local of the bitmap's own type is passed at its
 // address.
-uint8_t takeControl(const Control* value) {
+uint8_t takeControlArgument(const ControlArgument* value) {
     return (*value);
 }
 
-uint8_t readAll(void) {
-    const uint8_t fromControl = takeControl(&(Control){cnx_clamp_enum_field_u8(UNIT__CTRL, 0x3U, 0U, cnx_enum_runs_Mode, 2U)});
-    const uint8_t fromRaw = takeControl(&(Control){cnx_clamp_enum_field_u8(UNIT__RAW, 0x3U, 0U, cnx_enum_runs_Mode, 2U)});
-    const Control local = cnx_clamp_enum_field_u8(UNIT__CTRL, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    const uint8_t fromLocal = takeControl(&local);
+uint8_t readAllArgument(void) {
+    const uint8_t fromControl = takeControlArgument(&(ControlArgument){cnx_clamp_enum_field_u8(UNITArgument__CTRL, 0x3U, 0U, cnx_enum_runs_ModeArgument, 2U)});
+    const uint8_t fromRaw = takeControlArgument(&(ControlArgument){cnx_clamp_enum_field_u8(UNITArgument__RAW, 0x3U, 0U, cnx_enum_runs_ModeArgument, 2U)});
+    const ControlArgument local = cnx_clamp_enum_field_u8(UNITArgument__CTRL, 0x3U, 0U, cnx_enum_runs_ModeArgument, 2U);
+    const uint8_t fromLocal = takeControlArgument(&local);
     return cnx_clamp_add_u8(cnx_clamp_add_u8(fromControl, fromRaw), fromLocal);
 }

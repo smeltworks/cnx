@@ -33,7 +33,7 @@ uint32_t sumUntilLimit(const uint32_t limit) {
     return sum;
 }
 
-int main(void) {
+uint32_t runComparison(void) {
     const uint32_t five = 5U;
     const uint32_t zero = 0U;
     const uint32_t three = 3U;

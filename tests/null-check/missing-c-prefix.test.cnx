@@ -2,6 +2,6 @@
 // ADR-046: Missing c_ prefix for nullable C type
 #include <stdio.h>
 
-void openFile() {
+void openFileMissing() {
     FILE file <- fopen("test.txt", "r"); // ERROR: missing c_ prefix
 }

@@ -7,17 +7,17 @@
 #pragma target host
 
 // === GLOBAL ENUM ===
-enum EGlobalState {
+enum EGlobalStateScenarios {
     IDLE <- 0,
     RUNNING <- 1,
     STOPPED <- 2
 }
 
 // === GLOBAL ENUM VARIABLE ===
-EGlobalState globalState <- EGlobalState.IDLE;
+EGlobalStateScenarios globalStateScenarios <- EGlobalStateScenarios.IDLE;
 
 // === SCOPE WITH ENUM ===
-scope Motor {
+scope MotorScenarios {
     // Scoped enum (public for cross-scope access)
     public enum EMode {
         OFF <- 0,
@@ -66,13 +66,13 @@ scope Motor {
     }
 
     // === GLOBAL ENUM ACCESS FROM SCOPE ===
-    public global.EGlobalState getGlobalState() {
-        return global.EGlobalState.IDLE;
+    public global.EGlobalStateScenarios getGlobalState() {
+        return global.EGlobalStateScenarios.IDLE;
     }
 }
 
 // === SECOND SCOPE (for cross-scope testing) ===
-scope Controller {
+scope ControllerScenarios {
     public enum EStatus {
         OK <- 0,
         ERROR <- 1
@@ -83,7 +83,7 @@ scope Controller {
     // Access Motor's enum (cross-scope)
     public void setMotorMode() {
         // Cross-scope enum access
-        global.Motor.setMode(global.Motor.EMode.HIGH);
+        global.MotorScenarios.setMode(global.MotorScenarios.EMode.HIGH);
     }
 
     // Return own enum
@@ -93,83 +93,83 @@ scope Controller {
 }
 
 // === MAIN TEST FUNCTION ===
-u32 main() {
+u32 runScenarios() {
     mut u32 errors <- 0;
 
     // --- Test 1: Global enum define and read ---
-    mut EGlobalState state <- EGlobalState.IDLE;
-    if (state != EGlobalState.IDLE) {
+    mut EGlobalStateScenarios state <- EGlobalStateScenarios.IDLE;
+    if (state != EGlobalStateScenarios.IDLE) {
         errors <- errors + 1;
     }
 
     // --- Test 2: Global enum update ---
-    state <- EGlobalState.RUNNING;
-    if (state != EGlobalState.RUNNING) {
+    state <- EGlobalStateScenarios.RUNNING;
+    if (state != EGlobalStateScenarios.RUNNING) {
         errors <- errors + 2;
     }
 
     // --- Test 3: Global enum comparison ---
-    if (state != EGlobalState.RUNNING) {
+    if (state != EGlobalStateScenarios.RUNNING) {
         errors <- errors + 4;
     }
 
     // --- Test 4: Scope enum via setter ---
-    Motor.setMode(Motor.EMode.LOW);
+    MotorScenarios.setMode(MotorScenarios.EMode.LOW);
 
     // --- Test 5: Scope enum via getter ---
-    Motor.EMode motorMode <- Motor.getMode();
-    if (motorMode != Motor.EMode.LOW) {
+    MotorScenarios.EMode motorMode <- MotorScenarios.getMode();
+    if (motorMode != MotorScenarios.EMode.LOW) {
         errors <- errors + 8;
     }
 
     // --- Test 6: Scope enum direct comparison ---
-    bool isOff <- Motor.isOff();
+    bool isOff <- MotorScenarios.isOff();
     if (isOff = true) {
         errors <- errors + 16; // Should NOT be off (it's LOW)
     }
 
     // --- Test 7: Scope enum parameter comparison ---
-    bool isLow <- Motor.isMode(Motor.EMode.LOW);
+    bool isLow <- MotorScenarios.isMode(MotorScenarios.EMode.LOW);
     if (isLow = false) {
         errors <- errors + 32;
     }
 
     // --- Test 8: Atomic enum ---
-    Motor.setAtomicMode(Motor.EMode.HIGH);
-    Motor.EMode atomicResult <- Motor.getAtomicMode();
-    if (atomicResult != Motor.EMode.HIGH) {
+    MotorScenarios.setAtomicMode(MotorScenarios.EMode.HIGH);
+    MotorScenarios.EMode atomicResult <- MotorScenarios.getAtomicMode();
+    if (atomicResult != MotorScenarios.EMode.HIGH) {
         errors <- errors + 64;
     }
 
     // --- Test 10: Cross-scope enum access ---
-    Controller.setMotorMode();
+    ControllerScenarios.setMotorMode();
     // Motor mode should now be HIGH (set by Controller)
 
     // --- Test 11: Enum in loop ---
-    mut EGlobalState loopState <- EGlobalState.IDLE;
+    mut EGlobalStateScenarios loopState <- EGlobalStateScenarios.IDLE;
     mut u32 i <- 0;
     while (i < 3) {
-        if (loopState = EGlobalState.IDLE) {
-            loopState <- EGlobalState.RUNNING;
+        if (loopState = EGlobalStateScenarios.IDLE) {
+            loopState <- EGlobalStateScenarios.RUNNING;
         } else {
-            loopState <- EGlobalState.STOPPED;
+            loopState <- EGlobalStateScenarios.STOPPED;
         }
         i <- i + 1;
     }
     // After 3 iterations: IDLE->RUNNING->STOPPED->STOPPED
-    if (loopState != EGlobalState.STOPPED) {
+    if (loopState != EGlobalStateScenarios.STOPPED) {
         errors <- errors + 256;
     }
 
     // --- Test 12: Global enum access from scope ---
-    EGlobalState fromScope <- Motor.getGlobalState();
-    if (fromScope != EGlobalState.IDLE) {
+    EGlobalStateScenarios fromScope <- MotorScenarios.getGlobalState();
+    if (fromScope != EGlobalStateScenarios.IDLE) {
         errors <- errors + 512;
     }
 
     // --- Test 13: Second scope enum ---
-    Controller.EStatus ctrlStatus <- Controller.getStatus();
-    if (ctrlStatus != Controller.EStatus.OK) {
+    ControllerScenarios.EStatus ctrlStatus <- ControllerScenarios.getStatus();
+    if (ctrlStatus != ControllerScenarios.EStatus.OK) {
         errors <- errors + 1024;
     }
 

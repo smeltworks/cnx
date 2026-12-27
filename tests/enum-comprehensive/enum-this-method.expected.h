@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -14,13 +15,14 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Motor__EMode__OFF = 0,
-    Motor__EMode__ON = 1
-} Motor__EMode;
+    MotorThisMethod__EMode__OFF = 0,
+    MotorThisMethod__EMode__ON = 1
+} MotorThisMethod__EMode;
 
 /* Function prototypes */
-Motor__EMode Motor__getMode(void);
-bool Motor__test(void);
+MotorThisMethod__EMode MotorThisMethod__getMode(void);
+bool MotorThisMethod__test(void);
+uint32_t runThisMethod(void);
 
 #ifdef __cplusplus
 }

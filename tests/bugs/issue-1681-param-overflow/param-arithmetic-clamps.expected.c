@@ -35,7 +35,7 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // An expression whose operands were all parameters counted none of them, so
 // it emitted plain C and wrapped (200 + 100 was 44), and a compound
 // assignment to a parameter wrapped because its target had no behavior.
-uint8_t add(const uint8_t a, const uint8_t b) {
+uint8_t addClamps(const uint8_t a, const uint8_t b) {
     const uint8_t x = cnx_clamp_add_u8(a, b);
     return x;
 }
@@ -65,14 +65,14 @@ uint8_t addToLocal(const uint8_t a) {
 
 // NEGATIVE CONTROL: a compound follows its operands' modifiers (ADR-044),
 // and with the target and the parameter both `wrap` this one wraps
-uint8_t wrapped(const uint8_t b) {
+uint8_t wrappedClamps(const uint8_t b) {
     uint8_t w = 200U;
     w = (uint8_t)(w + b);
     return w;
 }
 
-int main(void) {
-    const uint8_t s = add(200U, 100U);
+uint32_t runClamps(void) {
+    const uint8_t s = addClamps(200U, 100U);
     if (s != 255) {
         return 1U;
     }
@@ -93,7 +93,7 @@ int main(void) {
     if (l != 255) {
         return 5U;
     }
-    const uint8_t w = wrapped(100U);
+    const uint8_t w = wrappedClamps(100U);
     if (w != 44) {
         return 6U;
     }

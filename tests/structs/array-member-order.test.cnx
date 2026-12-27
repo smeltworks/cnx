@@ -1,17 +1,17 @@
 // test-execution
 // Regression test: postfix chain ordering for reads and assignments
 // Verifies cfg.items[0].value transpiles correctly (was generating cfg.items.value[0])
-struct Item {
+struct ItemMemberOrder {
     u32 value;
     u8 flags;
 }
 
-struct Container {
-    Item[3] items;
+struct ContainerMemberOrder {
+    ItemMemberOrder[3] items;
 }
 
-i32 main() {
-    mut Container cfg;
+u32 runMemberOrder() {
+    mut ContainerMemberOrder cfg;
 
     // Test 1: Assignment with constant indices (BROKEN before fix)
     cfg.items[0].value <- 100;

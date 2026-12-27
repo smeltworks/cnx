@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t matrix[4][8];
+extern const uint8_t matrixLeng[4][8];
+
+/* Function prototypes */
+int32_t entryLeng(void);
 
 #ifdef __cplusplus
 }

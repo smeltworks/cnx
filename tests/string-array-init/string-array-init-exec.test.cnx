@@ -3,82 +3,82 @@
 // Tests: array access, .length, .capacity after inline initialization
 
 // C-style allowed for string arrays (grammar limitation)
-string<10>[3] LABELS <- ["One", "Two", "Three"];
+string<10>[3] LABELSInitExec <- ["One", "Two", "Three"];
 
-string<8>[4] colors <- ["Red", "Green", "Blue", "Yellow"];
+string<8>[4] colorsInitExec <- ["Red", "Green", "Blue", "Yellow"];
 
-u32 main() {
+u32 runInitExec() {
     // Test 1: Array .type_element_count returns element count
-    if (LABELS.type_element_count != 3) {
+    if (LABELSInitExec.type_element_count != 3) {
         return 1;
     }
-    if (colors.type_element_count != 4) {
+    if (colorsInitExec.type_element_count != 4) {
         return 2;
     }
 
     // Test 2: Element access and string comparison
-    if (LABELS[0] != "One") {
+    if (LABELSInitExec[0] != "One") {
         return 3;
     }
-    if (LABELS[1] != "Two") {
+    if (LABELSInitExec[1] != "Two") {
         return 4;
     }
-    if (LABELS[2] != "Three") {
+    if (LABELSInitExec[2] != "Three") {
         return 5;
     }
 
     // Test 3: Element .value_char_count returns string length (strlen)
-    if (LABELS[0].value_char_count != 3) {
+    if (LABELSInitExec[0].value_char_count != 3) {
         return 6; // "One"
     }
-    if (LABELS[1].value_char_count != 3) {
+    if (LABELSInitExec[1].value_char_count != 3) {
         return 7; // "Two"
     }
-    if (LABELS[2].value_char_count != 5) {
+    if (LABELSInitExec[2].value_char_count != 5) {
         return 8; // "Three"
     }
 
     // Test 4: Colors array element access
-    if (colors[0] != "Red") {
+    if (colorsInitExec[0] != "Red") {
         return 9;
     }
-    if (colors[1] != "Green") {
+    if (colorsInitExec[1] != "Green") {
         return 10;
     }
-    if (colors[2] != "Blue") {
+    if (colorsInitExec[2] != "Blue") {
         return 11;
     }
-    if (colors[3] != "Yellow") {
+    if (colorsInitExec[3] != "Yellow") {
         return 12;
     }
 
     // Test 5: Colors element lengths
-    if (colors[0].value_char_count != 3) {
+    if (colorsInitExec[0].value_char_count != 3) {
         return 13; // "Red"
     }
-    if (colors[1].value_char_count != 5) {
+    if (colorsInitExec[1].value_char_count != 5) {
         return 14; // "Green"
     }
-    if (colors[2].value_char_count != 4) {
+    if (colorsInitExec[2].value_char_count != 4) {
         return 15; // "Blue"
     }
-    if (colors[3].value_char_count != 6) {
+    if (colorsInitExec[3].value_char_count != 6) {
         return 16; // "Yellow"
     }
 
     // Test 6: Element .capacity returns string capacity
-    if (LABELS[0].capacity != 10) {
+    if (LABELSInitExec[0].capacity != 10) {
         return 17;
     }
-    if (colors[0].capacity != 8) {
+    if (colorsInitExec[0].capacity != 8) {
         return 18;
     }
 
     // Test 7: Loop through initialized array
     mut u32 totalLen <- 0;
     mut u32 i <- 0;
-    while (i < LABELS.type_element_count) {
-        totalLen <- totalLen + LABELS[i].value_char_count;
+    while (i < LABELSInitExec.type_element_count) {
+        totalLen <- totalLen + LABELSInitExec[i].value_char_count;
         i <- i + 1;
     }
     // 3 + 3 + 5 = 11

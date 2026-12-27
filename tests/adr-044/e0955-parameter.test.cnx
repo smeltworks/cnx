@@ -4,7 +4,7 @@
 // variable does (E0955, #2602). NEGATIVE CONTROLS: an integer parameter with
 // either modifier, and a parameter with none, stay silent.
 
-struct Reading {
+struct ReadingParameter {
     u8 raw;
 }
 
@@ -12,11 +12,11 @@ void onFlag(wrap bool flag) {}
 
 void onLevel(clamp f32 level) {}
 
-void onReading(wrap Reading reading) {}
+void onReading(wrap ReadingParameter reading) {}
 
-void onCount(wrap u8 count, clamp i16 delta, bool plain) {}
+void onCountParameter(wrap u8 count, clamp i16 delta, bool plain) {}
 
-scope Sensor {
+scope SensorParameter {
     public void sample(mut clamp f64 gain) {
         gain <- 1.0;
     }

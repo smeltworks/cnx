@@ -4,7 +4,7 @@
 // Coverage: Section 13 - Scope Declaration (global context access)
 // Extracted from: scoped-register-bitmap-chain.test.cnx.skip (valid portions only)
 
-bitmap8 MotorFlags {
+bitmap8 MotorFlagsScopedGlobal {
     Running, // bit 0
     Direction, // bit 1
     Fault, // bit 2
@@ -12,16 +12,16 @@ bitmap8 MotorFlags {
     Reserved[2] // bits 6-7
 }
 
-scope MotorController {
+scope MotorControllerScopedGlobal {
     u32 DEFAULT_SPEED <- 100;
 
-    public register MotorController {
-        0x00 rw MotorFlags CTRL,
+    public register MotorControllerScopedGlobal {
+        0x00 rw MotorFlagsScopedGlobal CTRL,
         0x04 rw u32 SPEED,
         0x08 ro u32 STATUS,
     }
 
-    public MotorController MOTOR_REG(0x40002000);
+    public MotorControllerScopedGlobal MOTOR_REG(0x40002000);
 
     public void start() {
         // Inside scope: must use 'this.' to access own members
@@ -41,7 +41,7 @@ scope MotorController {
     }
 }
 
-scope Board {
+scope BoardScopedGlobal {
     public register GpioPort {
         0x00 rw u32 DR,
         0x84 wo u32 DR_SET,
@@ -57,29 +57,29 @@ scope Board {
     }
 }
 
-void main() {
+void entryScopedGlobal() {
     // Access scoped register from global context (valid: 4 levels)
-    MotorController.MOTOR_REG.CTRL.Running <- true;
-    MotorController.MOTOR_REG.CTRL.Direction <- false;
-    MotorController.MOTOR_REG.CTRL.Mode <- 5;
+    MotorControllerScopedGlobal.MOTOR_REG.CTRL.Running <- true;
+    MotorControllerScopedGlobal.MOTOR_REG.CTRL.Direction <- false;
+    MotorControllerScopedGlobal.MOTOR_REG.CTRL.Mode <- 5;
 
     // Read through scoped register bitmap from global
-    bool running <- MotorController.MOTOR_REG.CTRL.Running;
-    u8 mode <- MotorController.MOTOR_REG.CTRL.Mode;
+    bool running <- MotorControllerScopedGlobal.MOTOR_REG.CTRL.Running;
+    u8 mode <- MotorControllerScopedGlobal.MOTOR_REG.CTRL.Mode;
 
     // Scoped register bit access from global (3 levels)
-    Board.GPIO.DR[0] <- true;
-    bool ledState <- Board.GPIO.DR[3];
+    BoardScopedGlobal.GPIO.DR[0] <- true;
+    bool ledState <- BoardScopedGlobal.GPIO.DR[3];
 
     // Call scoped methods that use chains internally
-    MotorController.start();
-    bool isRun <- MotorController.isRunning();
-    u8 currentMode <- MotorController.getMode();
+    MotorControllerScopedGlobal.start();
+    bool isRun <- MotorControllerScopedGlobal.isRunning();
+    u8 currentMode <- MotorControllerScopedGlobal.getMode();
 
-    Board.toggleLed();
+    BoardScopedGlobal.toggleLed();
 
     // Conditional on deeply chained scoped register bitmap field
-    if (MotorController.MOTOR_REG.CTRL.Fault = true) {
-        MotorController.MOTOR_REG.CTRL.Mode <- 0;
+    if (MotorControllerScopedGlobal.MOTOR_REG.CTRL.Fault = true) {
+        MotorControllerScopedGlobal.MOTOR_REG.CTRL.Mode <- 0;
     }
 }

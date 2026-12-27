@@ -7,22 +7,23 @@
  */
 
 #include <stdint.h>
-#include <case-label-far.hpp>
+#include <bugs/issue-1629-case-label-undeclared/case-label-far.hpp>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t LIMIT;
-extern const uint8_t TOP;
-extern const uint8_t Panel__PUB;
+extern const uint8_t LIMITRooted;
+extern const uint8_t TOPRooted;
+extern const uint8_t PanelRooted__PUB;
 
 /* Function prototypes */
-uint32_t Panel__pick(const uint8_t s);
-uint32_t Panel__bare(const uint8_t s);
+uint32_t PanelRooted__pick(const uint8_t s);
+uint32_t PanelRooted__bare(const uint8_t s);
 uint32_t bareAtFileScope(const uint8_t s);
-uint32_t atFileScope(const uint8_t s);
+uint32_t atFileScopeRooted(const uint8_t s);
+uint32_t runRooted(void);
 
 #ifdef __cplusplus
 }

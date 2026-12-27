@@ -6,6 +6,6 @@
 
 scope DeepCaller {
     public void poll() {
-        Deep.value();
+        DeepInner.value();
     }
 }

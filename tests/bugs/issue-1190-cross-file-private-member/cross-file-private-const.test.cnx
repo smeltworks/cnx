@@ -1,7 +1,7 @@
 // test-error
 #include <private-config.cnx>
 
-scope Consumer {
+scope ConsumerFile {
     u32 read() {
         return PrivateConfig.SERIAL_BAUD;
     }

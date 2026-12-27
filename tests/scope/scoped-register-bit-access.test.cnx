@@ -1,7 +1,7 @@
 #pragma target cortex-m7
 // Test: Bit indexing on scoped registers
 
-scope Board {
+scope BoardScopedBit {
     u32 LED_BIT <- 3;
 
     register GpioPort {
@@ -13,11 +13,11 @@ scope Board {
 
     public void toggleLed() {
         // Simpler test: direct access
-        Board.GPIO.DR_SET[3] <- true;
+        BoardScopedBit.GPIO.DR_SET[3] <- true;
     }
 }
 
-void main() {
-    Board.toggleLed();
-    Board.GPIO.DR[0] <- true;
+void entryScopedBit() {
+    BoardScopedBit.toggleLed();
+    BoardScopedBit.GPIO.DR[0] <- true;
 }

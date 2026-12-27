@@ -51,11 +51,11 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a - (uint8_t)b);
 }
 
-uint8_t full(void) {
+uint8_t fullCallResult(void) {
     return 255U;
 }
 
-uint8_t empty(void) {
+uint8_t emptyCallResult(void) {
     return 0U;
 }
 
@@ -63,35 +63,35 @@ uint8_t fullRing(void) {
     return 255U;
 }
 
-/* Scope: Gauge */
+/* Scope: GaugeCallResult */
 
-uint8_t Gauge__top(void) {
+uint8_t GaugeCallResult__top(void) {
     return 255U;
 }
 
-uint8_t Gauge__peak(void) {
+uint8_t GaugeCallResult__peak(void) {
     return 255U;
 }
 
-uint8_t Gauge__peakViaThis(void) {
-    const uint8_t next = Gauge__peak() + 1U;
+uint8_t GaugeCallResult__peakViaThis(void) {
+    const uint8_t next = GaugeCallResult__peak() + 1U;
     return next;
 }
 
-int main(void) {
-    const uint8_t sum = cnx_clamp_add_u8(full(), 1U);
+uint32_t runCallResult(void) {
+    const uint8_t sum = cnx_clamp_add_u8(fullCallResult(), 1U);
     if (sum != 255) {
         return 1U;
     }
-    const uint8_t diff = cnx_clamp_sub_u8(empty(), 1U);
+    const uint8_t diff = cnx_clamp_sub_u8(emptyCallResult(), 1U);
     if (diff != 0) {
         return 2U;
     }
-    const uint8_t product = cnx_clamp_mul_u8(full(), 2U);
+    const uint8_t product = cnx_clamp_mul_u8(fullCallResult(), 2U);
     if (product != 255) {
         return 3U;
     }
-    const uint8_t both = cnx_clamp_add_u8(full(), full());
+    const uint8_t both = cnx_clamp_add_u8(fullCallResult(), fullCallResult());
     if (both != 255) {
         return 4U;
     }
@@ -109,27 +109,27 @@ int main(void) {
     if (ringAlone != 0) {
         return 7U;
     }
-    const uint8_t mixed = cnx_clamp_add_u8(ring, full());
+    const uint8_t mixed = cnx_clamp_add_u8(ring, fullCallResult());
     if (mixed != 255) {
         return 8U;
     }
-    const uint8_t scopeTop = cnx_clamp_add_u8(Gauge__top(), 1U);
+    const uint8_t scopeTop = cnx_clamp_add_u8(GaugeCallResult__top(), 1U);
     if (scopeTop != 255) {
         return 9U;
     }
-    const uint8_t scopePeak = Gauge__peak() + 1U;
+    const uint8_t scopePeak = GaugeCallResult__peak() + 1U;
     if (scopePeak != 0) {
         return 10U;
     }
-    const uint8_t viaThis = Gauge__peakViaThis();
+    const uint8_t viaThis = GaugeCallResult__peakViaThis();
     if (viaThis != 0) {
         return 11U;
     }
-    const uint8_t importedSum = cnx_clamp_add_u8(importedFull(), 1U);
+    const uint8_t importedSum = cnx_clamp_add_u8(importedFullDeclarations(), 1U);
     if (importedSum != 255) {
         return 12U;
     }
-    const uint8_t importedRingSum = importedRing() + 1U;
+    const uint8_t importedRingSum = importedRingDeclarations() + 1U;
     if (importedRingSum != 0) {
         return 13U;
     }
@@ -145,7 +145,7 @@ int main(void) {
     if (castWrap != 0) {
         return 15U;
     }
-    const uint8_t castCall = cnx_clamp_add_u8(static_cast<uint8_t>(full()), 1U);
+    const uint8_t castCall = cnx_clamp_add_u8(static_cast<uint8_t>(fullCallResult()), 1U);
     if (castCall != 255) {
         return 16U;
     }

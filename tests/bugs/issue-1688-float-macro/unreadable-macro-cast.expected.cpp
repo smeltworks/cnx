@@ -3,11 +3,13 @@
  * A safer C for embedded systems
  */
 
+#include "unreadable-macro-cast.test.hpp"
+
 // test-execution
 // test-adr: 024
 // #1688 (ADR-024): the cast E0811 asks for. An unreadable macro cast to the
 // type it has combines with an integer as that type does.
-#include "unreadable_macros.h"
+#include "../../../../../../tests/bugs/issue-1688-float-macro/unreadable_macros.h"
 
 #include <stdint.h>
 
@@ -29,7 +31,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-int main(void) {
+uint32_t runUnreadable(void) {
     const uint32_t i = 3U;
     const uint32_t a = cnx_clamp_mul_u32(i, static_cast<uint32_t>(SCALED_CALL));
     if (a != 18) {

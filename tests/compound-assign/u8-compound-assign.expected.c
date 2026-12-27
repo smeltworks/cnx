@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "u8-compound-assign.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -33,7 +35,7 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // Validates: All 10 compound operators (+<-, -<-, *<-, /<-, %<-, &<-, |<-, ^<-, <<<-, >><-)
 // Coverage: Issue #22 - Complete compound assignment operator coverage
 // Range: 0 to 255
-int main(void) {
+uint32_t runU8Assign(void) {
     uint8_t val = 100U;
     val = cnx_clamp_add_u8(val, 50U);
     if (val != 150) {

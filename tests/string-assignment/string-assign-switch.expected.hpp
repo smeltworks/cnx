@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern char level[33];
+extern char levelAssignSwitch[33];
 
 /* Function prototypes */
 void setLevel(const uint32_t code);
+uint32_t runAssignSwitch(void);
 
 #ifdef __cplusplus
 }

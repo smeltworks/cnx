@@ -13,9 +13,12 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Data {
+typedef struct DataUnsigned {
     uint8_t value;
-} Data;
+} DataUnsigned;
+
+/* Function prototypes */
+uint32_t runUnsigned(void);
 
 #ifdef __cplusplus
 }

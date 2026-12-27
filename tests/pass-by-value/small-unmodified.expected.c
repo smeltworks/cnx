@@ -32,15 +32,15 @@ static inline uint16_t cnx_clamp_mul_u16(uint16_t a, uint32_t b) {
 // Tests that unmodified small primitive types pass by value,
 // while modified parameters still pass by pointer.
 // --- Unmodified parameters: should pass by value ---
-uint8_t getLowByte(const uint16_t value) {
+uint8_t getLowByteUnmodified(const uint16_t value) {
     return (uint8_t)((value) & 0xFFU);
 }
 
-uint8_t getHighByte(const uint16_t value) {
+uint8_t getHighByteUnmodified(const uint16_t value) {
     return (uint8_t)((value >> 8U) & 0xFFU);
 }
 
-uint32_t addTwo(const uint32_t a, const uint32_t b) {
+uint32_t addTwoUnmodified(const uint32_t a, const uint32_t b) {
     return cnx_clamp_add_u32(a, b);
 }
 
@@ -49,18 +49,18 @@ bool invert(const bool flag) {
 }
 
 // --- Modified parameters: should still pass by pointer ---
-void increment(uint32_t* x) {
+void incrementUnmodified(uint32_t* x) {
     (*x) = cnx_clamp_add_u32((*x), 1U);
 }
 
-void doubleValue(uint16_t* val) {
+void doubleValueUnmodified(uint16_t* val) {
     (*val) = cnx_clamp_mul_u16((*val), 2U);
 }
 
 // --- Transitively modified: passed to function that modifies ---
-// These should pass by pointer because increment() modifies its param
+// These should pass by pointer because incrementUnmodified() modifies its param
 void incrementWrapper(uint32_t* x) {
-    increment(x);
+    incrementUnmodified(x);
 }
 
 // --- Mixed: some params modified, some not ---
@@ -89,17 +89,17 @@ void modifyInSwitch(uint32_t* x, const uint32_t mode) {
 }
 
 // --- Main test ---
-int main(void) {
+uint32_t runUnmodified(void) {
     const uint16_t testVal = 0x1234U;
-    const uint8_t low = getLowByte(testVal);
+    const uint8_t low = getLowByteUnmodified(testVal);
     if (low != 0x34) {
         return 1U;
     }
-    const uint8_t high = getHighByte(testVal);
+    const uint8_t high = getHighByteUnmodified(testVal);
     if (high != 0x12) {
         return 2U;
     }
-    const uint32_t sum = addTwo(100U, 200U);
+    const uint32_t sum = addTwoUnmodified(100U, 200U);
     if (sum != 300) {
         return 3U;
     }
@@ -112,12 +112,12 @@ int main(void) {
         return 5U;
     }
     uint32_t counter = 10U;
-    increment(&counter);
+    incrementUnmodified(&counter);
     if (counter != 11) {
         return 6U;
     }
     uint16_t doubled = 50U;
-    doubleValue(&doubled);
+    doubleValueUnmodified(&doubled);
     if (doubled != 100) {
         return 7U;
     }

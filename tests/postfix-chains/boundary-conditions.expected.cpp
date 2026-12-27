@@ -14,32 +14,32 @@
 // Tests: Edge cases at type boundaries, max indices, etc.
 /* Scope: BoundaryTest */
 
-BoundaryTest__Data items[16] = {{ .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }};
+BoundaryTest__Data itemsBoundary[16] = {{ .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }, { .byte = 0U, .word = 0U, .dword = 0U, .qword = 0ULL }};
 
 // Max reasonable array size for testing
-int main(void) {
-    items[0].byte = 0xFFU;
-    items[0].byte = (uint8_t)((items[0].byte & ~(1U << 0)) | (1U << 0));
-    items[0].byte = (uint8_t)((items[0].byte & ~(1U << 7)) | (0U << 7));
-    const bool b0 = ((((items[0U].byte) & 0x1U)) != 0U);
-    const bool b7 = ((((items[0U].byte >> 7U) & 0x1U)) != 0U);
-    items[0].word = 0xFFFFU;
-    items[0].word = (uint16_t)((items[0].word & ~(1U << 0)) | (1U << 0));
-    items[0].word = (uint16_t)((items[0].word & ~(1U << 15)) | (0U << 15));
-    const bool w0 = ((((items[0U].word) & 0x1U)) != 0U);
-    const bool w15 = ((((items[0U].word >> 15U) & 0x1U)) != 0U);
-    items[0].dword = 0xFFFFFFFFU;
-    items[0].dword = (items[0].dword & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
-    items[0].dword = (items[0].dword & ~((uint32_t)1U << 31)) | ((uint32_t)0U << 31);
-    const bool d0 = ((((items[0U].dword) & 0x1U)) != 0U);
-    const bool d31 = ((((items[0U].dword >> 31U) & 0x1U)) != 0U);
-    items[0].qword = 0ULL;
-    items[0].qword = (items[0].qword & ~((uint64_t)1U << 0)) | ((uint64_t)1U << 0);
-    items[0].qword = (items[0].qword & ~((uint64_t)1U << 30)) | ((uint64_t)1U << 30);
-    const bool q0 = ((((items[0U].qword) & 0x1U)) != 0U);
-    const bool q30 = ((((items[0U].qword >> 30U) & 0x1U)) != 0U);
-    items[15].byte = 0xAAU;
-    const uint8_t lastByte = items[15U].byte;
+void entryBoundary(void) {
+    itemsBoundary[0].byte = 0xFFU;
+    itemsBoundary[0].byte = (uint8_t)((itemsBoundary[0].byte & ~(1U << 0)) | (1U << 0));
+    itemsBoundary[0].byte = (uint8_t)((itemsBoundary[0].byte & ~(1U << 7)) | (0U << 7));
+    const bool b0 = ((((itemsBoundary[0U].byte) & 0x1U)) != 0U);
+    const bool b7 = ((((itemsBoundary[0U].byte >> 7U) & 0x1U)) != 0U);
+    itemsBoundary[0].word = 0xFFFFU;
+    itemsBoundary[0].word = (uint16_t)((itemsBoundary[0].word & ~(1U << 0)) | (1U << 0));
+    itemsBoundary[0].word = (uint16_t)((itemsBoundary[0].word & ~(1U << 15)) | (0U << 15));
+    const bool w0 = ((((itemsBoundary[0U].word) & 0x1U)) != 0U);
+    const bool w15 = ((((itemsBoundary[0U].word >> 15U) & 0x1U)) != 0U);
+    itemsBoundary[0].dword = 0xFFFFFFFFU;
+    itemsBoundary[0].dword = (itemsBoundary[0].dword & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
+    itemsBoundary[0].dword = (itemsBoundary[0].dword & ~((uint32_t)1U << 31)) | ((uint32_t)0U << 31);
+    const bool d0 = ((((itemsBoundary[0U].dword) & 0x1U)) != 0U);
+    const bool d31 = ((((itemsBoundary[0U].dword >> 31U) & 0x1U)) != 0U);
+    itemsBoundary[0].qword = 0ULL;
+    itemsBoundary[0].qword = (itemsBoundary[0].qword & ~((uint64_t)1U << 0)) | ((uint64_t)1U << 0);
+    itemsBoundary[0].qword = (itemsBoundary[0].qword & ~((uint64_t)1U << 30)) | ((uint64_t)1U << 30);
+    const bool q0 = ((((itemsBoundary[0U].qword) & 0x1U)) != 0U);
+    const bool q30 = ((((itemsBoundary[0U].qword >> 30U) & 0x1U)) != 0U);
+    itemsBoundary[15].byte = 0xAAU;
+    const uint8_t lastByte = itemsBoundary[15U].byte;
     uint8_t test8 = 0U;
     test8 = (uint8_t)((test8 & ~(0xFFU << 0)) | (0xFFU << 0));
     const uint8_t all8 = static_cast<uint8_t>(((test8) & 0xFFU));
@@ -52,11 +52,11 @@ int main(void) {
     uint32_t maxBitTest = 0U;
     maxBitTest = (maxBitTest & ~((uint32_t)1U << 31)) | ((uint32_t)1U << 31);
     const bool maxBit = ((((maxBitTest >> 31U) & 0x1U)) != 0U);
-    items[15].dword = 0xFFFFFFFFU;
-    items[15].dword = (items[15].dword & ~((uint32_t)1U << 31)) | ((uint32_t)0U << 31);
-    const bool complexMax = ((((items[15U].dword >> 31U) & 0x1U)) != 0U);
-    items[0].byte = (uint8_t)((items[0].byte & ~(1U << 0)) | (1U << 0));
-    const bool zeroIdx = ((((items[0U].byte) & 0x1U)) != 0U);
+    itemsBoundary[15].dword = 0xFFFFFFFFU;
+    itemsBoundary[15].dword = (itemsBoundary[15].dword & ~((uint32_t)1U << 31)) | ((uint32_t)0U << 31);
+    const bool complexMax = ((((itemsBoundary[15U].dword >> 31U) & 0x1U)) != 0U);
+    itemsBoundary[0].byte = (uint8_t)((itemsBoundary[0].byte & ~(1U << 0)) | (1U << 0));
+    const bool zeroIdx = ((((itemsBoundary[0U].byte) & 0x1U)) != 0U);
     uint8_t consecutive = 0xFFU;
     consecutive = (uint8_t)((consecutive & ~(1U << 0)) | (0U << 0));
     consecutive = (uint8_t)((consecutive & ~(1U << 1)) | (0U << 1));

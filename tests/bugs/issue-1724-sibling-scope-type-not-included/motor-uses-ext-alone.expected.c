@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "motor-uses-ext-alone.test.h"
+
 // test-execution
 // test-adr: 057
 // Issue #1724, SINGLE-FILE CONTROL: motor-uses-ext.cnx with motor-config.cnx
@@ -13,16 +15,16 @@
 // fixtures, and the harness fails the suite when two fixtures generate one
 // helper differently. So this entry also pins that helper's output to NOT
 // depend on whether an unrelated file is in the same run.
-#include "ext_config.h"
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "motor-uses-ext.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runExt(void) {
     const Config theirs = { .a = 3, .b = 4 };
-    const int32_t fromTheirs = Motor__useTheirs(&theirs);
+    const int32_t fromTheirs = MotorConfig__useTheirs(&theirs);
     if (fromTheirs != 3) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

@@ -5,7 +5,7 @@
 
 #include "bitmap-macro-operand-width.test.hpp"
 
-#include "big_macros.h"
+#include "../../../../../tests/bitmap/big_macros.h"
 
 
 #include <stdint.h>
@@ -34,25 +34,25 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // time and outside 32 bits, which is E0910, in
 // bitmap-operation-overflow-error.
 // NEGATIVE CONTROL: `0x8000 * BIG_A` at run time fits, so HIGH holds 0x8000.
-uint32_t scaled(const uint32_t start) {
-    Word w = start;
+uint32_t scaledMacroWidth(const uint32_t start) {
+    WordMacroWidth w = start;
     w = cnx_clamp_mul_u32(w, BIG_A);
     return w;
 }
 
-int main(void) {
-    const Word fits = cnx_clamp_mul_u32(BIG_A, 3);
+uint32_t runMacroWidth(void) {
+    const WordMacroWidth fits = cnx_clamp_mul_u32(BIG_A, 3);
     if (((fits >> 16) & 0xFFFFU) != 3) {
         return 1U;
     }
     if (((fits >> 0) & 0xFFFFU) != 0) {
         return 2U;
     }
-    const uint32_t saturated = scaled(0x10000U);
+    const uint32_t saturated = scaledMacroWidth(0x10000U);
     if (saturated != 0xFFFFFFFF) {
         return 3U;
     }
-    const uint32_t exact = scaled(0x8000U);
+    const uint32_t exact = scaledMacroWidth(0x8000U);
     if (exact != 0x80000000) {
         return 4U;
     }

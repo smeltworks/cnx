@@ -13,15 +13,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Gauge {
+typedef struct GaugeUnfixed {
     float level;
     uint32_t flags;
-} Gauge;
+} GaugeUnfixed;
 
 /* External variables */
 extern float fa[2];
-extern Gauge gs;
-extern float lone;
+extern GaugeUnfixed gsUnfixed;
+extern float loneUnfixed;
+
+/* Function prototypes */
+uint32_t runUnfixed(void);
 
 #ifdef __cplusplus
 }

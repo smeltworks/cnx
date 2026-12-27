@@ -1,12 +1,12 @@
 // ADR-036: Basic 2D array declaration and access
-mut u8[4][8] matrix;
+mut u8[4][8] matrixBasi;
 
-void init() {
-    matrix[0][0] <- 1;
-    matrix[3][7] <- 255;
+void initBasi() {
+    matrixBasi[0][0] <- 1;
+    matrixBasi[3][7] <- 255;
 }
 
-i32 main() {
-    init();
+i32 entryBasi() {
+    initBasi();
     return 0;
 }

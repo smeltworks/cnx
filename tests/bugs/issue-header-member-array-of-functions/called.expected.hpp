@@ -7,15 +7,16 @@
  */
 
 #include <stdint.h>
-#include "decoders.h"
+#include "../../../../../../tests/bugs/issue-header-member-array-of-functions/decoders.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t triple(const uint32_t raw);
-uint32_t Panel__sum(const decoder_t& decoder, const uint32_t raw);
+uint32_t tripleCa(const uint32_t raw);
+uint32_t PanelCa__sum(const decoder_t& decoder, const uint32_t raw);
+uint32_t runCa(void);
 
 #ifdef __cplusplus
 }

@@ -6,7 +6,7 @@
 // c_report's 3.
 #include "slots.h"
 
-i32 main() {
+u32 runSameSlot() {
     mut Callback handler <- c_report;
     take_same(handler);
     mut u8 reported <- 0;

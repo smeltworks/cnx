@@ -4,14 +4,14 @@
 // Tests: Error when using non-boolean expression as if condition
 // NEGATIVE CONTROL -- the same value in the same position, written as an
 // explicit comparison. The rule asks for the comparison, so this must compile.
-void okComparison() {
+void okComparisonNon() {
     u32 value <- 5;
     if (value > 0) {
         value <- 10;
     }
 }
 
-void test() {
+void testNon() {
     u32 value <- 5;
 
     // ERROR: integer used as condition instead of boolean

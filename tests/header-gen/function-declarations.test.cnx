@@ -2,21 +2,21 @@
 // Tests that top-level functions generate prototypes in the header.
 // Note: In cnx, 'public' is only used inside scopes.
 
-mut u32 globalCounter <- 0;
+mut u32 globalCounterDeclarations <- 0;
 
-void incrementCounter() {
-    globalCounter +<- 1;
+void incrementCounterDeclarations() {
+    globalCounterDeclarations +<- 1;
 }
 
 u32 getCounter() {
-    return globalCounter;
+    return globalCounterDeclarations;
 }
 
 void resetCounter() {
-    globalCounter <- 0;
+    globalCounterDeclarations <- 0;
 }
 
-void main() {
-    incrementCounter();
-    incrementCounter();
+void entryDeclarations() {
+    incrementCounterDeclarations();
+    incrementCounterDeclarations();
 }

@@ -17,19 +17,19 @@
 // a register member alike.
 // NEGATIVE CONTROL -- a member written directly is still folded to its
 // number, as an integer literal is.
-Status plain = {};
+StatusEnumLocal plainEnumLocal = {};
 
 void writeLocalRegister(void) {
-    const Mode m = Mode__Run;
-    DEV__CR = (DEV__CR & ~((uint32_t)0x3U << 0)) | (((uint32_t)m & (uint32_t)0x3U) << 0);
+    const ModeEnumLocal m = ModeEnumLocal__Run;
+    DEVEnumLocal__CR = (DEVEnumLocal__CR & ~((uint32_t)0x3U << 0)) | (((uint32_t)m & (uint32_t)0x3U) << 0);
 }
 
 void writeLocalVariable(void) {
-    const Mode m = Mode__Run;
-    plain = (plain & ~((uint32_t)0x3U << 0)) | (((uint32_t)m & (uint32_t)0x3U) << 0);
+    const ModeEnumLocal m = ModeEnumLocal__Run;
+    plainEnumLocal = (plainEnumLocal & ~((uint32_t)0x3U << 0)) | (((uint32_t)m & (uint32_t)0x3U) << 0);
 }
 
 // NEGATIVE CONTROL
 void writeMemberVariable(void) {
-    plain = (plain & ~((uint32_t)0x3U << 0)) | ((uint32_t)2U << 0);
+    plainEnumLocal = (plainEnumLocal & ~((uint32_t)0x3U << 0)) | ((uint32_t)2U << 0);
 }

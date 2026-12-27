@@ -2,7 +2,7 @@
 // test-coverage: 26-partial-branch-init
 // Tests: Error when variable only initialized in some branches
 // Should produce an error for using potentially uninitialized variable
-u32 getValue(bool condition) {
+u32 getValueBranch(bool condition) {
     u32 result; // Not initialized
 
     if (condition) {
@@ -13,6 +13,6 @@ u32 getValue(bool condition) {
     return result; // ERROR: potentially uninitialized
 }
 
-void main() {
-    u32 x <- getValue(true);
+void entryBranch() {
+    u32 x <- getValueBranch(true);
 }

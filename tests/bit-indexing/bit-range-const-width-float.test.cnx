@@ -5,7 +5,7 @@
 // (__bits.u & ((1U << W) - 1)) is UB at full width (1U << 32 for f32,
 // 1ULL << 64 for f64), so a full-width extraction returned 0 instead of the bits.
 
-u32 main() {
+u32 runFloat() {
     u8 W32 <- 32;
     f32 x <- 1.5;
     u32 xbits <- x[0, W32];

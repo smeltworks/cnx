@@ -6,29 +6,29 @@
 
 #include "log-relay.h"
 
-mut u8 seen <- 0;
+mut u8 seenWiringTransitive <- 0;
 
-void onLog(cstring msg) {
-    seen <- 1;
+void onLogWiringTransitive(cstring msg) {
+    seenWiringTransitive <- 1;
 }
 
 // global variable
-bad_cb_t slot <- onLog;
+bad_cb_t slotWiringTransitive <- onLogWiringTransitive;
 
-scope Probe {
+scope ProbeWiringTransitive {
     // scope member
-    bad_cb_t member <- onLog;
+    bad_cb_t member <- onLogWiringTransitive;
 
     // scope method
     public void go() {
-        register_bad(onLog);
+        register_bad(onLogWiringTransitive);
     }
 }
 
 // top-level function
-void main() {
-    register_bad(onLog);
+void entryWiringTransitive() {
+    register_bad(onLogWiringTransitive);
     // NEGATIVE CONTROL -- const char*, spelled directly and by a typedef
-    register_good(onLog);
-    frozen_cb_t frozen <- onLog;
+    register_good(onLogWiringTransitive);
+    frozen_cb_t frozen <- onLogWiringTransitive;
 }

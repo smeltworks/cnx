@@ -105,7 +105,7 @@ int16_t negateI16(const int16_t val) {
     return cnx_clamp_neg_i16(val);
 }
 
-int32_t negateI32(const int32_t val) {
+int32_t negateI32Primitive(const int32_t val) {
     return cnx_clamp_neg_i32(val);
 }
 
@@ -122,7 +122,7 @@ void incrementU8(uint8_t* val) {
     (*val) = cnx_clamp_add_u8((*val), 1U);
 }
 
-void incrementU32(uint32_t* val) {
+void incrementU32Primitive(uint32_t* val) {
     (*val) = cnx_clamp_add_u32((*val), 1U);
 }
 
@@ -134,7 +134,7 @@ void toggleBool(bool* val) {
     (*val) = !(*val);
 }
 
-int main(void) {
+uint32_t runPrimitive(void) {
     const uint8_t u8Val = 10U;
     const uint8_t u8Result = doubleU8(u8Val);
     if (u8Val != 10) {
@@ -184,7 +184,7 @@ int main(void) {
         return 12U;
     }
     const int32_t i32Val = 100000;
-    const int32_t i32Result = negateI32(i32Val);
+    const int32_t i32Result = negateI32Primitive(i32Val);
     if (i32Val != 100000) {
         return 13U;
     }
@@ -213,7 +213,7 @@ int main(void) {
         return 19U;
     }
     uint32_t modU32 = 1000U;
-    incrementU32(&modU32);
+    incrementU32Primitive(&modU32);
     if (modU32 != 1001) {
         return 20U;
     }

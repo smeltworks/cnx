@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "c-string-ordering.test.h"
+
 #include <string.h>
 
 // test-execution
@@ -13,29 +15,29 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-int main(void) {
+uint32_t runCString(void) {
     const char hay[9] = "zebra";
     const char* c_whole = strstr(hay, "zebra");
     const char* c_tail = strstr(hay, "bra");
     if (c_whole != NULL) {
         if (c_tail != NULL) {
             if ((strcmp(c_whole, c_tail) > 0) != true) {
-                return 1;
+                return 1U;
             }
             if ((strcmp(c_whole, c_tail) <= 0) != false) {
-                return 2;
+                return 2U;
             }
             if ((strcmp(c_tail, hay) < 0) != true) {
-                return 3;
+                return 3U;
             }
         } else {
-            return 6;
+            return 6U;
         }
     } else {
-        return 5;
+        return 5U;
     }
     if ((strcmp(hay, "zebra") >= 0) != true) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

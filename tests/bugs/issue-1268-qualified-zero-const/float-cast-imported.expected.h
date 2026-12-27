@@ -14,9 +14,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t two[2];
-extern const uint8_t three[3];
+extern const uint8_t twoFloatImported[2];
+extern const uint8_t threeFloatImported[3];
 extern const uint8_t fromFloat[2];
+
+/* Function prototypes */
+uint32_t runFloatImported(void);
 
 #ifdef __cplusplus
 }

@@ -12,7 +12,7 @@
 // `b` was the operand type turned `BIG` (300) into 44 for an i8 and `HUGE`
 // (3000000000) into -1294967296 for an i32. `b` is now the wider type, as for
 // every helper (#94), and a divisor past the type is answered exactly.
-#include "divisor_macros.h"
+#include "../../../../../../tests/bugs/issue-1790-macro-divisor/divisor_macros.h"
 
 #include <stdint.h>
 
@@ -115,7 +115,7 @@ int32_t quotientMinusOne(const int32_t a) {
     return cnx_clamp_div_i32(a, MINUS_ONE_LONG);
 }
 
-int main(void) {
+uint32_t runDivisor(void) {
     const int8_t r1 = quotient8(100);
     if (r1 != 0) {
         return 1U;

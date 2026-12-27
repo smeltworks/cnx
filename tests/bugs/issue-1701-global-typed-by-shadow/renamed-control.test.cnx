@@ -1,20 +1,20 @@
 // test-execution
 // #1701 CONTROL: the same program with the local named `y`, which nothing
 // shadows. This was right before the fix.
-mut u32 x <- 0;
+mut u32 xRenamedControl <- 0;
 
-u8 f() {
+u8 fRenamedControl() {
     u8 y <- 1;
-    global.x +<- 1000;
+    global.xRenamedControl +<- 1000;
     return y;
 }
 
-u32 main() {
-    u8 local <- f();
+u32 runRenamedControl() {
+    u8 local <- fRenamedControl();
     if (local != 1) {
         return 2;
     }
-    if (global.x != 1000) {
+    if (global.xRenamedControl != 1000) {
         return 1;
     }
     return 0;

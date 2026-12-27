@@ -13,8 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t S__get(void);
-void S__run(void);
+uint32_t SForever__get(void);
+void SForever__run(void);
 
 #ifdef __cplusplus
 }

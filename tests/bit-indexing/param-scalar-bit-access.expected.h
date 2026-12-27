@@ -19,6 +19,7 @@ uint32_t setBitOfParam(uint32_t* v);
 uint32_t clearBitOfParam(uint32_t* v);
 uint8_t lowByteOfParam(const uint16_t v);
 uint16_t setLowByteOfParam(uint16_t* v);
+uint32_t runParamScalar(void);
 
 #ifdef __cplusplus
 }

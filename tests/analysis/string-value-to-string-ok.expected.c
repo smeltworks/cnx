@@ -27,18 +27,18 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // Tests: E0914's controls -- a string lands in a string, a u8 array takes a
 // string literal whole, and a character literal is a u8
-uint32_t lengthOf(const char* s) {
+uint32_t lengthOfValue(const char* s) {
     return (uint32_t) strlen(s);
 }
 
-int main(void) {
+uint32_t runValue(void) {
     const char a[17] = "hello";
     char b[17] = "";
     cnx_string_copy(b, a, 16U);
     cnx_string_copy(b, "hi", 16U);
     const uint8_t bytes[4] = "abc";
     const uint8_t c = (uint8_t)'A';
-    const uint32_t n = lengthOf("four");
+    const uint32_t n = lengthOfValue("four");
     if ((uint32_t) strlen(b) != 2) {
         return 1U;
     }

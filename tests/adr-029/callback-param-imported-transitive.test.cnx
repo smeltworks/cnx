@@ -5,14 +5,14 @@
 
 #include "callback-relay.cnx"
 
-void relay(onDown handler) {
-    Pixel p <- { v: 1 };
+void relayParamTransitive(onDownDeclarations handler) {
+    PixelDeclarations p <- { v: 1 };
     handler(p);
 }
 
-scope Board {
-    public void listen(onDown handler) {
-        Pixel p <- { v: 2 };
+scope BoardParamTransitive {
+    public void listen(onDownDeclarations handler) {
+        PixelDeclarations p <- { v: 2 };
         handler(p);
     }
 }

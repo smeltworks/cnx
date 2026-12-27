@@ -14,9 +14,9 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    E__X = 1,
-    E__Y = 2
-} E;
+    EOrder__X = 1,
+    EOrder__Y = 2
+} EOrder;
 typedef enum {
     E2__Y2 = 1
 } E2;
@@ -26,7 +26,10 @@ typedef enum {
 } E3;
 
 /* External variables */
-extern const int32_t N;
+extern const int32_t NOrder;
+
+/* Function prototypes */
+uint32_t runOrder(void);
 
 #ifdef __cplusplus
 }

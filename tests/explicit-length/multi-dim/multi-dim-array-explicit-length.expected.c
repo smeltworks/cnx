@@ -10,33 +10,33 @@
 // test-execution
 // Tests explicit length properties on multi-dimensional arrays (ADR-058)
 // u8[8][8] = 8 x 8 x 8 bits = 512 bits total
-uint8_t matrix[8][8] = {0};
+uint8_t matrixExplicit[8][8] = {0};
 
-int main(void) {
-    matrix[0][0] = 1U;
+uint32_t runExplicit(void) {
+    matrixExplicit[0][0] = 1U;
     if (8 != 8) {
-        return 1;
+        return 1U;
     }
     if (512 != 512) {
-        return 2;
+        return 2U;
     }
     if (64 != 64) {
-        return 3;
+        return 3U;
     }
     if (8 != 8) {
-        return 4;
+        return 4U;
     }
     if (64 != 64) {
-        return 5;
+        return 5U;
     }
     if (8 != 8) {
-        return 6;
+        return 6U;
     }
     if (8 != 8) {
-        return 7;
+        return 7U;
     }
     if (1 != 1) {
-        return 8;
+        return 8U;
     }
-    return 0;
+    return 0U;
 }

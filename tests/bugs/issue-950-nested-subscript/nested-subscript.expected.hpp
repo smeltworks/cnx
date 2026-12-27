@@ -13,16 +13,17 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct TInput {
+typedef struct TInputNestedSubscript {
     uint8_t assignedValue;
-} TInput;
+} TInputNestedSubscript;
 
 /* External variables */
-extern TInput inputs[8];
+extern TInputNestedSubscript inputsNestedSubscript[8];
 
 /* Function prototypes */
-void Test__setInput(const uint8_t data[8]);
-void Test__setInputExtracted(const uint8_t data[8]);
+void TestNestedSubscript__setInput(const uint8_t data[8]);
+void TestNestedSubscript__setInputExtracted(const uint8_t data[8]);
+uint32_t runNestedSubscript(void);
 
 #ifdef __cplusplus
 }

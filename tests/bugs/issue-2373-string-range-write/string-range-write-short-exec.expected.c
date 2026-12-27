@@ -30,42 +30,42 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // 2026-11-04), whether it is a variable, a substring, a concatenation or a
 // literal. A concatenation that fills its range is copied in too. Each
 // result is checked with its own return code.
-char v[9] = "";
+char vShortExec[9] = "";
 
-char u[9] = "";
+char uShortExec[9] = "";
 
-char c[9] = "";
+char cShortExec[9] = "";
 
-char l[9] = "";
+char lShortExec[9] = "";
 
-char f[9] = "";
+char fShortExec[9] = "";
 
-const char t[5] = "je";
+const char tShortExec[5] = "je";
 
-const char one[5] = "j";
+const char oneShortExec[5] = "j";
 
-int main(void) {
-    cnx_string_copy(v, "hello", 8U);
+uint32_t runShortExec(void) {
+    cnx_string_copy(vShortExec, "hello", 8U);
     /* MISRA C:2012 Rule 19.1: string range source built in a temporary, then its characters written (writing a character at a time would overwrite characters a later write still reads when the source overlaps the range). */
     {
         char cnx_tmp0[5] = "";
-        cnx_string_copy(cnx_tmp0, t, 4U);
+        cnx_string_copy(cnx_tmp0, tShortExec, 4U);
         const uint32_t cnx_tmp1 = (uint32_t) strlen(cnx_tmp0);
         for (uint32_t cnx_tmp2 = 0U; cnx_tmp2 < cnx_tmp1; cnx_tmp2++) {
-            v[cnx_tmp2] = cnx_tmp0[cnx_tmp2];
+            vShortExec[cnx_tmp2] = cnx_tmp0[cnx_tmp2];
         }
     }
-    cnx_string_copy(u, "hello", 8U);
+    cnx_string_copy(uShortExec, "hello", 8U);
     /* MISRA C:2012 Rule 19.1: string range source built in a temporary, then its characters written (writing a character at a time would overwrite characters a later write still reads when the source overlaps the range). */
     {
         char cnx_tmp3[3] = "";
-        cnx_string_copy(cnx_tmp3, one + 0U, 2U);
+        cnx_string_copy(cnx_tmp3, oneShortExec + 0U, 2U);
         const uint32_t cnx_tmp4 = (uint32_t) strlen(cnx_tmp3);
         for (uint32_t cnx_tmp5 = 0U; cnx_tmp5 < cnx_tmp4; cnx_tmp5++) {
-            u[cnx_tmp5] = cnx_tmp3[cnx_tmp5];
+            uShortExec[cnx_tmp5] = cnx_tmp3[cnx_tmp5];
         }
     }
-    cnx_string_copy(c, "hello", 8U);
+    cnx_string_copy(cShortExec, "hello", 8U);
     /* MISRA C:2012 Rule 19.1: string range source built in a temporary, then its characters written (writing a character at a time would overwrite characters a later write still reads when the source overlaps the range). */
     {
         char cnx_tmp6[5] = "";
@@ -76,13 +76,13 @@ int main(void) {
         }
         const uint32_t cnx_tmp7 = (uint32_t) strlen(cnx_tmp6);
         for (uint32_t cnx_tmp8 = 0U; cnx_tmp8 < cnx_tmp7; cnx_tmp8++) {
-            c[cnx_tmp8] = cnx_tmp6[cnx_tmp8];
+            cShortExec[cnx_tmp8] = cnx_tmp6[cnx_tmp8];
         }
     }
-    cnx_string_copy(l, "hello", 8U);
-    l[0] = 'j';
-    l[1] = 'e';
-    cnx_string_copy(f, "hello", 8U);
+    cnx_string_copy(lShortExec, "hello", 8U);
+    lShortExec[0] = 'j';
+    lShortExec[1] = 'e';
+    cnx_string_copy(fShortExec, "hello", 8U);
     /* MISRA C:2012 Rule 19.1: string range source built in a temporary, then its characters written (writing a character at a time would overwrite characters a later write still reads when the source overlaps the range). */
     {
         char cnx_tmp9[3] = "";
@@ -93,46 +93,46 @@ int main(void) {
         }
         const uint32_t cnx_tmp10 = (uint32_t) strlen(cnx_tmp9);
         for (uint32_t cnx_tmp11 = 0U; cnx_tmp11 < cnx_tmp10; cnx_tmp11++) {
-            f[cnx_tmp11] = cnx_tmp9[cnx_tmp11];
+            fShortExec[cnx_tmp11] = cnx_tmp9[cnx_tmp11];
         }
     }
-    if (v[1U] != 'e') {
+    if (vShortExec[1U] != 'e') {
         return 1U;
     }
-    if (v[2U] != 'l') {
+    if (vShortExec[2U] != 'l') {
         return 2U;
     }
-    if (v[3U] != 'l') {
+    if (vShortExec[3U] != 'l') {
         return 3U;
     }
-    if ((uint32_t) strlen(v) != 5) {
+    if ((uint32_t) strlen(vShortExec) != 5) {
         return 4U;
     }
-    if (u[0U] != 'j') {
+    if (uShortExec[0U] != 'j') {
         return 5U;
     }
-    if (u[1U] != 'e') {
+    if (uShortExec[1U] != 'e') {
         return 6U;
     }
-    if (c[2U] != 'l') {
+    if (cShortExec[2U] != 'l') {
         return 7U;
     }
-    if (c[3U] != 'l') {
+    if (cShortExec[3U] != 'l') {
         return 8U;
     }
-    if ((uint32_t) strlen(c) != 5) {
+    if ((uint32_t) strlen(cShortExec) != 5) {
         return 9U;
     }
-    if (l[2U] != 'l') {
+    if (lShortExec[2U] != 'l') {
         return 10U;
     }
-    if (f[0U] != 'j') {
+    if (fShortExec[0U] != 'j') {
         return 11U;
     }
-    if (f[1U] != 'e') {
+    if (fShortExec[1U] != 'e') {
         return 12U;
     }
-    if ((uint32_t) strlen(f) != 5) {
+    if ((uint32_t) strlen(fShortExec) != 5) {
         return 13U;
     }
     return 0U;

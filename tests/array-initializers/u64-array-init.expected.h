@@ -14,10 +14,13 @@ extern "C" {
 
 /* External variables */
 extern const uint64_t timestamps[4];
-extern const uint64_t counters[5];
-extern const uint64_t buffer[100];
-extern const uint64_t ones[50];
+extern const uint64_t countersU64[5];
+extern const uint64_t bufferU64[100];
+extern const uint64_t onesU64[50];
 extern const uint64_t factorials[10];
+
+/* Function prototypes */
+uint32_t runU64(void);
 
 #ifdef __cplusplus
 }

@@ -62,7 +62,7 @@ i32 quotientMinusOne(i32 a) {
     return a / MINUS_ONE_LONG;
 }
 
-u32 main() {
+u32 runDivisor() {
     // 100 / 300 is 0, and 100 % 300 is 100
     i8 r1 <- quotient8(100);
     if (r1 != 0) {

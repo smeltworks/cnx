@@ -6,16 +6,19 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const char LABELS[3][11];
-extern const char colors[4][9];
+extern const char LABELSArrayInit[3][11];
+extern const char colorsArrayInit[4][9];
 
 /* Function prototypes */
-void Test__init(void);
+void TestArrayInit__init(void);
+uint32_t entryArrayInit(void);
 
 #ifdef __cplusplus
 }

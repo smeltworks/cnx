@@ -3,20 +3,20 @@
 // E0891 in the SAME file -- matrix cells: same file, in all four contexts.
 // A float reaches an integer only through a cast (#1800).
 
-f32 floatLocal <- 2.5;
+f32 floatLocalFloatSame <- 2.5;
 
 // NEGATIVE CONTROL -- the explicit cast, which saturates.
-u32 castAtFileScope <- (u32)floatLocal;
+u32 castAtFileScopeFloatSame <- (u32)floatLocalFloatSame;
 
 // ASSERTION -- global variable context.
-u32 atFileScope <- floatLocal;
+u32 atFileScopeFloatSame <- floatLocalFloatSame;
 
-void f() {
+void fFloatSame() {
     // ASSERTION -- top-level function context.
-    u32 local <- floatLocal;
+    u32 local <- floatLocalFloatSame;
 }
 
-scope S {
+scope SFloatSame {
     f32 scale <- 1.5;
 
     // ASSERTION -- scope member context.

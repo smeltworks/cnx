@@ -2,34 +2,34 @@
 // Issue #449: Structs containing enum fields need enums defined first
 // This test verifies the generated header has correct declaration order
 
-enum EPressureType {
+enum EPressureTypeStructWith {
     PRESSURE_TYPE_PSIA,
     PRESSURE_TYPE_PSIG
 }
 
-enum EDeviceState {
+enum EDeviceStateStructWith {
     STATE_IDLE,
     STATE_RUNNING,
     STATE_ERROR
 }
 
-struct TPressureInputConfig {
+struct TPressureInputConfigStructWith {
     u16 assignedSpn;
-    EPressureType pressureType;
+    EPressureTypeStructWith pressureType;
 }
 
 struct TDeviceStatus {
     u32 deviceId;
-    EDeviceState state;
+    EDeviceStateStructWith state;
     u8 errorCode;
 }
 
-void main() {
-    mut TPressureInputConfig config;
+void entryStructWith() {
+    mut TPressureInputConfigStructWith config;
     config.assignedSpn <- 100;
-    config.pressureType <- EPressureType.PRESSURE_TYPE_PSIA;
+    config.pressureType <- EPressureTypeStructWith.PRESSURE_TYPE_PSIA;
 
     mut TDeviceStatus status;
     status.deviceId <- 1;
-    status.state <- EDeviceState.STATE_IDLE;
+    status.state <- EDeviceStateStructWith.STATE_IDLE;
 }

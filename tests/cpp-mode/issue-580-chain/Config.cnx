@@ -1,4 +1,4 @@
 // test-cpp-only
-struct Config {
+struct ConfigCon {
     u32 value;
 }

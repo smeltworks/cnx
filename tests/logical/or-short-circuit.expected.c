@@ -23,34 +23,34 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // ADR-013: Logical OR (||) must short-circuit
 // If left operand is true, right operand must NOT be evaluated
-uint32_t sideEffectCounter = 0U;
+uint32_t sideEffectCounterOr = 0U;
 
-bool causeSideEffect(void) {
-    sideEffectCounter = cnx_clamp_add_u32(sideEffectCounter, 1U);
+bool causeSideEffectOr(void) {
+    sideEffectCounterOr = cnx_clamp_add_u32(sideEffectCounterOr, 1U);
     return !true;
 }
 
 void testOrShortCircuit(void) {
-    sideEffectCounter = 0U;
-    const bool result1 = !false || causeSideEffect();
-    sideEffectCounter = 0U;
-    const bool result2 = !true || causeSideEffect();
+    sideEffectCounterOr = 0U;
+    const bool result1 = !false || causeSideEffectOr();
+    sideEffectCounterOr = 0U;
+    const bool result2 = !true || causeSideEffectOr();
 }
 
 void testOrShortCircuitWithComparison(void) {
     const uint32_t value = 1U;
-    sideEffectCounter = 0U;
-    const bool result = (value != 0) || causeSideEffect();
+    sideEffectCounterOr = 0U;
+    const bool result = (value != 0) || causeSideEffectOr();
 }
 
 void testOrShortCircuitChained(void) {
-    sideEffectCounter = 0U;
-    const bool result = !false || causeSideEffect() || causeSideEffect();
+    sideEffectCounterOr = 0U;
+    const bool result = !false || causeSideEffectOr() || causeSideEffectOr();
 }
 
 void testOrShortCircuitMixed(void) {
-    sideEffectCounter = 0U;
+    sideEffectCounterOr = 0U;
     const bool a = !true;
     const bool b = !false;
-    const bool result = a || b || causeSideEffect();
+    const bool result = a || b || causeSideEffectOr();
 }

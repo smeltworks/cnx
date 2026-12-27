@@ -25,52 +25,52 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: ternary expressions in complex contexts (function args, array indices)
 // Coverage: Section 33.1 - Nested/Complex Expressions
-uint32_t result = 0;
+uint32_t resultTernaryExpressions = 0;
 
 // Helper function to receive ternary result
-uint32_t identity(const uint32_t value) {
+uint32_t identityTernaryExpressions(const uint32_t value) {
     return value;
 }
 
 // Helper function with multiple params to test ternary in different positions
-uint32_t add(const uint32_t a, const uint32_t b) {
+uint32_t addTernaryExpressions(const uint32_t a, const uint32_t b) {
     return cnx_clamp_add_u32(a, b);
 }
 
-uint32_t max(const uint32_t a, const uint32_t b) {
+uint32_t maxTernaryExpressions(const uint32_t a, const uint32_t b) {
     return (a > b) ? a : b;
 }
 
-int main(void) {
+uint32_t runTernaryExpressions(void) {
     const uint32_t a = 10U;
     const uint32_t b = 20U;
-    result = identity((a > b) ? a : b);
-    if (result != 20) {
+    resultTernaryExpressions = identityTernaryExpressions((a > b) ? a : b);
+    if (resultTernaryExpressions != 20) {
         return 1U;
     }
-    result = add((a < b) ? 100U : 200U, 5U);
-    if (result != 105) {
+    resultTernaryExpressions = addTernaryExpressions((a < b) ? 100U : 200U, 5U);
+    if (resultTernaryExpressions != 105) {
         return 2U;
     }
-    result = add(5U, (a < b) ? 100U : 200U);
-    if (result != 105) {
+    resultTernaryExpressions = addTernaryExpressions(5U, (a < b) ? 100U : 200U);
+    if (resultTernaryExpressions != 105) {
         return 3U;
     }
-    result = add((a < b) ? 10U : 20U, (b > a) ? 30U : 40U);
-    if (result != 40) {
+    resultTernaryExpressions = addTernaryExpressions((a < b) ? 10U : 20U, (b > a) ? 30U : 40U);
+    if (resultTernaryExpressions != 40) {
         return 4U;
     }
-    result = identity(max((a < b) ? a : b, 15U));
-    if (result != 15) {
+    resultTernaryExpressions = identityTernaryExpressions(maxTernaryExpressions((a < b) ? a : b, 15U));
+    if (resultTernaryExpressions != 15) {
         return 5U;
     }
     const uint32_t x = 5U;
-    result = identity((x == 5) ? 100U : 200U);
-    if (result != 100) {
+    resultTernaryExpressions = identityTernaryExpressions((x == 5) ? 100U : 200U);
+    if (resultTernaryExpressions != 100) {
         return 6U;
     }
-    result = identity((a < b) ? max(a, b) : a);
-    if (result != 20) {
+    resultTernaryExpressions = identityTernaryExpressions((a < b) ? maxTernaryExpressions(a, b) : a);
+    if (resultTernaryExpressions != 20) {
         return 7U;
     }
     uint32_t arr[5] = {0};
@@ -80,35 +80,35 @@ int main(void) {
     arr[3] = 400U;
     arr[4] = 500U;
     bool cond = !false;
-    result = arr[(cond == true) ? 0U : 4U];
-    if (result != 100) {
+    resultTernaryExpressions = arr[(cond == true) ? 0U : 4U];
+    if (resultTernaryExpressions != 100) {
         return 8U;
     }
     cond = !true;
-    result = arr[(cond == true) ? 0U : 4U];
-    if (result != 500) {
+    resultTernaryExpressions = arr[(cond == true) ? 0U : 4U];
+    if (resultTernaryExpressions != 500) {
         return 9U;
     }
     const uint32_t idx = 2U;
-    result = arr[(idx > 3) ? 0U : idx];
-    if (result != 300) {
+    resultTernaryExpressions = arr[(idx > 3) ? 0U : idx];
+    if (resultTernaryExpressions != 300) {
         return 10U;
     }
     const uint32_t lowIdx = 1U;
     const uint32_t highIdx = 3U;
-    result = arr[(a > b) ? lowIdx : highIdx];
-    if (result != 400) {
+    resultTernaryExpressions = arr[(a > b) ? lowIdx : highIdx];
+    if (resultTernaryExpressions != 400) {
         return 11U;
     }
     const uint32_t requestedIdx = 10U;
     const uint32_t maxIdx = 4U;
-    result = arr[(requestedIdx > maxIdx) ? maxIdx : requestedIdx];
-    if (result != 500) {
+    resultTernaryExpressions = arr[(requestedIdx > maxIdx) ? maxIdx : requestedIdx];
+    if (resultTernaryExpressions != 500) {
         return 12U;
     }
     const int32_t signedIdx = -1;
-    result = arr[(signedIdx < 0) ? 0U : 2U];
-    if (result != 100) {
+    resultTernaryExpressions = arr[(signedIdx < 0) ? 0U : 2U];
+    if (resultTernaryExpressions != 100) {
         return 13U;
     }
     uint32_t writeArr[3] = {0};

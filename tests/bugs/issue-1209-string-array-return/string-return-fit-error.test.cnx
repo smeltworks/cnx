@@ -4,7 +4,7 @@
 // value must fit the return type as a declaration's initializer must (ADR-045).
 
 // NEGATIVE CONTROLS -- a value of the return type's capacity.
-string<4> fits() {
+string<4> fitsStringFit() {
     string<4> s <- "abcd";
     return s;
 }
@@ -24,6 +24,6 @@ string<4> longString() {
     return s;
 }
 
-u32 main() {
+u32 entryStringFit() {
     return 0;
 }

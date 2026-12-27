@@ -14,29 +14,29 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeAtomicExclusive__Idle = 0,
+    ModeAtomicExclusive__Run = 1,
+    ModeAtomicExclusive__Fault = 2
+} ModeAtomicExclusive;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlAtomicExclusive
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
-/* Bitmap: Plain
+typedef uint8_t ControlAtomicExclusive;
+/* Bitmap: PlainAtomicExclusive
  *   LOW: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Plain;
+typedef uint8_t PlainAtomicExclusive;
 
 /* External variables */
-extern volatile Control shared;
-extern volatile Plain counts;
+extern volatile ControlAtomicExclusive sharedAtomicExclusive;
+extern volatile PlainAtomicExclusive countsAtomicExclusive;
 
 /* Function prototypes */
-void tick(const uint8_t raw);
+void tickAtomicExclusive(const uint8_t raw);
 
 #ifdef __cplusplus
 }

@@ -1,15 +1,15 @@
 // ADR-014: Const struct
 // Tests: constant struct declaration
-struct Point {
+struct PointStructConst {
     i32 x;
     i32 y;
 }
 
-Point ORIGIN <- { x: 0, y: 0 };
+PointStructConst ORIGINStructConst <- { x: 0, y: 0 };
 
-Point UNIT <- { x: 1, y: 1 };
+PointStructConst UNITStructConst <- { x: 1, y: 1 };
 
-void main() {
-    i32 x <- ORIGIN.x;
-    i32 y <- UNIT.y;
+void entryStructConst() {
+    i32 x <- ORIGINStructConst.x;
+    i32 y <- UNITStructConst.y;
 }

@@ -3,19 +3,19 @@
 // Tests: cnx types map cleanly to C types
 
 // All cnx types map to stdint.h types
-u8 byte <- 255;
-u16 word <- 65535;
-u32 dword <- 0xFFFFFFFF;
-i8 sbyte <- -128;
-i16 sword <- -32768;
-i32 sdword <- -2147483648;
-f32 single <- 3.14;
+u8 byteCompat <- 255;
+u16 wordCompat <- 65535;
+u32 dwordCompat <- 0xFFFFFFFF;
+i8 sbyteCompat <- -128;
+i16 swordCompat <- -32768;
+i32 sdwordCompat <- -2147483648;
+f32 singleCompat <- 3.14;
 f64 double_val <- 3.14159265359;
-bool flag <- true;
+bool flagCompat <- true;
 
-u32 main() {
+u32 runCompat() {
     // Verify type ranges work correctly
-    if (byte = 255 && word = 65535 && sbyte = -128 && flag = true) {
+    if (byteCompat = 255 && wordCompat = 65535 && sbyteCompat = -128 && flagCompat = true) {
         return 0;
     }
     return 1;

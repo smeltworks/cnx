@@ -32,7 +32,7 @@ const uint16_t MAX_PORT = 65535U;
 
 const uint16_t DEFAULT_PORT = 8080U;
 
-int main(void) {
+uint32_t runU16Variable(void) {
     const uint16_t port = MAX_PORT;
     if (port != 65535) {
         return 1U;

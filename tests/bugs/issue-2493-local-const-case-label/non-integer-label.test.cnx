@@ -7,7 +7,7 @@ f32 FILE_F <- 1.0;
 bool FILE_B <- true;
 u8 FILE_OK <- 2;
 
-u32 main() {
+u32 entryNonInteger() {
     f32 F <- 1.0;
     bool B <- true;
     u8 OK <- 3;

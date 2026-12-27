@@ -24,7 +24,7 @@ scope Ramp {
     }
 }
 
-u8 main() {
+u32 runScopeMethod() {
     // ASSERTION: the member saturates at 255, so the loop runs exactly once.
     u8 count <- Ramp.passes();
     if (count != 1) {

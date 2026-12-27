@@ -38,44 +38,44 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-/* Scope: Lib */
+/* Scope: LibSpan */
 
-uint32_t Lib__useBoth(void) {
-    const Lib__Mode m = Lib__Mode__BETA;
-    const Lib__Point p = { .x = 3U, .y = 4U };
+uint32_t LibSpan__useBoth(void) {
+    const LibSpan__Mode m = LibSpan__Mode__BETA;
+    const LibSpan__Point p = { .x = 3U, .y = 4U };
     return cnx_clamp_add_u32(cnx_clamp_add_u32(p.x, p.y), static_cast<uint32_t>(m));
 }
 
-uint32_t Lib__sumThrough(const Lib__Point& p) {
+uint32_t LibSpan__sumThrough(const LibSpan__Point& p) {
     return cnx_clamp_add_u32(p.x, p.y);
 }
 
-Lib__Point Lib__makeOrigin(void) {
-    const Lib__Point o = { .x = 10U, .y = 20U };
+LibSpan__Point LibSpan__makeOrigin(void) {
+    const LibSpan__Point o = { .x = 10U, .y = 20U };
     return o;
 }
 
-uint8_t Lib__useFlags(void) {
-    Lib__Flags f = 0;
+uint8_t LibSpan__useFlags(void) {
+    LibSpan__Flags f = 0;
     f = (uint8_t)((f & ~(1U << 0)) | (1U << 0));
     return static_cast<uint8_t>(((f >> 1) & 0x7U));
 }
 
-uint32_t Lib__runAll(void) {
-    uint32_t total = Lib__useBoth();
-    const Lib__Point p = { .x = 1U, .y = 2U };
-    total = cnx_clamp_add_u32(total, Lib__sumThrough(p));
-    const Lib__Point origin = Lib__makeOrigin();
+uint32_t LibSpan__runAll(void) {
+    uint32_t total = LibSpan__useBoth();
+    const LibSpan__Point p = { .x = 1U, .y = 2U };
+    total = cnx_clamp_add_u32(total, LibSpan__sumThrough(p));
+    const LibSpan__Point origin = LibSpan__makeOrigin();
     total = cnx_clamp_add_u32(total, origin.x);
-    const Lib__Line l = { .start = { .x = 100U, .y = 0U }, .end = { .x = 0U, .y = 0U } };
+    const LibSpan__Line l = { .start = { .x = 100U, .y = 0U }, .end = { .x = 0U, .y = 0U } };
     total = cnx_clamp_add_u32(total, l.start.x);
-    const uint8_t flags = Lib__useFlags();
+    const uint8_t flags = LibSpan__useFlags();
     total = cnx_clamp_add_u32(total, flags);
     return total;
 }
 
-int main(void) {
-    const uint32_t result = Lib__runAll();
+uint32_t runCrossSpan(void) {
+    const uint32_t result = LibSpan__runAll();
     if (result != 122) {
         return 1U;
     }

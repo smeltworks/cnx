@@ -10,33 +10,33 @@
 // and in a chain, whose `<<` then keeps bit 15 alone.
 // NEGATIVE CONTROL: a product that fits the width is stored as computed.
 
-bitmap16 Half {
+bitmap16 HalfBitmap16 {
     LOW[8],
     HIGH[8]
 }
 
-u16 atRunTime(u16 value) {
+u16 atRunTimeBitmap16(u16 value) {
     return value;
 }
 
-u32 main() {
-    Half full <- atRunTime(0xFFFF);
-    mut Half compound <- atRunTime(0xFFFF);
+u32 runBitmap16() {
+    HalfBitmap16 full <- atRunTimeBitmap16(0xFFFF);
+    mut HalfBitmap16 compound <- atRunTimeBitmap16(0xFFFF);
     compound *<- full;
     if (compound != 0xFFFF) {
         return 1;
     }
-    Half whole <- full * full;
+    HalfBitmap16 whole <- full * full;
     if (whole != 0xFFFF) {
         return 2;
     }
-    Half chained <- (full * full) << 15;
+    HalfBitmap16 chained <- (full * full) << 15;
     if (chained != 0x8000) {
         return 3;
     }
     // NEGATIVE CONTROL
-    Half small <- atRunTime(0x00FF);
-    Half fits <- small * small;
+    HalfBitmap16 small <- atRunTimeBitmap16(0x00FF);
+    HalfBitmap16 fits <- small * small;
     if (fits != 0xFE01) {
         return 4;
     }

@@ -6,18 +6,20 @@
  * Header file for cross-language interoperability
  */
 
-#include "lib/const-places.h"
+#include <stdint.h>
+#include "../../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/const-places.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern char stored[9];
+extern char storedConstLandings[9];
 
 /* Function prototypes */
-const char* label(void);
-const_text_ptr give(void);
+const char* labelConstLandings(void);
+const_text_ptr giveConstLandings(void);
+uint32_t runConstLandings(void);
 
 #ifdef __cplusplus
 }

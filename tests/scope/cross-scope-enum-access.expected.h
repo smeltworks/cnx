@@ -6,6 +6,8 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -18,7 +20,8 @@ typedef enum {
 } GlobalState;
 
 /* Function prototypes */
-GlobalState Motor__test(void);
+GlobalState MotorEnumAccess__test(void);
+uint32_t runEnumAccess(void);
 
 #ifdef __cplusplus
 }

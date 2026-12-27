@@ -1,12 +1,12 @@
 // test-c-only
 #pragma target atmega328p
-mut u8[64] buffer;
+mut u8[64] bufferBasic;
 
-mut u32 writeIdx <- 0;
+mut u32 writeIdxBasic <- 0;
 
-void enqueue(u8 data) {
+void enqueueBasic(u8 data) {
     critical {
-        buffer[writeIdx] <- data;
-        writeIdx +<- 1;
+        bufferBasic[writeIdxBasic] <- data;
+        writeIdxBasic +<- 1;
     }
 }

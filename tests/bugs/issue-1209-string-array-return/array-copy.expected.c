@@ -14,10 +14,10 @@
 // a function, another array of the same element type and shape -- a variable,
 // a field, a call -- initializes or is assigned to an array, and is copied
 // element by element.
-const uint8_t source[4] = {1U, 2U, 3U, 4U};
+const uint8_t sourceArrayCopy[4] = {1U, 2U, 3U, 4U};
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void reversed(uint8_t cnx_return[4], const uint8_t p[4]) {
+void reversedArrayCopy(uint8_t cnx_return[4], const uint8_t p[4]) {
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     const uint8_t cnx_tmp0[4] = {p[3U], p[2U], p[1U], p[0U]};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
@@ -26,19 +26,19 @@ void reversed(uint8_t cnx_return[4], const uint8_t p[4]) {
     return;
 }
 
-int main(void) {
+uint32_t runArrayCopy(void) {
     uint8_t copy[4] = {0};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp2 = 0U; cnx_tmp2 < 4U; cnx_tmp2++) {
-        copy[cnx_tmp2] = source[cnx_tmp2];
+        copy[cnx_tmp2] = sourceArrayCopy[cnx_tmp2];
     }
     if (copy[3U] != 4) {
         return 1U;
     }
-    H h = { .buf = {0U, 0U, 0U, 0U} };
+    HArrayCopy h = { .buf = {0U, 0U, 0U, 0U} };
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp3 = 0U; cnx_tmp3 < 4U; cnx_tmp3++) {
-        h.buf[cnx_tmp3] = source[cnx_tmp3];
+        h.buf[cnx_tmp3] = sourceArrayCopy[cnx_tmp3];
     }
     if (h.buf[2U] != 3) {
         return 2U;
@@ -46,7 +46,7 @@ int main(void) {
     uint8_t grid[2][4] = {{0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp4 = 0U; cnx_tmp4 < 4U; cnx_tmp4++) {
-        grid[1][cnx_tmp4] = source[cnx_tmp4];
+        grid[1][cnx_tmp4] = sourceArrayCopy[cnx_tmp4];
     }
     if (grid[1U][0U] != 1) {
         return 3U;
@@ -79,11 +79,11 @@ int main(void) {
     uint8_t flip[4] = {0};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp9 = 0U; cnx_tmp9 < 4U; cnx_tmp9++) {
-        flip[cnx_tmp9] = source[cnx_tmp9];
+        flip[cnx_tmp9] = sourceArrayCopy[cnx_tmp9];
     }
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     uint8_t cnx_tmp10[4] = {0};
-    reversed(cnx_tmp10, flip);
+    reversedArrayCopy(cnx_tmp10, flip);
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp11 = 0U; cnx_tmp11 < 4U; cnx_tmp11++) {
         flip[cnx_tmp11] = cnx_tmp10[cnx_tmp11];

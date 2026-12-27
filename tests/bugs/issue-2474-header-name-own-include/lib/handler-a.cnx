@@ -2,12 +2,12 @@
 // its argument through a const pointer.
 #include "a-handler.h"
 
-mut u32 seenA;
+mut u32 seenAHandler;
 
-void onA(u32 v) {
-    seenA <- v;
+void onAHandler(u32 v) {
+    seenAHandler <- v;
 }
 
-void useA() {
-    global.registerA(onA);
+void useAHandler() {
+    global.registerA(onAHandler);
 }

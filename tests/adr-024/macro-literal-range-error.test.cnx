@@ -8,19 +8,19 @@
 // the last two lines compile.
 #include "range_macros.h"
 
-i8 identity(i8 v) {
+i8 identityMacroRange(i8 v) {
     return v;
 }
 
-i8 returned() {
+i8 returnedMacroRange() {
     return BIG;
 }
 
-u32 main() {
+u32 entryMacroRange() {
     i8 declared <- BIG;
-    mut i8 m <- identity(1);
+    mut i8 m <- identityMacroRange(1);
     m +<- BIG;
-    i8 argument <- identity(BIG_SUM);
+    i8 argument <- identityMacroRange(BIG_SUM);
     mut i8 q <- 0;
     bool numerator <- safe_div(q, BIG, m, 1);
     bool fallback <- safe_div(q, m, 1, 300);

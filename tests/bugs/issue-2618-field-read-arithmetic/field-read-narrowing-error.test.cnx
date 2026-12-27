@@ -8,17 +8,17 @@
 // addition: its top four bits were dropped without a word.
 #include "lib/shared-nibbles.cnx"
 
-bitmap16 Twelve {
+bitmap16 TwelveNarrowing {
     LO[4],
     HIGH[12]
 }
 
-void land(Twelve t) {
+void landNarrowing(TwelveNarrowing t) {
     // NEGATIVE CONTROLS -- each stays silent.
     u16 fits <- t.HIGH + 1;
     u8 small <- t.LO + 1;
     u32 wider <- t.LO + 1;
-    u8 sharedSmall <- shared.HI + 1;
+    u8 sharedSmall <- sharedShared.HI + 1;
 
     // ASSERTION
     u8 narrowed <- t.HIGH + 1;

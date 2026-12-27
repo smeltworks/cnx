@@ -15,7 +15,7 @@
 // Used for hardware status registers that change externally
 volatile const uint32_t hardware_status = 0x0000FFFFU;
 
-int main(void) {
+uint32_t runVolatileConst(void) {
     const uint32_t status = hardware_status;
     if (status != 0x0000FFFF) {
         return 1U;

@@ -35,7 +35,7 @@ scope Span {
     }
 }
 
-u32 main() {
+u32 runD() {
     u32 result <- Span.runAll();
     // fromC(3,4) = 7, plus Mode.BETA = 2
     if (result != 9) {

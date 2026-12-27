@@ -2,4 +2,4 @@
 // is not a relay, and its header is the one it wrote before relays wrote one.
 #include "relay-header-base.cnx"
 
-u32 DECLARING_RELAY_OWN <- 3;
+u32 DECLARING_RELAY_OWNDeclaring <- 3;

@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "pointer-parameters.h"
+#include "../../../../../../tests/bugs/issue-1609-pointer-parameter-name/pointer-parameters.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -15,11 +15,12 @@ extern "C" {
 
 /* External variables */
 extern uint32_t moved;
-extern uint32_t kept;
+extern uint32_t keptPointerParameter;
 
 /* Function prototypes */
 void onFlush(const area_t* onFlush__area);
 void onFlushKept(const area_t* region);
+uint32_t runPointerParameter(void);
 
 #ifdef __cplusplus
 }

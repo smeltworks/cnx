@@ -12,7 +12,7 @@
 // that name. 2.1 judged a call of a callback parameter, and of a scope's own
 // function, against the header's: `log_text(4)` was a false E0969, a number
 // for a `const char*`, and `fill(fixed)` a false E0900.
-#include "log-text.h"
+#include "../../../../../../tests/bugs/issue-name-shared-with-function/log-text.h"
 
 #include <stdint.h>
 
@@ -29,51 +29,51 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-uint32_t onTick(const uint32_t count) {
+uint32_t onTickHeaderFunction(const uint32_t count) {
     return cnx_clamp_add_u32(count, 10U);
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `log_text` emitted as `callParameter__log_text` (a plain `log_text` would hide the file-scope `log_text` for the rest of its scope, so `global.log_text` would reach the local). */
-uint32_t callParameter(onTick_fp callParameter__log_text) {
-    return callParameter__log_text(4U);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `log_text` emitted as `callParameterHeaderFunction__log_text` (a plain `log_text` would hide the file-scope `log_text` for the rest of its scope, so `global.log_text` would reach the local). */
+uint32_t callParameterHeaderFunction(onTickHeaderFunction_fp callParameterHeaderFunction__log_text) {
+    return callParameterHeaderFunction__log_text(4U);
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `fill` emitted as `callReadOnly__fill` (a plain `fill` would hide the file-scope `fill` for the rest of its scope, so `global.fill` would reach the local). */
-uint32_t callReadOnly(onTick_fp callReadOnly__fill) {
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `fill` emitted as `callReadOnlyHeaderFunction__fill` (a plain `fill` would hide the file-scope `fill` for the rest of its scope, so `global.fill` would reach the local). */
+uint32_t callReadOnlyHeaderFunction(onTickHeaderFunction_fp callReadOnlyHeaderFunction__fill) {
     const uint32_t fixed = 5U;
-    return callReadOnly__fill(fixed);
+    return callReadOnlyHeaderFunction__fill(fixed);
 }
 
-/* Scope: Panel */
+/* Scope: PanelHeaderFunction */
 
-uint32_t Panel__log_text(const uint32_t count) {
+uint32_t PanelHeaderFunction__log_text(const uint32_t count) {
     return cnx_clamp_add_u32(count, 20U);
 }
 
-uint32_t Panel__callOwn(void) {
-    return Panel__log_text(6U);
+uint32_t PanelHeaderFunction__callOwn(void) {
+    return PanelHeaderFunction__log_text(6U);
 }
 
-uint32_t Panel__callQualified(void) {
-    return Panel__log_text(7U);
+uint32_t PanelHeaderFunction__callQualified(void) {
+    return PanelHeaderFunction__log_text(7U);
 }
 
-int main(void) {
-    const uint32_t parameter = callParameter(onTick);
+uint32_t runHeaderFunction(void) {
+    const uint32_t parameter = callParameterHeaderFunction(onTickHeaderFunction);
     if (parameter != 14) {
-        return 1;
+        return 1U;
     }
-    const uint32_t readOnly = callReadOnly(onTick);
+    const uint32_t readOnly = callReadOnlyHeaderFunction(onTickHeaderFunction);
     if (readOnly != 15) {
-        return 2;
+        return 2U;
     }
-    const uint32_t own = Panel__callOwn();
+    const uint32_t own = PanelHeaderFunction__callOwn();
     if (own != 26) {
-        return 3;
+        return 3U;
     }
-    const uint32_t qualified = Panel__callQualified();
+    const uint32_t qualified = PanelHeaderFunction__callQualified();
     if (qualified != 27) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

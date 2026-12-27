@@ -13,16 +13,17 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointInto {
     uint32_t x;
-} Point;
+} PointInto;
 
 /* External variables */
-extern const Point corners[2];
+extern const PointInto cornersInto[2];
 
 /* Function prototypes */
-Point give(void);
-uint32_t readX(const Point& p);
+PointInto giveInto(void);
+uint32_t readX(const PointInto& p);
+uint32_t runInto(void);
 
 #ifdef __cplusplus
 }

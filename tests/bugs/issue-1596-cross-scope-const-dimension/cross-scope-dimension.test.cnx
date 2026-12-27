@@ -1,14 +1,14 @@
 // test-execution
 // test-no-warnings
 // Issue #1596: an array dimension naming a const from ANOTHER scope
-// (`u8[Motor.MAX]`) reached the .c and the .h as the C identifier
+// (`u8[MotorCrossDimension.MAX]`) reached the .c and the .h as the C identifier
 // `outside[Motor__MAX]` -- a variably modified array at file scope, which C
 // rejects -- at exit 0. It is the const's value in both files now.
 //
 // NEGATIVE CONTROL: `inside`, sized by the same const from inside its own
 // scope, already resolved and must keep resolving.
 
-scope Motor {
+scope MotorCrossDimension {
     public u8 MAX <- 4;
     mut u8[MAX] inside;
 
@@ -18,14 +18,14 @@ scope Motor {
     }
 }
 
-mut u8[Motor.MAX] outside;
+mut u8[MotorCrossDimension.MAX] outside;
 
-u32 main() {
+u32 runCrossDimension() {
     outside[0] <- 1;
     if (outside.type_element_count != 4) {
         return 1;
     }
-    u32 n <- Motor.insideCount();
+    u32 n <- MotorCrossDimension.insideCount();
     if (n != 4) {
         return 2;
     }

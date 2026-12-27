@@ -6,18 +6,23 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern char v[9];
-extern char u[9];
-extern char c[9];
-extern char l[9];
-extern char f[9];
-extern const char t[5];
-extern const char one[5];
+extern char vShortExec[9];
+extern char uShortExec[9];
+extern char cShortExec[9];
+extern char lShortExec[9];
+extern char fShortExec[9];
+extern const char tShortExec[5];
+extern const char oneShortExec[5];
+
+/* Function prototypes */
+uint32_t runShortExec(void);
 
 #ifdef __cplusplus
 }

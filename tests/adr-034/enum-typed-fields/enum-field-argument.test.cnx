@@ -6,54 +6,54 @@
 // parameter's `const` reference to the clamped value, and C passes the
 // address of a copy of it (#2622). A call result, an operator's result, a
 // conditional and a scope method's argument are each clamped. Before,
-// `asByte(atRunTime(0x07))` bound the reference to 0x07, MODE holding 3, no
+// `asByte(atRunTimeField(0x07))` bound the reference to 0x07, MODE holding 3, no
 // Mode, and C passed the integer as a pointer.
 // NEGATIVE CONTROL: a bitmap's own value is passed as it is.
 
-enum Mode {
+enum ModeField {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlField {
+    ModeField MODE[2],
     COUNT[6]
 }
 
-u8 atRunTime(u8 value) {
+u8 atRunTimeField(u8 value) {
     return value;
 }
 
-u8 asByte(Control c) {
+u8 asByte(ControlField c) {
     u8 b <- c;
     return b;
 }
 
-scope Box {
-    public u8 take(Control c) {
+scope BoxField {
+    public u8 take(ControlField c) {
         u8 b <- c;
         return b;
     }
 }
 
-u32 main() {
-    u8 got <- asByte(atRunTime(0x07));
+u32 runField() {
+    u8 got <- asByte(atRunTimeField(0x07));
     if (got != 0x06) {
         return 1;
     }
-    Control c <- atRunTime(0x06);
+    ControlField c <- atRunTimeField(0x06);
     u8 sum <- asByte(c + 1);
     if (sum != 0x06) {
         return 2;
     }
-    bool flag <- atRunTime(1) = 1;
-    u8 three <- atRunTime(3);
-    u8 chosen <- asByte((flag = true) ? three : atRunTime(4));
+    bool flag <- atRunTimeField(1) = 1;
+    u8 three <- atRunTimeField(3);
+    u8 chosen <- asByte((flag = true) ? three : atRunTimeField(4));
     if (chosen != 0x02) {
         return 3;
     }
-    u8 taken <- Box.take(atRunTime(0x0B));
+    u8 taken <- BoxField.take(atRunTimeField(0x0B));
     if (taken != 0x0A) {
         return 4;
     }

@@ -15,33 +15,33 @@
 // default: the snapshots assert the initializer each declaration gets.
 // Each struct is `mut`: a read-only struct is given every field where it
 // is declared (E0966), and that declaration would assert nothing here.
-uint32_t tickDefault(void) {
+uint32_t tickDefaultDefaults(void) {
     return 10U;
 }
 
-Inner Inner_init(void) {
-    Inner value = { Mode__IDLE };
+InnerDefaults InnerDefaults_init(void) {
+    InnerDefaults value = { ModeDefaults__IDLE };
     return value;
 }
 
-Holder Holder_init(void) {
-    Holder value = { tickDefault, Mode__IDLE, { Mode__IDLE } };
+HolderDefaults HolderDefaults_init(void) {
+    HolderDefaults value = { tickDefaultDefaults, ModeDefaults__IDLE, { ModeDefaults__IDLE } };
     return value;
 }
 
 Modes Modes_init(void) {
-    Modes value = { { Mode__IDLE, Mode__IDLE, Mode__IDLE }, { { Mode__IDLE }, { Mode__IDLE } } };
+    Modes value = { { ModeDefaults__IDLE, ModeDefaults__IDLE, ModeDefaults__IDLE }, { { ModeDefaults__IDLE }, { ModeDefaults__IDLE } } };
     return value;
 }
 
-Inner standalone = { Mode__IDLE };
+InnerDefaults standalone = { ModeDefaults__IDLE };
 
-extern const Mode bare = Mode__IDLE;
+extern const ModeDefaults bareDefaults = ModeDefaults__IDLE;
 
-extern const Mode globalModes[3] = { Mode__IDLE, Mode__IDLE, Mode__IDLE };
+extern const ModeDefaults globalModes[3] = { ModeDefaults__IDLE, ModeDefaults__IDLE, ModeDefaults__IDLE };
 
-Holder h = { tickDefault, Mode__IDLE, { Mode__IDLE } };
+HolderDefaults hDefaults = { tickDefaultDefaults, ModeDefaults__IDLE, { ModeDefaults__IDLE } };
 
-Modes modes = { { Mode__IDLE, Mode__IDLE, Mode__IDLE }, { { Mode__IDLE }, { Mode__IDLE } } };
+Modes modesDefaults = { { ModeDefaults__IDLE, ModeDefaults__IDLE, ModeDefaults__IDLE }, { { ModeDefaults__IDLE }, { ModeDefaults__IDLE } } };
 
-extern const Mode localModes[2] = { Mode__IDLE, Mode__IDLE };
+extern const ModeDefaults localModes[2] = { ModeDefaults__IDLE, ModeDefaults__IDLE };

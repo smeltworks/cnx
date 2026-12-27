@@ -10,49 +10,49 @@
 //     State a <- flag;    // a bool
 //     State b <- x;       // an f32
 //     State c <- f();     // a call returning u32
-//     State d <- 1 + 1;   // emitted `State d = 2;`
+//     State d <- 1 + 1;   // emitted `StateNon d = 2;`
 //
 // The last is the sharpest: ADR-017 lists `s <- 1;` as an error, and the only
 // reason `1 + 1` was not one is that the check regexed for a bare integer
 // literal while constant folding happens later, in codegen.
 
-enum State {
+enum StateNon {
     IDLE,
     RUNNING
 }
 
-bool flag <- true;
-f32 x <- 1.0;
+bool flagNon <- true;
+f32 xNon <- 1.0;
 
-u32 raw() {
+u32 rawNon() {
     return 1;
 }
 
-State properly() {
-    return State.IDLE;
+StateNon properly() {
+    return StateNon.IDLE;
 }
 
 // NEGATIVE CONTROL -- a call returning the enum. Resolving the value's type is
 // what closes the holes above, and the same resolution has to keep this legal:
 // a rule that rejected every call would fail here.
-State fromCall() {
+StateNon fromCall() {
     return properly();
 }
 
 // NEGATIVE CONTROL -- the members themselves, and a cast. Neither may be
 // touched by a rule aimed at the values above.
-State fromMember() {
-    return State.RUNNING;
+StateNon fromMember() {
+    return StateNon.RUNNING;
 }
 
-State fromCast() {
-    return (State)1;
+StateNon fromCast() {
+    return (StateNon)1;
 }
 
-void main() {
+void entryNon() {
     // THE ASSERTIONS -- one per closed hole.
-    State a <- flag;
-    State b <- x;
-    State c <- raw();
-    State d <- 1 + 1;
+    StateNon a <- flagNon;
+    StateNon b <- xNon;
+    StateNon c <- rawNon();
+    StateNon d <- 1 + 1;
 }

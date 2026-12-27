@@ -3,4 +3,4 @@
 // include.
 f32 sharedScale <- 2.5;
 
-u32 sharedCount <- 3;
+u32 sharedCountDeclarations <- 3;

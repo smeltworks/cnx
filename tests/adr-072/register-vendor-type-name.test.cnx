@@ -10,6 +10,6 @@ register EXTI_Type {
 
 EXTI_Type EXTI(0x40013C00);
 
-void main() {
+void entryVendor() {
     EXTI.IMR <- 0x01;
 }

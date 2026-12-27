@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "parameter-macros-imported.test.h"
+
 // test-execution
 // test-no-warnings
 // The same, of a value whose type is another file's header's. This file
@@ -12,8 +14,8 @@
 #include <stdint.h>
 #include <stddef.h>
 
-int main(void) {
-    const Joiner joiner = tailJoiner();
+uint32_t runParameterImported(void) {
+    const JoinerHolder joiner = tailJoinerHolder();
     uint32_t result = 0U;
     if (joiner.joined != NULL) {
         result = joiner.joined(3U, 4U);

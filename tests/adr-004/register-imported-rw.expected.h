@@ -14,8 +14,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void configure(const uint32_t mode);
-uint32_t poll(void);
+void configureRw(const uint32_t mode);
+uint32_t pollRw(void);
+void entryRw(void);
 
 #ifdef __cplusplus
 }

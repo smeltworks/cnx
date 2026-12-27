@@ -36,7 +36,7 @@ uint32_t Ord__use(void) {
     return h.v;
 }
 
-int main(void) {
+int32_t entryOrder(void) {
     const uint32_t got = Ord__use();
     if (got != 3) {
         return 1;

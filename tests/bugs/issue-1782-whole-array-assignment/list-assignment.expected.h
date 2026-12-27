@@ -14,23 +14,24 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct S {
+typedef struct SList {
     uint32_t a;
-} S;
-typedef struct H {
+} SList;
+typedef struct HList {
     uint8_t buf[4];
-} H;
+} HList;
 
 /* External variables */
 extern uint8_t globalBuf[4];
-extern uint32_t rowCalls;
-extern uint8_t grid[2][2];
+extern uint32_t rowCallsList;
+extern uint8_t gridList[2][2];
 
 /* Function prototypes */
-void Lab__set(void);
-uint8_t Lab__row(const uint32_t i);
+void LabList__set(void);
+uint8_t LabList__row(const uint32_t i);
 uint32_t nextRow(void);
-void put(uint8_t p[4]);
+void putList(uint8_t p[4]);
+uint32_t runList(void);
 
 #ifdef __cplusplus
 }

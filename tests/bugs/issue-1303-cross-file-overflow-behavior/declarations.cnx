@@ -11,11 +11,11 @@
 // saturates to 255 (clamp) or wraps to 4 (wrap). The two are never equal, so
 // the consuming fixture can tell them apart at runtime.
 
-mut u8 defaultedCounter <- 250;
-mut clamp u8 explicitClampCounter <- 250;
-mut wrap u8 explicitWrapCounter <- 250;
+mut u8 defaultedCounterDecl <- 250;
+mut clamp u8 explicitClampCounterDecl <- 250;
+mut wrap u8 explicitWrapCounterDecl <- 250;
 
-scope Counter {
+scope CounterDecl {
     public mut u8 value <- 250;
     public mut wrap u8 wrappingValue <- 250;
 

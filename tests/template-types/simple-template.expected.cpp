@@ -20,5 +20,5 @@ extern const Buffer<256,16> sizedBuffer = {};
 // Template with mixed parameters (identifier and integer)
 extern const Array<Element,100> fixedArray = {};
 
-int main(void) {
+void entrySimple(void) {
 }

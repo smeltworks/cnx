@@ -14,8 +14,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t checkValue(const uint32_t x);
-bool isPositive(const int32_t n);
+uint32_t checkValueIf(const uint32_t x);
+bool isPositiveIf(const int32_t n);
+uint32_t runIf(void);
 
 #ifdef __cplusplus
 }

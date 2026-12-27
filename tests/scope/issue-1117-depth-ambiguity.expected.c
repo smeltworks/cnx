@@ -28,42 +28,42 @@
 // Injectivity needs BOTH halves of ADR-063's rule: a separator no leaf name may
 // contain (`__`), and no leaf name ending in `_`. This case pins the first half. It
 // rules out the two single-`_` alternatives, which both mangle to `A_B_c` here. It does
-// NOT reach the boundary counterexample (`A_`/`B` vs `A`/`_B`, both `A___B`) that makes
+// NOT reach the boundary counterexample (`A_`/`B` vs `ADepth`/`_B`, both `A___B`) that makes
 // the trailing-`_` half necessary; that is pinned by tests/analysis/identifier-trailing-underscore.
 //
 // They are now `A__B__c` and `A__B_c`. The assertions compare enum ordinals against the
 // variable's value, so a resolution that collapsed the two onto one object would fail on
 // values rather than only on the non-compiling form.
-/* Scope: A */
-const uint8_t A__B_c = 7U;
+/* Scope: ADepth */
+const uint8_t ADepth__B_c = 7U;
 
-uint8_t A__readVariable(void) {
-    return A__B_c;
+uint8_t ADepth__readVariable(void) {
+    return ADepth__B_c;
 }
 
-uint8_t A__firstOrdinal(void) {
-    const A__B current = A__B__c;
+uint8_t ADepth__firstOrdinal(void) {
+    const ADepth__B current = ADepth__B__c;
     return (uint8_t)current;
 }
 
-int main(void) {
-    const uint8_t fromVariable = A__readVariable();
+uint32_t runDepth(void) {
+    const uint8_t fromVariable = ADepth__readVariable();
     if (fromVariable != 7) {
         return 1U;
     }
-    if (A__B_c != 7) {
+    if (ADepth__B_c != 7) {
         return 2U;
     }
-    const uint8_t inScopeOrdinal = A__firstOrdinal();
+    const uint8_t inScopeOrdinal = ADepth__firstOrdinal();
     if (inScopeOrdinal != 0) {
         return 3U;
     }
-    const A__B second = A__B__d;
+    const ADepth__B second = ADepth__B__d;
     const uint8_t secondOrdinal = (uint8_t)second;
     if (secondOrdinal != 1) {
         return 4U;
     }
-    if (A__B_c != 7) {
+    if (ADepth__B_c != 7) {
         return 5U;
     }
     return 0U;

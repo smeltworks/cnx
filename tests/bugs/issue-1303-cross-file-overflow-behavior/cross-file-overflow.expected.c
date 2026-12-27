@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "cross-file-overflow.test.h"
+
 // test-execution
 // test-adr: 044
 // Issue #1303: ADR-044's overflow behavior was dropped at a file boundary.
@@ -40,53 +42,53 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-int main(void) {
+uint32_t runOverflow(void) {
     uint8_t localDefaulted = 250U;
     uint8_t localExplicitClamp = 250U;
     uint8_t localExplicitWrap = 250U;
     localDefaulted = cnx_clamp_add_u8(localDefaulted, 10U);
     if (localDefaulted != 255) {
-        return 1;
+        return 1U;
     }
     localExplicitClamp = cnx_clamp_add_u8(localExplicitClamp, 10U);
     if (localExplicitClamp != 255) {
-        return 2;
+        return 2U;
     }
-    defaultedCounter = cnx_clamp_add_u8(defaultedCounter, 10U);
-    if (defaultedCounter != 255) {
-        return 3;
+    defaultedCounterDecl = cnx_clamp_add_u8(defaultedCounterDecl, 10U);
+    if (defaultedCounterDecl != 255) {
+        return 3U;
     }
-    explicitClampCounter = cnx_clamp_add_u8(explicitClampCounter, 10U);
-    if (explicitClampCounter != 255) {
-        return 4;
+    explicitClampCounterDecl = cnx_clamp_add_u8(explicitClampCounterDecl, 10U);
+    if (explicitClampCounterDecl != 255) {
+        return 4U;
     }
-    Counter__value = cnx_clamp_add_u8(Counter__value, 10U);
-    if (Counter__value != 255) {
-        return 5;
+    CounterDecl__value = cnx_clamp_add_u8(CounterDecl__value, 10U);
+    if (CounterDecl__value != 255) {
+        return 5U;
     }
     localExplicitWrap = localExplicitWrap + 10U;
     if (localExplicitWrap != 4) {
-        return 6;
+        return 6U;
     }
-    explicitWrapCounter = explicitWrapCounter + 10U;
-    if (explicitWrapCounter != 4) {
-        return 7;
+    explicitWrapCounterDecl = explicitWrapCounterDecl + 10U;
+    if (explicitWrapCounterDecl != 4) {
+        return 7U;
     }
-    Counter__wrappingValue = Counter__wrappingValue + 10U;
-    if (Counter__wrappingValue != 4) {
-        return 8;
+    CounterDecl__wrappingValue = CounterDecl__wrappingValue + 10U;
+    if (CounterDecl__wrappingValue != 4) {
+        return 8U;
     }
-    Counter__bumpViaThis();
-    if (Counter__viaThis != 255) {
-        return 9;
+    CounterDecl__bumpViaThis();
+    if (CounterDecl__viaThis != 255) {
+        return 9U;
     }
-    Counter__viaGlobal = cnx_clamp_add_u8(Counter__viaGlobal, 10U);
-    if (Counter__viaGlobal != 255) {
-        return 10;
+    CounterDecl__viaGlobal = cnx_clamp_add_u8(CounterDecl__viaGlobal, 10U);
+    if (CounterDecl__viaGlobal != 255) {
+        return 10U;
     }
-    Counter__wrappingViaGlobal = Counter__wrappingViaGlobal + 10U;
-    if (Counter__wrappingViaGlobal != 4) {
-        return 11;
+    CounterDecl__wrappingViaGlobal = CounterDecl__wrappingViaGlobal + 10U;
+    if (CounterDecl__wrappingViaGlobal != 4) {
+        return 11U;
     }
-    return 0;
+    return 0U;
 }

@@ -2,12 +2,12 @@
 // Test: Compound assignment on struct field checks use-before-init
 // Issue #1012: Compound assignment bypasses E0381 check
 
-struct Point {
+struct PointField {
     u32 x;
     u32 y;
 }
 
 void testStructField() {
-    mut Point p; // p.x and p.y are uninitialized
+    mut PointField p; // p.x and p.y are uninitialized
     p.x +<- 10; // ERROR: reads p.x
 }

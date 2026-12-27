@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "i64-arithmetic.test.h"
+
 #include <stdint.h>
 #include <limits.h>
 
@@ -38,7 +40,7 @@ static inline int64_t cnx_clamp_sub_i64(int64_t a, int64_t b) {
 // test-execution
 // Test i64 arithmetic operations
 // Coverage: Section 4.1-4.5 for i64 type
-int main(void) {
+uint32_t runI64(void) {
     const int64_t a = 5000000000;
     const int64_t b = 3000000000;
     const int64_t sum = cnx_clamp_add_i64(a, b);

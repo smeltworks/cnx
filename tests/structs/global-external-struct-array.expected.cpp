@@ -10,22 +10,22 @@
 // Issue #612: Array indexing on global external struct field
 // This tests that global.structVar.arrayField[N] generates array access,
 // not bit-slice code.
-#include "External.h"
+#include "../../../../../tests/structs/External.h"
 
 #include <stdint.h>
 
 extern const ExternalStruct globalExt = { .data = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .count = 0U };
 
-/* Scope: Test */
+/* Scope: TestExternal */
 
-uint8_t Test__getFromGlobal(void) {
+uint8_t TestExternal__getFromGlobal(void) {
     return globalExt.data[1U];
 }
 
-uint8_t Test__getFromParam(const ExternalStruct& ext) {
+uint8_t TestExternal__getFromParam(const ExternalStruct& ext) {
     return ext.data[1U];
 }
 
-uint8_t Test__getCount(void) {
+uint8_t TestExternal__getCount(void) {
     return globalExt.count;
 }

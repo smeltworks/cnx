@@ -13,13 +13,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct S {
+typedef struct SArrayElement {
     uint8_t arr[4];
     uint8_t flags;
-} S;
+} SArrayElement;
 
 /* External variables */
-extern S s;
+extern SArrayElement sArrayElement;
+
+/* Function prototypes */
+uint32_t runArrayElement(void);
 
 #ifdef __cplusplus
 }

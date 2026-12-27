@@ -7,21 +7,22 @@
  */
 
 #include <stdint.h>
-#include "dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Motor {
+typedef struct MotorStru {
     Dev* d;
     uint32_t speed;
     Dev* spares[2];
-} Motor;
+} MotorStru;
 
 /* Function prototypes */
-void spin(Dev* d);
+void spinStru(Dev* d);
+uint32_t runStru(void);
 
 #ifdef __cplusplus
 }

@@ -4,35 +4,35 @@
 
 #include "const-types.cnx"
 
-u32 main() {
+u32 runCrossfile() {
     // Test basic integer consts from included file
-    if (BYTE_CONST != 42) {
+    if (BYTE_CONSTTypes != 42) {
         return 1;
     }
-    if (WORD_CONST != 1000) {
+    if (WORD_CONSTTypes != 1000) {
         return 2;
     }
-    if (DWORD_CONST != 100000) {
+    if (DWORD_CONSTTypes != 100000) {
         return 3;
     }
 
     // Test bounded string const
     // Note: Can't directly compare strings, just verify it compiles and links
-    u8 firstChar <- (u8)STRING_CONST[0];
+    u8 firstChar <- (u8)STRING_CONSTTypes[0];
     if (firstChar != 72) {
         return 4; // 'H' = 72
     }
 
     // Test const array
-    if (BYTE_ARRAY[0] != 1) {
+    if (BYTE_ARRAYTypes[0] != 1) {
         return 5;
     }
-    if (BYTE_ARRAY[3] != 4) {
+    if (BYTE_ARRAYTypes[3] != 4) {
         return 6;
     }
 
     // Test const string array
-    u8 oneFirst <- (u8)STRING_ARRAY[0][0];
+    u8 oneFirst <- (u8)STRING_ARRAYTypes[0][0];
     if (oneFirst != 111) {
         return 7; // 'o' = 111
     }

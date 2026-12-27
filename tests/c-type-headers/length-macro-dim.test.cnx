@@ -5,6 +5,6 @@
 #include "macro-dims.h"
 #include "imported-values.cnx"
 
-void bytes() {
-    big <- mbuf.type_byte_length;
+void bytesMacro() {
+    bigValues <- mbufValues.type_byte_length;
 }

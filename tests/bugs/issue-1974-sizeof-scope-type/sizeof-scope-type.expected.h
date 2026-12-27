@@ -13,18 +13,19 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Pair {
+typedef struct PairSizeofType {
     uint8_t a;
     uint32_t b;
-} Pair;
+} PairSizeofType;
 
 /* Function prototypes */
-uint32_t S__cfgSize(void);
-uint32_t S__cfgValueSize(void);
-uint32_t S__modeSize(void);
-uint32_t S__modeValueSize(void);
-uint32_t S__flagsSize(void);
-uint32_t S__pairSize(void);
+uint32_t SSizeofType__cfgSize(void);
+uint32_t SSizeofType__cfgValueSize(void);
+uint32_t SSizeofType__modeSize(void);
+uint32_t SSizeofType__modeValueSize(void);
+uint32_t SSizeofType__flagsSize(void);
+uint32_t SSizeofType__pairSize(void);
+uint32_t runSizeofType(void);
 
 #ifdef __cplusplus
 }

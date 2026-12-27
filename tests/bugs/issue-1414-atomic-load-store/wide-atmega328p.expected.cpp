@@ -69,8 +69,8 @@ static inline float cnx_atomic_load_float(const volatile float *p) {
 }
 
 /* ADR-049 / Issue #1414: an atomic value wider than the target's word is read with interrupts masked, so an interrupt cannot change it between the instructions that read it. */
-static inline Gear cnx_atomic_load_Gear(const volatile Gear *p) {
-    Gear v;
+static inline GearAtmega328p cnx_atomic_load_GearAtmega328p(const volatile GearAtmega328p *p) {
+    GearAtmega328p v;
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
@@ -81,8 +81,8 @@ static inline Gear cnx_atomic_load_Gear(const volatile Gear *p) {
 }
 
 /* ADR-049 / Issue #1414: an atomic value wider than the target's word is read with interrupts masked, so an interrupt cannot change it between the instructions that read it. */
-static inline Phase cnx_atomic_load_Phase(const volatile Phase *p) {
-    Phase v;
+static inline PhaseAvr cnx_atomic_load_PhaseAvr(const volatile PhaseAvr *p) {
+    PhaseAvr v;
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
@@ -134,31 +134,31 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-volatile uint16_t ticks = 0U;
+volatile uint16_t ticksAtmega328p = 0U;
 
 volatile uint32_t uptime = 0U;
 
-volatile float level = 0.0;
+volatile float levelAtmega328p = 0.0;
 
-volatile Status status = 0;
+volatile StatusAtmega328p statusAtmega328p = 0;
 
-volatile Gear gear = Gear__PARK;
+volatile GearAtmega328p gear = GearAtmega328p__PARK;
 
-volatile uint8_t small = 0U;
+volatile uint8_t smallAtmega328p = 0U;
 
-uint32_t sink = 0U;
+uint32_t sinkAtmega328p = 0U;
 
 uint8_t byteSink = 0U;
 
-/* Scope: Clock */
+/* Scope: ClockAtmega328p */
 
 typedef enum {
-    Clock__State__STOPPED = 0,
-    Clock__State__RUNNING = 1
-} Clock__State;
+    ClockAtmega328p__State__STOPPED = 0,
+    ClockAtmega328p__State__RUNNING = 1
+} ClockAtmega328p__State;
 /* ADR-049 / Issue #1414: an atomic value wider than the target's word is read with interrupts masked, so an interrupt cannot change it between the instructions that read it. */
-static inline Clock__State cnx_atomic_load_Clock__State(const volatile Clock__State *p) {
-    Clock__State v;
+static inline ClockAtmega328p__State cnx_atomic_load_ClockAtmega328p__State(const volatile ClockAtmega328p__State *p) {
+    ClockAtmega328p__State v;
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
@@ -168,128 +168,128 @@ static inline Clock__State cnx_atomic_load_Clock__State(const volatile Clock__St
     return v;
 }
 
-static volatile uint32_t Clock__ticks = 0U;
-static volatile Clock__State Clock__state = Clock__State__STOPPED;
+static volatile uint32_t ClockAtmega328p__ticksAtmega328p = 0U;
+static volatile ClockAtmega328p__State ClockAtmega328p__state = ClockAtmega328p__State__STOPPED;
 
-bool Clock__running(void) {
-    return cnx_atomic_load_Clock__State(&Clock__state) == Clock__State__RUNNING;
+bool ClockAtmega328p__running(void) {
+    return cnx_atomic_load_ClockAtmega328p__State(&ClockAtmega328p__state) == ClockAtmega328p__State__RUNNING;
 }
 
-void Clock__start(void) {
+void ClockAtmega328p__start(void) {
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        Clock__state = Clock__State__RUNNING;
+        ClockAtmega328p__state = ClockAtmega328p__State__RUNNING;
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-uint32_t Clock__now(void) {
-    return cnx_atomic_load_uint32_t(&Clock__ticks);
+uint32_t ClockAtmega328p__now(void) {
+    return cnx_atomic_load_uint32_t(&ClockAtmega328p__ticksAtmega328p);
 }
 
-void Clock__reset(void) {
+void ClockAtmega328p__reset(void) {
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        Clock__ticks = 0U;
+        ClockAtmega328p__ticksAtmega328p = 0U;
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-void Clock__tick(void) {
+void ClockAtmega328p__tick(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        Clock__ticks = cnx_clamp_add_u32(Clock__ticks, 1U);
+        ClockAtmega328p__ticksAtmega328p = cnx_clamp_add_u32(ClockAtmega328p__ticksAtmega328p, 1U);
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-uint32_t passThrough(const uint32_t value) {
+uint32_t passThroughAtmega328p(const uint32_t value) {
     return value;
 }
 
-void reads(void) {
-    sink = cnx_atomic_load_uint16_t(&ticks);
-    sink = cnx_clamp_add_u32(cnx_atomic_load_uint32_t(&uptime), 1U);
-    if (cnx_atomic_load_float(&level) > 0.5) {
-        sink = 1U;
+void readsAtmega328p(void) {
+    sinkAtmega328p = cnx_atomic_load_uint16_t(&ticksAtmega328p);
+    sinkAtmega328p = cnx_clamp_add_u32(cnx_atomic_load_uint32_t(&uptime), 1U);
+    if (cnx_atomic_load_float(&levelAtmega328p) > 0.5) {
+        sinkAtmega328p = 1U;
     }
-    if (((cnx_atomic_load_uint16_t(&status) >> 0) & 0x1U) == true) {
-        sink = ((cnx_atomic_load_uint16_t(&status) >> 2) & 0xFU);
+    if (((cnx_atomic_load_uint16_t(&statusAtmega328p) >> 0) & 0x1U) == true) {
+        sinkAtmega328p = ((cnx_atomic_load_uint16_t(&statusAtmega328p) >> 2) & 0xFU);
     }
-    byteSink = small;
-    if (cnx_atomic_load_Gear(&gear) == Gear__DRIVE) {
-        sink = 2U;
+    byteSink = smallAtmega328p;
+    if (cnx_atomic_load_GearAtmega328p(&gear) == GearAtmega328p__DRIVE) {
+        sinkAtmega328p = 2U;
     }
-    if (cnx_atomic_load_Phase(&phase) == Phase__SENDING) {
-        sink = 3U;
+    if (cnx_atomic_load_PhaseAvr(&phaseAvr) == PhaseAvr__SENDING) {
+        sinkAtmega328p = 3U;
     }
 }
 
-void positions(const bool flag) {
-    sink = cnx_clamp_add_u32(cnx_atomic_load_uint32_t(&uptime), 1U);
-    sink = passThrough(cnx_atomic_load_uint32_t(&uptime));
-    sink = (flag == true) ? cnx_atomic_load_uint32_t(&uptime) : 0U;
+void positionsAtmega328p(const bool flag) {
+    sinkAtmega328p = cnx_clamp_add_u32(cnx_atomic_load_uint32_t(&uptime), 1U);
+    sinkAtmega328p = passThroughAtmega328p(cnx_atomic_load_uint32_t(&uptime));
+    sinkAtmega328p = (flag == true) ? cnx_atomic_load_uint32_t(&uptime) : 0U;
     if (cnx_atomic_load_uint32_t(&uptime) > 5) {
-        sink = 1U;
+        sinkAtmega328p = 1U;
     }
     while (cnx_atomic_load_uint32_t(&uptime) < 10) {
-        sink = cnx_clamp_add_u32(sink, 1U);
+        sinkAtmega328p = cnx_clamp_add_u32(sinkAtmega328p, 1U);
     }
     uint8_t count = 0U;
     for (const uint32_t start = cnx_atomic_load_uint32_t(&uptime); count < 3; count = cnx_clamp_add_u8(count, 1U)) {
-        sink = start;
+        sinkAtmega328p = start;
     }
     if (((cnx_atomic_load_uint32_t(&uptime) >> 20U) & 0x1U) == true) {
-        sink = 2U;
+        sinkAtmega328p = 2U;
     }
-    sink = ((cnx_atomic_load_uint32_t(&uptime) >> 8U) & 0xFU);
-    sink = cnx_atomic_load_uint32_t(&uptime);
-    sink = Clock__now();
+    sinkAtmega328p = ((cnx_atomic_load_uint32_t(&uptime) >> 8U) & 0xFU);
+    sinkAtmega328p = cnx_atomic_load_uint32_t(&uptime);
+    sinkAtmega328p = ClockAtmega328p__now();
 }
 
-void stores(void) {
+void storesAtmega328p(void) {
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        ticks = 1000U;
+        ticksAtmega328p = 1000U;
         __cnx_set_PRIMASK(__primask);
     }
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        uptime = sink;
+        uptime = sinkAtmega328p;
         __cnx_set_PRIMASK(__primask);
     }
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        level = 1.25;
+        levelAtmega328p = 1.25;
         __cnx_set_PRIMASK(__primask);
     }
-    small = 3U;
+    smallAtmega328p = 3U;
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        gear = Gear__REVERSE;
+        gear = GearAtmega328p__REVERSE;
         __cnx_set_PRIMASK(__primask);
     }
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        phase = Phase__SAMPLING;
+        phaseAvr = PhaseAvr__SAMPLING;
         __cnx_set_PRIMASK(__primask);
     }
-    Clock__start();
+    ClockAtmega328p__start();
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
@@ -297,5 +297,5 @@ void stores(void) {
         uptime = 7U;
         __cnx_set_PRIMASK(__primask);
     }
-    Clock__reset();
+    ClockAtmega328p__reset();
 }

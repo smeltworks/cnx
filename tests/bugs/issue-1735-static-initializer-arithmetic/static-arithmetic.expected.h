@@ -13,10 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t A;
-extern const uint32_t B;
-extern uint32_t C;
-extern const uint32_t Buffer__F;
+extern const uint32_t AStaticArithmetic;
+extern const uint32_t BStaticArithmetic;
+extern uint32_t CStaticArithmetic;
+extern const uint32_t BufferStaticArithmetic__F;
+
+/* Function prototypes */
+uint32_t runStaticArithmetic(void);
 
 #ifdef __cplusplus
 }

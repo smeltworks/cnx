@@ -3,15 +3,17 @@
  * A safer C for embedded systems
  */
 
+#include "header-array-field-fill.test.h"
+
 // test-execution
 // test-adr: 035
 // #2484 review: a header struct's array field takes a fill-all for its whole
 // size. A dimension is read as C reads it, so octal 010 is 8 slots.
-#include "header-bit-field.h"
+#include "../../../../../tests/adr-034/header-bit-field.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runFill(void) {
     const CBank bank = { .data = {7U, 7U, 7U, 7U}, .regs = {{ .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0U }, { .mode = 0U, .wide = 0U, .level = 0, .flag = 0U, .rest = 0U, .count = 0U, .fast = 0U }} };
     if (bank.data[0U] != 7) {
         return 1U;

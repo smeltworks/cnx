@@ -3,7 +3,7 @@
 // Ensures that slice assignment fix doesn't break existing bit-range operations
 // Bit operations on scalar integers use bit manipulation, not slice serialization
 
-u32 main() {
+u32 runRangeUnchanged() {
 
     // Test 1: Single bit assignment
     mut u32 flags <- 0;

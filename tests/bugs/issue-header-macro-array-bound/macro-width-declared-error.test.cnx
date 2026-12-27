@@ -4,8 +4,8 @@
 // holds only the macro, 8, so it does not guess: mode has no width here.
 #include "lib/shadowed.h"
 
-mut SReg r;
+mut SReg rWidthDeclared;
 
-void main() {
-    r.mode <- 1;
+void entryWidthDeclared() {
+    rWidthDeclared.mode <- 1;
 }

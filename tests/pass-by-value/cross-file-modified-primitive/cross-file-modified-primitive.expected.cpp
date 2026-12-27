@@ -3,23 +3,25 @@
  * A safer C for embedded systems
  */
 
+#include "cross-file-modified-primitive.test.hpp"
+
 // test-execution
 // Tests: a primitive parameter that a function in another file modifies is passed by reference
 #include "counter.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runModified(void) {
     uint32_t a = 1U;
-    bump(a);
+    bumpCounter(a);
     if (a != 2) {
         return 1U;
     }
-    const uint32_t doubled = twice(a);
+    const uint32_t doubled = twiceCounter(a);
     if (doubled != 4) {
         return 2U;
     }
-    Counter__add(a, 3U);
+    CounterCounter__add(a, 3U);
     if (a != 5) {
         return 3U;
     }

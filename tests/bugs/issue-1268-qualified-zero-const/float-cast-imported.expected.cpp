@@ -16,13 +16,13 @@
 
 #include <stdint.h>
 
-extern const uint8_t two[2] = {};
+extern const uint8_t twoFloatImported[2] = {};
 
-extern const uint8_t three[3] = {};
+extern const uint8_t threeFloatImported[3] = {};
 
 extern const uint8_t fromFloat[2] = {};
 
-int main(void) {
+uint32_t runFloatImported(void) {
     if (2 != 2) {
         return 1U;
     }

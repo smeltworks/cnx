@@ -6,13 +6,13 @@
 
 #include "loop-declarations.cnx"
 
-scope Motor {
+scope MotorForever {
     u32 ticks <- 0;
 
     // NEGATIVE CONTROL -- a void method may loop forever, and a condition on
     // an imported constant is not a literal comparison (#1076 owns it).
     public void spin() {
-        while (this.ticks < global.LOOP_LIMIT) {
+        while (this.ticks < global.LOOP_LIMITLoop) {
             this.ticks +<- 1;
         }
         forever {
@@ -21,7 +21,7 @@ scope Motor {
     }
 
     // ASSERTION -- E0705 in a scope method returning an imported enum.
-    public Mode wait() {
+    public ModeLoop wait() {
         forever {
             this.ticks +<- 1;
         }
@@ -39,7 +39,7 @@ scope Motor {
 }
 
 // ASSERTION -- E0705 in a top-level function returning an imported enum.
-Mode run() {
+ModeLoop runForever() {
     mut u8 n <- 0;
     forever {
         n +<- 1;
@@ -47,7 +47,7 @@ Mode run() {
 }
 
 // ASSERTIONS -- E0707, both forms, in a top-level function.
-void main() {
+void entryForever() {
     mut u8 n <- 0;
     for (; ; ) {
         n +<- 1;

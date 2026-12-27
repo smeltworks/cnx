@@ -12,20 +12,20 @@ bitmap16 CANStatus {
     MessageCounter[8] // bits 8-15 (8 bits)
 }
 
-mut CANStatus status <- 0;
+mut CANStatus statusBitm <- 0;
 
-void main() {
+void entryBitm() {
     // Write flag bits
-    status.Ready <- true;
-    status.Error <- false;
+    statusBitm.Ready <- true;
+    statusBitm.Error <- false;
 
     // Write 8-bit counter field
-    status.MessageCounter <- 255;
+    statusBitm.MessageCounter <- 255;
 
     // Read fields
-    bool isReady <- status.Ready;
-    u8 count <- status.MessageCounter;
+    bool isReady <- statusBitm.Ready;
+    u8 count <- statusBitm.MessageCounter;
 
     // Update counter
-    status.MessageCounter <- 128;
+    statusBitm.MessageCounter <- 128;
 }

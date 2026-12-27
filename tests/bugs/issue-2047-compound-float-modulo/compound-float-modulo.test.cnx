@@ -8,11 +8,11 @@
 
 #include "compound-float-modulo-lib.cnx"
 
-struct P {
+struct PCompoundFloat {
     f32 v;
 }
 
-scope S {
+scope SCompoundFloat {
     mut f32 m <- 1.0;
 
     public void tick() {
@@ -20,11 +20,11 @@ scope S {
     }
 }
 
-void main() {
+void entryCompoundFloat() {
     mut f32 f <- 5.0;
     mut f64 d <- 5.0;
     mut u32 x <- 7;
-    mut P p <- { v: 5.0 };
+    mut PCompoundFloat p <- { v: 5.0 };
     mut f32[3] arr <- [1.0, 2.0, 3.0];
 
     x %<- 3;
@@ -36,7 +36,7 @@ void main() {
 
     p.v %<- 2;
     arr[0] %<- 2;
-    shared %<- 2;
+    sharedLib %<- 2;
 
     for (f %<- 2.0; x < 9; d %<- 3.0) {
         x +<- 1;

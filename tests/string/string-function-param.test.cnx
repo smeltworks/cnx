@@ -2,15 +2,15 @@
 // test-execution
 // test-no-warnings
 // Tests: passing bounded string to function
-u32 measure(string<64> msg) {
+u32 measureStringFunction(string<64> msg) {
     // Use the string (read-only)
     u32 len <- msg.value_char_count;
     return len;
 }
 
-u32 main() {
+u32 runStringFunction() {
     string<64> greeting <- "Hello, World!";
-    u32 measured <- measure(greeting);
+    u32 measured <- measureStringFunction(greeting);
     if (measured != 13) {
         return 1;
     }

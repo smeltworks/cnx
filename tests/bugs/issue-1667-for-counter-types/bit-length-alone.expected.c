@@ -24,7 +24,7 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // #1667 probe 1: a `for` counter's width is its own declaration. It was never
 // recorded, so `.type_bit_length` on it found no type and code generation failed
 // at 1:0 with an internal error.
-uint32_t probe(void) {
+uint32_t probeAlone(void) {
     uint32_t w = 0U;
     for (uint8_t k = 0U; k < 3; k = cnx_clamp_add_u8(k, 1U)) {
         w = 8;
@@ -32,8 +32,8 @@ uint32_t probe(void) {
     return w;
 }
 
-int main(void) {
-    const uint32_t width = probe();
+uint32_t runAlone(void) {
+    const uint32_t width = probeAlone();
     if (width != 8) {
         return 1U;
     }

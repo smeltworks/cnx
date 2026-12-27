@@ -11,14 +11,14 @@
 // create-call form was in the corpus, and there #895's arm reaches the same
 // answer, so dropping #958's arm reddened nothing. An opaque type has no size,
 // so the non-pointer declaration is one C rejects.
-#include "opaque.h"
+#include "../../../../../../tests/bugs/issue-958-opaque-declared/opaque.h"
 
 #include <stddef.h>
 
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
 widget_t* gw = NULL;
 
-void f(void) {
+void fOpaque(void) {
     /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
     widget_t* w = NULL;
     w = widget_create();

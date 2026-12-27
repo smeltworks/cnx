@@ -2,7 +2,7 @@
 // Tests: Basic array declaration, initialization, and indexing
 // Demonstrates: array literals, element access, array.length
 
-u32 main() {
+u32 runSimpleArray() {
     // Array declaration with size
     mut u32[5] numbers;
     numbers[0] <- 10;

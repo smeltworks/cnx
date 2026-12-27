@@ -8,16 +8,16 @@
 // as C's assignment, the branch would be truthy AND would overwrite the target,
 // so a regression fails these two ways rather than reading as a passing test.
 
-u8 FIVE <- 5;
-u8 ALSO_FIVE <- 5;
+u8 FIVESame <- 5;
+u8 ALSO_FIVESame <- 5;
 
 // global-variable context: the comparison is decided inside a file-scope
 // variable declaration.
-bool gEqual <- FIVE = ALSO_FIVE;
+bool gEqualSame <- FIVESame = ALSO_FIVESame;
 
-scope Cfg {
+scope CfgSame {
     // scope-member context: the same decision, inside a member declaration.
-    public bool mEqual <- FIVE = ALSO_FIVE;
+    public bool mEqual <- FIVESame = ALSO_FIVESame;
 
     // scope-method context.
     public u32 check() {
@@ -38,15 +38,15 @@ scope Cfg {
 }
 
 // top-level-function context.
-u32 main() {
+u32 runSame() {
     mut u8 count <- 0;
     count <- count + 1;
     count +<- 1;
 
-    if (gEqual != true) {
+    if (gEqualSame != true) {
         return 1;
     }
-    if (Cfg.mEqual != true) {
+    if (CfgSame.mEqual != true) {
         return 2;
     }
 
@@ -57,7 +57,7 @@ u32 main() {
         return 4;
     }
 
-    u32 checked <- Cfg.check();
+    u32 checked <- CfgSame.check();
     if (checked != 0) {
         return 5;
     }

@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t TEN;
+extern const uint32_t TENConst;
 
 /* Function prototypes */
 void testNonZeroConst(void);

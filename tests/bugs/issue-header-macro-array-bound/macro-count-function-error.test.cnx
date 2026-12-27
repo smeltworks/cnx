@@ -6,8 +6,8 @@
 // no length here.
 #include "lib/tested.hpp"
 
-mut u8[tested.type_element_count] copy;
+mut u8[tested.type_element_count] copyCountFunction;
 
-void main() {
-    copy[0] <- 1;
+void entryCountFunction() {
+    copyCountFunction[0] <- 1;
 }

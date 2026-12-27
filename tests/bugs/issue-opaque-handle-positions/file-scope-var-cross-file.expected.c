@@ -3,41 +3,43 @@
  * A safer C for embedded systems
  */
 
+#include "file-scope-var-cross-file.test.h"
+
 // test-execution
 // test-no-warnings
 // test-link: dev_impl.c
 // The cross-file form of `file-scope-var`: the handles are declared in an
 // included `.cnx`, so this file sees them ONLY through that file's generated
-// header. It declared `extern Dev shared;` against the definition's
-// `Dev* shared`, so the includer used a different variable from the one its
+// header. It declared `extern Dev sharedHandles;` against the definition's
+// `Dev* sharedHandles`, so the includer used a different variable from the one its
 // helper defined.
 //
 // Not marked `test-adr: 030`, like #1722's cross-file fixture: the matrix
 // would credit what it records to the `direct` row through this file's include
 // depth (#1402), an occupancy that would move when #1402 is fixed.
-#include "dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 #include "handles.h"
 
 #include <stdint.h>
 
-int main(void) {
-    shared = dev_create();
-    dev_poke(shared);
-    const int32_t single = dev_pokes(shared);
+uint32_t runScopeVar(void) {
+    sharedHandles = device_create();
+    device_poke(sharedHandles);
+    const int32_t single = device_pokes(sharedHandles);
     if (single != 1) {
-        return 1;
+        return 1U;
     }
-    sharedPair[0] = dev_create();
-    dev_poke(sharedPair[0U]);
-    const int32_t element = dev_pokes(sharedPair[0U]);
+    sharedPairHandles[0] = device_create();
+    device_poke(sharedPairHandles[0U]);
+    const int32_t element = device_pokes(sharedPairHandles[0U]);
     if (element != 1) {
-        return 2;
+        return 2U;
     }
-    Rack__attach();
-    dev_poke(Rack__unit);
-    const int32_t unit = dev_pokes(Rack__unit);
+    RackHandles__attach();
+    device_poke(RackHandles__unit);
+    const int32_t unit = device_pokes(RackHandles__unit);
     if (unit != 1) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

@@ -14,7 +14,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t copy[4];
+extern uint8_t copyClassBy[4];
+
+/* Function prototypes */
+uint32_t runClassBy(void);
 
 #ifdef __cplusplus
 }

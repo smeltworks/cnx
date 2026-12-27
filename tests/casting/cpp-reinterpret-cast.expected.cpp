@@ -11,27 +11,27 @@
 // Tests: Issue #267 - reinterpret_cast for string-to-pointer in C++ mode
 // When cppMode is enabled, passing string bytes to u8 parameters should
 // use reinterpret_cast<uint8_t*> instead of C-style (uint8_t*) cast
-#include "cpp-cast-mode.hpp"
+#include "../../../../../tests/casting/cpp-cast-mode.hpp"
 
 #include <stdint.h>
 #include <string.h>
 
-/* Scope: ByteProcessor */
+/* Scope: ByteProcessorCppCast */
 
-uint32_t ByteProcessor__processByte(const uint32_t crc, const uint8_t byte) {
+uint32_t ByteProcessorCppCast__processByte(const uint32_t crc, const uint8_t byte) {
     return crc ^ byte;
 }
 
-uint32_t ByteProcessor__processBuffer(void) {
+uint32_t ByteProcessorCppCast__processBuffer(void) {
     const char buf[5] = "ABCD";
     uint32_t crc = 0U;
-    crc = ByteProcessor__processByte(crc, static_cast<uint8_t>(buf[0U]));
-    crc = ByteProcessor__processByte(crc, static_cast<uint8_t>(buf[1U]));
+    crc = ByteProcessorCppCast__processByte(crc, static_cast<uint8_t>(buf[0U]));
+    crc = ByteProcessorCppCast__processByte(crc, static_cast<uint8_t>(buf[1U]));
     return crc;
 }
 
-int main(void) {
-    const uint32_t result = ByteProcessor__processBuffer();
+uint32_t runCppCast(void) {
+    const uint32_t result = ByteProcessorCppCast__processBuffer();
     if (result != 0x03) {
         return 1U;
     }

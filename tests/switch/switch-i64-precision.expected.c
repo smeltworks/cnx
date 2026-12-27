@@ -11,29 +11,29 @@
 // Issue #110: Tests i64 precision in case label duplicate detection
 // These adjacent large values would cause false-positive duplicate errors with parseInt()
 // Note: Only positive values until parser supports negative case labels
-int32_t result = 0;
+int32_t resultPrecision = 0;
 
 // Test decimal literals near INT64_MAX
 void testDecimalPrecision(const int64_t val) {
     switch (val) {
         case 9223372036854775807: {
-            result = 1;
+            resultPrecision = 1;
             break;
         }
         case 9223372036854775806: {
-            result = 2;
+            resultPrecision = 2;
             break;
         }
         case 9223372036854775805: {
-            result = 3;
+            resultPrecision = 3;
             break;
         }
         case 9223372036854775804: {
-            result = 4;
+            resultPrecision = 4;
             break;
         }
         default: {
-            result = 99;
+            resultPrecision = 99;
             break;
         }
     }
@@ -43,67 +43,67 @@ void testDecimalPrecision(const int64_t val) {
 void testHexPrecision(const int64_t val) {
     switch (val) {
         case 0x7FFFFFFFFFFFFFFF: {
-            result = 10;
+            resultPrecision = 10;
             break;
         }
         case 0x7FFFFFFFFFFFFFFE: {
-            result = 11;
+            resultPrecision = 11;
             break;
         }
         case 0x7FFFFFFFFFFFFFFD: {
-            result = 12;
+            resultPrecision = 12;
             break;
         }
         case 0x7FFFFFFFFFFFFFFC: {
-            result = 13;
+            resultPrecision = 13;
             break;
         }
         default: {
-            result = 99;
+            resultPrecision = 99;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runPrecision(void) {
     testDecimalPrecision(9223372036854775807);
-    if (result != 1) {
+    if (resultPrecision != 1) {
         return 1U;
     }
     testDecimalPrecision(9223372036854775806);
-    if (result != 2) {
+    if (resultPrecision != 2) {
         return 2U;
     }
     testDecimalPrecision(9223372036854775805);
-    if (result != 3) {
+    if (resultPrecision != 3) {
         return 3U;
     }
     testDecimalPrecision(9223372036854775804);
-    if (result != 4) {
+    if (resultPrecision != 4) {
         return 4U;
     }
     testDecimalPrecision(0);
-    if (result != 99) {
+    if (resultPrecision != 99) {
         return 5U;
     }
     testHexPrecision(9223372036854775807);
-    if (result != 10) {
+    if (resultPrecision != 10) {
         return 10U;
     }
     testHexPrecision(9223372036854775806);
-    if (result != 11) {
+    if (resultPrecision != 11) {
         return 11U;
     }
     testHexPrecision(9223372036854775805);
-    if (result != 12) {
+    if (resultPrecision != 12) {
         return 12U;
     }
     testHexPrecision(9223372036854775804);
-    if (result != 13) {
+    if (resultPrecision != 13) {
         return 13U;
     }
     testHexPrecision(0);
-    if (result != 99) {
+    if (resultPrecision != 99) {
         return 14U;
     }
     return 0U;

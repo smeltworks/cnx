@@ -2,12 +2,12 @@
 // volatile-state.h's. It only reads state, and its copy holds 4.
 #include "volatile-state.h"
 
-mut u8[table.type_element_count] aCopy;
+mut u8[table.type_element_count] aCopyReader;
 
-u32 readA() {
+u32 readAReader() {
     return state;
 }
 
-u32 aCopyCount() {
-    return aCopy.type_element_count;
+u32 aCopyCountReader() {
+    return aCopyReader.type_element_count;
 }

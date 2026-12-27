@@ -22,7 +22,7 @@ bool matchesLiteral(string<64> s, string<64> lit) {
     return s = lit;
 }
 
-i32 main() {
+u32 runFunctionExec() {
     string<64> test <- "Hello";
 
     // Test 1-3: Get length via function

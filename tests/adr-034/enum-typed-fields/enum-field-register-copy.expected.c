@@ -41,7 +41,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeCopy[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -67,28 +67,28 @@ static inline uint32_t cnx_clamp_enum_field_u32(uint32_t value, uint32_t mask, u
 // whole into RAM, returned, or chosen by a conditional, it is clamped to the
 // nearest member, as any value the program did not write is (derived from
 // the owner's ruling on #2583: a non-member known only at run time is
-// clamped to the nearest member). Before, `copy <- DEV.SR` emitted
-// `copy = DEV__SR;`, and a whole read or a write-back exposed the
+// clamped to the nearest member). Before, `copyCopy <- DEVCopy.SR` emitted
+// `copyCopy = DEV__SR;`, and a whole read or a write-back exposed the
 // non-member. `ro` and `rw` members, a `bitmap16` member and a `return` are
 // each clamped.
 // NEGATIVE CONTROLS: a cnx variable copied into another, and written back to
 // the register, is not clamped again: the writes that made it were judged
 // or clamped.
-Status copy = {0};
+StatusCopy copyCopy = {0};
 
-Status other = {0};
+StatusCopy otherCopy = {0};
 
-Half half = {0};
+HalfCopy halfCopy = {0};
 
-Status latest(void) {
-    return cnx_clamp_enum_field_u32(DEV__SR, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+StatusCopy latestCopy(void) {
+    return cnx_clamp_enum_field_u32(DEVCopy__SR, 0x3U, 0U, cnx_enum_runs_ModeCopy, 2U);
 }
 
-void sample(const bool pick) {
-    copy = cnx_clamp_enum_field_u32(DEV__SR, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    copy = cnx_clamp_enum_field_u32(DEV__CR, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    copy = cnx_clamp_enum_field_u32((uint32_t)((pick == true) ? DEV__SR : copy), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    half = cnx_clamp_enum_field_u16(DEV__HR, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    other = copy;
-    DEV__CR = copy;
+void sampleCopy(const bool pick) {
+    copyCopy = cnx_clamp_enum_field_u32(DEVCopy__SR, 0x3U, 0U, cnx_enum_runs_ModeCopy, 2U);
+    copyCopy = cnx_clamp_enum_field_u32(DEVCopy__CR, 0x3U, 0U, cnx_enum_runs_ModeCopy, 2U);
+    copyCopy = cnx_clamp_enum_field_u32((uint32_t)((pick == true) ? DEVCopy__SR : copyCopy), 0x3U, 0U, cnx_enum_runs_ModeCopy, 2U);
+    halfCopy = cnx_clamp_enum_field_u16(DEVCopy__HR, 0x3U, 0U, cnx_enum_runs_ModeCopy, 2U);
+    otherCopy = copyCopy;
+    DEVCopy__CR = copyCopy;
 }

@@ -9,7 +9,7 @@ f64 squareConstF64(f64 value) {
     return value * value;
 }
 
-u32 main() {
+u32 runF64Parameter() {
 
     // Test 1: Read const parameter
     f64 result <- readConstF64(3.14159265);

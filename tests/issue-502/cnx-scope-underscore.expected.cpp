@@ -13,30 +13,30 @@
 // Tests: Issue #502 - cnx scope types must use _ NOT ::
 // This ensures the fix doesn't incorrectly convert cnx scope types
 // cnx scope - Motor_State should stay as Motor_State (underscore)
-/* Scope: Motor */
+/* Scope: MotorUnderscore */
 
 // Another scope to test nesting
-/* Scope: Sensor */
+/* Scope: SensorUnderscore */
 
 // Test: cnx nested types must use _ not ::
-Sensor__Reading reading = { .motorState = { .position = 0, .running = !true }, .value = 42 };
+SensorUnderscore__Reading readingUnderscore = { .motorState = { .position = 0, .running = !true }, .value = 42 };
 
-int main(void) {
-    if (reading.value != 42) {
+uint32_t entryUnderscore(void) {
+    if (readingUnderscore.value != 42) {
         return 1U;
     }
-    if (reading.motorState.position != 0) {
+    if (readingUnderscore.motorState.position != 0) {
         return 2U;
     }
-    if (reading.motorState.running != false) {
+    if (readingUnderscore.motorState.running != false) {
         return 3U;
     }
-    reading.motorState.position = 100;
-    reading.motorState.running = !false;
-    if (reading.motorState.position != 100) {
+    readingUnderscore.motorState.position = 100;
+    readingUnderscore.motorState.running = !false;
+    if (readingUnderscore.motorState.position != 100) {
         return 4U;
     }
-    if (reading.motorState.running != true) {
+    if (readingUnderscore.motorState.running != true) {
         return 5U;
     }
     return 0U;

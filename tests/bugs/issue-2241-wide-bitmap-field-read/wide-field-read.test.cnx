@@ -15,8 +15,8 @@
 // Every value written sets the field's top bit, so a mask that drops it
 // fails here.
 //
-// `h.High`, a 16-bit field, is the NEGATIVE CONTROL: it was always read
-// correctly, and must stay so. `e.Big`, an enum-typed 32-bit field, is
+// `hWideField.High`, a 16-bit field, is the NEGATIVE CONTROL: it was always read
+// correctly, and must stay so. `eWideField.Big`, an enum-typed 32-bit field, is
 // widened to uint32_t before the same mask is applied.
 #include "lib/wide.cnx"
 
@@ -43,12 +43,12 @@ bitmap32 EnumWide {
     Two Big[32]
 }
 
-mut Whole w;
-mut Near n;
-mut Halves h;
-mut EnumWide e;
+mut Whole wWideField;
+mut Near nWideField;
+mut Halves hWideField;
+mut EnumWide eWideField;
 
-u32 readAll(Whole value) {
+u32 readAllWideField(Whole value) {
     return value.All;
 }
 
@@ -57,33 +57,33 @@ u32 readRest(mut Near value) {
     return value.Rest;
 }
 
-i32 main() {
-    w.All <- 0x80000005;
-    if (w.All != 0x80000005) {
+u32 runWideField() {
+    wWideField.All <- 0x80000005;
+    if (wWideField.All != 0x80000005) {
         return 1;
     }
-    n.Rest <- 0x7FFFFFFF;
-    if (n.Rest != 0x7FFFFFFF) {
+    nWideField.Rest <- 0x7FFFFFFF;
+    if (nWideField.Rest != 0x7FFFFFFF) {
         return 2;
     }
-    h.High <- 0xBEEF;
-    if (h.High != 0xBEEF) {
+    hWideField.High <- 0xBEEF;
+    if (hWideField.High != 0xBEEF) {
         return 3;
     }
-    u32 all <- readAll(w);
+    u32 all <- readAllWideField(wWideField);
     if (all != 0x80000005) {
         return 4;
     }
-    u32 rest <- readRest(n);
+    u32 rest <- readRest(nWideField);
     if (rest != 0x7FFFFFFF) {
         return 5;
     }
-    shared.Count <- 0xFFFFFFFE;
-    if (shared.Count != 0xFFFFFFFE) {
+    sharedWid.Count <- 0xFFFFFFFE;
+    if (sharedWid.Count != 0xFFFFFFFE) {
         return 6;
     }
-    e.Big <- Two.B;
-    if (e.Big != Two.B) {
+    eWideField.Big <- Two.B;
+    if (eWideField.Big != Two.B) {
         return 7;
     }
     return 0;

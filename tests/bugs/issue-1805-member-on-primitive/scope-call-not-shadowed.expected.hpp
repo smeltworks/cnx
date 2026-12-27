@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Motor__get(void);
+uint32_t MotorCallNot__get(void);
 uint32_t readShadowed(void);
+uint32_t runCallNot(void);
 
 #ifdef __cplusplus
 }

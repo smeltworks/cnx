@@ -14,17 +14,17 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Sample {
+typedef struct SampleSystem {
     uint32_t stamp;
     int_least16_t offset;
-} Sample;
+} SampleSystem;
 
 /* External variables */
-extern const uint16_t total;
-extern const size_t capacity;
+extern const uint16_t totalSystem;
+extern const size_t capacitySystem;
 
 /* Function prototypes */
-uint8_t twice(const uint8_t x);
+uint8_t twiceSystem(const uint8_t x);
 size_t measured(const size_t n);
 uint_fast8_t quick(const uint_fast8_t level);
 

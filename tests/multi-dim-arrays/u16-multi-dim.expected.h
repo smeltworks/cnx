@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint16_t matrix2d[4][8];
-extern uint16_t cube3d[2][3][4];
+extern uint16_t matrix2dU16Multi[4][8];
+extern uint16_t cube3dU16Multi[2][3][4];
+
+/* Function prototypes */
+uint32_t runU16Multi(void);
 
 #ifdef __cplusplus
 }

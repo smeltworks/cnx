@@ -6,17 +6,17 @@
 #include "lib/struct-b.cnx"
 #include "lib/struct-a.cnx"
 
-u32 main() {
-    bumpCounterB();
-    u32 count <- counterB();
+u32 runStructFields() {
+    bumpCounterBStructB();
+    u32 count <- counterBStructB();
     if (count != 1) {
         return 1;
     }
-    u32 bData <- bFrameCount();
+    u32 bData <- bFrameCountStructB();
     if (bData != 8) {
         return 2;
     }
-    u32 aData <- aFrameCount();
+    u32 aData <- aFrameCountStruct();
     if (aData != 4) {
         return 3;
     }

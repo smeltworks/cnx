@@ -4,12 +4,12 @@
 // `mut`, so the write reaches the caller: an enum, a float and an integer
 // alike, through a direct call and through the `_fp` typedef of a callback
 // type, whose parameter shape matches the prototype it is derived from.
-enum Color {
+enum ColorScalar {
     RED,
     GREEN
 }
-void enumRw(mut Color c) {
-    c <- Color.GREEN;
+void enumRw(mut ColorScalar c) {
+    c <- ColorScalar.GREEN;
 }
 void floatRw(mut f32 f) {
     f <- 2.5;
@@ -17,26 +17,26 @@ void floatRw(mut f32 f) {
 void intRw(mut u32 v) {
     v <- 2;
 }
-void onTick(mut u32 n) {
+void onTickScalar(mut u32 n) {
     n <- n + 1;
 }
-struct Timer {
-    onTick tick;
+struct TimerScalar {
+    onTickScalar tick;
 }
-u32 main() {
-    mut Color k <- Color.RED;
+u32 runScalar() {
+    mut ColorScalar k <- ColorScalar.RED;
     enumRw(k);
     mut f32 g <- 1.0;
     floatRw(g);
     mut u32 n <- 1;
     intRw(n);
-    mut Timer t;
-    t.tick <- onTick;
+    mut TimerScalar t;
+    t.tick <- onTickScalar;
     t.tick(n);
     if (n != 3) {
         return 3;
     }
-    if (k != Color.GREEN) {
+    if (k != ColorScalar.GREEN) {
         return 2;
     }
     if (g != 2.5) {

@@ -7,12 +7,12 @@
 
 scope AHandler {
     // Pass through to ZModifier (which may be processed later)
-    public void passThrough(mut Config config) {
+    public void passThrough(mut ConfigCppConfig config) {
         global.ZModifier.reset(config);
     }
 }
 
-void main() {
-    mut Config c <- { value: 0 };
+void entryAHandler() {
+    mut ConfigCppConfig c <- { value: 0 };
     global.AHandler.passThrough(c);
 }

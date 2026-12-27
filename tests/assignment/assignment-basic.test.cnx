@@ -1,23 +1,23 @@
 // test-execution
 // ADR-001: Basic assignment operator
 // Tests: <- operator transpiles to = in C
-mut u32 counter <- 0;
+mut u32 counterBasic <- 0;
 
-mut i32 offset <- -10;
+mut i32 offsetBasic <- -10;
 
-mut bool flag <- true;
+mut bool flagBasic <- true;
 
 void updateValues() {
-    counter <- 42;
-    offset <- 100;
-    flag <- false;
+    counterBasic <- 42;
+    offsetBasic <- 100;
+    flagBasic <- false;
 }
 
-u32 main() {
+u32 runBasic() {
     updateValues();
 
     // Validate all assignments worked correctly
-    if (counter = 42 && offset = 100 && flag = false) {
+    if (counterBasic = 42 && offsetBasic = 100 && flagBasic = false) {
         return 0;
     }
     return 1;

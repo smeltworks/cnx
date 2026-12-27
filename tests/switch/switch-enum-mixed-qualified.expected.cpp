@@ -9,21 +9,21 @@
 
 // Issue #471: Mixed qualified and unqualified enum references
 // Tests that both syntaxes work correctly in the same switch
-uint32_t getPriorityValue(const EPriority p) {
+uint32_t getPriorityValueMixed(const EPriorityMixed p) {
     switch (p) {
-        case EPriority__LOW: {
+        case EPriorityMixed__LOW: {
             return 1U;
             break;
         }
-        case EPriority__MEDIUM: {
+        case EPriorityMixed__MEDIUM: {
             return 5U;
             break;
         }
-        case EPriority__HIGH: {
+        case EPriorityMixed__HIGH: {
             return 10U;
             break;
         }
-        case EPriority__CRITICAL: {
+        case EPriorityMixed__CRITICAL: {
             return 100U;
             break;
         }

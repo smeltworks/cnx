@@ -5,12 +5,12 @@
 #include "lib/pair-a.cnx"
 #include "lib/pair-b.cnx"
 
-u32 main() {
-    u32 a <- pairBytesA();
+u32 runPai() {
+    u32 a <- pairBytesAPair();
     if (a != 2) {
         return 1;
     }
-    u32 b <- pairBytesB();
+    u32 b <- pairBytesBPairB();
     if (b != 4) {
         return 2;
     }

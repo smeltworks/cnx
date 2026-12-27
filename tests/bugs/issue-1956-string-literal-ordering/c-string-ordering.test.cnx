@@ -4,7 +4,7 @@
 #pragma target host
 #include <string.h>
 
-i32 main() {
+u32 runCString() {
     string<8> hay <- "zebra";
     cstring c_whole <- strstr(hay, "zebra");
     cstring c_tail <- strstr(hay, "bra");

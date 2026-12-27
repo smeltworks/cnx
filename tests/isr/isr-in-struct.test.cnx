@@ -40,7 +40,7 @@ void invokeStructHolder(IsrHolder hld) {
     hld.secondary();
 }
 
-u32 main() {
+u32 runIsrStruct() {
     mut IsrHolder holder;
 
     // Initialize both fields before use

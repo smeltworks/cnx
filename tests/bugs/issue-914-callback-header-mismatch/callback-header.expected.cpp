@@ -8,16 +8,16 @@
 // Issue #914: Public scope function matching callback typedef
 // The header prototype must have pointer params matching the .c implementation
 // Specifically tests that primitive params (u8) get pointer syntax in headers
-#include "widget.h"
+#include "../../../../../../tests/bugs/issue-914-callback-header-mismatch/widget.h"
 
 #include <stdint.h>
 
-/* Scope: Renderer */
+/* Scope: RendererCallback */
 
-void Renderer__flush(widget_t* w, const rect_t* area, uint8_t* buf) {
+void RendererCallback__flush(widget_t* w, const rect_t* area, uint8_t* buf) {
 }
 
-void Renderer__init(void) {
+void RendererCallback__init(void) {
     widget_t* w = widget_create();
-    widget_set_flush_cb(w, Renderer__flush);
+    widget_set_flush_cb(w, RendererCallback__flush);
 }

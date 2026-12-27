@@ -36,7 +36,7 @@ int64_t absConstI64(const int64_t value) {
     return value;
 }
 
-int main(void) {
+uint32_t runI64Parameter(void) {
     const int64_t result = readConstI64(1000000000);
     if (result != 1000000000) {
         return 1U;

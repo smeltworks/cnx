@@ -6,16 +6,16 @@
 //
 // NEGATIVE CONTROLS: `(u32)1.5` and ONE_FROM_FLOAT, each 1.
 
-u32 ZERO_FROM_FLOAT <- (u32)0.5;
+u32 ZERO_FROM_FLOATFloatInteger <- (u32)0.5;
 u32 ONE_FROM_FLOAT <- (u32)1.5;
 
-u32 casts(u32 n) {
+u32 castsFloatInteger(u32 n) {
     u32 a <- n / (u32)0.5;
-    u32 b <- n % ZERO_FROM_FLOAT;
+    u32 b <- n % ZERO_FROM_FLOATFloatInteger;
     u32 c <- n / (u32)-0.5;
     u32 d <- n / (u32)1.5;
     u32 e <- n / ONE_FROM_FLOAT;
     return a + b + c + d + e;
 }
 
-void main() {}
+void entryFloatInteger() {}

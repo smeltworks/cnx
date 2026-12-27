@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "init-then-use.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -19,7 +21,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 }
 
 // Test: Initialize before use should be OK
-int main(void) {
+void entryThenUse(void) {
     uint32_t x = 0;
     x = 5U;
     const uint32_t y = cnx_clamp_add_u32(x, 1U);

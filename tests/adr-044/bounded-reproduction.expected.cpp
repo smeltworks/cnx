@@ -94,40 +94,40 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // bounded-store-constants.
 uint8_t percentage = 0U;
 
-void set(const uint8_t reading) {
+void setReproduction(const uint8_t reading) {
     percentage = cnx_clamp_bounds_u8(reading, 0U, 100U);
 }
 
-uint8_t circle = 10U;
+uint8_t circleReproduction = 10U;
 
-void place(const uint8_t value) {
-    circle = cnx_wrap_bounds_u8(value, 10U, 20U);
+void placeReproduction(const uint8_t value) {
+    circleReproduction = cnx_wrap_bounds_u8(value, 10U, 20U);
 }
 
-int main(void) {
-    set(150U);
+uint32_t runReproduction(void) {
+    setReproduction(150U);
     if (percentage != 100) {
         return 1U;
     }
-    set(42U);
+    setReproduction(42U);
     if (percentage != 42) {
         return 2U;
     }
-    circle = 20U;
-    circle = cnx_wrap_bounds_add_u8(circle, 1U, 10U, 20U);
-    if (circle != 10) {
+    circleReproduction = 20U;
+    circleReproduction = cnx_wrap_bounds_add_u8(circleReproduction, 1U, 10U, 20U);
+    if (circleReproduction != 10) {
         return 3U;
     }
-    circle = cnx_wrap_bounds_sub_u8(circle, 1U, 10U, 20U);
-    if (circle != 20) {
+    circleReproduction = cnx_wrap_bounds_sub_u8(circleReproduction, 1U, 10U, 20U);
+    if (circleReproduction != 20) {
         return 4U;
     }
-    place(25U);
-    if (circle != 14) {
+    placeReproduction(25U);
+    if (circleReproduction != 14) {
         return 5U;
     }
-    place(9U);
-    if (circle != 20) {
+    placeReproduction(9U);
+    if (circleReproduction != 20) {
         return 6U;
     }
     return 0U;

@@ -10,15 +10,15 @@
 // test-execution
 // Test: Enum access from inside a scope works without global. when unambiguous
 // Issue #774: global. prefix only required when there's a naming conflict
-/* Scope: Motor */
+/* Scope: MotorEnumAccess */
 
-GlobalState Motor__test(void) {
+GlobalState MotorEnumAccess__test(void) {
     const GlobalState current = GlobalState__IDLE;
     return current;
 }
 
-int main(void) {
-    const GlobalState result = Motor__test();
+uint32_t runEnumAccess(void) {
+    const GlobalState result = MotorEnumAccess__test();
     if (result != GlobalState__IDLE) {
         return 1U;
     }

@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t take(const uint8_t v);
-uint32_t check(const uint8_t c, const char* s);
+uint8_t takeCastControl(const uint8_t v);
+uint32_t checkCastControl(const uint8_t c, const char* s);
+uint32_t runCastControl(void);
 
 #ifdef __cplusplus
 }

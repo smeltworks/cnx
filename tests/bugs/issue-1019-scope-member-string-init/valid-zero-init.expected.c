@@ -27,20 +27,20 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // Issue #1019 Bug #2: Scope-member string should emit valid C for zero-init
 // When scope-member string IS initialized before read, codegen must be valid
-/* Scope: S */
-static char S__buf[17] = "";
+/* Scope: SZero */
+static char SZero__buf[17] = "";
 
-void S__init(void) {
-    cnx_string_copy(S__buf, "", 16U);
+void SZero__init(void) {
+    cnx_string_copy(SZero__buf, "", 16U);
 }
 
-uint32_t S__len(void) {
-    return (uint32_t) strlen(S__buf);
+uint32_t SZero__len(void) {
+    return (uint32_t) strlen(SZero__buf);
 }
 
-int main(void) {
-    S__init();
-    const uint32_t length = S__len();
+uint32_t runZero(void) {
+    SZero__init();
+    const uint32_t length = SZero__len();
     if (length != 0) {
         return 1U;
     }

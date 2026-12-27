@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t ByteProcessor__processByte(const uint32_t crc, const uint8_t byte);
-uint32_t ByteProcessor__processBuffer(void);
+uint32_t ByteProcessorCppCast__processByte(const uint32_t crc, const uint8_t byte);
+uint32_t ByteProcessorCppCast__processBuffer(void);
+uint32_t runCppCast(void);
 
 #ifdef __cplusplus
 }

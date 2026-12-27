@@ -6,15 +6,18 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const char* lastSeen;
+extern const char* lastSeenCallbackParam;
 
 /* Function prototypes */
-void onNote(const char* msg);
+void onNoteCallbackParam(const char* msg);
+uint32_t runCallbackParam(void);
 
 #ifdef __cplusplus
 }

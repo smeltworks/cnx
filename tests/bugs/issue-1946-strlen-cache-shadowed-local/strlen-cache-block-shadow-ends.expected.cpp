@@ -12,24 +12,24 @@
 // Issue #1946 (review of #1948): the strlen cache measures what the name means
 // where the cache is declared.
 //
-// The shadowing local `label` ends with its block. The second `if` reads the
-// global twice, so its cache must be `strlen(label)`. Taking the cache's name
+// The shadowing local `labelEnds` ends with its block. The second `if` reads the
+// global twice, so its cache must be `strlen(labelEnds)`. Taking the cache's name
 // from the function-wide rename map emitted `strlen(main__label)` there, an
 // identifier out of scope after the block, and gcc rejected it.
-extern const char label[9] = "xyz";
+extern const char labelEnds[9] = "xyz";
 
-int main(void) {
+uint32_t runEnds(void) {
     const uint32_t flag = 1U;
     if (flag == 1) {
-        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `label` emitted as `main__label` (a plain `label` would hide the file-scope `label` for the rest of its scope, so `global.label` would reach the local). */
-        const char main__label[9] = "ab";
-        uint32_t cnx_len_label = (uint32_t) strlen(main__label);
-        if (cnx_len_label != 2 || cnx_len_label < 1) {
+        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `labelEnds` emitted as `runEnds__labelEnds` (a plain `labelEnds` would hide the file-scope `labelEnds` for the rest of its scope, so `global.labelEnds` would reach the local). */
+        const char runEnds__labelEnds[9] = "ab";
+        uint32_t cnx_len_labelEnds = (uint32_t) strlen(runEnds__labelEnds);
+        if (cnx_len_labelEnds != 2 || cnx_len_labelEnds < 1) {
             return 1U;
         }
     }
-    uint32_t cnx_len_label = (uint32_t) strlen(label);
-    if (cnx_len_label != 3 || cnx_len_label < 1) {
+    uint32_t cnx_len_labelEnds = (uint32_t) strlen(labelEnds);
+    if (cnx_len_labelEnds != 3 || cnx_len_labelEnds < 1) {
         return 2U;
     }
     return 0U;

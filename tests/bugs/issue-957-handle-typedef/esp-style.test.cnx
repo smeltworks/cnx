@@ -5,7 +5,7 @@
 
 #include "esp_style.h"
 
-scope SPI {
+scope SPIEsp {
     mut spi_device_handle_t device;
 
     public void init() {
@@ -17,8 +17,8 @@ scope SPI {
     }
 }
 
-i32 main() {
-    SPI.init();
-    SPI.write(42);
+i32 entryEsp() {
+    SPIEsp.init();
+    SPIEsp.write(42);
     return 0;
 }

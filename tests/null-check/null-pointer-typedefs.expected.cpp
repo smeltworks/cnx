@@ -10,7 +10,7 @@
 // `void *`, `int *` and a function pointer are pointers spelled with no `*`, so
 // their zero is NULL / nullptr (MISRA C:2012 Rule 11.9) at every declaration site,
 // as is a typedef of one (`vh2_t`), whose own declared type has no `*` either.
-#include "user-pointer-typedefs.h"
+#include "../../../../../tests/null-check/user-pointer-typedefs.h"
 
 #include <stdint.h>
 
@@ -22,22 +22,22 @@ isr_t gcb = nullptr;
 
 vh2_t gchain = nullptr;
 
-/* Scope: Board */
-static vhandle_t Board__sv = nullptr;
-static isr_t Board__scb = nullptr;
-static vh2_t Board__schain = nullptr;
+/* Scope: BoardTypedefs */
+static vhandle_t BoardTypedefs__sv = nullptr;
+static isr_t BoardTypedefs__scb = nullptr;
+static vh2_t BoardTypedefs__schain = nullptr;
 
-void Board__load(void) {
-    Board__sv = user_handle();
-    Board__scb = user_pick_isr();
-    Board__schain = user_handle();
+void BoardTypedefs__load(void) {
+    BoardTypedefs__sv = user_handle();
+    BoardTypedefs__scb = user_pick_isr();
+    BoardTypedefs__schain = user_handle();
 }
 
-int main(void) {
+uint32_t entryTypedefs(void) {
     gv = user_handle();
     gi = user_int();
     gcb = user_pick_isr();
-    Board__load();
+    BoardTypedefs__load();
     vhandle_t lv = nullptr;
     lv = user_handle();
     isr_t lcb = nullptr;

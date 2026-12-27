@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -15,7 +15,8 @@ extern "C" {
 
 /* Function prototypes */
 int32_t pokesOf(Dev* const arr[2]);
-void pokeBoth(Dev* arr[2]);
+void pokeBothReadOnly(Dev* arr[2]);
+uint32_t runReadOnly(void);
 
 #ifdef __cplusplus
 }

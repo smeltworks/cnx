@@ -1,1 +1,1 @@
-6:9 error[E0427]: 'notDeclaredAnywhere' is not defined
+6:23 error[E0427]: 'notDeclaredAnywhere' is not defined

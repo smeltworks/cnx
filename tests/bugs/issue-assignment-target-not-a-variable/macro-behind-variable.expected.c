@@ -9,9 +9,9 @@
 // test-no-warnings
 // A macro behind a C variable's declarator makes the header's parser read a
 // function's definition. It is a variable: E0981 and E0915 leave it alone.
-#include "placed-counts.h"
-#include "placed-devices.h"
-#include "placed-hook.h"
+#include "../../../../../../tests/bugs/issue-assignment-target-not-a-variable/placed-counts.h"
+#include "../../../../../../tests/bugs/issue-assignment-target-not-a-variable/placed-devices.h"
+#include "../../../../../../tests/bugs/issue-assignment-target-not-a-variable/placed-hook.h"
 
 #include <stdint.h>
 
@@ -33,7 +33,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-uint32_t triple(const uint32_t code) {
+uint32_t tripleBehind(const uint32_t code) {
     return cnx_clamp_mul_u32(code, 3U);
 }
 
@@ -41,7 +41,7 @@ void increase(uint32_t* count) {
     (*count) = cnx_clamp_add_u32((*count), 1U);
 }
 
-int main(void) {
+uint32_t runBehind(void) {
     counts[1] = 5;
     counts[1] += 2;
     if (counts[1U] != 7) {
@@ -58,7 +58,7 @@ int main(void) {
     if (devices[1U].rate != 9) {
         return 4U;
     }
-    hook = triple;
+    hook = tripleBehind;
     const uint32_t tripled = hook(5U);
     if (tripled != 15) {
         return 5U;

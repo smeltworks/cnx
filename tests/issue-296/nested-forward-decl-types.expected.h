@@ -11,14 +11,14 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Vector2D {
+typedef struct Vector2DNested {
     float x;
     float y;
-} Vector2D;
-typedef struct BoundingBox {
-    Vector2D min;
-    Vector2D max;
-} BoundingBox;
+} Vector2DNested;
+typedef struct BoundingBoxNested {
+    Vector2DNested min;
+    Vector2DNested max;
+} BoundingBoxNested;
 
 #ifdef __cplusplus
 }

@@ -7,8 +7,8 @@
  */
 
 #include <stdint.h>
-#include "decay-cb.h"
-#include "member-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/decay-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/member-cb.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -17,8 +17,9 @@ extern "C" {
 /* Function prototypes */
 uint32_t firstByte(const uint8_t b[4]);
 uint32_t stringTag(const char* s);
-void fill(uint8_t* v);
+void fillArgs(uint8_t* v);
 uint32_t viaMutParam(CBox* b);
+uint32_t runArgs(void);
 
 #ifdef __cplusplus
 }

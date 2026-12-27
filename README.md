@@ -399,8 +399,7 @@ change to the plugin, build the plugin (`npm run plugin:build`) and run this che
 ```bash
 npm run antlr      # Regenerate parser from grammar
 npm run typecheck  # Type-check TypeScript (no build required)
-npm test                              # Run all tests
-npm test -- --quiet                   # Minimal output (errors + summary only)
+npm test                              # Run all tests (prints the failures and a summary)
 npm test -- tests/enum                # Run specific directory
 npm test -- tests/enum/my.test.cnx    # Run single test file
 

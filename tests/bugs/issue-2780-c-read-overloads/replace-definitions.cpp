@@ -1,6 +1,6 @@
 #include "replace.h"
 
-int32_t c_report(int32_t code) {
+int32_t replace_report(int32_t code) {
     (void)code;
     return 3;
 }

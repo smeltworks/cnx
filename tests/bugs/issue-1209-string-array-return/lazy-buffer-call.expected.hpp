@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t calls;
+extern uint32_t callsLazy;
 
 /* Function prototypes */
-void make(uint8_t cnx_return[4]);
-void name(char cnx_return[9]);
+void makeLazy(uint8_t cnx_return[4]);
+void nameLazy(char cnx_return[9]);
+uint32_t runLazy(void);
 
 #ifdef __cplusplus
 }

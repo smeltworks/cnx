@@ -13,7 +13,7 @@
 // because the hex branch read the prefix and ignored the rest.
 //
 // NEGATIVE CONTROL: LONE is a single hex literal.
-int main(void) {
+uint32_t runValues(void) {
     if ((uint32_t)EHex__SUM != 17) {
         return 1U;
     }

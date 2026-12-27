@@ -26,16 +26,16 @@ typedef uint8_t Nibbles;
  *   Rest: bits 8-31 (24 bits)
  */
 typedef uint32_t WideNibbles;
-/* Bitmap: Twelve
+/* Bitmap: TwelveReadArithmetic
  *   LO: bits 0-3 (4 bits)
  *   HIGH: bits 4-15 (12 bits)
  */
-typedef uint16_t Twelve;
+typedef uint16_t TwelveReadArithmetic;
 
 /* External variables */
-extern Nibbles narrow;
-extern WideNibbles wide;
-extern Twelve twelve;
+extern Nibbles narrowReadArithmetic;
+extern WideNibbles wideReadArithmetic;
+extern TwelveReadArithmetic twelve;
 
 /* Function prototypes */
 uint8_t addNarrow(const Nibbles& p);
@@ -43,6 +43,7 @@ uint8_t addWide(const WideNibbles& p);
 uint8_t addPlain(const uint8_t v);
 bool decrementedNarrow(const Nibbles& p);
 bool decrementedWide(const WideNibbles& p);
+uint32_t runReadArithmetic(void);
 
 #ifdef __cplusplus
 }

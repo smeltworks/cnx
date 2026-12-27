@@ -2,7 +2,7 @@
 // Tests: Comparison and logical operators
 // Demonstrates: =, !=, <, >, <=, >=, &&, ||, !
 
-u32 main() {
+u32 runSimpleComparison() {
     u32 a <- 10;
     u32 b <- 20;
     u32 c <- 10;

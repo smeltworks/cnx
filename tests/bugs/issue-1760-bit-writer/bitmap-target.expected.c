@@ -13,52 +13,52 @@
 // source spelling, not the renderer's. A local shadowing a global wrote the
 // global, and in C a bitmap parameter or a field reached through a struct
 // parameter was not dereferenced.
-const Sm fl = 0;
+const SmBitmapTarget flBitmapTarget = 0;
 
-void wf(Sm* s) {
+void wf(SmBitmapTarget* s) {
     (*s) = (uint8_t)(((*s) & ~(1U << 0)) | (1U << 0));
 }
 
-void wp(Holder* p) {
+void wp(HolderBitmapTarget* p) {
     p->s = (uint8_t)((p->s & ~(0xFU << 4)) | (0xFU << 4));
 }
 
-/* Scope: Sc */
+/* Scope: ScBitmapTarget */
 
-uint8_t Sc__method(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `fl` emitted as `Sc__method__fl` (a plain `fl` would hide the file-scope `fl` for the rest of its scope, so `global.fl` would reach the local). */
-    Sm Sc__method__fl = 0;
-    Sc__method__fl = (uint8_t)((Sc__method__fl & ~(0xFU << 4)) | (5U << 4));
-    return (uint8_t)((Sc__method__fl >> 4) & 0xFU);
+uint8_t ScBitmapTarget__method(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `flBitmapTarget` emitted as `ScBitmapTarget__method__flBitmapTarget` (a plain `flBitmapTarget` would hide the file-scope `flBitmapTarget` for the rest of its scope, so `global.flBitmapTarget` would reach the local). */
+    SmBitmapTarget ScBitmapTarget__method__flBitmapTarget = 0;
+    ScBitmapTarget__method__flBitmapTarget = (uint8_t)((ScBitmapTarget__method__flBitmapTarget & ~(0xFU << 4)) | (5U << 4));
+    return (uint8_t)((ScBitmapTarget__method__flBitmapTarget >> 4) & 0xFU);
 }
 
-int main(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `fl` emitted as `main__fl` (a plain `fl` would hide the file-scope `fl` for the rest of its scope, so `global.fl` would reach the local). */
-    Sm main__fl = 0;
-    main__fl = (uint8_t)((main__fl & ~(0xFU << 4)) | (5U << 4));
-    const uint8_t local = (uint8_t)((main__fl >> 4) & 0xFU);
+uint32_t runBitmapTarget(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `flBitmapTarget` emitted as `runBitmapTarget__flBitmapTarget` (a plain `flBitmapTarget` would hide the file-scope `flBitmapTarget` for the rest of its scope, so `global.flBitmapTarget` would reach the local). */
+    SmBitmapTarget runBitmapTarget__flBitmapTarget = 0;
+    runBitmapTarget__flBitmapTarget = (uint8_t)((runBitmapTarget__flBitmapTarget & ~(0xFU << 4)) | (5U << 4));
+    const uint8_t local = (uint8_t)((runBitmapTarget__flBitmapTarget >> 4) & 0xFU);
     if (local != 5) {
         return 1U;
     }
-    const uint8_t outer = (uint8_t)((fl >> 4) & 0xFU);
+    const uint8_t outer = (uint8_t)((flBitmapTarget >> 4) & 0xFU);
     if (outer != 0) {
         return 2U;
     }
-    Sm fa[2] = {0};
+    SmBitmapTarget fa[2] = {0};
     fa[1] = (uint8_t)((fa[1] & ~(1U << 0)) | (1U << 0));
     if (((fa[1U] >> 0) & 0x1U) != true) {
         return 3U;
     }
-    const uint8_t inScope = Sc__method();
+    const uint8_t inScope = ScBitmapTarget__method();
     if (inScope != 5) {
         return 4U;
     }
-    Sm byRef = 0;
+    SmBitmapTarget byRef = 0;
     wf(&byRef);
     if (((byRef >> 0) & 0x1U) != true) {
         return 5U;
     }
-    Holder h = { .s = 0 };
+    HolderBitmapTarget h = { .s = 0 };
     wp(&h);
     if (((h.s >> 4) & 0xFU) != 0xF) {
         return 6U;

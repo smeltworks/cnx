@@ -14,17 +14,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Holder {
+typedef struct HolderQueue {
     CppTestClass c;
     uint32_t n;
-} Holder;
+} HolderQueue;
 
 /* External variables */
-extern CppTestClass shadowed;
+extern CppTestClass shadowedQueue;
 
 /* Function prototypes */
-int32_t valueOf(const CppTestClass& o);
-CppTestClass made(void);
+int32_t valueOfQueue(const CppTestClass& o);
+CppTestClass madeQueue(void);
+uint32_t runQueue(void);
 
 #ifdef __cplusplus
 }

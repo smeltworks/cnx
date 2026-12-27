@@ -1,34 +1,34 @@
-// Includes nothing. provider.cnx's part of `Dev` declares these names too,
+// Includes nothing. provider.cnx's part of `DevCalls` declares these names too,
 // but this file does not see it, so each is the file's own global.
-register Bank {
+register BankOwn {
     0x00 rw u32 WORD,
 }
 
-Bank CTRL(0x60);
-u8 LIMIT <- 70;
+BankOwn CTRLOwn(0x60);
+u8 LIMITOwn <- 70;
 
-u8 helper() {
+u8 helperOwn() {
     return 30;
 }
 
-// Reads its argument, where `Dev.lift` writes it
-u8 lift(u8 value) {
+// Reads its argument, where `DevCalls.liftOwn` writes it
+u8 liftOwn(u8 value) {
     return value + 5;
 }
 
-scope Dev {
+scope DevCalls {
     public u8 ownSum() {
-        u8 called <- helper();
-        return called + LIMIT;
+        u8 called <- helperOwn();
+        return called + LIMITOwn;
     }
 
     public u8 ownLift(u8 given) {
-        u8 lifted <- lift(given);
+        u8 lifted <- liftOwn(given);
         return lifted;
     }
 
     // Never run: the address is a device's
     public u32 ownRegister() {
-        return CTRL.WORD;
+        return CTRLOwn.WORD;
     }
 }

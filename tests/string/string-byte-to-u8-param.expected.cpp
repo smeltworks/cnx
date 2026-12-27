@@ -13,24 +13,24 @@
 // Regression test for Issue #246 - string<N> byte indexing to u8 parameters
 // Verifies passing buf[0] to u8 parameter generates correct types
 // (was generating char* instead of uint8_t*)
-/* Scope: ByteProcessor */
+/* Scope: ByteProcessorByteU8 */
 
-uint32_t ByteProcessor__processByte(const uint32_t crc, const uint8_t byte) {
+uint32_t ByteProcessorByteU8__processByte(const uint32_t crc, const uint8_t byte) {
     return crc ^ byte;
 }
 
-uint32_t ByteProcessor__processBuffer(void) {
+uint32_t ByteProcessorByteU8__processBuffer(void) {
     const char buf[5] = "ABCD";
     uint32_t crc = 0U;
-    crc = ByteProcessor__processByte(crc, static_cast<uint8_t>(buf[0U]));
-    crc = ByteProcessor__processByte(crc, static_cast<uint8_t>(buf[1U]));
-    crc = ByteProcessor__processByte(crc, static_cast<uint8_t>(buf[2U]));
-    crc = ByteProcessor__processByte(crc, static_cast<uint8_t>(buf[3U]));
+    crc = ByteProcessorByteU8__processByte(crc, static_cast<uint8_t>(buf[0U]));
+    crc = ByteProcessorByteU8__processByte(crc, static_cast<uint8_t>(buf[1U]));
+    crc = ByteProcessorByteU8__processByte(crc, static_cast<uint8_t>(buf[2U]));
+    crc = ByteProcessorByteU8__processByte(crc, static_cast<uint8_t>(buf[3U]));
     return crc;
 }
 
-int main(void) {
-    const uint32_t result = ByteProcessor__processBuffer();
+uint32_t runByteU8(void) {
+    const uint32_t result = ByteProcessorByteU8__processBuffer();
     if (result != 0x04) {
         return 1U;
     }

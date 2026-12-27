@@ -1,7 +1,7 @@
 // test-error
 // ADR-030: Error - multiple undefined functions
 // Tests: multiple errors are reported for multiple undefined calls
-void main() {
+void entryMultipleUndefined() {
     foo();
     bar();
     baz();

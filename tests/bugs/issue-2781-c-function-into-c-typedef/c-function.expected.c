@@ -8,13 +8,13 @@
 // test-adr: 029
 // #2781: a C function of a C function-pointer typedef's own type is accepted
 // for it, passed and declared, and the C and the C++ compile.
-#include "take.h"
+#include "../../../../../../tests/bugs/issue-2781-c-function-into-c-typedef/take.h"
 
-void passed(void) {
+void passedFunction(void) {
     take_callback(right);
 }
 
-void declared(void) {
+void declaredFunction(void) {
     const Callback handler = right;
     take_callback(handler);
 }

@@ -8,7 +8,7 @@
 // hold is not folded.
 // #1618: those results are known at compile time, so they are E0910 now,
 // not a clamp (ADR-044), and none of the false diagnostics above appear.
-u32 main() {
+u32 entryClamped() {
     u8 A <- 2;
     u8 B <- A - 3;
     u8 C <- B + 1;

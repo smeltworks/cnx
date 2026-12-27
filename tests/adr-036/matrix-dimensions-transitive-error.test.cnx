@@ -8,32 +8,32 @@
 #include "matrix-mid.cnx"
 
 // NEGATIVE CONTROL -- a read-only binding folds and stays silent.
-u8[LIB_N] fine;
+u8[LIB_NMatrix] fineDimensionsTransitive;
 
 // E0909, E0910 -- globals.
-u8[libCount] sharedVar;
-u8[LIB_A + LIB_A] sharedSum;
+u8[libCountMatrix] sharedVarDimensionsTransitive;
+u8[LIB_A + LIB_A] sharedSumDimensionsTransitive;
 
-scope Store {
+scope StoreDimensionsTransitive {
     // E0909, E0910 -- scope members.
-    u8[libCount] slots;
+    u8[libCountMatrix] slots;
     u8[LIB_A + LIB_A] wide;
 
     public void fill() {
         // E0909, E0910 -- scope method locals.
-        mut u8[libCount] scratch;
+        mut u8[libCountMatrix] scratch;
         mut u8[LIB_A + LIB_A] big;
         scratch[0] <- 1;
         big[0] <- 1;
     }
 }
 
-void f() {
+void fDimensionsTransitive() {
     // E0909, E0910 -- function locals.
-    mut u8[libCount] local;
+    mut u8[libCountMatrix] local;
     mut u8[LIB_A + LIB_A] wider;
     local[0] <- 1;
     wider[0] <- 1;
 }
 
-void main() {}
+void entryDimensionsTransitive() {}

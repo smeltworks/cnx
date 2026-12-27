@@ -30,7 +30,7 @@ void accumulate(u32 start, u32 end, mut u32 result) {
 }
 
 // Factorial via loop
-void factorial(u32 n, mut u32 result) {
+void factorialRef(u32 n, mut u32 result) {
     result <- 1;
     mut u32 i <- 1;
     while (i <= n) {
@@ -49,7 +49,7 @@ void parallelIncrement(mut u32 a, mut u32 b, u32 times) {
     }
 }
 
-u32 main() {
+u32 runRef() {
 
     // Test incrementN
     mut u32 val <- 10;
@@ -96,17 +96,17 @@ u32 main() {
 
     // Test factorial
     mut u32 fact <- 0;
-    factorial(5, fact);
+    factorialRef(5, fact);
     if (fact != 120) {
         return 8; // 5! = 120
     }
 
-    factorial(1, fact);
+    factorialRef(1, fact);
     if (fact != 1) {
         return 9; // 1! = 1
     }
 
-    factorial(6, fact);
+    factorialRef(6, fact);
     if (fact != 720) {
         return 10; // 6! = 720
     }

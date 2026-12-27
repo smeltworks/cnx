@@ -2,7 +2,7 @@
 // declared in another file, read by a controlling expression there.
 
 bool libFlag <- true;
-u32 libCount <- 1;
+u32 libCountLib <- 1;
 
 bool libReady() {
     return true;

@@ -9,24 +9,24 @@
 #include <stdio.h>
 #include "scanf-constants.h"
 
-bitmap8 Flags {
+bitmap8 FlagsVariable {
     ready,
     level[7]
 }
 
-i32 seven() {
+i32 sevenVariable() {
     return 7;
 }
 
-void parse() {
+void parseVariable() {
     u8 flags <- 0;
     i32 v <- 1;
     mut i32 parsed <- 0;
     i32 a <- global.sscanf("7", "%d", 5);
-    i32 b <- global.sscanf("7", "%d", seven());
+    i32 b <- global.sscanf("7", "%d", sevenVariable());
     i32 c <- global.sscanf("7", "%d", v + 1);
     i32 d <- global.sscanf("7", "%hhu", flags[0, 4]);
-    mut Flags bits <- 0;
+    mut FlagsVariable bits <- 0;
     i32 e <- global.sscanf("7", "%d", parsed);
     i32 g <- global.sscanf("1", "%hhu", bits.level);
     i32 h <- global.sscanf("1", "%d", C_MODE_A);
@@ -34,8 +34,8 @@ void parse() {
     i32 j <- global.sscanf("1", "%d", COLOR_GREEN);
 }
 
-scope Reader {
-    public void parse() {
+scope ReaderVariable {
+    public void parseVariable() {
         i32 f <- global.sscanf("7", "%d", 5);
     }
 }

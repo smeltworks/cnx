@@ -8,7 +8,7 @@
 #include "atomic-global.test.h"
 
 // #1701: an `atomic` global keeps its critical section behind a shadowing
-// `u8` local. It was emitted `x = cnx_clamp_add_u8(x, 1U);` with no PRIMASK
+// `u8` local. It was emitted `xAtomic = cnx_clamp_add_u8(xAtomic, 1U);` with no PRIMASK
 // section, so the read-modify-write was not atomic and nothing said so.
 
 #include <stdint.h>
@@ -59,16 +59,16 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-volatile uint32_t x = 0U;
+volatile uint32_t xAtomic = 0U;
 
-uint8_t f(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `x` emitted as `f__x` (a plain `x` would hide the file-scope `x` for the rest of its scope, so `global.x` would reach the local). */
-    const uint8_t f__x = 1U;
+uint8_t fAtomic(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `xAtomic` emitted as `fAtomic__xAtomic` (a plain `xAtomic` would hide the file-scope `xAtomic` for the rest of its scope, so `global.xAtomic` would reach the local). */
+    const uint8_t fAtomic__xAtomic = 1U;
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        x = cnx_clamp_add_u32(x, 1U);
+        xAtomic = cnx_clamp_add_u32(xAtomic, 1U);
         __cnx_set_PRIMASK(__primask);
     }
-    return f__x;
+    return fAtomic__xAtomic;
 }

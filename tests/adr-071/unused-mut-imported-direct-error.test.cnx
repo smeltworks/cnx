@@ -9,7 +9,7 @@
 
 #include "unused-mut-lib.cnx"
 
-scope Board {
+scope BoardUnusedDirect {
     mut u32 hidden <- 0;
     mut u32 used <- 0;
 
@@ -23,7 +23,7 @@ scope Board {
     }
 }
 
-void locals() {
+void localsUnusedDirect() {
     mut u32 never <- 0;
     mut u32 once <- 0;
     libShow(never);

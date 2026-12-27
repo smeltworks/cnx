@@ -30,37 +30,37 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // instead of the struct field's type (string)
 /* Scope: StrCapacity */
 
-int main(void) {
-    Person alice = {};
+uint32_t runStructCapacity(void) {
+    PersonStructCapacity alice = {};
     cnx_string_copy(alice.name, "Alice", 64U);
     cnx_string_copy(alice.bio, "Software engineer", 128U);
     alice.age = 30U;
     if (64 != 64) {
-        return 1;
+        return 1U;
     }
     if (128 != 128) {
-        return 2;
+        return 2U;
     }
     if (65 != 65) {
-        return 3;
+        return 3U;
     }
     if (129 != 129) {
-        return 4;
+        return 4U;
     }
     StrCapacity__Config cfg = {};
     cnx_string_copy(cfg.key, "api_url", 32U);
     cnx_string_copy(cfg.value, "https://example.com", 256U);
     if (32 != 32) {
-        return 5;
+        return 5U;
     }
     if (256 != 256) {
-        return 6;
+        return 6U;
     }
     if (33 != 33) {
-        return 7;
+        return 7U;
     }
     if (257 != 257) {
-        return 8;
+        return 8U;
     }
-    return 0;
+    return 0U;
 }

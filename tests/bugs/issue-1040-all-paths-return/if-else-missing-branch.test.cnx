@@ -1,6 +1,6 @@
 // test-error
 // Issue #1040: one branch of if/else lacks a return (E0704).
-u8 pick(bool ready) {
+u8 pickMissing(bool ready) {
     if (ready = true) {
         return 1;
     } else {

@@ -11,11 +11,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char name[65];
-extern const char other[65];
+extern const char nameNeq[65];
+extern const char otherNeq[65];
 
 /* Function prototypes */
-void test(void);
+void testNeq(void);
 
 #ifdef __cplusplus
 }

@@ -5,16 +5,16 @@
 // does not compile.
 #include <stdio.h>
 
-string<4> format <- "%d";
+string<4> formatFormat <- "%d";
 
-void parse() {
+void parseFormat() {
     mut i32 parsed <- 0;
-    i32 count <- global.sscanf("7", format, parsed);
+    i32 count <- global.sscanf("7", formatFormat, parsed);
 }
 
-scope Reader {
-    public void parse() {
+scope ReaderFormat {
+    public void parseFormat() {
         mut i32 parsed <- 0;
-        i32 count <- global.sscanf("7", format, parsed);
+        i32 count <- global.sscanf("7", formatFormat, parsed);
     }
 }

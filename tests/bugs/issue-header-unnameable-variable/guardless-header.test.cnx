@@ -1,11 +1,11 @@
 // test-cpp-only
-// The header declares rate() and not config, whose type C cannot name, so
+// The header declares rateGuardless() and not config, whose type C cannot name, so
 // it does not include bare-config.hpp. This file's .cpp includes that header
 // once, and compiles: it has no include guard.
 #include "bare-config.hpp"
 
-Bare.Config config <- { rate: 3 };
+Bare.Config configGuardless <- { rate: 3 };
 
-u32 rate() {
+u32 rateGuardless() {
     return 3;
 }

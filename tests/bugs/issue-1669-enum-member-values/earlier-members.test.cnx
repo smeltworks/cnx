@@ -5,31 +5,31 @@
 // member is of its enum's own type. The two common cases are a combined flag
 // and an alias. Both failed uncoded at 1:0.
 
-enum EPerm {
+enum EPermMembers {
     READ <- 1,
     WRITE <- 2,
     EXEC <- 4,
-    RW <- EPerm.READ | EPerm.WRITE,
-    ALL <- EPerm.RW | EPerm.EXEC
+    RW <- EPermMembers.READ | EPermMembers.WRITE,
+    ALL <- EPermMembers.RW | EPermMembers.EXEC
 }
 
-enum EMode {
+enum EModeMembers {
     SLOW,
     FAST,
-    DEFAULT <- EMode.FAST
+    DEFAULT <- EModeMembers.FAST
 }
 
-u32 main() {
-    if ((u32)EPerm.RW != 3) {
+u32 runMembers() {
+    if ((u32)EPermMembers.RW != 3) {
         return 1;
     }
-    if ((u32)EPerm.ALL != 7) {
+    if ((u32)EPermMembers.ALL != 7) {
         return 2;
     }
-    if ((u32)EMode.DEFAULT != 1) {
+    if ((u32)EModeMembers.DEFAULT != 1) {
         return 3;
     }
-    if ((u32)EMode.FAST != 1) {
+    if ((u32)EModeMembers.FAST != 1) {
         return 4;
     }
     return 0;

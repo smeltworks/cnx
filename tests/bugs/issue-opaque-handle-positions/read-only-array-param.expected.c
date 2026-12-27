@@ -17,7 +17,7 @@
 // write through one is E0900's to refuse.
 //
 // Control: the same array passed to a `mut` parameter, which was right before.
-#include "dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 
 #include <stdint.h>
 
@@ -42,19 +42,19 @@ int32_t pokesOf(Dev* const arr[2]) {
     return cnx_clamp_add_i32(first, second);
 }
 
-void pokeBoth(Dev* arr[2]) {
-    dev_poke(arr[0U]);
-    dev_poke(arr[1U]);
+void pokeBothReadOnly(Dev* arr[2]) {
+    device_poke(arr[0U]);
+    device_poke(arr[1U]);
 }
 
-int main(void) {
+uint32_t runReadOnly(void) {
     Dev* ds[2] = {0};
-    ds[0] = dev_create();
-    ds[1] = dev_create();
-    pokeBoth(ds);
+    ds[0] = device_create();
+    ds[1] = device_create();
+    pokeBothReadOnly(ds);
     const int32_t both = pokesOf(ds);
     if (both != 2) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

@@ -11,7 +11,7 @@
 // that route emits `&UI__held` here, a `Dev**` where a `Dev*` is expected.
 #include "dev.h"
 
-scope UI {
+scope UIScopeThis {
     mut Dev held;
 
     public void inner(mut Dev w) {
@@ -34,17 +34,17 @@ scope UI {
     }
 }
 
-i32 main() {
+u32 runScopeThis() {
     mut Dev d <- dev_create();
 
-    UI.outer(d);
+    UIScopeThis.outer(d);
     i32 afterOuter <- dev_pokes(d);
     if (afterOuter != 1) {
         return 1;
     }
 
-    UI.hold(d);
-    UI.pokeHeld();
+    UIScopeThis.hold(d);
+    UIScopeThis.pokeHeld();
     i32 afterHeld <- dev_pokes(d);
     if (afterHeld != 2) {
         return 2;

@@ -10,14 +10,14 @@
 
 // test-execution
 // Control for E0925: a member of the enum being declared is an i32 there (ADR-017)
-int main(void) {
-    if (static_cast<uint8_t>(EPerm__RW) != 3) {
+uint32_t runValueControl(void) {
+    if (static_cast<uint8_t>(EPermValueControl__RW) != 3) {
         return 1U;
     }
-    if (static_cast<uint8_t>(EPerm__NEXT) != 4) {
+    if (static_cast<uint8_t>(EPermValueControl__NEXT) != 4) {
         return 2U;
     }
-    if ((EPerm__READ < EPerm__WRITE) == false) {
+    if ((EPermValueControl__READ < EPermValueControl__WRITE) == false) {
         return 3U;
     }
     return 0U;

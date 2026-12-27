@@ -1,5 +1,5 @@
 // ADR-045: Test string concatenation with literal
-void test() {
+void testConcatLiteral() {
     string<32> greeting <- "Hello";
     string<64> result <- greeting + " World";
 }

@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointGenerated {
     int32_t x;
     int32_t y;
-} Point;
+} PointGenerated;
 
 /* Function prototypes */
-Point addPoints(const Point* a, const Point* b);
+PointGenerated addPoints(const PointGenerated* a, const PointGenerated* b);
+void entryGenerated(void);
 
 #ifdef __cplusplus
 }

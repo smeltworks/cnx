@@ -10,20 +10,20 @@
 
 // test-execution
 // Tests: the comma behind the last member of an enum or a bitmap is optional
-int main(void) {
-    const EMode mode = EMode__FAST;
-    if (mode != EMode__FAST) {
+uint32_t runOptional(void) {
+    const EModeOptional mode = EModeOptional__FAST;
+    if (mode != EModeOptional__FAST) {
         return 1U;
     }
-    const ELevel level = ELevel__HIGH;
-    if (level != ELevel__HIGH) {
+    const ELevelOptional level = ELevelOptional__HIGH;
+    if (level != ELevelOptional__HIGH) {
         return 2U;
     }
     const EOnly only = EOnly__ONE;
     if (only != EOnly__ONE) {
         return 3U;
     }
-    Status status = 0;
+    StatusOptional status = 0;
     status = (uint8_t)((status & ~(1U << 0)) | (1U << 0));
     status = (uint8_t)((status & ~(0x3U << 1)) | (2U << 1));
     if (status != 5) {
@@ -34,7 +34,7 @@ int main(void) {
     if (fault != 1) {
         return 5U;
     }
-    Level charge = 0;
+    LevelOptional charge = 0;
     charge = (uint8_t)((charge & ~(0xFFU << 0)) | (80U << 0));
     if (charge != 80) {
         return 6U;

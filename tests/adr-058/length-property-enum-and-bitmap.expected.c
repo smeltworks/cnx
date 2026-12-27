@@ -13,15 +13,15 @@
 // answer on them. The first version of the 2.1 rule sized only primitives and
 // rejected both; four fixtures caught it. This one is here so that cannot
 // silently return: it EXECUTES, and asserts the widths.
-int main(void) {
-    const Color c = Color__RED;
+uint32_t runEnumBitmap(void) {
+    const ColorEnumBitmap c = ColorEnumBitmap__RED;
     if (1 != 1) {
         return 1U;
     }
     if (1 != 1) {
         return 2U;
     }
-    Flags f = {0};
+    FlagsEnumBitmap f = {0};
     f = (uint16_t)((f & ~(0xFU << 0)) | (1U << 0));
     if (16 != 16) {
         return 3U;

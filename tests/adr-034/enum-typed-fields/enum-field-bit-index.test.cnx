@@ -9,38 +9,38 @@
 // never the enum (MISRA C:2012 Rule 10.1). Whether an enum may be
 // bit-indexed at all is #2612.
 
-enum Mode {
+enum ModeIndex {
     Off,
     Low,
     High,
     Max
 }
-enum Polarity {
+enum PolarityIndex {
     Low,
     High
 }
 
-bitmap8 Small {
-    Mode R[2],
+bitmap8 SmallIndex {
+    ModeIndex R[2],
     U[6]
 }
 
-bitmap8 Lines {
-    Polarity WIDE[2],
+bitmap8 LinesIndex {
+    PolarityIndex WIDE[2],
     Rest[6]
 }
 
 // A pattern known only at run time. Written whole, it is clamped into each
 // typed field's enum (ADR-034), so the field reads back that member and the
 // read's own clamp, which a register's hardware value needs, changes nothing.
-u8 atRunTime(u8 bits) {
+u8 atRunTimeIndex(u8 bits) {
     return bits;
 }
 
-u32 main() {
-    mut Small s <- 0;
-    s.R <- Mode.Low;
-    Mode m <- Mode.Low;
+u32 runIndex() {
+    mut SmallIndex s <- 0;
+    s.R <- ModeIndex.Low;
+    ModeIndex m <- ModeIndex.Low;
     bool fromVariable <- m[0];
     bool fromField <- s.R[0];
     if (fromField != fromVariable) {
@@ -50,8 +50,8 @@ u32 main() {
         return 2;
     }
 
-    mut Lines lines <- 0;
-    lines <- atRunTime(0b10);
+    mut LinesIndex lines <- 0;
+    lines <- atRunTimeIndex(0b10);
     bool clamped <- lines.WIDE[1];
     if (lines != 0b01) {
         return 3;

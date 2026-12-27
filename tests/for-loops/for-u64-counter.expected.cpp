@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "for-u64-counter.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -21,13 +23,13 @@ static inline uint64_t cnx_clamp_add_u64(uint64_t a, uint64_t b) {
 // test-execution
 // For loop tests: u64 as loop counter
 // Tests: u64 type can be used as for-loop counter
-int main(void) {
+uint32_t runU64Counter(void) {
     uint64_t sum = 0ULL;
     for (uint64_t i = 0ULL; i < 10; i = cnx_clamp_add_u64(i, 1ULL)) {
         sum = cnx_clamp_add_u64(sum, i);
     }
     if (sum == 45) {
-        return 0ULL;
+        return 0U;
     }
-    return 1ULL;
+    return 1U;
 }

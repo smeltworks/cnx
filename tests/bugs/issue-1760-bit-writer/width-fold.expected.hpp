@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t W;
+extern const uint8_t WFold;
+
+/* Function prototypes */
+uint32_t runFold(void);
 
 #ifdef __cplusplus
 }

@@ -3,61 +3,63 @@
  * A safer C for embedded systems
  */
 
+#include "string-properties-exec.test.h"
+
 #include <stdint.h>
 #include <string.h>
 
 // test-execution
 // ADR-045: Validate .length, .capacity, .size return correct values at runtime
-int main(void) {
+uint32_t runProperties(void) {
     const char msg[65] = "Hello";
     if ((uint32_t) strlen(msg) != 5) {
-        return 1;
+        return 1U;
     }
     if (64 != 64) {
-        return 2;
+        return 2U;
     }
     if (65 != 65) {
-        return 3;
+        return 3U;
     }
     const char longer[129] = "This is a longer string for testing";
     if ((uint32_t) strlen(longer) != 35) {
-        return 4;
+        return 4U;
     }
     if (128 != 128) {
-        return 5;
+        return 5U;
     }
     if (129 != 129) {
-        return 6;
+        return 6U;
     }
     const char empty[33] = "";
     if ((uint32_t) strlen(empty) != 0) {
-        return 7;
+        return 7U;
     }
     if (32 != 32) {
-        return 8;
+        return 8U;
     }
     if (33 != 33) {
-        return 9;
+        return 9U;
     }
     const char exact[6] = "Hello";
     if ((uint32_t) strlen(exact) != 5) {
-        return 10;
+        return 10U;
     }
     if (5 != 5) {
-        return 11;
+        return 11U;
     }
     if (6 != 6) {
-        return 12;
+        return 12U;
     }
     const char single[17] = "X";
     if ((uint32_t) strlen(single) != 1) {
-        return 13;
+        return 13U;
     }
     if (16 != 16) {
-        return 14;
+        return 14U;
     }
     if (17 != 17) {
-        return 15;
+        return 15U;
     }
-    return 0;
+    return 0U;
 }

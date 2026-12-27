@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t globalValue;
+extern const uint8_t globalValueThisTest;
 
 /* Function prototypes */
-uint8_t Motor__getLocalValue(void);
-uint8_t Motor__getGlobalValue(void);
-uint8_t Motor__getSum(void);
-void Motor__setState(const uint8_t val);
+uint8_t MotorThisTest__getLocalValue(void);
+uint8_t MotorThisTest__getGlobalValue(void);
+uint8_t MotorThisTest__getSum(void);
+void MotorThisTest__setState(const uint8_t val);
+void entryThisTest(void);
 
 #ifdef __cplusplus
 }

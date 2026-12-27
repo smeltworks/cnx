@@ -14,14 +14,14 @@
 
 #include <stdint.h>
 
-/* Scope: S */
+/* Scope: SCro */
 
-int main(void) {
-    const S__Holder held = { .c = { .x = 7U } };
+uint32_t runCro(void) {
+    const SCro__Holder held = { .c = { .x = 7U } };
     if (held.c.x != 7) {
         return 1U;
     }
-    const Top t = { .h = { .c = { .x = 9U } } };
+    const TopCro t = { .h = { .c = { .x = 9U } } };
     if (t.h.c.x != 9) {
         return 2U;
     }

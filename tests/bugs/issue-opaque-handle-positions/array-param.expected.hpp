@@ -7,19 +7,20 @@
  */
 
 #include <stdint.h>
-#include "dev.h"
-#include "full.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/full.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void aPoke(Dev* d);
+void aPokeArrayParam(Dev* d);
 void pokeAll(Dev* arr[2]);
-void forward(Dev* arr[2]);
+void forwardArrayParam(Dev* arr[2]);
 int32_t firstPokes(Dev* arr[2]);
 void bumpFirst(Full fulls[2]);
+uint32_t runArrayParam(void);
 
 #ifdef __cplusplus
 }

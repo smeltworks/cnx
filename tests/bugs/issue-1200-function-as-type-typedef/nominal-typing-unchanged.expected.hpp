@@ -12,27 +12,27 @@
 extern "C" {
 #endif
 
-typedef struct Message Message;
+typedef struct MessageNominal MessageNominal;
 
 /* Callback typedefs */
-typedef void (*onReceive_fp)(const Message&);
-typedef void (*myHandler_fp)(const Message&);
+typedef void (*onReceiveNominal_fp)(const MessageNominal&);
+typedef void (*myHandlerNominal_fp)(const MessageNominal&);
 
 /* Struct definitions */
-typedef struct Message {
+typedef struct MessageNominal {
     uint32_t id;
-} Message;
-typedef struct Controller {
-    onReceive_fp handler;
-} Controller;
+} MessageNominal;
+typedef struct ControllerNominal {
+    onReceiveNominal_fp handler;
+} ControllerNominal;
 
 /* Function prototypes */
-void onReceive(const Message& msg);
-void myHandler(const Message& msg);
-void install(myHandler_fp handler);
-void demo(void);
+void onReceiveNominal(const MessageNominal& msg);
+void myHandlerNominal(const MessageNominal& msg);
+void installNominal(myHandlerNominal_fp handler);
+void demoNominal(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Controller Controller_init(void);
+ControllerNominal ControllerNominal_init(void);
 
 #ifdef __cplusplus
 }

@@ -1,4 +1,4 @@
-43:23 error[E0428]: Cannot assign Global enum to Motor__Mode enum
+43:23 error[E0428]: Cannot assign GlobalWrong enum to MotorWrong__Mode enum
        help: ADR-017: an enum is its own type, not an integer. Assign one of its members, or convert explicitly with a cast.
-64:16 error[E0428]: Cannot assign Motor__Mode enum to Global enum
+64:21 error[E0428]: Cannot assign MotorWrong__Mode enum to GlobalWrong enum
        help: ADR-017: an enum is its own type, not an integer. Assign one of its members, or convert explicitly with a cast.

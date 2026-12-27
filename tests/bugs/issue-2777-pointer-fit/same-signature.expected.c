@@ -3,26 +3,28 @@
  * A safer C for embedded systems
  */
 
+#include "same-signature.test.h"
+
 // test-execution
 // test-link: c-slots.c
 // Issue #2777: Callback and SameCallback spell one function pointer type, so
 // a Callback goes to a SameCallback* by its address, and the callee's write
 // through it is the caller's: `handler` then calls c_replacement, which
-// returns 7, not c_report's 3.
-#include "c-slots.h"
+// returns 7, not fit_report's 3.
+#include "../../../../../../tests/bugs/issue-2777-pointer-fit/c-slots.h"
 
 #include <stdint.h>
 #include <stddef.h>
 
-int main(void) {
-    Callback handler = c_report;
-    take_slot(&handler);
+uint32_t runSameSignature(void) {
+    Callback handler = fit_report;
+    fit_slot(&handler);
     uint8_t reported = 0U;
     if (handler != NULL) {
         reported = handler(1, "a");
     }
     if (reported != 7) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

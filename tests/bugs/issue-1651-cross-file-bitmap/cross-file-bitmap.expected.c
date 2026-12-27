@@ -36,7 +36,7 @@
 // member, an element of its bitmap array, a member of an included struct
 // array's element -- is one bit write too.
 //
-// `local` is the NEGATIVE CONTROL: a bitmap declared in THIS file, which was
+// `localCrossBitmap` is the NEGATIVE CONTROL: a bitmap declared in THIS file, which was
 // always correct and must stay correct. A fix that made the cross-file path
 // work by breaking the local one fails here.
 #include "lib/flags.h"
@@ -44,41 +44,41 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-LocalFlags local = 0;
+LocalFlags localCrossBitmap = 0;
 
-int main(void) {
-    shared = (uint8_t)((shared & ~(1U << 0)) | (1U << 0));
-    shared = (uint8_t)((shared & ~(0x7U << 2)) | (5U << 2));
-    sharedHolder.fl = (uint8_t)((sharedHolder.fl & ~(0x7U << 2)) | (6U << 2));
-    sharedHolder.fls[1] = (uint8_t)((sharedHolder.fls[1] & ~(1U << 1)) | (1U << 1));
-    sharedHolders[1].fl = (uint8_t)((sharedHolders[1].fl & ~(1U << 0)) | (1U << 0));
-    local = (uint8_t)((local & ~(1U << 0)) | (1U << 0));
-    local = (uint8_t)((local & ~(0x7U << 1)) | (3U << 1));
-    if (((shared >> 0) & 0x1U) != 1) {
+uint32_t runCrossBitmap(void) {
+    sharedFlag = (uint8_t)((sharedFlag & ~(1U << 0)) | (1U << 0));
+    sharedFlag = (uint8_t)((sharedFlag & ~(0x7U << 2)) | (5U << 2));
+    sharedHolderFlag.fl = (uint8_t)((sharedHolderFlag.fl & ~(0x7U << 2)) | (6U << 2));
+    sharedHolderFlag.fls[1] = (uint8_t)((sharedHolderFlag.fls[1] & ~(1U << 1)) | (1U << 1));
+    sharedHoldersFlag[1].fl = (uint8_t)((sharedHoldersFlag[1].fl & ~(1U << 0)) | (1U << 0));
+    localCrossBitmap = (uint8_t)((localCrossBitmap & ~(1U << 0)) | (1U << 0));
+    localCrossBitmap = (uint8_t)((localCrossBitmap & ~(0x7U << 1)) | (3U << 1));
+    if (((sharedFlag >> 0) & 0x1U) != 1) {
         return 1U;
     }
-    if (((shared >> 2) & 0x7U) != 5) {
+    if (((sharedFlag >> 2) & 0x7U) != 5) {
         return 2U;
     }
-    if (((local >> 0) & 0x1U) != 1) {
+    if (((localCrossBitmap >> 0) & 0x1U) != 1) {
         return 3U;
     }
-    if (((local >> 1) & 0x7U) != 3) {
+    if (((localCrossBitmap >> 1) & 0x7U) != 3) {
         return 4U;
     }
-    if (((sharedHolder.fl >> 2) & 0x7U) != 6) {
+    if (((sharedHolderFlag.fl >> 2) & 0x7U) != 6) {
         return 5U;
     }
-    if (((sharedHolder.fls[1U] >> 1) & 0x1U) != 1) {
+    if (((sharedHolderFlag.fls[1U] >> 1) & 0x1U) != 1) {
         return 6U;
     }
-    if (((sharedHolder.fls[0U] >> 1) & 0x1U) != 0) {
+    if (((sharedHolderFlag.fls[0U] >> 1) & 0x1U) != 0) {
         return 7U;
     }
-    if (((sharedHolders[1U].fl >> 0) & 0x1U) != 1) {
+    if (((sharedHoldersFlag[1U].fl >> 0) & 0x1U) != 1) {
         return 8U;
     }
-    if (((sharedHolders[0U].fl >> 0) & 0x1U) != 0) {
+    if (((sharedHoldersFlag[0U].fl >> 0) & 0x1U) != 0) {
         return 9U;
     }
     return 0U;

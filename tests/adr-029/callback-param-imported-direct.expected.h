@@ -13,10 +13,10 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*onDown_fp)(const Pixel*);
+typedef void (*onDownDeclarations_fp)(const PixelDeclarations*);
 
 /* Function prototypes */
-void Board__listen(onDown_fp handler);
+void BoardParamDirect__listen(onDownDeclarations_fp handler);
 
 #ifdef __cplusplus
 }

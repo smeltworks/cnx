@@ -15,9 +15,9 @@ static_assert(sizeof(double) == 8, "Float bit indexing requires 64-bit double");
 // #1096 and #1760's second review: a constant width folds on every bit
 // writer. It folded only for an integer, so a float's bits at W == 32 were
 // masked with a runtime `1U << 32`, which is undefined.
-extern const uint8_t W = 32U;
+extern const uint8_t WFold = 32U;
 
-int main(void) {
+uint32_t runFold(void) {
     float fx = 1.0;
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
     union { float f; uint32_t u; } __bits_fx;

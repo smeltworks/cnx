@@ -8,26 +8,26 @@
 // silent.
 
 #include "adr-044-relay.cnx"
-u8[BASE + BASE] fileBuf;
-u8[(u16)BASE + (u16)BASE] fileWide;
+u8[BASEValues + BASEValues] fileBufE0910;
+u8[(u16)BASEValues + (u16)BASEValues] fileWideE0910;
 
-void run() {
-    u8[BASE + BASE] localBuf;
-    u8[(u16)BASE + (u16)BASE] localWide;
+void runE0910() {
+    u8[BASEValues + BASEValues] localBuf;
+    u8[(u16)BASEValues + (u16)BASEValues] localWide;
     localBuf[0] <- 1;
     localWide[0] <- 1;
 }
 
-scope Holder {
-    u8[BASE + BASE] memberBuf;
-    u8[(u16)BASE + (u16)BASE] memberWide;
+scope HolderE0910 {
+    u8[BASEValues + BASEValues] memberBuf;
+    u8[(u16)BASEValues + (u16)BASEValues] memberWide;
 
     public void fill() {
-        u8[BASE + BASE] methodBuf;
-        u8[(u16)BASE + (u16)BASE] methodWide;
+        u8[BASEValues + BASEValues] methodBuf;
+        u8[(u16)BASEValues + (u16)BASEValues] methodWide;
         methodBuf[0] <- 1;
         methodWide[0] <- 1;
     }
 }
 
-void main() {}
+void entryE0910() {}

@@ -1,7 +1,7 @@
 // ADR-051: Division by non-zero constant should compile
-u32 TEN <- 10;
+u32 TENConst <- 10;
 
 void testNonZeroConst() {
     // Non-zero const
-    u32 result <- 100 / TEN;
+    u32 result <- 100 / TENConst;
 }

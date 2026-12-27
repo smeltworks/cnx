@@ -2,7 +2,7 @@
 // #1668: a compound assignment in a for header applies its operator exactly
 // as a statement does, but MISRA C:2012 Rule 10.1's check (E0806/E0807) read
 // only the statement form, so `i +<- flag` in a for update compiled.
-void main() {
+void entryBoolFor() {
     bool flag <- true;
     u32 n <- 0;
 

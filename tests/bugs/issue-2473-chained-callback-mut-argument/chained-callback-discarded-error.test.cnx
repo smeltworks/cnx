@@ -6,22 +6,22 @@ u32 ident(u32 v) {
     return v;
 }
 
-struct Ops {
+struct OpsChained {
     ident op;
 }
 
-Ops make() {
-    Ops o <- { op: ident };
+OpsChained makeChained() {
+    OpsChained o <- { op: ident };
     return o;
 }
 
-void main() {
-    make().op(1);
+void entryChained() {
+    makeChained().op(1);
     ident cb <- ident;
     cb(2);
-    Ops o <- make();
+    OpsChained o <- makeChained();
     o.op(3);
-    (void)make().op(4);
+    (void)makeChained().op(4);
     (void)cb(5);
     (void)o.op(6);
     u32 kept <- o.op(7);

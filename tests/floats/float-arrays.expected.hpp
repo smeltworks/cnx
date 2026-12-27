@@ -18,6 +18,7 @@ extern double measurements_f64[5];
 void test_f32_array(void);
 void test_f64_array(void);
 void test_array_init(void);
+void entryArrays(void);
 
 #ifdef __cplusplus
 }

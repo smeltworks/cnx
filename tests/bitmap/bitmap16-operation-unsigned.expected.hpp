@@ -13,14 +13,15 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Half
+/* Bitmap: HalfBitmap16
  *   LOW: bits 0-7 (8 bits)
  *   HIGH: bits 8-15 (8 bits)
  */
-typedef uint16_t Half;
+typedef uint16_t HalfBitmap16;
 
 /* Function prototypes */
-uint16_t atRunTime(const uint16_t value);
+uint16_t atRunTimeBitmap16(const uint16_t value);
+uint32_t runBitmap16(void);
 
 #ifdef __cplusplus
 }

@@ -3,7 +3,7 @@
 // struct does, which is the control.
 #include "c-types.h"
 
-u32 main() {
+u32 entryHeaderScalar() {
     CInt scalar <- { a: 1 };
     CPoint point <- { x: 1 };
     return 0;

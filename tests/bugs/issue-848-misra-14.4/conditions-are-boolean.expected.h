@@ -18,6 +18,7 @@ uint32_t countDownWhile(const uint32_t start);
 uint32_t sumForLoop(const uint32_t limit);
 uint32_t firstMultiple(const uint32_t step);
 bool bothPositive(const int32_t a, const int32_t b);
+uint32_t runConditions(void);
 
 #ifdef __cplusplus
 }

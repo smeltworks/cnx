@@ -43,18 +43,18 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // test-no-warnings
 // Tests: #2332 - a lowered ternary with a u32 arm and an unsuffixed literal arm, standing where nothing gives it a type (a comparison's operand), takes the typed arm's type
-uint32_t calls = 0U;
+uint32_t callsTernaryLiteral = 0U;
 
-uint32_t w(const Named& x) {
+uint32_t wTernaryLiteral(const NamedTernaryLiteral& x) {
     return x.n;
 }
 
-uint32_t bump(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+uint32_t bumpTernaryLiteral(void) {
+    callsTernaryLiteral = cnx_clamp_add_u32(callsTernaryLiteral, 1U);
     return 1U;
 }
 
-int main(void) {
+uint32_t runTernaryLiteral(void) {
     const uint32_t a = 0U;
     const uint32_t c = 1U;
     const char t[9] = "hi";
@@ -65,9 +65,9 @@ int main(void) {
         uint32_t cnx_tmp1;
         if (c == 1) {
             /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-            Named cnx_tmp0 = { .s = { 0 }, .n = bump() };
+            NamedTernaryLiteral cnx_tmp0 = { .s = { 0 }, .n = bumpTernaryLiteral() };
             cnx_string_copy(cnx_tmp0.s, t, 8U);
-            cnx_tmp1 = w(cnx_tmp0);
+            cnx_tmp1 = wTernaryLiteral(cnx_tmp0);
         } else {
             cnx_tmp1 = 0;
         }
@@ -77,7 +77,7 @@ int main(void) {
     if (skipped != false) {
         return 1U;
     }
-    if (calls != 0) {
+    if (callsTernaryLiteral != 0) {
         return 2U;
     }
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
@@ -87,9 +87,9 @@ int main(void) {
         uint32_t cnx_tmp4;
         if (c == 1) {
             /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-            Named cnx_tmp3 = { .s = { 0 }, .n = bump() };
+            NamedTernaryLiteral cnx_tmp3 = { .s = { 0 }, .n = bumpTernaryLiteral() };
             cnx_string_copy(cnx_tmp3.s, t, 8U);
-            cnx_tmp4 = w(cnx_tmp3);
+            cnx_tmp4 = wTernaryLiteral(cnx_tmp3);
         } else {
             cnx_tmp4 = 0;
         }
@@ -99,7 +99,7 @@ int main(void) {
     if (taken != true) {
         return 3U;
     }
-    if (calls != 1) {
+    if (callsTernaryLiteral != 1) {
         return 4U;
     }
     return 0U;

@@ -3,7 +3,7 @@
 // Tests: Callbacks with multiple parameters
 // Validates: two-param and three-param callbacks work correctly
 // Two-parameter callback
-u32 addTwo(u32 a, u32 b) {
+u32 addTwoMulti(u32 a, u32 b) {
     return a + b;
 }
 
@@ -18,7 +18,7 @@ u32 addThree(u32 a, u32 b, u32 c) {
 }
 
 // Mixed type two-parameter callback
-u32 mixedParams(u32 val, bool flag) {
+u32 mixedParamsMulti(u32 val, bool flag) {
     if (flag = true) {
         return val * 2;
     }
@@ -27,7 +27,7 @@ u32 mixedParams(u32 val, bool flag) {
 
 // Structs to hold callbacks
 struct TwoParamHandler {
-    addTwo handler;
+    addTwoMulti handler;
 }
 
 struct ThreeParamHandler {
@@ -35,14 +35,14 @@ struct ThreeParamHandler {
 }
 
 struct MixedHandler {
-    mixedParams handler;
+    mixedParamsMulti handler;
 }
 
-u32 main() {
+u32 runMulti() {
 
     // Test 1: Two-param addition
     mut TwoParamHandler tph;
-    tph.handler <- addTwo;
+    tph.handler <- addTwoMulti;
     mut u32 result <- tph.handler(10, 20);
     if (result != 30) {
         return 1;
@@ -77,7 +77,7 @@ u32 main() {
 
     // Test 6: Mixed types - flag true
     mut MixedHandler mh;
-    mh.handler <- mixedParams;
+    mh.handler <- mixedParamsMulti;
     result <- mh.handler(50, true);
     if (result != 100) {
         return 6;

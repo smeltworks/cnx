@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "call-c-function-void.test.h"
+
 // test-execution
 // test-coverage: 30-call-c-function-void
 // Tests: Calling void C functions and functions with no parameters
@@ -12,7 +14,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-int main(void) {
+uint32_t runCallVoid(void) {
     no_return_no_params();
     set_global_flag(!false);
     bool flag_val = get_global_flag();

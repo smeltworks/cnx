@@ -51,27 +51,27 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 }
 
 // Atomic clamp variables - saturating arithmetic
-volatile uint8_t brightness = 100U;
+volatile uint8_t brightnessClamp = 100U;
 
 volatile uint16_t volume = 500U;
 
-volatile uint32_t counter = 0U;
+volatile uint32_t counterClamp = 0U;
 
 // Signed atomic clamp
-volatile int8_t temperature = 0;
+volatile int8_t temperatureClamp = 0;
 
-volatile int16_t offset = 0;
+volatile int16_t offsetClamp = 0;
 
-volatile int32_t position = 0;
+volatile int32_t positionClamp = 0;
 
 void adjustBrightness(const uint8_t delta) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = delta;
         do {
-            uint8_t __old = __LDREXB(&brightness);
+            uint8_t __old = __LDREXB(&brightnessClamp);
             uint8_t __new = cnx_clamp_add_u8(__old, __operand);
-            if (__STREXB(__new, &brightness) == 0) {
+            if (__STREXB(__new, &brightnessClamp) == 0) {
                 break;
             }
         } while (1);
@@ -83,9 +83,9 @@ void decreaseBrightness(const uint8_t delta) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = delta;
         do {
-            uint8_t __old = __LDREXB(&brightness);
+            uint8_t __old = __LDREXB(&brightnessClamp);
             uint8_t __new = cnx_clamp_sub_u8(__old, __operand);
-            if (__STREXB(__new, &brightness) == 0) {
+            if (__STREXB(__new, &brightnessClamp) == 0) {
                 break;
             }
         } while (1);
@@ -106,14 +106,14 @@ void updateVolume(const uint16_t delta) {
     }
 }
 
-void incrementCounter(void) {
+void incrementCounterClamp(void) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint64_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&counter);
+            uint32_t __old = __LDREXW(&counterClamp);
             uint32_t __new = cnx_clamp_add_u32(__old, __operand);
-            if (__STREXW(__new, &counter) == 0) {
+            if (__STREXW(__new, &counterClamp) == 0) {
                 break;
             }
         } while (1);
@@ -125,20 +125,20 @@ void adjustTemperature(const int8_t delta) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         int32_t __operand = delta;
         do {
-            int8_t __old = (int8_t)__LDREXB((volatile uint8_t *)&temperature);
+            int8_t __old = (int8_t)__LDREXB((volatile uint8_t *)&temperatureClamp);
             int8_t __new = cnx_clamp_add_i8(__old, __operand);
-            if (__STREXB((uint8_t)__new, (volatile uint8_t *)&temperature) == 0) {
+            if (__STREXB((uint8_t)__new, (volatile uint8_t *)&temperatureClamp) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-int main(void) {
+void entryClamp(void) {
     adjustBrightness(50U);
     decreaseBrightness(200U);
     updateVolume(1000U);
-    incrementCounter();
+    incrementCounterClamp();
     adjustTemperature(100);
     adjustTemperature(-100);
 }

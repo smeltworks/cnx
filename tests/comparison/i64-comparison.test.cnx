@@ -1,7 +1,7 @@
 // test-execution
 // Test i64 comparison operations
 // Coverage: Section 3.1-3.6 for i64 type
-u32 main() {
+u32 runI64Comparison() {
     i64 a <- 5000000000;
     i64 b <- 3000000000;
     i64 c <- 5000000000; // Equal to a

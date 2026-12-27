@@ -14,11 +14,11 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EColor__RED = 0,
-    EColor__GREEN = 1,
-    EColor__BLUE = 2,
-    EColor__COUNT = 3
-} EColor;
+    EColorEnumSubscript__RED = 0,
+    EColorEnumSubscript__GREEN = 1,
+    EColorEnumSubscript__BLUE = 2,
+    EColorEnumSubscript__COUNT = 3
+} EColorEnumSubscript;
 
 /* Struct definitions */
 typedef struct TValue {
@@ -26,11 +26,12 @@ typedef struct TValue {
 } TValue;
 
 /* External variables */
-extern TValue values[4];
+extern TValue valuesEnumSubscript[4];
 
 /* Function prototypes */
-uint32_t Test__getValue(const EColor color);
-void Test__setValue(const EColor color, const uint32_t val);
+uint32_t TestEnumSubscript__getValue(const EColorEnumSubscript color);
+void TestEnumSubscript__setValue(const EColorEnumSubscript color, const uint32_t val);
+uint32_t runEnumSubscript(void);
 
 #ifdef __cplusplus
 }

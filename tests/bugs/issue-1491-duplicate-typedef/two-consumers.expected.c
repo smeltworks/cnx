@@ -45,7 +45,7 @@
 // linked -- the harness linked a fixture's DIRECT includes only, so a symbol
 // reached through the consumers had nothing defining it at link time. That was
 // a workaround for #1508, recorded as one in this comment; the harness now
-// links the transitive closure and the redundant include is gone. `sharedWork`
+// links the transitive closure and the redundant include is gone. `sharedWorkDup`
 // still reaches this file through both consumers, which is the shape the
 // duplicate-typedef decision is actually about.
 #include "consumer-a.h"
@@ -68,25 +68,25 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // Public, so this file gets a header and the ownership decision is reachable.
 
-typedef uint32_t (*sharedWork_fp)(void);
+typedef uint32_t (*sharedWorkDup_fp)(void);
 
 uint32_t combined(void) {
-    return cnx_clamp_add_u32(useA(), useB());
+    return cnx_clamp_add_u32(useAConsumer(), useBB());
 }
 
-int main(void) {
-    const uint32_t a = useA();
+uint32_t runTwo(void) {
+    const uint32_t a = useAConsumer();
     if (a != 3) {
         return 1U;
     }
-    const uint32_t b = useB();
+    const uint32_t b = useBB();
     if (b != 3) {
         return 2U;
     }
     if (a != b) {
         return 3U;
     }
-    const sharedWork_fp viaMain = sharedWork;
+    const sharedWorkDup_fp viaMain = sharedWorkDup;
     const uint32_t m = viaMain();
     if (m != 3) {
         return 4U;

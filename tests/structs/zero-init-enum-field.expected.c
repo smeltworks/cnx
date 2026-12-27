@@ -14,13 +14,13 @@
 // default: the snapshots assert the initializer each declaration gets.
 // Each struct is `mut`: a read-only struct is given every field where it
 // is declared (E0966), and that declaration would assert nothing here.
-TInput TInput_init(void) {
-    TInput value = { .assignedValue = EValueId__VALUE_A };
+TInputZero TInputZero_init(void) {
+    TInputZero value = { .assignedValue = EValueIdZero__VALUE_A };
     return value;
 }
 
 // No initializer -> generator emits the zero initializer for the struct.
-TInput input = { .assignedValue = EValueId__VALUE_A };
+TInputZero inputZero = { .assignedValue = EValueIdZero__VALUE_A };
 
 // Array of enum-first structs: same zero-init path, same C++ {0} bug.
-TInput inputs[2] = { { .assignedValue = EValueId__VALUE_A }, { .assignedValue = EValueId__VALUE_A } };
+TInputZero inputsZero[2] = { { .assignedValue = EValueIdZero__VALUE_A }, { .assignedValue = EValueIdZero__VALUE_A } };

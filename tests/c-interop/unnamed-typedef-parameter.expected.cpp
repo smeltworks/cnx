@@ -11,21 +11,21 @@
 // a parenthesized declarator naming `uint8_t`, which lost the function, and
 // each call was E0422.
 // ADR-010: Unified ANTLR parsing for C interoperability
-#include "unnamed-typedef-parameter.h"
+#include "../../../../../tests/c-interop/unnamed-typedef-parameter.h"
 
 #include <stdint.h>
 
 // `int32_t (read_value(void));` declares the function `read_value`, and
 // `extern int32_t (current_level);` the variable `current_level`
-int32_t sample(void) {
+int32_t sampleUnnamedTypedef(void) {
     return read_value();
 }
 
-int32_t level(void) {
+int32_t levelUnnamedTypedef(void) {
     return current_level;
 }
 
-uint8_t run(void) {
+uint8_t runUnnamedTypedef(void) {
     const uint8_t scaled = scale(4U);
     reset(5);
     return scaleNamed(scaled);

@@ -13,14 +13,17 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointSelf {
     int32_t x;
     int32_t y;
-} Point;
+} PointSelf;
 
 /* External variables */
-extern const Point ORIGIN;
-extern const Point UNIT;
+extern const PointSelf ORIGINSelf;
+extern const PointSelf UNITSelf;
+
+/* Function prototypes */
+uint32_t runSelf(void);
 
 #ifdef __cplusplus
 }

@@ -8,12 +8,12 @@
 // test-cpp-only
 // #1760 review: the C++ twin of declared-pointer-field-element. A member
 // declared as a pointer is one, so its subscript is an element, not a bit.
-#include "declared_ops_cpp.hpp"
+#include "../../../../../../tests/bugs/issue-1668-foreign-operands/declared_ops_cpp.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-void read(void) {
+void readMemberElement(void) {
     const uint8_t v = cops.buf[2U];
     const uint8_t e = cops.arr[2U];
     const bool b = ((((cops.flags >> 2U) & 0x1U)) != 0U);

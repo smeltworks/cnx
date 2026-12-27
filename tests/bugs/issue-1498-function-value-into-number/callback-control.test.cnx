@@ -3,7 +3,7 @@
 // accepted and compiles -- a local initialized from it, an assignment, an
 // argument and a struct field -- and each holds the function. A rule that
 // rejected every function value would fail here.
-u32 localHelper() {
+u32 localHelperCallbackControl() {
     return 7;
 }
 
@@ -11,16 +11,16 @@ u32 otherHelper() {
     return 11;
 }
 
-struct Holder {
-    localHelper handler;
+struct HolderCallbackControl {
+    localHelperCallbackControl handler;
 }
 
-u32 callThrough(localHelper given) {
+u32 callThroughCallbackControl(localHelperCallbackControl given) {
     return given();
 }
 
-u32 main() {
-    mut localHelper chosen <- localHelper;
+u32 runCallbackControl() {
+    mut localHelperCallbackControl chosen <- localHelperCallbackControl;
     u32 first <- chosen();
     if (first != 7) {
         return 1;
@@ -30,11 +30,11 @@ u32 main() {
     if (second != 11) {
         return 2;
     }
-    u32 through <- callThrough(localHelper);
+    u32 through <- callThroughCallbackControl(localHelperCallbackControl);
     if (through != 7) {
         return 3;
     }
-    Holder holder <- { handler: otherHelper };
+    HolderCallbackControl holder <- { handler: otherHelper };
     u32 held <- holder.handler();
     if (held != 11) {
         return 4;

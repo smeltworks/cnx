@@ -13,7 +13,7 @@ u32 readU32(u32[4] arr, u32 index) {
 }
 
 // Modify array element with compound assignment
-void incrementU32(mut u32[4] arr, u32 index) {
+void incrementU32U32(mut u32[4] arr, u32 index) {
     arr[index] +<- 1;
 }
 
@@ -22,7 +22,7 @@ void copyU32(u32[4] src, mut u32[4] dst, u32 index) {
     dst[index] <- src[index];
 }
 
-u32 main() {
+u32 runU32() {
     // Test sized parameter write
     mut u32[4] buffer;
     buffer[0] <- 0;
@@ -58,13 +58,13 @@ u32 main() {
 
     // Test compound assignment through parameter
     buffer[2] <- 50;
-    incrementU32(buffer, 2);
+    incrementU32U32(buffer, 2);
     if (buffer[2] != 51) {
         return 6;
     }
 
-    incrementU32(buffer, 2);
-    incrementU32(buffer, 2);
+    incrementU32U32(buffer, 2);
+    incrementU32U32(buffer, 2);
     if (buffer[2] != 53) {
         return 7;
     }

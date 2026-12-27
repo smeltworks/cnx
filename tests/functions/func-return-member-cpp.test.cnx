@@ -8,14 +8,14 @@
 #include "func-return-member-cpp.h"
 
 // Global config for the getter to return
-mut DeviceConfig globalConfig;
+mut DeviceConfig globalConfigFunc;
 
 // Function that returns a struct by value
 DeviceConfig getConfig() {
-    return globalConfig;
+    return globalConfigFunc;
 }
 
-u32 process(u32 crc, u8 byte) {
+u32 processFunc(u32 crc, u8 byte) {
     return crc ^ byte;
 }
 
@@ -23,21 +23,21 @@ u32 testFuncReturnMember() {
     mut u32 crc <- 0;
 
     // Initialize global config
-    globalConfig.enabled <- true;
-    globalConfig.mode <- MODE_AUTO;
-    globalConfig.value <- 42;
+    globalConfigFunc.enabled <- true;
+    globalConfigFunc.mode <- MODE_AUTO;
+    globalConfigFunc.value <- 42;
 
     // A bool or enum member of a returned struct is cast as written (ADR-024
     // forbids the implicit category change, #2372) and passed as a temp,
     // NOT as &getConfig().enabled, which gives bool* instead of uint8_t*
-    crc <- process(crc, (u8)getConfig().enabled); // bool -> u8
-    crc <- process(crc, (u8)getConfig().mode); // EMode -> u8
-    crc <- process(crc, getConfig().value); // u8 -> u8
+    crc <- processFunc(crc, (u8)getConfig().enabled); // bool -> u8
+    crc <- processFunc(crc, (u8)getConfig().mode); // EMode -> u8
+    crc <- processFunc(crc, getConfig().value); // u8 -> u8
 
     return crc;
 }
 
-u32 main() {
+u32 runFunc() {
     // Expected: 0 ^ 1 ^ 2 ^ 42 = 41
     u32 result <- testFuncReturnMember();
     if (result != 41) {

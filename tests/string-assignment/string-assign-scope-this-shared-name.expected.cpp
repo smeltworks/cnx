@@ -38,7 +38,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // neither scope bare; the bare name still RESOLVES, through the symbol-table
 // fallback `getVariableTypeInfo` falls back to, and that fallback answers with
 // whichever `message` it finds. Replacing the qualified key with the bare one
-// therefore does not fail -- it silently sizes `Narrow`'s copy from `Wide`'s
+// therefore does not fail -- it silently sizes `NarrowSharedName`'s copy from `WideSharedName`'s
 // capacity:
 //
 //     (void) strncpy(Narrow__message, "narrow", 64); Narrow__message[64] = '\0';
@@ -52,18 +52,18 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // `Unique.banner` is the negative control: a scope member whose name no other
 // scope shares. A change that stopped qualifying, or one that over-qualified
 // into a key nothing holds, has to keep this one working too.
-/* Scope: Wide */
-char Wide__message[65] = "";
+/* Scope: WideSharedName */
+char WideSharedName__message[65] = "";
 
-void Wide__set(void) {
-    cnx_string_copy(Wide__message, "wide", 64U);
+void WideSharedName__set(void) {
+    cnx_string_copy(WideSharedName__message, "wide", 64U);
 }
 
-/* Scope: Narrow */
-char Narrow__message[9] = "";
+/* Scope: NarrowSharedName */
+char NarrowSharedName__message[9] = "";
 
-void Narrow__set(void) {
-    cnx_string_copy(Narrow__message, "narrow", 8U);
+void NarrowSharedName__set(void) {
+    cnx_string_copy(NarrowSharedName__message, "narrow", 8U);
 }
 
 /* Scope: Unique */
@@ -73,16 +73,16 @@ void Unique__set(void) {
     cnx_string_copy(Unique__banner, "unique", 16U);
 }
 
-int main(void) {
-    Wide__set();
-    if ((uint32_t) strlen(Wide__message) != 4) {
+uint32_t runSharedName(void) {
+    WideSharedName__set();
+    if ((uint32_t) strlen(WideSharedName__message) != 4) {
         return 1U;
     }
-    Narrow__set();
-    if ((uint32_t) strlen(Narrow__message) != 6) {
+    NarrowSharedName__set();
+    if ((uint32_t) strlen(NarrowSharedName__message) != 6) {
         return 2U;
     }
-    if ((uint32_t) strlen(Wide__message) != 4) {
+    if ((uint32_t) strlen(WideSharedName__message) != 4) {
         return 3U;
     }
     Unique__set();

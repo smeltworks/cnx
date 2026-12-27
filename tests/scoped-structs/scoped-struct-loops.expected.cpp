@@ -34,91 +34,91 @@ static inline uint8_t cnx_clamp_mul_u8(uint8_t a, uint32_t b) {
 
 // test-execution
 // Tests: Scoped structs in loops - reading and writing in for/while loops
-/* Scope: Sensor */
-Sensor__Reading Sensor__buffer[4] = {{ .value = 0U, .channel = 0U }, { .value = 0U, .channel = 0U }, { .value = 0U, .channel = 0U }, { .value = 0U, .channel = 0U }};
-uint8_t Sensor__count = 0U;
+/* Scope: SensorLoops */
+SensorLoops__Reading SensorLoops__buffer[4] = {{ .value = 0U, .channel = 0U }, { .value = 0U, .channel = 0U }, { .value = 0U, .channel = 0U }, { .value = 0U, .channel = 0U }};
+uint8_t SensorLoops__count = 0U;
 
-void Sensor__addReading(const uint16_t val, const uint8_t ch) {
-    if (Sensor__count < 4) {
-        Sensor__buffer[Sensor__count].value = val;
-        Sensor__buffer[Sensor__count].channel = ch;
-        Sensor__count = cnx_clamp_add_u8(Sensor__count, 1U);
+void SensorLoops__addReading(const uint16_t val, const uint8_t ch) {
+    if (SensorLoops__count < 4) {
+        SensorLoops__buffer[SensorLoops__count].value = val;
+        SensorLoops__buffer[SensorLoops__count].channel = ch;
+        SensorLoops__count = cnx_clamp_add_u8(SensorLoops__count, 1U);
     }
 }
 
-uint16_t Sensor__sumValues(void) {
+uint16_t SensorLoops__sumValues(void) {
     uint16_t total = 0U;
     uint8_t i = 0U;
-    while (i < Sensor__count) {
-        total = cnx_clamp_add_u16(total, Sensor__buffer[i].value);
+    while (i < SensorLoops__count) {
+        total = cnx_clamp_add_u16(total, SensorLoops__buffer[i].value);
         i = cnx_clamp_add_u8(i, 1U);
     }
     return total;
 }
 
-void Sensor__clear(void) {
+void SensorLoops__clear(void) {
     uint8_t i = 0U;
     while (i < 4) {
-        Sensor__buffer[i].value = 0U;
-        Sensor__buffer[i].channel = 0U;
+        SensorLoops__buffer[i].value = 0U;
+        SensorLoops__buffer[i].channel = 0U;
         i = cnx_clamp_add_u8(i, 1U);
     }
-    Sensor__count = 0U;
+    SensorLoops__count = 0U;
 }
 
-int main(void) {
-    if (Sensor__count != 0) {
+uint32_t runLoops(void) {
+    if (SensorLoops__count != 0) {
         return 1U;
     }
     uint8_t i = 0U;
     while (i < 3) {
         const uint16_t val = static_cast<uint16_t>((cnx_clamp_add_u8(100U, cnx_clamp_mul_u8(i, 10U))));
-        Sensor__addReading(val, i);
+        SensorLoops__addReading(val, i);
         i = cnx_clamp_add_u8(i, 1U);
     }
-    if (Sensor__count != 3) {
+    if (SensorLoops__count != 3) {
         return 2U;
     }
-    if (Sensor__buffer[0U].value != 100) {
+    if (SensorLoops__buffer[0U].value != 100) {
         return 3U;
     }
-    if (Sensor__buffer[0U].channel != 0) {
+    if (SensorLoops__buffer[0U].channel != 0) {
         return 4U;
     }
-    if (Sensor__buffer[1U].value != 110) {
+    if (SensorLoops__buffer[1U].value != 110) {
         return 5U;
     }
-    if (Sensor__buffer[1U].channel != 1) {
+    if (SensorLoops__buffer[1U].channel != 1) {
         return 6U;
     }
-    if (Sensor__buffer[2U].value != 120) {
+    if (SensorLoops__buffer[2U].value != 120) {
         return 7U;
     }
-    if (Sensor__buffer[2U].channel != 2) {
+    if (SensorLoops__buffer[2U].channel != 2) {
         return 8U;
     }
-    const uint16_t sum = Sensor__sumValues();
+    const uint16_t sum = SensorLoops__sumValues();
     if (sum != 330) {
         return 9U;
     }
-    Sensor__clear();
-    if (Sensor__count != 0) {
+    SensorLoops__clear();
+    if (SensorLoops__count != 0) {
         return 10U;
     }
-    if (Sensor__buffer[0U].value != 0) {
+    if (SensorLoops__buffer[0U].value != 0) {
         return 11U;
     }
     i = 0U;
     while (i < 2) {
-        Sensor__buffer[i].value = static_cast<uint16_t>((cnx_clamp_add_u8(200U, i)));
-        Sensor__buffer[i].channel = i;
+        SensorLoops__buffer[i].value = static_cast<uint16_t>((cnx_clamp_add_u8(200U, i)));
+        SensorLoops__buffer[i].channel = i;
         i = cnx_clamp_add_u8(i, 1U);
     }
-    Sensor__count = 2U;
-    if (Sensor__buffer[0U].value != 200) {
+    SensorLoops__count = 2U;
+    if (SensorLoops__buffer[0U].value != 200) {
         return 12U;
     }
-    if (Sensor__buffer[1U].value != 201) {
+    if (SensorLoops__buffer[1U].value != 201) {
         return 13U;
     }
     return 0U;

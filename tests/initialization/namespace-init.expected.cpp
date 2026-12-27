@@ -21,21 +21,21 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 }
 
 // Test: Initialization tracking with scopes (ADR-016)
-extern const uint8_t globalCount = 0;
+extern const uint8_t globalCountNamespace = 0;
 
 // Global - uninitialized
-/* Scope: Counter */
-static uint8_t Counter__count = 0;
+/* Scope: CounterNamespace */
+static uint8_t CounterNamespace__count = 0;
 
-void Counter__init(void) {
-    Counter__count = 0U;
+void CounterNamespace__init(void) {
+    CounterNamespace__count = 0U;
 }
 
-void Counter__increment(void) {
-    Counter__count = cnx_clamp_add_u8(Counter__count, 1U);
+void CounterNamespace__increment(void) {
+    CounterNamespace__count = cnx_clamp_add_u8(CounterNamespace__count, 1U);
 }
 
-int main(void) {
-    Counter__init();
-    Counter__increment();
+void entryNamespace(void) {
+    CounterNamespace__init();
+    CounterNamespace__increment();
 }

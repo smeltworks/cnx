@@ -9,7 +9,7 @@
 #pragma target host
 #include "wide.h"
 
-struct Sample {
+struct SamplePositions {
     f32 v;
 }
 
@@ -25,7 +25,7 @@ f32 narrowings(f64 m) {
     mut f32 compound <- 1.0;
     compound *<- m;
     f32 argument <- takesFloat(m);
-    Sample s <- { v: m };
+    SamplePositions s <- { v: m };
     f32[2] elements <- [m, m];
     f32 suffixed <- 2.5f64;
     f32 headerVariable <- sensorGain;
@@ -33,7 +33,7 @@ f32 narrowings(f64 m) {
     return m;
 }
 
-f64 controls(f64 m, f32 f32Value) {
+f64 controlsPositions(f64 m, f32 f32Value) {
     f32 cast <- (f32)m;
     f32 literal <- 2.5;
     f64 widened <- f32Value;

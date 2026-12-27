@@ -5,7 +5,7 @@
 // value. REAL is named only there, so nothing in the C reads it and it is
 // not declared (#1791). KEEP is also read at runtime: its declaration stays.
 
-u8 main() {
+u32 runLocalConst() {
     u8 REAL <- 1;
     u8 s <- 1;
     mut u8 r <- 0;

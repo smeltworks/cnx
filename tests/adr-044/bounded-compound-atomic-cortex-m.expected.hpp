@@ -14,12 +14,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint8_t ticks;
-extern volatile uint8_t level;
-extern volatile uint8_t circle;
+extern volatile uint8_t ticksCortex;
+extern volatile uint8_t levelCortex;
+extern volatile uint8_t circleCortex;
 
 /* Function prototypes */
-void step(const uint8_t big, const bool on);
+void stepCortex(const uint8_t big, const bool on);
 
 #ifdef __cplusplus
 }

@@ -1,27 +1,27 @@
 // test-execution
 // #1666: a local that shadows a global does not change the global's type.
-// `first()`'s `u8 x` overwrote the flat type registry's `x`, so
-// `x.type_bit_length` in `second()` -- the global `u32 x` -- emitted 8. The local
+// `firstFunctions()`'s `u8 xFunctions` overwrote the flat type registry's `xFunctions`, so
+// `xFunctions.type_bit_length` in `secondFunctions()` -- the global `u32 xFunctions` -- emitted 8. The local
 // is still emitted as `first__x`.
-u32 x <- 0;
+u32 xFunctions <- 0;
 
-u32 first() {
-    u8 x <- 1;
-    u32 v <- x;
+u32 firstFunctions() {
+    u8 xFunctions <- 1;
+    u32 v <- xFunctions;
     return v;
 }
 
-u32 second() {
-    u32 n <- x.type_bit_length;
+u32 secondFunctions() {
+    u32 n <- xFunctions.type_bit_length;
     return n;
 }
 
-u32 main() {
-    u32 local <- first();
+u32 runFunctions() {
+    u32 local <- firstFunctions();
     if (local != 1) {
         return 1;
     }
-    u32 width <- second();
+    u32 width <- secondFunctions();
     if (width != 32) {
         return 2;
     }

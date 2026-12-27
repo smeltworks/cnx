@@ -1,16 +1,16 @@
 // test-error
 // #1981: a cycle through another struct needs one of the two to be named
 // before its definition, so it is E0426 at that use (ADR-030, ADR-032).
-struct A {
+struct AMutu {
     u32 x;
-    B b;
+    BMutu b;
 }
 
-struct B {
+struct BMutu {
     u32 y;
-    A a;
+    AMutu a;
 }
 
-u32 main() {
+u32 entryMutu() {
     return 0;
 }

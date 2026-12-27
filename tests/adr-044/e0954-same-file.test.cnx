@@ -10,17 +10,17 @@
 // NEGATIVE CONTROLS stay silent: bounds inside the type, a bound folded from
 // a constant, a signed range, and `low` equal to `high`.
 
-u8 COUNT <- 20;
+u8 COUNTE0954 <- 20;
 
-mut clamp(0, COUNT - 1) u8 channel <- 0;
+mut clamp(0, COUNTE0954 - 1) u8 channelE0954 <- 0;
 mut clamp(10, 5) u8 backwards <- 7;
 mut clamp(0, 300) u8 tooWide <- 0;
 mut clamp(0, 255) u8 sameAsBare <- 0;
 mut wrap(-128, 127) i8 signedLimits <- 0;
 mut wrap(-100, 100) i8 signedFits <- 0;
-mut clamp(5, 5) u8 single <- 5;
+mut clamp(5, 5) u8 singleE0954 <- 5;
 
-wrap(0, 65535) u16 widen(clamp(1, 9) u8 step, clamp(2, 1) u8 flipped) {
+wrap(0, 65535) u16 widenE0954(clamp(1, 9) u8 step, clamp(2, 1) u8 flipped) {
     clamp(1, 1000) u16 local <- 1;
     u8 cast <- (clamp(0, 0x1FF) u8)step;
     return local + cast + flipped;
@@ -36,7 +36,7 @@ scope Mixer {
     }
 }
 
-void run() {
+void runE0954() {
     for (mut wrap(1, 0) u8 i <- 0; i < 3; i +<- 1) {
         Mixer.set(i);
     }
@@ -47,10 +47,10 @@ struct Channel {
     clamp(0, 50) u8 fine;
 }
 
-mut wrap(0, 300) u8[4] digits <- [0*];
+mut wrap(0, 300) u8[4] digitsE0954 <- [0*];
 mut wrap(0, 9) u8[4] okDigits <- [0*];
 
-scope Dial {
+scope DialE0954 {
     wrap(9, 1) u8 read() {
         return 1;
     }

@@ -4,7 +4,7 @@
 
 #include "device-events.hpp"
 
-u32 main() {
+u32 entryCppHeader() {
     plain_event <- plain_other;
     device.reset <- plain_event;
     device.Speed.SLOW <- device.Speed.FAST;

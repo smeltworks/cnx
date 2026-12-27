@@ -7,18 +7,18 @@
 
 // test-adr: 030
 // NEGATIVE CONTROL for issue #1312 — this file must stay SILENT.
-// `Depth` is two include-hops away (this -> mid-layer -> deep-enum), which is
+// `DepthDeep` is two include-hops away (this -> mid-layer -> deep-enum), which is
 // a genuine visibility path, unlike the sibling case. A fix that rejects an
 // undefined type must not reject this one; if this fixture starts producing a
 // diagnostic, the fix is over-firing and the type rule has become useless.
-#include <mid-layer.h>
+#include <bugs/issue-1312-undefined-type-position/mid-layer.h>
 
 #include <stdint.h>
 
-const Depth reachedThroughChain = Depth__DEPTH_A;
+const DepthDeep reachedThroughChain = DepthDeep__DEPTH_A;
 
-int main(void) {
-    if (reachedThroughChain != Depth__DEPTH_A) {
+uint32_t entryResolves(void) {
+    if (reachedThroughChain != DepthDeep__DEPTH_A) {
         return 1U;
     }
     return 0U;

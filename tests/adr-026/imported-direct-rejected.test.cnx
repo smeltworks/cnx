@@ -7,16 +7,16 @@
 #include "adr-026-limits.cnx"
 
 // NEGATIVE CONTROL -- the structured form ADR-026 asks for.
-void structured() {
+void structuredDirect() {
     u32 i <- 0;
     while (i < 10 && i != 5) {
         i +<- 1;
     }
 }
 
-u32 earlyExit <- break;
+u32 earlyExitDirect <- break;
 
-void demo() {
+void demoDirect() {
     for (u32 i <- 0; i < 10; i +<- 1) {
         if (i = 5) {
             continue;
@@ -24,13 +24,13 @@ void demo() {
     }
 }
 
-void header() {
+void headerDirect() {
     for (u32 i <- continue; i < 10; i +<- 1) {
         u32 v <- i;
     }
 }
 
-scope Worker {
+scope WorkerDirect {
     u32 skipped <- continue;
 
     public void run() {

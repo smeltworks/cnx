@@ -13,14 +13,15 @@ extern "C" {
 #endif
 
 /* External variables */
-extern char s[9];
-extern char b[9];
-extern char c[9];
-extern const char t[9];
-extern uint32_t calls;
+extern char sOverlap[9];
+extern char bOverlap[9];
+extern char cOverlap[9];
+extern const char tOverlap[9];
+extern uint32_t callsOverlap;
 
 /* Function prototypes */
 uint32_t nextStart(void);
+uint32_t runOverlap(void);
 
 #ifdef __cplusplus
 }

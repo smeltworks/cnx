@@ -9,7 +9,7 @@
 // bare, as ADR-057 resolves them.
 #include "stdlib-through-header-outer.h"
 
-i32 main() {
+u32 runStdlib() {
     i32 magnitude <- abs(-3);
     if (magnitude != 3) {
         return 1;

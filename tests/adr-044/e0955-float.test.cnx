@@ -7,23 +7,23 @@
 //
 // NEGATIVE CONTROLS stay silent: the same places with an integer type.
 
-mut clamp f32 level <- 0.0;
-mut clamp u16 counts <- 0;
+mut clamp f32 levelFloat <- 0.0;
+mut clamp u16 countsFloat <- 0;
 
-struct Sample {
+struct SampleFloat {
     wrap f64 value;
     wrap u32 tick;
 }
 
-clamp f32 gain() {
+clamp f32 gainFloat() {
     return 1.5;
 }
 
-clamp i32 offset() {
+clamp i32 offsetFloat() {
     return 1;
 }
 
-void main() {
+void entryFloat() {
     f32 raw <- 2.5;
     u32 wide <- 70000;
     mut wrap f64 ratio <- 0.0;

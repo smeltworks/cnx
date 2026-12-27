@@ -14,12 +14,15 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t HEX_SIZE;
-extern const uint8_t BIN_SIZE;
+extern const uint8_t HEX_SIZEEdgeCases;
+extern const uint8_t BIN_SIZEEdgeCases;
 extern const bool hex_arr[16];
 extern const int16_t bin_arr[10];
-extern const uint8_t BUFFER_SIZE;
-extern uint8_t Device__buffer[8];
+extern const uint8_t BUFFER_SIZEEdgeCases;
+extern uint8_t DeviceEdgeCases__buffer[8];
+
+/* Function prototypes */
+void entryEdgeCases(void);
 
 #ifdef __cplusplus
 }

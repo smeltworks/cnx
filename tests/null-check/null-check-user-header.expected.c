@@ -9,36 +9,36 @@
 // Tests: ADR-046 null check on a pointer from a user C header that does not define NULL (#1610)
 // An uninitialized cstring is a pointer at every declaration site, so its zero
 // is the null pointer (MISRA C:2012 Rule 11.9), not ADR-015's brace zero.
-#include "user-api-no-stddef.h"
+#include "../../../../../tests/null-check/user-api-no-stddef.h"
 
 #include <stdint.h>
 #include <stddef.h>
 
-uint8_t witness = 0U;
+uint8_t witnessUser = 0U;
 
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
 const char* gname = NULL;
 
-/* Scope: Board */
+/* Scope: BoardUser */
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-static const char* Board__label = NULL;
+static const char* BoardUser__label = NULL;
 
-void Board__load(void) {
-    Board__label = user_device_name();
+void BoardUser__load(void) {
+    BoardUser__label = user_device_name();
 }
 
-int main(void) {
+uint32_t entryUser(void) {
     const char* c_name = user_device_name();
     if (c_name != NULL) {
-        witness = 1U;
+        witnessUser = 1U;
     }
     gname = user_device_name();
-    Board__load();
+    BoardUser__load();
     /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
     const char* c_local = NULL;
     c_local = user_device_name();
     if (c_local != NULL) {
-        witness = 2U;
+        witnessUser = 2U;
     }
     return 0U;
 }

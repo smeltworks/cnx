@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "mock_can.h"
+#include "../../../../../tests/c-interop/mock_can.h"
 
 #ifdef __cplusplus
 extern "C" {

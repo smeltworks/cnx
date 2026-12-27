@@ -2,99 +2,99 @@
 // Tests: multi-dimensional i64 arrays (2D and 3D)
 // Validates array indexing, length properties, and nested iteration
 // Typical use case: timestamps, large counters, high-precision measurements
-mut i64[4][8] matrix2d;
+mut i64[4][8] matrix2dI64Multi;
 
-mut i64[2][3][4] cube3d <- [[[0*]*]*];
+mut i64[2][3][4] cube3dI64Multi <- [[[0*]*]*];
 
-u32 main() {
+u32 runI64Multi() {
     // 2D array: Write operations with large positive and negative values
-    matrix2d[0][0] <- -9000000000000000000;
-    matrix2d[0][7] <- 9000000000000000000;
-    matrix2d[1][3] <- -5000000000000;
-    matrix2d[3][7] <- 5000000000000;
+    matrix2dI64Multi[0][0] <- -9000000000000000000;
+    matrix2dI64Multi[0][7] <- 9000000000000000000;
+    matrix2dI64Multi[1][3] <- -5000000000000;
+    matrix2dI64Multi[3][7] <- 5000000000000;
 
     // 2D array: Read and verify
-    if (matrix2d[0][0] != -9000000000000000000) {
+    if (matrix2dI64Multi[0][0] != -9000000000000000000) {
         return 1;
     }
-    if (matrix2d[0][7] != 9000000000000000000) {
+    if (matrix2dI64Multi[0][7] != 9000000000000000000) {
         return 2;
     }
-    if (matrix2d[1][3] != -5000000000000) {
+    if (matrix2dI64Multi[1][3] != -5000000000000) {
         return 3;
     }
-    if (matrix2d[3][7] != 5000000000000) {
+    if (matrix2dI64Multi[3][7] != 5000000000000) {
         return 4;
     }
 
     // 3D array: Write operations
-    cube3d[0][0][0] <- -1000000000000;
-    cube3d[0][0][3] <- -100000000000;
-    cube3d[0][2][3] <- 0;
-    cube3d[1][0][0] <- 100000000000;
-    cube3d[1][2][3] <- 8888888888888;
+    cube3dI64Multi[0][0][0] <- -1000000000000;
+    cube3dI64Multi[0][0][3] <- -100000000000;
+    cube3dI64Multi[0][2][3] <- 0;
+    cube3dI64Multi[1][0][0] <- 100000000000;
+    cube3dI64Multi[1][2][3] <- 8888888888888;
 
     // 3D array: Read and verify
-    if (cube3d[0][0][0] != -1000000000000) {
+    if (cube3dI64Multi[0][0][0] != -1000000000000) {
         return 5;
     }
-    if (cube3d[0][0][3] != -100000000000) {
+    if (cube3dI64Multi[0][0][3] != -100000000000) {
         return 6;
     }
-    if (cube3d[0][2][3] != 0) {
+    if (cube3dI64Multi[0][2][3] != 0) {
         return 7;
     }
-    if (cube3d[1][0][0] != 100000000000) {
+    if (cube3dI64Multi[1][0][0] != 100000000000) {
         return 8;
     }
-    if (cube3d[1][2][3] != 8888888888888) {
+    if (cube3dI64Multi[1][2][3] != 8888888888888) {
         return 9;
     }
 
     // Test .length property at each dimension
     // 2D array dimensions
-    if (matrix2d.type_element_count != 4) {
+    if (matrix2dI64Multi.type_element_count != 4) {
         return 10; // First dimension
     }
-    if (matrix2d[0].type_element_count != 8) {
+    if (matrix2dI64Multi[0].type_element_count != 8) {
         return 11; // Second dimension
     }
-    if (matrix2d[0][0].type_bit_length != 64) {
+    if (matrix2dI64Multi[0][0].type_bit_length != 64) {
         return 12; // Element bit width
     }
 
     // 3D array dimensions
-    if (cube3d.type_element_count != 2) {
+    if (cube3dI64Multi.type_element_count != 2) {
         return 13; // First dimension
     }
-    if (cube3d[0].type_element_count != 3) {
+    if (cube3dI64Multi[0].type_element_count != 3) {
         return 14; // Second dimension
     }
-    if (cube3d[0][0].type_element_count != 4) {
+    if (cube3dI64Multi[0][0].type_element_count != 4) {
         return 15; // Third dimension
     }
-    if (cube3d[0][0][0].type_bit_length != 64) {
+    if (cube3dI64Multi[0][0][0].type_bit_length != 64) {
         return 16; // Element bit width
     }
 
     // Nested loop iteration - populate 2D array
     for (mut u32 i <- 0; i < 4; i +<- 1) {
         for (mut u32 j <- 0; j < 8; j +<- 1) {
-            matrix2d[i][j] <- (i64)(i * 100 + j);
+            matrix2dI64Multi[i][j] <- (i64)(i * 100 + j);
         }
     }
 
     // Verify populated values
-    if (matrix2d[0][0] != 0) {
+    if (matrix2dI64Multi[0][0] != 0) {
         return 17;
     }
-    if (matrix2d[0][7] != 7) {
+    if (matrix2dI64Multi[0][7] != 7) {
         return 18;
     }
-    if (matrix2d[1][3] != 103) {
+    if (matrix2dI64Multi[1][3] != 103) {
         return 19;
     }
-    if (matrix2d[3][7] != 307) {
+    if (matrix2dI64Multi[3][7] != 307) {
         return 20;
     }
 
@@ -103,8 +103,8 @@ u32 main() {
     for (mut u32 i <- 0; i < 2; i +<- 1) {
         for (mut u32 j <- 0; j < 3; j +<- 1) {
             for (mut u32 k <- 0; k < 4; k +<- 1) {
-                cube3d[i][j][k] <- (i64)(i * 100 + j * 10 + k);
-                sum +<- cube3d[i][j][k];
+                cube3dI64Multi[i][j][k] <- (i64)(i * 100 + j * 10 + k);
+                sum +<- cube3dI64Multi[i][j][k];
             }
         }
     }
@@ -115,14 +115,14 @@ u32 main() {
     }
 
     // Test modification after initialization
-    matrix2d[2][4] <- -9000000000000000000;
-    if (matrix2d[2][4] != -9000000000000000000) {
+    matrix2dI64Multi[2][4] <- -9000000000000000000;
+    if (matrix2dI64Multi[2][4] != -9000000000000000000) {
         return 22;
     }
 
     // Test boundary access
-    matrix2d[matrix2d.type_element_count - 1][matrix2d[0].type_element_count - 1] <- -555;
-    if (matrix2d[3][7] != -555) {
+    matrix2dI64Multi[matrix2dI64Multi.type_element_count - 1][matrix2dI64Multi[0].type_element_count - 1] <- -555;
+    if (matrix2dI64Multi[3][7] != -555) {
         return 23;
     }
 

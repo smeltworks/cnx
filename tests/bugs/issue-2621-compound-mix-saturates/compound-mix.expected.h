@@ -20,17 +20,18 @@ typedef struct Ring {
 /* External variables */
 extern uint8_t viaCompound;
 extern uint8_t viaExpression;
-extern uint8_t ring[2];
+extern uint8_t ringMix[2];
 extern Ring holder;
 extern uint8_t below;
-extern uint8_t product;
+extern uint8_t productMix;
 extern uint8_t literalOnly;
 extern uint8_t bothWrap;
 
 /* Function prototypes */
-void Meter__add(const uint8_t k);
-uint8_t Meter__value(void);
+void MeterMix__add(const uint8_t k);
+uint8_t MeterMix__value(void);
 void mix(const uint8_t k, const uint8_t two, const uint8_t w);
+uint32_t runMix(void);
 
 #ifdef __cplusplus
 }

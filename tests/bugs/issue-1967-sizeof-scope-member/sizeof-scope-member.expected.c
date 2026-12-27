@@ -13,41 +13,41 @@
 // Written with `sizeof` then; ADR-058's `.type_byte_length` since #1975. Controls:
 // the `this.` form, and a local that shadows the member, which measures the
 // local.
-/* Scope: S */
-static const uint8_t S__buf[16] = {0};
-static const Pair S__cfg = { .a = 0U, .b = 0U };
+/* Scope: SSizeofMember */
+static const uint8_t SSizeofMember__buf[16] = {0};
+static const PairSizeofMember SSizeofMember__cfg = { .a = 0U, .b = 0U };
 
-uint32_t S__measureBuf(void) {
+uint32_t SSizeofMember__measureBuf(void) {
     return 16;
 }
 
-uint32_t S__measureField(void) {
+uint32_t SSizeofMember__measureField(void) {
     return 4;
 }
 
-uint32_t S__measureThis(void) {
+uint32_t SSizeofMember__measureThis(void) {
     return 16;
 }
 
-uint32_t S__measureShadow(void) {
+uint32_t SSizeofMember__measureShadow(void) {
     const uint8_t buf[4] = {0U, 0U, 0U, 0U};
     return 4;
 }
 
-int main(void) {
-    const uint32_t whole = S__measureBuf();
+uint32_t runSizeofMember(void) {
+    const uint32_t whole = SSizeofMember__measureBuf();
     if (whole != 16) {
         return 1U;
     }
-    const uint32_t field = S__measureField();
+    const uint32_t field = SSizeofMember__measureField();
     if (field != 4) {
         return 2U;
     }
-    const uint32_t viaThis = S__measureThis();
+    const uint32_t viaThis = SSizeofMember__measureThis();
     if (viaThis != 16) {
         return 3U;
     }
-    const uint32_t shadowed = S__measureShadow();
+    const uint32_t shadowed = SSizeofMember__measureShadow();
     if (shadowed != 4) {
         return 4U;
     }

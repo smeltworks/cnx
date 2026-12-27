@@ -7,10 +7,10 @@
 
 // test-execution
 // test-cpp-only
-// #2348 review: E0948 judges the overloads a call can reach. `find(s + "!")`
+// #2348 review: E0948 judges the overloads a call can reach. `find(sCOverload + "!")`
 // reaches only the one-argument find, which returns no pointer, so the built
 // string is passed; the pointer-returning find takes two arguments.
-#include "lib/overloaded-find.hpp"
+#include "../../../../../../tests/bugs/issue-2348-cstring-operand/lib/overloaded-find.hpp"
 
 #include <stdint.h>
 #include <string.h>
@@ -31,12 +31,12 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-extern const char s[9] = "abc";
+extern const char sCOverload[9] = "abc";
 
-int main(void) {
+uint32_t runCOverload(void) {
     /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
     char cnx_tmp0[10] = "";
-    cnx_string_copy(cnx_tmp0, s, 9U);
+    cnx_string_copy(cnx_tmp0, sCOverload, 9U);
     {
         const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp0);
         cnx_string_copy(&cnx_tmp0[cnx_used], "!", 9U - cnx_used);

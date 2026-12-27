@@ -12,7 +12,7 @@
 // parameter from the argument, so a plain number there is evaluated on its own.
 // Inside an argument behind `...` it does not take the type beside the call,
 // which would pick the template for an unsigned value.
-#include "untyped-argument-template.hpp"
+#include "../../../../../tests/adr-024/untyped-argument-template.hpp"
 
 #include <stdint.h>
 
@@ -29,14 +29,14 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-extern const uint32_t total = 4000000000U;
+extern const uint32_t totalTemplate = 4000000000U;
 
-int main(void) {
+uint32_t runTemplate(void) {
     const uint32_t alone = read_word(1, probe.signOf(5));
     if (alone != 1) {
         return 1U;
     }
-    const uint32_t beside = read_word(1, cnx_clamp_add_u32(total, probe.signOf(5)));
+    const uint32_t beside = read_word(1, cnx_clamp_add_u32(totalTemplate, probe.signOf(5)));
     if (beside != 4000000001) {
         return 2U;
     }

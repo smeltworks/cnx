@@ -12,38 +12,38 @@
 // test-adr: 029
 // #1562: a file-scope variable of a function-as-type is spelled by its `_fp`
 // typedef in the .c AND the .h, and the header emits that typedef. The header
-// said `extern tick sink;`, the function's name where a type belongs, so the
+// said `extern tickFn sinkFn;`, the function's name where a type belongs, so the
 // .c that includes it did not compile.
 // `local` is the negative control: a local of the same type already worked.
-uint32_t tick(void) {
+uint32_t tickFn(void) {
     return 3U;
 }
 
-uint32_t tock(void) {
+uint32_t tockFn(void) {
     return 4U;
 }
 
-tick_fp sink = tick;
+tickFn_fp sinkFn = tickFn;
 
-tick_fp sinks[2] = { tick, tick };
+tickFn_fp sinks[2] = { tickFn, tickFn };
 
-int main(void) {
-    const uint32_t got1 = sink();
+uint32_t runFn(void) {
+    const uint32_t got1 = sinkFn();
     if (got1 != 3) {
         return 1U;
     }
-    sink = tock;
-    const uint32_t got2 = sink();
+    sinkFn = tockFn;
+    const uint32_t got2 = sinkFn();
     if (got2 != 4) {
         return 2U;
     }
-    sinks[1] = tock;
-    const tick_fp chosen = sinks[1U];
+    sinks[1] = tockFn;
+    const tickFn_fp chosen = sinks[1U];
     const uint32_t got3 = chosen();
     if (got3 != 4) {
         return 3U;
     }
-    const tick_fp local = tock;
+    const tickFn_fp local = tockFn;
     const uint32_t got4 = local();
     if (got4 != 4) {
         return 4U;

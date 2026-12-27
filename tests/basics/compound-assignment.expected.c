@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "compound-assignment.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -31,7 +33,7 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: Compound assignment operators
 // Demonstrates: +<-, -<-, *<-, /<-, %<-, &<-, |<-, ^<-, <<<-, >><-
-int main(void) {
+uint32_t runComp(void) {
     uint32_t a = 10U;
     a = cnx_clamp_add_u32(a, 5U);
     if (a != 15) {

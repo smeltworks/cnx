@@ -11,44 +11,44 @@
 // test-execution
 // Issue #954: Single bit write on scope variables not lowered to C
 // Tests: scope variable LHS single bit write should use read-modify-write pattern
-/* Scope: Flags */
-static uint8_t Flags__status = 0;
+/* Scope: FlagsScopeSingle */
+static uint8_t FlagsScopeSingle__status = 0;
 
-void Flags__setReady(void) {
-    Flags__status = (uint8_t)((Flags__status & ~(1U << 0)) | (1U << 0));
+void FlagsScopeSingle__setReady(void) {
+    FlagsScopeSingle__status = (uint8_t)((FlagsScopeSingle__status & ~(1U << 0)) | (1U << 0));
 }
 
-void Flags__clearReady(void) {
-    Flags__status = (uint8_t)((Flags__status & ~(1U << 0)) | (0U << 0));
+void FlagsScopeSingle__clearReady(void) {
+    FlagsScopeSingle__status = (uint8_t)((FlagsScopeSingle__status & ~(1U << 0)) | (0U << 0));
 }
 
-void Flags__setError(void) {
-    Flags__status = (uint8_t)((Flags__status & ~(1U << 7)) | (1U << 7));
+void FlagsScopeSingle__setError(void) {
+    FlagsScopeSingle__status = (uint8_t)((FlagsScopeSingle__status & ~(1U << 7)) | (1U << 7));
 }
 
-uint8_t Flags__getStatus(void) {
-    return Flags__status;
+uint8_t FlagsScopeSingle__getStatus(void) {
+    return FlagsScopeSingle__status;
 }
 
-void Flags__reset(void) {
-    Flags__status = 0U;
+void FlagsScopeSingle__reset(void) {
+    FlagsScopeSingle__status = 0U;
 }
 
-int main(void) {
+uint32_t runScopeSingle(void) {
     uint8_t result = 0;
-    Flags__reset();
-    Flags__setReady();
-    result = Flags__getStatus();
+    FlagsScopeSingle__reset();
+    FlagsScopeSingle__setReady();
+    result = FlagsScopeSingle__getStatus();
     if (result != 0x01) {
         return 1U;
     }
-    Flags__setError();
-    result = Flags__getStatus();
+    FlagsScopeSingle__setError();
+    result = FlagsScopeSingle__getStatus();
     if (result != 0x81) {
         return 2U;
     }
-    Flags__clearReady();
-    result = Flags__getStatus();
+    FlagsScopeSingle__clearReady();
+    result = FlagsScopeSingle__getStatus();
     if (result != 0x80) {
         return 3U;
     }

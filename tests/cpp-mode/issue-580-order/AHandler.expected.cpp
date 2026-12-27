@@ -15,11 +15,11 @@
 
 /* Scope: AHandler */
 
-void AHandler__passThrough(Config& config) {
+void AHandler__passThrough(ConfigCppConfig& config) {
     ZModifier__reset(config);
 }
 
-int main(void) {
-    Config c = { .value = 0U };
+void entryAHandler(void) {
+    ConfigCppConfig c = { .value = 0U };
     AHandler__passThrough(c);
 }

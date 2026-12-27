@@ -6,7 +6,7 @@
 
 #include "for-header-zero-relay.cnx"
 
-void topLevelFunction() {
+void topLevelFunctionTransitive() {
     // NEGATIVE CONTROL -- the imported nonzero const.
     for (mut u32 a <- 10 / SHARED_TWO; a < 10; a +<- 1) {}
     for (mut u32 b <- 10 % SHARED_TWO; b < 10; b +<- 1) {}

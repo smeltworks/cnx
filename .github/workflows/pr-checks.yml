@@ -163,10 +163,20 @@ jobs:
   # ============================================================================
   # STAGE 1 (parallel): Build + Lint
   # ============================================================================
+  # The checks are three groups that run side by side. Two checks are most of
+  # the time: the scope-context matrix and knip. Each is a group by itself,
+  # and the rest are the third. More groups would not end the run sooner: the
+  # build and the integration tests after it take longer than any of the
+  # three. Each check has the `if:` of its group, and the last step reports
+  # the checks of its own group.
   lint:
-    name: Static Analysis
+    name: Static Analysis (${{ matrix.group }})
     runs-on: ${{ (github.event_name == 'push' || !github.event.pull_request.head.repo.fork) && 'self-hosted' || 'ubuntu-24.04' }}
     needs: [supersede]
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [scope-context matrix, dead code, other checks]
 
     steps:
       - name: Checkout code
@@ -202,41 +212,49 @@ jobs:
       # a contributor gets from a plain `npm install`, so CI cannot pass on a
       # setup they do not have.
       - name: Check formatting (Prettier)
+        if: matrix.group == 'other checks'
         id: prettier
         run: npm run prettier:check
         continue-on-error: true
 
       - name: Test Prettier plugin
+        if: matrix.group == 'other checks'
         id: plugintest
         run: npm run plugin:test
         continue-on-error: true
 
       - name: Check spelling (cspell)
+        if: matrix.group == 'other checks'
         id: cspell
         run: npm run cspell:check
         continue-on-error: true
 
       - name: Check linting (oxlint)
+        if: matrix.group == 'other checks'
         id: oxlint
         run: npm run oxlint:check
         continue-on-error: true
 
       - name: Check for dead code (knip)
+        if: matrix.group == 'dead code'
         id: knip
         run: npx knip
         continue-on-error: true
 
       - name: Check architecture boundaries (dependency-cruiser)
+        if: matrix.group == 'other checks'
         id: depcruise
         run: npm run depcruise
         continue-on-error: true
 
       - name: Check test file locations
+        if: matrix.group == 'other checks'
         id: testlocation
         run: npm run lint:test-location
         continue-on-error: true
 
       - name: Check code duplication (jscpd)
+        if: matrix.group == 'other checks'
         id: jscpd
         run: npm run analyze:duplication
         continue-on-error: true
@@ -248,6 +266,7 @@ jobs:
       # explicitly, which also gives a precise message instead of
       # "uncommitted changes".
       - name: Check toolchain documentation is in sync
+        if: matrix.group == 'other checks'
         id: toolchaindocs
         run: npm run docs:toolchain:check
         continue-on-error: true
@@ -258,6 +277,7 @@ jobs:
       # docs/misra-compliance.md names a guard that exists, or the open issue
       # tracking that it has none.
       - name: Check MISRA compliance claims name a guard
+        if: matrix.group == 'other checks'
         id: misraguards
         run: npm run docs:misra-guards:check
         # It reads whether each issue a guard-less row names is still open
@@ -271,6 +291,7 @@ jobs:
       # checked for staleness here -- Verify Clean runs no generators. The same
       # command also fails when a cell an ADR declared `error` has no fixture.
       - name: Check scope-context test matrix
+        if: matrix.group == 'scope-context matrix'
         id: scopematrix
         run: npm run coverage:matrix:check
         continue-on-error: true
@@ -281,6 +302,7 @@ jobs:
       # recorded. The identifier vocabulary is derived from src/ on each run, so
       # there is no denylist to keep in sync.
       - name: Check ADRs survive a rewrite
+        if: matrix.group == 'other checks'
         id: adrindependence
         run: npm run adr:independence:check
         continue-on-error: true
@@ -290,6 +312,7 @@ jobs:
       # negative controls could not have caught a regression. Green at 17/17
       # when wired in; a test nobody runs is the #1143 inert-guard shape.
       - name: Check hook tests
+        if: matrix.group == 'other checks'
         id: hooktests
         run: npm run test:hooks
         continue-on-error: true
@@ -301,6 +324,7 @@ jobs:
       # while one was assigned, in WIP, and 34 minutes old, and recommended it
       # as free work. There is no exemption mechanism.
       - name: Check gh reads are bounded
+        if: matrix.group == 'other checks'
         id: ghpagination
         run: npm run gh:pagination:check
         continue-on-error: true
@@ -311,6 +335,7 @@ jobs:
       # the loss becomes a reviewable diff. Gated here rather than in test:all,
       # which must stay free of update steps to remain a gate.
       - name: Check diagnostic manifest
+        if: matrix.group == 'other checks'
         id: diagnosticmanifest
         run: npm run diagnostics:manifest:check
         continue-on-error: true
@@ -321,6 +346,7 @@ jobs:
       # Tolerable at 55 codes growing by one a release; #1322 allocates ~45-60
       # at once across eight ranges with eight reserved-do-not-reuse entries.
       - name: Check error-code registry
+        if: matrix.group == 'other checks'
         id: errorcodes
         run: npm run error-codes:check
         continue-on-error: true
@@ -333,6 +359,7 @@ jobs:
       # main is unprotected (#1344), so nothing evaluated the pair. This also
       # fails when a new throw is added and nobody classifies it.
       - name: Check throw classification citations
+        if: matrix.group == 'other checks'
         id: throwcitations
         run: npm run docs:throw-citations:check
         continue-on-error: true
@@ -346,6 +373,7 @@ jobs:
       # single unrelated change silently invalidated 18 citations in the throw
       # classification document through pure line drift.
       - name: Check scope-join site population
+        if: matrix.group == 'other checks'
         id: scopejoins
         run: npm run scope-joins:check
         continue-on-error: true
@@ -360,6 +388,7 @@ jobs:
       # population is the rule's own violation set, so the rule and the baseline
       # cannot drift apart into a module gated by neither.
       - name: Check parse-tree confinement baseline
+        if: matrix.group == 'other checks'
         id: parsetree
         run: npm run parse-tree:check
         continue-on-error: true
@@ -369,20 +398,9 @@ jobs:
       # TypeScript has no per-directory flag. The check runs the compiler with
       # the flag and drops generated output from the result.
       - name: Check for unused declarations in authored code
+        if: matrix.group == 'other checks'
         id: unusedcode
         run: npm run unused-code:check
-        continue-on-error: true
-
-      # Issue #1552: an ADR-029 `_fp` typedef must carry the same const its
-      # function's prototype carries, or the two are incompatible pointer types
-      # -- and when a declaring and a using file disagree, one translation unit
-      # holds two definitions of one name and cc rejects it at transpile exit 0.
-      # Fixtures could not see this: the contexts were occupied while the
-      # property was untested, because the fixture holding them took no
-      # parameters and its two typedefs were byte-identical.
-      - name: Check `_fp` typedef const matches its prototype
-        id: typedefconst
-        run: npm run typedef-const:parity:check
         continue-on-error: true
 
       # Issue #1443: src/ is the pass table. Its first two levels are exactly
@@ -390,6 +408,7 @@ jobs:
       # later pass. It replaces #1653's destination map, which tracked modules
       # still on their way; none is.
       - name: Check src/ is the pass table
+        if: matrix.group == 'other checks'
         id: layout
         run: npm run layout:check
         continue-on-error: true
@@ -400,6 +419,7 @@ jobs:
       # over every TranspileState member, with a probe of three known writes as
       # the control, so a detector that sees nothing cannot report clean.
       - name: Check 2.2 Plan reads nothing 2.3 Render writes
+        if: matrix.group == 'other checks'
         id: planrenderstate
         run: npm run plan-render-state:check
         continue-on-error: true
@@ -412,40 +432,47 @@ jobs:
       # counts invocations, diffs the npm scripts CI runs against the ones the
       # gate runs, and asserts the numerals in the paragraph.
       - name: Check the gate roster matches what runs
+        if: matrix.group == 'other checks'
         id: gateroster
         run: npm run gate:roster:check
         continue-on-error: true
 
       - name: Report results
         if: always()
+        # A check of another group was skipped here, and is reported there
         run: |
           FAILED=0
-          [ "${{ steps.prettier.outcome }}" != "success" ] && echo "❌ Prettier" && FAILED=1 || echo "✅ Prettier"
-          [ "${{ steps.plugintest.outcome }}" != "success" ] && echo "❌ Prettier plugin tests" && FAILED=1 || echo "✅ Prettier plugin tests"
-          [ "${{ steps.cspell.outcome }}" != "success" ] && echo "❌ Spelling" && FAILED=1 || echo "✅ Spelling"
-          [ "${{ steps.oxlint.outcome }}" != "success" ] && echo "❌ oxlint" && FAILED=1 || echo "✅ oxlint"
-          [ "${{ steps.knip.outcome }}" != "success" ] && echo "❌ Dead code (knip)" && FAILED=1 || echo "✅ Dead code (knip)"
-          [ "${{ steps.depcruise.outcome }}" != "success" ] && echo "❌ Architecture (depcruise)" && FAILED=1 || echo "✅ Architecture (depcruise)"
-          [ "${{ steps.testlocation.outcome }}" != "success" ] && echo "❌ Test file locations" && FAILED=1 || echo "✅ Test file locations"
-          [ "${{ steps.jscpd.outcome }}" != "success" ] && echo "❌ Code duplication (jscpd)" && FAILED=1 || echo "✅ Code duplication (jscpd)"
-          [ "${{ steps.toolchaindocs.outcome }}" != "success" ] && echo "❌ Toolchain docs" && FAILED=1 || echo "✅ Toolchain docs"
-          [ "${{ steps.misraguards.outcome }}" != "success" ] && echo "❌ MISRA guards" && FAILED=1 || echo "✅ MISRA guards"
-          [ "${{ steps.scopematrix.outcome }}" != "success" ] && echo "❌ Scope-context matrix" && FAILED=1 || echo "✅ Scope-context matrix"
-          [ "${{ steps.adrindependence.outcome }}" != "success" ] && echo "❌ ADR rewrite test" && FAILED=1 || echo "✅ ADR rewrite test"
-          [ "${{ steps.ghpagination.outcome }}" != "success" ] && echo "❌ Bounded gh reads" && FAILED=1 || echo "✅ Bounded gh reads"
-          [ "${{ steps.hooktests.outcome }}" != "success" ] && echo "❌ Hook tests" && FAILED=1 || echo "✅ Hook tests"
-          [ "${{ steps.diagnosticmanifest.outcome }}" != "success" ] && echo "❌ Diagnostic manifest" && FAILED=1 || echo "✅ Diagnostic manifest"
-          [ "${{ steps.errorcodes.outcome }}" != "success" ] && echo "❌ Error-code registry" && FAILED=1 || echo "✅ Error-code registry"
-          [ "${{ steps.throwcitations.outcome }}" != "success" ] && echo "❌ Throw citations" && FAILED=1 || echo "✅ Throw citations"
-          [ "${{ steps.scopejoins.outcome }}" != "success" ] && echo "❌ Scope-join sites" && FAILED=1 || echo "✅ Scope-join sites"
-          [ "${{ steps.parsetree.outcome }}" != "success" ] && echo "❌ Parse-tree baseline" && FAILED=1 || echo "✅ Parse-tree baseline"
-          [ "${{ steps.unusedcode.outcome }}" != "success" ] && echo "❌ Unused declarations" && FAILED=1 || echo "✅ Unused declarations"
-          [ "${{ steps.typedefconst.outcome }}" != "success" ] && echo "❌ Typedef const parity" && FAILED=1 || echo "✅ Typedef const parity"
-          [ "${{ steps.layout.outcome }}" != "success" ] && echo "❌ Pass-table layout" && FAILED=1 || echo "✅ Pass-table layout"
-          [ "${{ steps.planrenderstate.outcome }}" != "success" ] && echo "❌ Plan reads no Render state" && FAILED=1 || echo "✅ Plan reads no Render state"
-          [ "${{ steps.gateroster.outcome }}" != "success" ] && echo "❌ Gate roster" && FAILED=1 || echo "✅ Gate roster"
-          [ $FAILED -eq 1 ] && exit 1 || exit 0
-
+          report() {
+            case "$1" in
+              success) echo "✅ $2" ;;
+              skipped) ;;
+              *) echo "❌ $2"; FAILED=1 ;;
+            esac
+          }
+          report "${{ steps.prettier.outcome }}" "Prettier"
+          report "${{ steps.plugintest.outcome }}" "Prettier plugin tests"
+          report "${{ steps.cspell.outcome }}" "Spelling"
+          report "${{ steps.oxlint.outcome }}" "oxlint"
+          report "${{ steps.knip.outcome }}" "Dead code (knip)"
+          report "${{ steps.depcruise.outcome }}" "Architecture (depcruise)"
+          report "${{ steps.testlocation.outcome }}" "Test file locations"
+          report "${{ steps.jscpd.outcome }}" "Code duplication (jscpd)"
+          report "${{ steps.toolchaindocs.outcome }}" "Toolchain docs"
+          report "${{ steps.misraguards.outcome }}" "MISRA guards"
+          report "${{ steps.scopematrix.outcome }}" "Scope-context matrix"
+          report "${{ steps.adrindependence.outcome }}" "ADR rewrite test"
+          report "${{ steps.ghpagination.outcome }}" "Bounded gh reads"
+          report "${{ steps.hooktests.outcome }}" "Hook tests"
+          report "${{ steps.diagnosticmanifest.outcome }}" "Diagnostic manifest"
+          report "${{ steps.errorcodes.outcome }}" "Error-code registry"
+          report "${{ steps.throwcitations.outcome }}" "Throw citations"
+          report "${{ steps.scopejoins.outcome }}" "Scope-join sites"
+          report "${{ steps.parsetree.outcome }}" "Parse-tree baseline"
+          report "${{ steps.unusedcode.outcome }}" "Unused declarations"
+          report "${{ steps.layout.outcome }}" "Pass-table layout"
+          report "${{ steps.planrenderstate.outcome }}" "Plan reads no Render state"
+          report "${{ steps.gateroster.outcome }}" "Gate roster"
+          exit $FAILED
   build:
     name: Build
     runs-on: ${{ (github.event_name == 'push' || !github.event.pull_request.head.repo.fork) && 'self-hosted' || 'ubuntu-24.04' }}
@@ -555,28 +582,41 @@ jobs:
         # g++, because the step above compiles every fixture with them.
         run: npm run headers:standalone:check
 
+      # Issue #1552: an ADR-029 `_fp` typedef must carry the same const its
+      # function's prototype carries, or the two are incompatible pointer types
+      # -- and when a declaring and a using file disagree, one translation unit
+      # holds two definitions of one name and cc rejects it at transpile exit 0.
+      # Fixtures could not see this: the contexts were occupied while the
+      # property was untested, because the fixture holding them took no
+      # parameters and its two typedefs were byte-identical.
+      - name: Check `_fp` typedef const matches its prototype
+        # Here, and not in `lint`: it reads the files that the tests generated.
+        run: npm run typedef-const:parity:check
+
       - name: Re-run warm — a warm .cnx cache must produce identical output
         # Issue #1225: the run above populates .cnx/, so this one reads it. CI
         # otherwise only ever sees a cold cache (fresh checkout, .cnx gitignored),
         # which is why four cache-fidelity bugs reached main green.
         #
         # --transpile-only skips compile/execute: the divergence this guards is
-        # in generated text, so transpile + snapshot comparison catches it in
-        # full, at a fraction of the wall clock.
-        run: |
-          npm test -- --transpile-only
-          git diff --exit-code tests/
+        # in generated text, so transpile + the comparison with the `.expected`
+        # files catches it in full, at a fraction of the wall clock.
+        run: npm test -- --transpile-only
+
+      - name: Pack the generated test files
+        # All that the run generated, and not only what `.cnx/tests/written.txt`
+        # lists. The list says which files the checks read. A listed file
+        # includes headers of its own program that the list has from another
+        # program, and on a laptop those are there too. One file, because the
+        # artifact action leaves out what is below a hidden folder.
+        run: tar -czf generated-test-files.tgz .cnx/tests
 
       - name: Upload generated test files
         uses: actions/upload-artifact@v4
         with:
           name: generated-test-files
           retention-days: 1
-          path: |
-            tests/**/*.test.c
-            tests/**/*.test.cpp
-            tests/**/*.test.h
-            tests/**/*.test.hpp
+          path: generated-test-files.tgz
 
   unit-tests:
     name: Unit Tests
@@ -777,20 +817,13 @@ jobs:
         with:
           name: build-output
 
-      - name: Download generated test files
-        uses: actions/download-artifact@v4
-        with:
-          name: generated-test-files
-          path: tests
-
       - name: Check for uncommitted changes
         run: |
           if [ -n "$(git status --porcelain)" ]; then
             echo "::error::Uncommitted changes detected!"
             git status --porcelain
             echo ""
-            echo "Run 'npm run antlr:all' and 'npm test' locally, then commit."
-            echo "If expected output changed, run 'npm run test:update' first."
+            echo "Run 'npm run antlr:all' locally, then commit."
             exit 1
           fi
           echo "✅ No uncommitted changes"
@@ -846,7 +879,9 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: generated-test-files
-          path: tests
+
+      - name: Unpack the generated test files
+        run: tar -xzf generated-test-files.tgz && rm generated-test-files.tgz
 
       - name: Run validation
         env:

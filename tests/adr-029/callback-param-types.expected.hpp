@@ -35,20 +35,21 @@ typedef struct U32Handler {
 typedef struct BoolHandler {
     processBool_fp handler;
 } BoolHandler;
-typedef struct PointHandler {
+typedef struct PointHandlerTypes {
     processPoint_fp handler;
-} PointHandler;
+} PointHandlerTypes;
 
 /* Function prototypes */
 uint32_t processU8(const uint8_t val);
 uint32_t processU32(const uint32_t val);
 uint32_t processBool(const bool val);
 uint32_t processPoint(const CallbackParamType__Point& p);
+uint32_t runTypes(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 U8Handler U8Handler_init(void);
 U32Handler U32Handler_init(void);
 BoolHandler BoolHandler_init(void);
-PointHandler PointHandler_init(void);
+PointHandlerTypes PointHandlerTypes_init(void);
 
 #ifdef __cplusplus
 }

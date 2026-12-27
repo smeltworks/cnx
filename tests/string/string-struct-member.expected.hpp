@@ -14,19 +14,20 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Person {
+typedef struct PersonStringMember {
     char name[65];
     char bio[129];
     uint32_t age;
-} Person;
+} PersonStringMember;
 typedef struct StrMember__Config {
     char key[33];
     char value[257];
 } StrMember__Config;
 
 /* Function prototypes */
-uint32_t getNameLength(const Person& p);
-bool compareName(const Person& p, const char* expected);
+uint32_t getNameLength(const PersonStringMember& p);
+bool compareName(const PersonStringMember& p, const char* expected);
+uint32_t runStringMember(void);
 
 #ifdef __cplusplus
 }

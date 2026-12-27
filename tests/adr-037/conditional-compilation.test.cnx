@@ -16,30 +16,30 @@
 #endif
 
 // Use const for values (not #define)
-u32 LED_BIT <- 3;
+u32 LED_BITConditional <- 3;
 
 u32 BLINK_DELAY <- 1000;
 
-register GpioPort {
+register GpioPortConditional {
     0x00 rw u32 DR,
     0x84 wo u32 DR_SET,
     0x88 wo u32 DR_CLEAR,
     0x8C wo u32 DR_TOGGLE,
 }
 
-GpioPort GPIO7(0x42004000);
+GpioPortConditional GPIO7(0x42004000);
 
-scope LED {
+scope LEDConditional {
     public void on() {
-        GPIO7.DR_SET[LED_BIT] <- true;
+        GPIO7.DR_SET[LED_BITConditional] <- true;
     }
     public void off() {
-        GPIO7.DR_CLEAR[LED_BIT] <- true;
+        GPIO7.DR_CLEAR[LED_BITConditional] <- true;
     }
 }
 
-void setup() {}
+void setupConditional() {}
 
-void loop() {
-    LED.on();
+void loopConditional() {
+    LEDConditional.on();
 }

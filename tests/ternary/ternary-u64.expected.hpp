@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint64_t getMax(const uint64_t a, const uint64_t b);
-uint64_t getMin(const uint64_t a, const uint64_t b);
+uint64_t getMaxTernaryU64(const uint64_t a, const uint64_t b);
+uint64_t getMinTernaryU64(const uint64_t a, const uint64_t b);
+uint32_t runTernaryU64(void);
 
 #ifdef __cplusplus
 }

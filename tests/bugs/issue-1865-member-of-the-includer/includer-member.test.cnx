@@ -5,7 +5,7 @@
 // C as `Meter__store(amount)` with no declaration.
 #include "included-half.cnx"
 
-scope Meter {
+scope MeterIncluded {
     public void store(u32 amount) {
         total <- amount;
     }

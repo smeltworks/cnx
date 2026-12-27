@@ -13,14 +13,15 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t eventCount;
-extern uint16_t errorCount;
+extern uint32_t eventCountStaticCounter;
+extern uint16_t errorCountStaticCounter;
 extern uint8_t retryCount;
 
 /* Function prototypes */
-void recordEvent(void);
+void recordEventStaticCounter(void);
 void recordError(void);
 void recordRetry(void);
+uint32_t runStaticCounter(void);
 
 #ifdef __cplusplus
 }

@@ -7,17 +7,17 @@
 // and is not E0879.
 #include "lib/const-overload.hpp"
 
-cstring label() {
+cstring labelConstOverload() {
     return "abcd";
 }
 
-u32 main() {
+u32 runConstOverload() {
     cstring text <- "abc";
     u32 n <- text_measure(text);
     if (n != 3) {
         return 1;
     }
-    u32 m <- make_measure(label);
+    u32 m <- make_measure(labelConstOverload);
     if (m != 4) {
         return 2;
     }

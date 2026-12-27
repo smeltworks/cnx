@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "char-array-size.test.h"
+
 // test-execution
 // test-no-warnings
 // #1498 review: what `char-array-size-error` accepts compiles with gcc's
@@ -10,7 +12,7 @@
 // is given: a string of as many bytes as a `char` array parameter or more,
 // a concatenation built at as many, a `char` array of its size, and a
 // string of as many bytes as C may write.
-#include "c-labels.h"
+#include "../../../../../../tests/bugs/issue-1498-c-array-parameter/c-labels.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -31,7 +33,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-int main(void) {
+uint32_t runSize(void) {
     const char label[16] = "Hello";
     const uint32_t exact = c_label_length(label);
     if (exact != 5) {

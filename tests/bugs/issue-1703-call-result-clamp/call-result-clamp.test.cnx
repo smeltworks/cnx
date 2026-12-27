@@ -15,11 +15,11 @@
 
 #include "declarations.cnx"
 
-u8 full() {
+u8 fullCallResult() {
     return 255;
 }
 
-u8 empty() {
+u8 emptyCallResult() {
     return 0;
 }
 
@@ -27,7 +27,7 @@ wrap u8 fullRing() {
     return 255;
 }
 
-scope Gauge {
+scope GaugeCallResult {
     public u8 top() {
         return 255;
     }
@@ -42,21 +42,21 @@ scope Gauge {
     }
 }
 
-u32 main() {
+u32 runCallResult() {
     // A call result without a modifier clamps under +, - and *
-    u8 sum <- full() + 1;
+    u8 sum <- fullCallResult() + 1;
     if (sum != 255) {
         return 1;
     }
-    u8 diff <- empty() - 1;
+    u8 diff <- emptyCallResult() - 1;
     if (diff != 0) {
         return 2;
     }
-    u8 product <- full() * 2;
+    u8 product <- fullCallResult() * 2;
     if (product != 255) {
         return 3;
     }
-    u8 both <- full() + full();
+    u8 both <- fullCallResult() + fullCallResult();
     if (both != 255) {
         return 4;
     }
@@ -78,31 +78,31 @@ u32 main() {
     }
 
     // A mix saturates: a clamping call beside a wrap variable clamps
-    u8 mixed <- ring + full();
+    u8 mixed <- ring + fullCallResult();
     if (mixed != 255) {
         return 8;
     }
 
     // Scope methods carry their return type's modifier
-    u8 scopeTop <- Gauge.top() + 1;
+    u8 scopeTop <- GaugeCallResult.top() + 1;
     if (scopeTop != 255) {
         return 9;
     }
-    u8 scopePeak <- Gauge.peak() + 1;
+    u8 scopePeak <- GaugeCallResult.peak() + 1;
     if (scopePeak != 0) {
         return 10;
     }
-    u8 viaThis <- Gauge.peakViaThis();
+    u8 viaThis <- GaugeCallResult.peakViaThis();
     if (viaThis != 0) {
         return 11;
     }
 
     // Across a file boundary
-    u8 importedSum <- importedFull() + 1;
+    u8 importedSum <- importedFullDeclarations() + 1;
     if (importedSum != 255) {
         return 12;
     }
-    u8 importedRingSum <- importedRing() + 1;
+    u8 importedRingSum <- importedRingDeclarations() + 1;
     if (importedRingSum != 0) {
         return 13;
     }
@@ -120,7 +120,7 @@ u32 main() {
     if (castWrap != 0) {
         return 15;
     }
-    u8 castCall <- (u8)full() + 1;
+    u8 castCall <- (u8)fullCallResult() + 1;
     if (castCall != 255) {
         return 16;
     }

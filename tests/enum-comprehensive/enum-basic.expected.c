@@ -12,36 +12,36 @@
 // Tests: Basic enum scenarios - global and scope
 // === GLOBAL ENUM ===
 // === SCOPE WITH ENUM ===
-/* Scope: Motor */
-static Motor__EMode Motor__mode = Motor__EMode__OFF;
+/* Scope: MotorEnumBasic */
+static MotorEnumBasic__EMode MotorEnumBasic__mode = MotorEnumBasic__EMode__OFF;
 
-Motor__EMode Motor__getMode(void) {
-    return Motor__mode;
+MotorEnumBasic__EMode MotorEnumBasic__getMode(void) {
+    return MotorEnumBasic__mode;
 }
 
-void Motor__setMode(const Motor__EMode newMode) {
-    Motor__mode = newMode;
+void MotorEnumBasic__setMode(const MotorEnumBasic__EMode newMode) {
+    MotorEnumBasic__mode = newMode;
 }
 
-bool Motor__isOff(void) {
-    return (Motor__mode == Motor__EMode__OFF);
+bool MotorEnumBasic__isOff(void) {
+    return (MotorEnumBasic__mode == MotorEnumBasic__EMode__OFF);
 }
 
-int main(void) {
-    EGlobalState state = EGlobalState__IDLE;
-    if (state != EGlobalState__IDLE) {
+uint32_t runEnumBasic(void) {
+    EGlobalStateEnumBasic state = EGlobalStateEnumBasic__IDLE;
+    if (state != EGlobalStateEnumBasic__IDLE) {
         return 1U;
     }
-    state = EGlobalState__RUNNING;
-    if (state != EGlobalState__RUNNING) {
+    state = EGlobalStateEnumBasic__RUNNING;
+    if (state != EGlobalStateEnumBasic__RUNNING) {
         return 2U;
     }
-    Motor__setMode(Motor__EMode__LOW);
-    const Motor__EMode motorMode = Motor__getMode();
-    if (motorMode != Motor__EMode__LOW) {
+    MotorEnumBasic__setMode(MotorEnumBasic__EMode__LOW);
+    const MotorEnumBasic__EMode motorMode = MotorEnumBasic__getMode();
+    if (motorMode != MotorEnumBasic__EMode__LOW) {
         return 3U;
     }
-    const bool isOff = Motor__isOff();
+    const bool isOff = MotorEnumBasic__isOff();
     if (isOff == true) {
         return 4U;
     }

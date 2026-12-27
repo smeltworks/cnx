@@ -11,39 +11,39 @@
 // test-execution
 // test-adr: 034
 // Tests: a bit range or a literal written to a bitmap field or a bit range is masked once (#2483)
-F pl = {0};
+FMask plMask = {0};
 
-W wd = {0};
+WMask wd = {0};
 
-int main(void) {
+uint32_t runMask(void) {
     const uint8_t m = 0xFDU;
     const uint16_t h = 0xABCDU;
     uint16_t w = 0xFFFFU;
-    pl = (uint16_t)((pl & ~(0xFFFU << 4)) | (0xFFFU << 4));
-    pl = (uint16_t)((pl & ~(1U << 0)) | (1U << 0));
-    pl = (uint16_t)((pl & ~(0x7U << 1)) | (((m) & 0x7U) << 1));
-    if (((pl >> 1) & 0x7U) != 5) {
+    plMask = (uint16_t)((plMask & ~(0xFFFU << 4)) | (0xFFFU << 4));
+    plMask = (uint16_t)((plMask & ~(1U << 0)) | (1U << 0));
+    plMask = (uint16_t)((plMask & ~(0x7U << 1)) | (((m) & 0x7U) << 1));
+    if (((plMask >> 1) & 0x7U) != 5) {
         return 1U;
     }
-    if (((pl >> 4) & 0xFFFU) != 0xFFF) {
+    if (((plMask >> 4) & 0xFFFU) != 0xFFF) {
         return 2U;
     }
-    if (((pl >> 0) & 0x1U) != true) {
+    if (((plMask >> 0) & 0x1U) != true) {
         return 3U;
     }
-    pl = (uint16_t)((pl & ~(0x7U << 1)) | (((h >> 2U) & 0x7U) << 1));
-    if (((pl >> 1) & 0x7U) != 3) {
+    plMask = (uint16_t)((plMask & ~(0x7U << 1)) | (((h >> 2U) & 0x7U) << 1));
+    if (((plMask >> 1) & 0x7U) != 3) {
         return 4U;
     }
-    pl = (uint16_t)((pl & ~(0x7U << 1)) | (((m >> 1U) & 0x3U) << 1));
-    if (((pl >> 1) & 0x7U) != 2) {
+    plMask = (uint16_t)((plMask & ~(0x7U << 1)) | (((m >> 1U) & 0x3U) << 1));
+    if (((plMask >> 1) & 0x7U) != 2) {
         return 5U;
     }
-    if (((pl >> 4) & 0xFFFU) != 0xFFF) {
+    if (((plMask >> 4) & 0xFFFU) != 0xFFF) {
         return 6U;
     }
-    pl = (uint16_t)((pl & ~(0x7U << 1)) | (6U << 1));
-    if (((pl >> 1) & 0x7U) != 6) {
+    plMask = (uint16_t)((plMask & ~(0x7U << 1)) | (6U << 1));
+    if (((plMask >> 1) & 0x7U) != 6) {
         return 7U;
     }
     wd = (wd & ~((uint32_t)0x1FFFFFFFU << 0)) | ((uint32_t)0x1FFFFFFFU << 0);

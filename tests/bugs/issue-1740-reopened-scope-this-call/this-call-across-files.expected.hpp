@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Lib__run(void);
+uint32_t Lib1740Lib__run(void);
+uint32_t runFiles(void);
 
 #ifdef __cplusplus
 }

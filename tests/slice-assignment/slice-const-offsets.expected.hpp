@@ -20,6 +20,9 @@ extern const uint8_t LEN_MAGIC;
 extern const uint8_t LEN_VERSION;
 extern const uint8_t LEN_FLAGS;
 
+/* Function prototypes */
+uint32_t runOffsets(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1,6 +1,6 @@
 #include "motor_cfg.h"
 
-scope Motor {
+scope MotorMotor {
     public f32 torque(u32 raw) {
         return (f32)raw * OFFSET;
     }

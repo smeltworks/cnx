@@ -3,7 +3,7 @@
 // mode is recorded where it is declared, so a check that read only the
 // including file would find no register.
 
-bitmap32 TimStatus {
+bitmap32 TimStatusRegisters {
     UIF,
     CC1IF,
     CC2IF,
@@ -12,10 +12,10 @@ bitmap32 TimStatus {
     Reserved[24]
 }
 
-register Tim {
+register TimRegisters {
     0x00 rw u32 CR1,
-    0x10 w0c TimStatus SR,
+    0x10 w0c TimStatusRegisters SR,
     0x14 w0c u32 RAW,
 }
 
-Tim TIM2(0x40000000);
+TimRegisters TIM2Registers(0x40000000);

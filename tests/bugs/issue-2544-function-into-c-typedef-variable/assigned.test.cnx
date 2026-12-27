@@ -4,17 +4,17 @@
 // accepted for it, and C calls it through the variable.
 #include "ops.h"
 
-u32 thrice(u32 v) {
+u32 thriceAssi(u32 v) {
     return v * 3;
 }
 
-u32 main() {
-    g_typed <- thrice;
+u32 runAssi() {
+    g_typed <- thriceAssi;
     u32 typed <- run_typed();
     if (typed != 12) {
         return 1;
     }
-    g_op <- thrice;
+    g_op <- thriceAssi;
     u32 inline_op <- run_op();
     if (inline_op != 12) {
         return 2;

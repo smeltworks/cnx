@@ -3,6 +3,6 @@
 // test-cpp-only
 #include "constructor-stubs.h"
 
-Adafruit_MAX31856 thermocouple(nonExistentPin);
+Adafruit_MAX31856 thermocoupleUndeclaredArg(nonExistentPin);
 
-void main() {}
+void entryUndeclaredArg() {}

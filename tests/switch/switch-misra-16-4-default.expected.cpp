@@ -14,18 +14,18 @@
 // auto-generated one; a switch on an integer writes its own (ADR-025, E0960)
 // Exhaustive enum switch - no explicit default in source
 // MISRA 16.4 requires a default case anyway
-uint32_t getStatusCode(const Status s) {
+uint32_t getStatusCodeMisra(const StatusMisra s) {
     uint32_t code = 0U;
     switch (s) {
-        case Status__OK: {
+        case StatusMisra__OK: {
             code = 1U;
             break;
         }
-        case Status__ERROR: {
+        case StatusMisra__ERROR: {
             code = 2U;
             break;
         }
-        case Status__PENDING: {
+        case StatusMisra__PENDING: {
             code = 3U;
             break;
         }
@@ -75,17 +75,17 @@ uint32_t withDefault(const uint32_t val) {
     return result;
 }
 
-int main(void) {
+uint32_t runMisra(void) {
     uint32_t result = 0U;
-    result = getStatusCode(Status__OK);
+    result = getStatusCodeMisra(StatusMisra__OK);
     if (result != 1) {
         return 1U;
     }
-    result = getStatusCode(Status__ERROR);
+    result = getStatusCodeMisra(StatusMisra__ERROR);
     if (result != 2) {
         return 2U;
     }
-    result = getStatusCode(Status__PENDING);
+    result = getStatusCodeMisra(StatusMisra__PENDING);
     if (result != 3) {
         return 3U;
     }

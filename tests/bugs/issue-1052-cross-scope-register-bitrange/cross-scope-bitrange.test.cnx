@@ -2,7 +2,7 @@
 // Issue #1052: a bit-range (and single-bit) write to a register field through a
 // cross-scope `global.` path must expand to the mask/shift form, not emit a
 // literal `[start, width]` subscript (which is invalid C).
-scope Hw {
+scope HwCross {
     public register GpioPort {
         0x00 rw u32 Mode,
     }
@@ -14,14 +14,14 @@ scope Hw {
 // this fixture passed while the second still emitted `Hw__GPIO__Mode.GPIO.Mode`
 // (the scope-qualified name resolved, then the member chain applied a second
 // time). Both spellings are exercised below; they must generate identical C.
-scope App {
+scope AppCross {
     public void configure() {
-        global.Hw.GPIO.Mode[10, 2] <- 3; // bit range
-        global.Hw.GPIO.Mode[5] <- true; // single bit
+        global.HwCross.GPIO.Mode[10, 2] <- 3; // bit range
+        global.HwCross.GPIO.Mode[5] <- true; // single bit
     }
 
     public void configureBareScope() {
-        Hw.GPIO.Mode[10, 2] <- 3; // bit range
-        Hw.GPIO.Mode[5] <- true; // single bit
+        HwCross.GPIO.Mode[10, 2] <- 3; // bit range
+        HwCross.GPIO.Mode[5] <- true; // single bit
     }
 }

@@ -13,22 +13,23 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Pkt {
+typedef struct PktSpanExec {
     uint8_t bits;
     char name[9];
-} Pkt;
+} PktSpanExec;
 
 /* External variables */
-extern Pkt gp;
-extern char s[9];
-extern char r[9];
-extern char c[9];
-extern const char e[2];
-extern const char o[2];
-extern uint8_t d;
+extern PktSpanExec gpSpanExec;
+extern char sSpanExec[9];
+extern char rSpanExec[9];
+extern char cSpanExec[9];
+extern const char eSpanExec[2];
+extern const char oSpanExec[2];
+extern uint8_t dSpanExec;
 
 /* Function prototypes */
-void put(const uint32_t i);
+void putSpanExec(const uint32_t i);
+uint32_t runSpanExec(void);
 
 #ifdef __cplusplus
 }

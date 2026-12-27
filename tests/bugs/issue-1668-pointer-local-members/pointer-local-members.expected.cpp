@@ -9,7 +9,7 @@
 // were written with `.`, which C rejects: `widget_t* w; w.v += 10U;`. Its
 // member access now reads the decision the declaration does. The struct held
 // by value is the control.
-#include "widget.h"
+#include "../../../../../../tests/bugs/issue-1668-pointer-local-members/widget.h"
 
 #include <stdint.h>
 #include <stdbool.h>

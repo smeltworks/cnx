@@ -14,9 +14,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t Ctl__status(void);
-uint8_t Ctl__limit(void);
-bool Ctl__off(void);
+uint8_t CtlReadNot__status(void);
+uint8_t CtlReadNot__limit(void);
+bool CtlReadNot__off(void);
+uint32_t runReadNot(void);
 
 #ifdef __cplusplus
 }

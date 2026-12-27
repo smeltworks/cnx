@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsKinds
  *   a: bit 0
  *   b: bit 1
  *   c: bit 2
@@ -24,31 +24,32 @@ extern "C" {
  *   g: bit 6
  *   h: bit 7
  */
-typedef uint8_t Flags;
+typedef uint8_t FlagsKinds;
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointKinds {
     int32_t x;
     int32_t y;
-} Point;
+} PointKinds;
 
 /* External variables */
-extern Point pt;
-extern const Flags flags;
-extern const char label[17];
-extern const uint32_t count;
+extern PointKinds ptKinds;
+extern const FlagsKinds flagsKinds;
+extern const char labelKinds[17];
+extern const uint32_t countKinds;
 
 /* Function prototypes */
-int32_t sumPoint(const Point* p);
-uint32_t measure(const char* s);
-void bump(uint32_t* v);
-int32_t S__structCase(Point* S__structCase__pt);
-int32_t S__structCopy(const Point* S__structCopy__pt);
-int32_t S__structPass(const Point* S__structPass__pt);
-uint32_t stringPass(const char* stringPass__label);
-bool readFlag(const Flags* readFlag__flags);
-void writeFlag(Flags* writeFlag__flags);
-void passOn(uint32_t* passOn__count);
+int32_t sumPoint(const PointKinds* p);
+uint32_t measureKinds(const char* s);
+void bumpKinds(uint32_t* v);
+int32_t SKinds__structCase(PointKinds* SKinds__structCase__ptKinds);
+int32_t SKinds__structCopy(const PointKinds* SKinds__structCopy__ptKinds);
+int32_t SKinds__structPass(const PointKinds* SKinds__structPass__ptKinds);
+uint32_t stringPass(const char* stringPass__labelKinds);
+bool readFlagKinds(const FlagsKinds* readFlagKinds__flagsKinds);
+void writeFlag(FlagsKinds* writeFlag__flagsKinds);
+void passOn(uint32_t* passOn__countKinds);
+uint32_t runKinds(void);
 
 #ifdef __cplusplus
 }

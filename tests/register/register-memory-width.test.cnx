@@ -43,7 +43,7 @@ void write8_at_24(u8 data) {
     REG32.DR[24, 8] <- data;
 }
 
-void main() {
+void entryMemoryWidth() {
     write32(0x12345678);
     write16_at_0(0x1234);
     write16_at_16(0x5678);

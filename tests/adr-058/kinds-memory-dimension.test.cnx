@@ -7,30 +7,30 @@
 // struct holding a pointer, a string array, and in bits.
 #include "kinds-layouts.h"
 
-struct Cfg {
+struct CfgMemory {
     u32 a;
     u8 b;
 }
 
-string<8>[2] names;
+string<8>[2] namesMemory;
 
-mut u8[Cfg.memory_byte_length] raw;
+mut u8[CfgMemory.memory_byte_length] rawMemory;
 u8[KCfg.memory_byte_length] headerRaw;
 u8[KOdd.memory_byte_length] pointerRaw;
-u8[names.memory_byte_length] nameBytes;
-u8[Cfg.memory_bit_length + 1] cfgBits;
+u8[namesMemory.memory_byte_length] nameBytes;
+u8[CfgMemory.memory_bit_length + 1] cfgBits;
 
-u32 main() {
-    mut u8[Cfg.memory_byte_length] local;
+u32 runMemory() {
+    mut u8[CfgMemory.memory_byte_length] local;
     local[0] <- 7;
-    raw[0] <- local[0];
-    if (raw[0] != 7) {
+    rawMemory[0] <- local[0];
+    if (rawMemory[0] != 7) {
         return 1;
     }
-    if (raw.type_element_count != Cfg.memory_byte_length) {
+    if (rawMemory.type_element_count != CfgMemory.memory_byte_length) {
         return 2;
     }
-    if (local.type_element_count != Cfg.memory_byte_length) {
+    if (local.type_element_count != CfgMemory.memory_byte_length) {
         return 3;
     }
     if (headerRaw.type_element_count != KCfg.memory_byte_length) {
@@ -42,7 +42,7 @@ u32 main() {
     if (nameBytes.type_element_count != 18) {
         return 6;
     }
-    if (cfgBits.type_element_count != Cfg.memory_bit_length + 1) {
+    if (cfgBits.type_element_count != CfgMemory.memory_bit_length + 1) {
         return 7;
     }
     return 0;

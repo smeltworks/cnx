@@ -7,44 +7,44 @@
 // alone or as an operand of an operation evaluated at f32 (#1910).
 #pragma target host
 
-atomic u8 counter <- 200;
+atomic u8 counterWideOperand <- 200;
 atomic u8 falling <- 10;
 atomic i8 signed_up <- 100;
 atomic i8 signed_down <- -100;
-atomic f32 sum <- 0.0;
-atomic f32 computed <- 0.0;
-mut u8 plain <- 200;
-mut u32 big <- 456;
-mut i32 wide <- 300;
+atomic f32 sumWideOperand <- 0.0;
+atomic f32 computedWideOperand <- 0.0;
+mut u8 plainWideOperand <- 200;
+mut u32 bigWideOperand <- 456;
+mut i32 wideWideOperand <- 300;
 mut f64 tiny <- 0.1;
 
-u32 main() {
-    plain +<- big[0, 8];
-    if (plain != 255) {
+u32 runWideOperand() {
+    plainWideOperand +<- bigWideOperand[0, 8];
+    if (plainWideOperand != 255) {
         return 1;
     }
-    counter +<- big[0, 8];
-    if (counter != 255) {
+    counterWideOperand +<- bigWideOperand[0, 8];
+    if (counterWideOperand != 255) {
         return 2;
     }
-    falling -<- big[0, 8];
+    falling -<- bigWideOperand[0, 8];
     if (falling != 0) {
         return 3;
     }
-    signed_up +<- wide[0, 8];
+    signed_up +<- wideWideOperand[0, 8];
     if (signed_up != 127) {
         return 4;
     }
-    signed_down -<- wide[0, 8];
+    signed_down -<- wideWideOperand[0, 8];
     if (signed_down != -128) {
         return 5;
     }
-    sum +<- (f32)tiny;
-    if (sum != (f32)0.1) {
+    sumWideOperand +<- (f32)tiny;
+    if (sumWideOperand != (f32)0.1) {
         return 6;
     }
-    computed +<- (f32)tiny + (f32)tiny;
-    if (computed != (f32)0.2) {
+    computedWideOperand +<- (f32)tiny + (f32)tiny;
+    if (computedWideOperand != (f32)0.2) {
         return 7;
     }
     return 0;

@@ -7,7 +7,7 @@
 typedef uint8_t Other(int32_t, char *);
 typedef uint8_t (*Callback)(int32_t, const char *);
 
-uint8_t c_report(int32_t code, const char *text);
+uint8_t pick_report(int32_t code, const char *text);
 int32_t pick(Other **other);
 int32_t pick(Callback callback);
 int32_t pick(void *anything);

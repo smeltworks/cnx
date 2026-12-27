@@ -1,7 +1,7 @@
 // test-execution
 // #1090 negative control: braced bodies, and an `else if` chain (the one
 // unbraced `else` body allowed), are not E0716.
-u32 classify(u32 v) {
+u32 classifyBraced(u32 v) {
     mut u32 r <- 0;
     if (v = 0) {
         r <- 1;
@@ -13,10 +13,10 @@ u32 classify(u32 v) {
     return r;
 }
 
-u32 main() {
+u32 runBraced() {
     mut u32 total <- 0;
     for (mut u32 i <- 0; i < 3; i +<- 1) {
-        total +<- classify(i);
+        total +<- classifyBraced(i);
     }
     while (total < 7) {
         total +<- 1;

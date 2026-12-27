@@ -10,12 +10,12 @@
 
 #include "helper-reading.cnx"
 
-u8 twice(u8 level) {
+u8 twiceHides(u8 level) {
     return level + level;
 }
 
-u32 main() {
-    u8 doubled <- twice(2);
+u32 runHides() {
+    u8 doubled <- twiceHides(2);
     if (doubled != 4) {
         return 1;
     }

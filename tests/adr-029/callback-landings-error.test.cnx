@@ -11,7 +11,7 @@ void onAlarm(u32 code) {}
 // A struct field's type is its own callback type (nominal typing)
 void onFault(u32 code) {}
 
-struct Handlers {
+struct HandlersLandings {
     onFault fault;
 }
 
@@ -19,36 +19,36 @@ struct Handlers {
 void logAlarm(u32 code) {}
 
 // Differs from `onAlarm` in its parameter's type
-void onByte(u8 code) {}
+void onByteLandings(u8 code) {}
 
 // An ISR's signature, void()
-void onTick() {}
+void onTickLandings() {}
 
 onAlarm chooseLogged() {
     return logAlarm;
 }
 
 onAlarm chooseByte() {
-    return onByte;
+    return onByteLandings;
 }
 
 onAlarm chooseFault() {
     return onFault;
 }
 
-void test() {
+void testLandings() {
     // CONTROLS: accepted.
     onAlarm logged <- logAlarm;
     onAlarm sameType <- logged;
     onAlarm[2] both <- [logAlarm, onAlarm];
-    ISR tick <- onTick;
-    onTick fromTick <- tick;
+    ISR tick <- onTickLandings;
+    onTickLandings fromTick <- tick;
 
     // ASSERTIONS
-    onByte byte <- onByte;
+    onByteLandings byte <- onByteLandings;
     onAlarm fromByte <- byte;
     onFault fault <- onFault;
     onAlarm fromFault <- fault;
-    onAlarm[2] mixed <- [logAlarm, onByte];
+    onAlarm[2] mixed <- [logAlarm, onByteLandings];
     onAlarm fromIsr <- tick;
 }

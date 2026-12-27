@@ -15,6 +15,7 @@ extern "C" {
 /* Function prototypes */
 uint8_t updatePasses(void);
 uint8_t initPasses(void);
+uint32_t runUpdate(void);
 
 #ifdef __cplusplus
 }

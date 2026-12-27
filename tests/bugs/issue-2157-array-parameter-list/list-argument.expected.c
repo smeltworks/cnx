@@ -15,83 +15,83 @@
 
 #include <stdint.h>
 
-uint8_t third(const uint8_t buf[4]) {
+uint8_t thirdListArgument(const uint8_t buf[4]) {
     return buf[2U];
 }
 
-uint8_t corner(const uint8_t grid[2][2]) {
+uint8_t cornerListArgument(const uint8_t grid[2][2]) {
     return grid[1U][1U];
 }
 
-uint32_t second(const S items[2]) {
+uint32_t secondListArgument(const SListArgument items[2]) {
     return items[1U].a;
 }
 
-uint8_t last(const uint8_t pair[2]) {
+uint8_t lastListArgument(const uint8_t pair[2]) {
     return pair[1U];
 }
 
-uint8_t initial(const uint8_t text[6]) {
+uint8_t initialListArgument(const uint8_t text[6]) {
     return text[0U];
 }
 
-Ops Ops_init(void) {
-    Ops value = { .op = last };
+OpsListArgument OpsListArgument_init(void) {
+    OpsListArgument value = { .op = lastListArgument };
     return value;
 }
 
-uint8_t viaCallback(last_fp cb) {
+uint8_t viaCallbackListArgument(lastListArgument_fp cb) {
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     return cb((const uint8_t[2]){1U, 2U});
 }
 
-uint8_t viaField(const Ops* ops) {
+uint8_t viaFieldListArgument(const OpsListArgument* ops) {
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     return ops->op((const uint8_t[2]){3U, 4U});
 }
 
-int main(void) {
+uint32_t runListArgument(void) {
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
-    const uint8_t t = third((const uint8_t[4]){1U, 2U, 3U, 4U});
+    const uint8_t t = thirdListArgument((const uint8_t[4]){1U, 2U, 3U, 4U});
     if (t != 3) {
         return 1U;
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
-    const uint8_t filled = third((const uint8_t[4]){7U, 7U, 7U, 7U});
+    const uint8_t filled = thirdListArgument((const uint8_t[4]){7U, 7U, 7U, 7U});
     if (filled != 7) {
         return 2U;
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
-    const uint8_t c = corner((const uint8_t[2][2]){{1U, 2U}, {3U, 4U}});
+    const uint8_t c = cornerListArgument((const uint8_t[2][2]){{1U, 2U}, {3U, 4U}});
     if (c != 4) {
         return 3U;
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
-    const uint32_t s = second((const S[2]){{ .a = 5U }, { .a = 6U }});
+    const uint32_t s = secondListArgument((const SListArgument[2]){{ .a = 5U }, { .a = 6U }});
     if (s != 6) {
         return 4U;
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
-    const uint32_t total = sumFour((const uint8_t[4]){1U, 2U, 3U, 4U});
+    const uint32_t total = sumFourReaders((const uint8_t[4]){1U, 2U, 3U, 4U});
     if (total != 10) {
         return 5U;
     }
     const uint8_t src[4] = {9U, 8U, 7U, 6U};
-    const uint8_t fromArray = third(src);
+    const uint8_t fromArray = thirdListArgument(src);
     if (fromArray != 7) {
         return 6U;
     }
-    const uint8_t called = viaCallback(last);
+    const uint8_t called = viaCallbackListArgument(lastListArgument);
     if (called != 2) {
         return 7U;
     }
-    const Ops ops = { .op = last };
-    const uint8_t fromField = viaField(&ops);
+    const OpsListArgument ops = { .op = lastListArgument };
+    const uint8_t fromField = viaFieldListArgument(&ops);
     if (fromField != 4) {
         return 8U;
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
-    const uint8_t h = initial((const uint8_t[6]){"Hello"});
+    const uint8_t h = initialListArgument((const uint8_t[6]){"Hello"});
     if (h != 72) {
         return 9U;
     }

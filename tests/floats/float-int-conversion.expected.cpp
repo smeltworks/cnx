@@ -34,7 +34,7 @@ void test_explicit_cast(void) {
     const float small = static_cast<float>(big);
 }
 
-int main(void) {
+void entryIntConversion(void) {
     test_int_to_float();
     test_f32_to_f64();
     test_explicit_cast();

@@ -5,11 +5,11 @@
 // it: inline and through a typedef, in C and C++.
 #include "operations.h"
 
-u32 tripled(u32 value) {
+u32 tripledVariableCall(u32 value) {
     return value * 3;
 }
 
-u32 main() {
+u32 runVariableCall() {
     mut u32 first <- 0;
     if (g_operation != C_NULL) {
         first <- g_operation(4);
@@ -17,7 +17,7 @@ u32 main() {
     if (first != 8) {
         return 1;
     }
-    g_operation <- tripled;
+    g_operation <- tripledVariableCall;
     mut u32 second <- 0;
     if (g_operation != C_NULL) {
         second <- g_operation(4);

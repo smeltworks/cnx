@@ -2,15 +2,15 @@
 // Tests .value_char_count property for strings (ADR-058)
 // char_count returns the current character count (strlen)
 
-string<64> globalStr <- "Hello";
+string<64> globalStrStringChar <- "Hello";
 
-struct TestStruct {
+struct TestStructStringChar {
     string<32> name;
 }
 
-i32 main() {
+u32 runStringChar() {
     // Test global string char_count = 5
-    if (globalStr.value_char_count != 5) {
+    if (globalStrStringChar.value_char_count != 5) {
         return 1;
     }
 
@@ -27,7 +27,7 @@ i32 main() {
     }
 
     // Test struct member
-    mut TestStruct ts;
+    mut TestStructStringChar ts;
     ts.name <- "Test";
     if (ts.name.value_char_count != 4) {
         return 4;

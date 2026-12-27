@@ -40,7 +40,7 @@
        help: Consider converting 'sscanf' to cnx.
 25:38 error[E0915]: cannot pass '5' as argument 3 of 'sscanf', which its format writes: it is not a variable, so the write would be lost
        help: A scanf-family conversion writes its argument (ADR-071 Decision 2); pass a `mut` variable.
-26:38 error[E0915]: cannot pass 'seven()' as argument 3 of 'sscanf', which its format writes: it is not a variable, so the write would be lost
+26:38 error[E0915]: cannot pass 'sevenVariable()' as argument 3 of 'sscanf', which its format writes: it is not a variable, so the write would be lost
        help: A scanf-family conversion writes its argument (ADR-071 Decision 2); pass a `mut` variable.
 27:38 error[E0915]: cannot pass 'v + 1' as argument 3 of 'sscanf', which its format writes: it is not a variable, so the write would be lost
        help: A scanf-family conversion writes its argument (ADR-071 Decision 2); pass a `mut` variable.

@@ -2,7 +2,7 @@
 // Tests: clamp modifier for u8 type (0 to 255)
 // Validates overflow clamps to 255, underflow clamps to 0
 // ADR-044: Per-variable overflow semantics
-u32 main() {
+u32 runClampU8() {
     // === OVERFLOW TESTS (clamp to 255) ===
 
     // Test 1: Basic overflow - add past max

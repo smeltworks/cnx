@@ -14,7 +14,7 @@ Device makeDevice() {
     return { value: 1 };
 }
 
-u32 main() {
+u32 entryOpaque() {
     mut Device device <- device_open();
     device <- { value: 1 };
     Device other <- { value: 2 };

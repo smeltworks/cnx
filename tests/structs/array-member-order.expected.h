@@ -13,13 +13,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Item {
+typedef struct ItemMemberOrder {
     uint32_t value;
     uint8_t flags;
-} Item;
-typedef struct Container {
-    Item items[3];
-} Container;
+} ItemMemberOrder;
+typedef struct ContainerMemberOrder {
+    ItemMemberOrder items[3];
+} ContainerMemberOrder;
+
+/* Function prototypes */
+uint32_t runMemberOrder(void);
 
 #ifdef __cplusplus
 }

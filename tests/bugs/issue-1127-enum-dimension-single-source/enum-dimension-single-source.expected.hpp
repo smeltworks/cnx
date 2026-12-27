@@ -14,19 +14,22 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EColor__RED = 0,
-    EColor__GREEN = 1,
-    EColor__BLUE = 2,
-    EColor__COUNT = 3
-} EColor;
+    EColorSource__RED = 0,
+    EColorSource__GREEN = 1,
+    EColorSource__BLUE = 2,
+    EColorSource__COUNT = 3
+} EColorSource;
 
 /* Struct definitions */
-typedef struct Palette {
+typedef struct PaletteSource {
     uint8_t slots[3];
-} Palette;
+} PaletteSource;
 
 /* External variables */
-extern uint8_t globalSlots[3];
+extern uint8_t globalSlotsSource[3];
+
+/* Function prototypes */
+uint32_t runSource(void);
 
 #ifdef __cplusplus
 }

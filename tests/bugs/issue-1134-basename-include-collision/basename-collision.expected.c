@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "basename-collision.test.h"
+
 // test-execution
 // test-adr: 010
 // Issue #1134: two included .cnx files sharing a basename.
@@ -21,7 +23,7 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runBasename(void) {
     const uint8_t canRate = CanConfig__bitRate();
     const uint8_t uartRate = UartConfig__baudRate();
     if (canRate != 5) {

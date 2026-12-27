@@ -8,24 +8,24 @@
 // it lands as, u8, as its u8[4] twin is: Buf names the whole array.
 #include "types.h"
 
-void take(Byte b) {}
+void takeStri(Byte b) {}
 
 // NEGATIVE CONTROL -- a number where a Byte lands
-Byte number <- 1;
-Byte text <- "hi";
-Buf letters <- [1, 2, 3, "hi"];
-Buf[2] rows <- [[1, 2, 3, 4], [5, 6, 7, "hi"]];
-mut u8[8] buffer <- [0*];
-mut u8 flags <- 0;
+Byte numberStri <- 1;
+Byte textStri <- "hi";
+Buf lettersStri <- [1, 2, 3, "hi"];
+Buf[2] rowsStri <- [[1, 2, 3, 4], [5, 6, 7, "hi"]];
+mut u8[8] bufferStri <- [0*];
+mut u8 flagsStri <- 0;
 
-void main() {
-    take("hi");
-    buffer[0, 4] <- "abcd";
-    flags[0, 4] <- "a";
+void entryStri() {
+    takeStri("hi");
+    bufferStri[0, 4] <- "abcd";
+    flagsStri[0, 4] <- "a";
 }
 
 // NEGATIVE CONTROL -- an integer written into the same windows
 void copyIn(u32 value) {
-    buffer[0, 4] <- value;
-    flags[0, 4] <- 3;
+    bufferStri[0, 4] <- value;
+    flagsStri[0, 4] <- 3;
 }

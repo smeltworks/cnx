@@ -25,7 +25,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-adr: 057
 // ADR-057: bare names resolve local -> scope -> global, AND `global.` must see
 // PAST a shadow. C has no `::`, so a local that shadows a file-scope name is
-// emitted under a distinct C identifier; were it not, `global.count` would
+// emitted under a distinct C identifier; were it not, `global.countMethod` would
 // silently bind to the local and compile clean (#1289).
 //
 // Reads AND writes are covered. Writes matter more: a write that lands on the
@@ -37,171 +37,171 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Every value is distinct so a wrong binding cannot pass by coincidence.
 // `.type_byte_length` cases need the local and the global to differ in SIZE, or the
 // assertion cannot fail. Same field name, different field width.
-const uint32_t count = 1000U;
+const uint32_t countMethod = 1000U;
 
-const uint32_t buf[2] = {7U, 8U};
+const uint32_t bufMethod[2] = {7U, 8U};
 
-const uint32_t tick = 99U;
+const uint32_t tickMethod = 99U;
 
 const uint32_t wbuf[2] = {70U, 80U};
 
-const Holder wcfg = { .x = 90U };
+const HolderMethod wcfg = { .x = 90U };
 
 const uint8_t wflags = 0U;
 
 const char wmsg[17] = "global";
 
-const uint32_t sarr[4] = {1U, 2U, 3U, 4U};
+const uint32_t sarrMethod[4] = {1U, 2U, 3U, 4U};
 
-const Wide scfg = { .x = 1U };
+const WideMethod scfg = { .x = 1U };
 
-/* Scope: Counter */
+/* Scope: CounterMethod */
 
-uint32_t Counter__plain(void) {
+uint32_t CounterMethod__plain(void) {
     const uint32_t fresh = 5U;
     return fresh;
 }
 
-uint32_t Counter__allThreeLevels(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `count` emitted as `Counter__allThreeLevels__count` (a plain `count` would hide the file-scope `count` for the rest of its scope, so `global.count` would reach the local). */
-    const uint32_t Counter__allThreeLevels__count = 10U;
-    return cnx_clamp_add_u32(cnx_clamp_add_u32(Counter__allThreeLevels__count, 100U), count);
+uint32_t CounterMethod__allThreeLevels(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `countMethod` emitted as `CounterMethod__allThreeLevels__countMethod` (a plain `countMethod` would hide the file-scope `countMethod` for the rest of its scope, so `global.countMethod` would reach the local). */
+    const uint32_t CounterMethod__allThreeLevels__countMethod = 10U;
+    return cnx_clamp_add_u32(cnx_clamp_add_u32(CounterMethod__allThreeLevels__countMethod, 100U), countMethod);
 }
 
-uint32_t Counter__arrayShadow(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `buf` emitted as `Counter__arrayShadow__buf` (a plain `buf` would hide the file-scope `buf` for the rest of its scope, so `global.buf` would reach the local). */
-    const uint32_t Counter__arrayShadow__buf[2] = {1U, 2U};
-    return cnx_clamp_add_u32(Counter__arrayShadow__buf[0U], buf[0U]);
+uint32_t CounterMethod__arrayShadow(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `bufMethod` emitted as `CounterMethod__arrayShadow__bufMethod` (a plain `bufMethod` would hide the file-scope `bufMethod` for the rest of its scope, so `global.bufMethod` would reach the local). */
+    const uint32_t CounterMethod__arrayShadow__bufMethod[2] = {1U, 2U};
+    return cnx_clamp_add_u32(CounterMethod__arrayShadow__bufMethod[0U], bufMethod[0U]);
 }
 
-uint32_t Counter__loopShadow(void) {
+uint32_t CounterMethod__loopShadow(void) {
     uint32_t sum = 0U;
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `tick` emitted as `Counter__loopShadow__tick` (a plain `tick` would hide the file-scope `tick` for the rest of its scope, so `global.tick` would reach the local). */
-    for (uint32_t Counter__loopShadow__tick = 0U; Counter__loopShadow__tick < 2; Counter__loopShadow__tick = cnx_clamp_add_u32(Counter__loopShadow__tick, 1U)) {
-        sum = cnx_clamp_add_u32(sum, tick);
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `tickMethod` emitted as `CounterMethod__loopShadow__tickMethod` (a plain `tickMethod` would hide the file-scope `tickMethod` for the rest of its scope, so `global.tickMethod` would reach the local). */
+    for (uint32_t CounterMethod__loopShadow__tickMethod = 0U; CounterMethod__loopShadow__tickMethod < 2; CounterMethod__loopShadow__tickMethod = cnx_clamp_add_u32(CounterMethod__loopShadow__tickMethod, 1U)) {
+        sum = cnx_clamp_add_u32(sum, tickMethod);
     }
     return sum;
 }
 
-uint32_t Counter__writeSubscript(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `wbuf` emitted as `Counter__writeSubscript__wbuf` (a plain `wbuf` would hide the file-scope `wbuf` for the rest of its scope, so `global.wbuf` would reach the local). */
-    uint32_t Counter__writeSubscript__wbuf[2] = {1U, 2U};
-    Counter__writeSubscript__wbuf[0] = 5U;
-    return Counter__writeSubscript__wbuf[0U];
+uint32_t CounterMethod__writeSubscript(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `wbuf` emitted as `CounterMethod__writeSubscript__wbuf` (a plain `wbuf` would hide the file-scope `wbuf` for the rest of its scope, so `global.wbuf` would reach the local). */
+    uint32_t CounterMethod__writeSubscript__wbuf[2] = {1U, 2U};
+    CounterMethod__writeSubscript__wbuf[0] = 5U;
+    return CounterMethod__writeSubscript__wbuf[0U];
 }
 
-uint32_t Counter__writeStructField(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `wcfg` emitted as `Counter__writeStructField__wcfg` (a plain `wcfg` would hide the file-scope `wcfg` for the rest of its scope, so `global.wcfg` would reach the local). */
-    Holder Counter__writeStructField__wcfg = { .x = 1U };
-    Counter__writeStructField__wcfg.x = 7U;
-    return Counter__writeStructField__wcfg.x;
+uint32_t CounterMethod__writeStructField(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `wcfg` emitted as `CounterMethod__writeStructField__wcfg` (a plain `wcfg` would hide the file-scope `wcfg` for the rest of its scope, so `global.wcfg` would reach the local). */
+    HolderMethod CounterMethod__writeStructField__wcfg = { .x = 1U };
+    CounterMethod__writeStructField__wcfg.x = 7U;
+    return CounterMethod__writeStructField__wcfg.x;
 }
 
-uint32_t Counter__writeBitRange(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `wflags` emitted as `Counter__writeBitRange__wflags` (a plain `wflags` would hide the file-scope `wflags` for the rest of its scope, so `global.wflags` would reach the local). */
-    uint8_t Counter__writeBitRange__wflags = 0U;
-    Counter__writeBitRange__wflags = (uint8_t)((Counter__writeBitRange__wflags & ~(0xFU << 0)) | (3U << 0));
-    return Counter__writeBitRange__wflags;
+uint32_t CounterMethod__writeBitRange(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `wflags` emitted as `CounterMethod__writeBitRange__wflags` (a plain `wflags` would hide the file-scope `wflags` for the rest of its scope, so `global.wflags` would reach the local). */
+    uint8_t CounterMethod__writeBitRange__wflags = 0U;
+    CounterMethod__writeBitRange__wflags = (uint8_t)((CounterMethod__writeBitRange__wflags & ~(0xFU << 0)) | (3U << 0));
+    return CounterMethod__writeBitRange__wflags;
 }
 
-uint32_t Counter__shadowingString(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `wmsg` emitted as `Counter__shadowingString__wmsg` (a plain `wmsg` would hide the file-scope `wmsg` for the rest of its scope, so `global.wmsg` would reach the local). */
-    const char Counter__shadowingString__wmsg[9] = "ab";
-    return (uint32_t) strlen(Counter__shadowingString__wmsg);
+uint32_t CounterMethod__shadowingString(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `wmsg` emitted as `CounterMethod__shadowingString__wmsg` (a plain `wmsg` would hide the file-scope `wmsg` for the rest of its scope, so `global.wmsg` would reach the local). */
+    const char CounterMethod__shadowingString__wmsg[9] = "ab";
+    return (uint32_t) strlen(CounterMethod__shadowingString__wmsg);
 }
 
-uint32_t Counter__sizeofArray(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `sarr` emitted as `Counter__sizeofArray__sarr` (a plain `sarr` would hide the file-scope `sarr` for the rest of its scope, so `global.sarr` would reach the local). */
-    const uint32_t Counter__sizeofArray__sarr[2] = {1U, 2U};
+uint32_t CounterMethod__sizeofArray(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `sarrMethod` emitted as `CounterMethod__sizeofArray__sarrMethod` (a plain `sarrMethod` would hide the file-scope `sarrMethod` for the rest of its scope, so `global.sarrMethod` would reach the local). */
+    const uint32_t CounterMethod__sizeofArray__sarrMethod[2] = {1U, 2U};
     return 8;
 }
 
-uint32_t Counter__sizeofMember(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `scfg` emitted as `Counter__sizeofMember__scfg` (a plain `scfg` would hide the file-scope `scfg` for the rest of its scope, so `global.scfg` would reach the local). */
-    const Narrow Counter__sizeofMember__scfg = { .x = 1U };
+uint32_t CounterMethod__sizeofMember(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `scfg` emitted as `CounterMethod__sizeofMember__scfg` (a plain `scfg` would hide the file-scope `scfg` for the rest of its scope, so `global.scfg` would reach the local). */
+    const NarrowMethod CounterMethod__sizeofMember__scfg = { .x = 1U };
     return 1;
 }
 
-uint32_t Counter__elementCount(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `sarr` emitted as `Counter__elementCount__sarr` (a plain `sarr` would hide the file-scope `sarr` for the rest of its scope, so `global.sarr` would reach the local). */
-    const uint32_t Counter__elementCount__sarr[2] = {1U, 2U};
+uint32_t CounterMethod__elementCount(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `sarrMethod` emitted as `CounterMethod__elementCount__sarrMethod` (a plain `sarrMethod` would hide the file-scope `sarrMethod` for the rest of its scope, so `global.sarrMethod` would reach the local). */
+    const uint32_t CounterMethod__elementCount__sarrMethod[2] = {1U, 2U};
     return 2;
 }
 
-uint32_t Counter__globalSubscript(void) {
+uint32_t CounterMethod__globalSubscript(void) {
     return wbuf[0U];
 }
 
-uint32_t Counter__globalStructField(void) {
+uint32_t CounterMethod__globalStructField(void) {
     return wcfg.x;
 }
 
-uint32_t Counter__globalBits(void) {
+uint32_t CounterMethod__globalBits(void) {
     return wflags;
 }
 
-uint32_t Counter__globalStringLength(void) {
+uint32_t CounterMethod__globalStringLength(void) {
     return (uint32_t) strlen(wmsg);
 }
 
-int main(void) {
-    const uint32_t a = Counter__allThreeLevels();
+uint32_t runMethod(void) {
+    const uint32_t a = CounterMethod__allThreeLevels();
     if (a != 1110) {
         return 1U;
     }
-    const uint32_t b = Counter__arrayShadow();
+    const uint32_t b = CounterMethod__arrayShadow();
     if (b != 8) {
         return 2U;
     }
-    const uint32_t c = Counter__loopShadow();
+    const uint32_t c = CounterMethod__loopShadow();
     if (c != 198) {
         return 3U;
     }
-    const uint32_t d = Counter__plain();
+    const uint32_t d = CounterMethod__plain();
     if (d != 5) {
         return 4U;
     }
-    const uint32_t e = Counter__writeSubscript();
+    const uint32_t e = CounterMethod__writeSubscript();
     if (e != 5) {
         return 5U;
     }
-    const uint32_t e2 = Counter__globalSubscript();
+    const uint32_t e2 = CounterMethod__globalSubscript();
     if (e2 != 70) {
         return 6U;
     }
-    const uint32_t f = Counter__writeStructField();
+    const uint32_t f = CounterMethod__writeStructField();
     if (f != 7) {
         return 7U;
     }
-    const uint32_t f2 = Counter__globalStructField();
+    const uint32_t f2 = CounterMethod__globalStructField();
     if (f2 != 90) {
         return 8U;
     }
-    const uint32_t g = Counter__writeBitRange();
+    const uint32_t g = CounterMethod__writeBitRange();
     if (g != 3) {
         return 9U;
     }
-    const uint32_t g2 = Counter__globalBits();
+    const uint32_t g2 = CounterMethod__globalBits();
     if (g2 != 0) {
         return 10U;
     }
-    const uint32_t h = Counter__shadowingString();
+    const uint32_t h = CounterMethod__shadowingString();
     if (h != 2) {
         return 11U;
     }
-    const uint32_t h2 = Counter__globalStringLength();
+    const uint32_t h2 = CounterMethod__globalStringLength();
     if (h2 != 6) {
         return 12U;
     }
-    const uint32_t i = Counter__sizeofArray();
+    const uint32_t i = CounterMethod__sizeofArray();
     if (i != 8) {
         return 13U;
     }
-    const uint32_t j = Counter__sizeofMember();
+    const uint32_t j = CounterMethod__sizeofMember();
     if (j != 1) {
         return 14U;
     }
-    const uint32_t k = Counter__elementCount();
+    const uint32_t k = CounterMethod__elementCount();
     if (k != 2) {
         return 15U;
     }

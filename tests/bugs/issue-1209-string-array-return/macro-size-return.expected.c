@@ -9,11 +9,11 @@
 // test-adr: 035
 // Issue #1209: an array return sized by a C macro keeps the macro as its
 // buffer's size, the way a variable's does.
-#include "return-sizes.h"
+#include "../../../../../../tests/bugs/issue-1209-string-array-return/return-sizes.h"
 
 #include <stdint.h>
 
-const uint8_t src[N] = {1U, 2U, 3U, 4U};
+const uint8_t srcMacroSize[N] = {1U, 2U, 3U, 4U};
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
 void makeN(uint8_t cnx_return[N]) {
@@ -26,15 +26,15 @@ void makeN(uint8_t cnx_return[N]) {
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void copied(uint8_t cnx_return[N]) {
+void copiedMacroSize(uint8_t cnx_return[N]) {
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < N; cnx_tmp1++) {
-        cnx_return[cnx_tmp1] = src[cnx_tmp1];
+        cnx_return[cnx_tmp1] = srcMacroSize[cnx_tmp1];
     }
     return;
 }
 
-int main(void) {
+uint32_t runMacroSize(void) {
     uint8_t y[N] = {0};
     makeN(y);
     if (y[0U] != 1) {
@@ -48,7 +48,7 @@ int main(void) {
         return 2U;
     }
     uint8_t c[N] = {0};
-    copied(c);
+    copiedMacroSize(c);
     if (c[2U] != 3) {
         return 3U;
     }

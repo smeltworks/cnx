@@ -19,7 +19,7 @@ extern "C" {
  *   Blue: bits 16-23 (8 bits)
  */
 typedef uint32_t RGBColor;
-/* Bitmap: SensorConfig
+/* Bitmap: SensorConfigBitmap
  *   Enabled: bit 0
  *   AutoCalibrate: bit 1
  *   HighPrecision: bit 2
@@ -27,11 +27,14 @@ typedef uint32_t RGBColor;
  *   SampleRate: bits 8-15 (8 bits)
  *   Threshold: bits 16-23 (8 bits)
  */
-typedef uint32_t SensorConfig;
+typedef uint32_t SensorConfigBitmap;
 
 /* External variables */
-extern RGBColor color;
-extern SensorConfig sensor;
+extern RGBColor colorBitmap;
+extern SensorConfigBitmap sensor;
+
+/* Function prototypes */
+uint32_t runBitmap(void);
 
 #ifdef __cplusplus
 }

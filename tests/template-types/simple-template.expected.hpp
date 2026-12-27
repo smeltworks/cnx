@@ -10,6 +10,9 @@
 extern "C" {
 #endif
 
+/* Function prototypes */
+void entrySimple(void);
+
 #ifdef __cplusplus
 }
 #endif

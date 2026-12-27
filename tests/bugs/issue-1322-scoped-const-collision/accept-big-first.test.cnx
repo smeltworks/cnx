@@ -3,26 +3,26 @@
 // counted initializers are exact, whichever scope is declared first. The
 // emitted size came from the shared bare key: one table was `[8]` with two
 // initializers (MISRA C:2012 Rule 9.3) or `[2]` read at index 7.
-scope Large {
+scope LargeAccept {
     private u8 SIZE <- 8;
     public u8[SIZE] table <- [1, 2, 3, 4, 5, 6, 7, 8];
 }
 
-scope Small {
+scope SmallAccept {
     private u8 SIZE <- 2;
     public u8[SIZE] table <- [1, 2];
 }
 
-u32 main() {
-    u8 small <- Small.table[1];
+u32 runAccept() {
+    u8 small <- SmallAccept.table[1];
     if (small != 2) {
         return 1;
     }
-    u8 large <- Large.table[7];
+    u8 large <- LargeAccept.table[7];
     if (large != 8) {
         return 2;
     }
-    u32 count <- Small.table.type_element_count;
+    u32 count <- SmallAccept.table.type_element_count;
     if (count != 2) {
         return 3;
     }

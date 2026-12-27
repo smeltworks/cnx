@@ -5,7 +5,7 @@
 #include "CppNamespace.hpp"
 
 // Global variable with namespace type
-mut SeaDash.Parse.ParseResult globalResult;
+mut SeaDash.Parse.ParseResult globalResultEdge;
 
 scope EdgeCases {
     // Scope member with namespace type
@@ -36,7 +36,7 @@ scope EdgeCases {
 
     public void testGlobalPrefixStillWorks() {
         // Test: Existing global. prefix should still work
-        global.globalResult <- global.SeaDash.Parse.parse("global", ',');
+        global.globalResultEdge <- global.SeaDash.Parse.parse("global", ',');
     }
 
     public void testThisMemberWithNamespaceType() {

@@ -1,15 +1,15 @@
 #pragma target cortex-m7
 // #1668 (C6b, S22): a register member in a composite counts at its declared
-// width, so `small + STATUS.COUNT` saturates at u32 -- the helper this
+// width, so `smallRegister + STATUSRegister.COUNT` saturates at u32 -- the helper this
 // snapshot names -- not at u8's.
-register StatusBlock {
+register StatusBlockRegister {
     0x00 ro u32 COUNT,
 }
 
-StatusBlock STATUS(0x40000000);
+StatusBlockRegister STATUSRegister(0x40000000);
 
-u8 small <- 1;
+u8 smallRegister <- 1;
 
-u32 total() {
-    return small + STATUS.COUNT;
+u32 totalRegister() {
+    return smallRegister + STATUSRegister.COUNT;
 }

@@ -5,7 +5,7 @@
 // Expected: Transpiler error - compound assignment on bit fields not implemented
 // Note: This documents a current limitation of cnx
 
-u32 main() {
+u32 entryIndexCompound() {
     u32 flags <- 0;
     flags[0, 4] <- 5;
 

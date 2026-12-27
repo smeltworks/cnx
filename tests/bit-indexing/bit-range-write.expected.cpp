@@ -3,11 +3,13 @@
  * A safer C for embedded systems
  */
 
+#include "bit-range-write.test.hpp"
+
 #include <stdint.h>
 
 // ADR-007: Bit range write
 // Tests: writing multiple bits with [start, width] syntax
-int main(void) {
+void entryRangeWrite(void) {
     uint8_t config = 0U;
     config = (uint8_t)((config & ~(0xFU << 0)) | (5U << 0));
     config = (uint8_t)((config & ~(0xFU << 4)) | (15U << 4));

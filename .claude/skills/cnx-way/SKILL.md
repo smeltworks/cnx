@@ -212,9 +212,9 @@ more dangerous than no rule, because people trust it.
   generated files can produce output no generator would emit. After merging,
   regenerate and run the suite. (A clean merge silently resolved 53 snapshots
   to a version describing a transpiler that no longer existed.)
-- **A snapshot mismatch masks execution.** A fixture failing `C output mismatch`
-  never runs, so behavioral regressions are invisible until after
-  `npm run test:update`. Re-run afterwards before calling a change
+- **A failed compile masks execution.** The tests are one program, so one
+  test whose generated code does not compile stops every run function of that
+  program from running. Fix the compile and run again before calling a change
   behavior-preserving.
 - **Emitted code shaped by a standard carries an explanatory comment** naming
   the standard, the rule, and *why* the naive form would violate it. The

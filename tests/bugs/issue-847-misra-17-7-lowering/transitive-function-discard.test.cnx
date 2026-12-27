@@ -4,7 +4,7 @@
 // intermediate .cnx, the two-hop case #1178 showed is its own failure class.
 #include "discard-deep-mid.cnx"
 
-i32 main() {
-    Deep.value();
+i32 entryTransitiveFunction() {
+    DeepInner.value();
     return 0;
 }

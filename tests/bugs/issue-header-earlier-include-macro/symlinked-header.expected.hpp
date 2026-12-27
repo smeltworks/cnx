@@ -14,8 +14,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t counts[3];
-extern uint8_t pins[4];
+extern uint8_t countsSymlinked[3];
+extern uint8_t pinsSymlinked[4];
+
+/* Function prototypes */
+uint32_t runSymlinked(void);
 
 #ifdef __cplusplus
 }

@@ -47,70 +47,70 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // struct type is what makes each the right access, and no fixture read one
 // through either spelling: without it, `.value_char_count` on the string field
 // failed in codegen though 2.1 had accepted it.
-/* Scope: S */
-Cfg S__cfg = {};
+/* Scope: SChains */
+CfgChains SChains__cfg = {};
 
-void S__init(void) {
+void SChains__init(void) {
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Cfg cnx_tmp0 = { .arr = {0U, 0U, 0U, 0U}, .word = 0U, .name = { 0 }, .f = 0 };
+    CfgChains cnx_tmp0 = { .arr = {0U, 0U, 0U, 0U}, .word = 0U, .name = { 0 }, .f = 0 };
     cnx_string_copy(cnx_tmp0.name, "", 16U);
-    Cfg c = cnx_tmp0;
+    CfgChains c = cnx_tmp0;
     c.arr[0] = 0U;
     c.word = 0U;
     cnx_string_copy(c.name, "abc", 16U);
     c.f = (uint8_t)((c.f & ~(1U << 0)) | (1U << 0));
-    S__cfg = c;
-    S__cfg.arr[1] = 7U;
-    S__cfg.word = 8U;
+    SChains__cfg = c;
+    SChains__cfg.arr[1] = 7U;
+    SChains__cfg.word = 8U;
 }
 
-uint32_t S__inside(void) {
-    const uint8_t a = S__cfg.arr[1U];
+uint32_t SChains__inside(void) {
+    const uint8_t a = SChains__cfg.arr[1U];
     if (a != 7) {
         return 1U;
     }
-    const bool b = ((((S__cfg.word >> 3U) & 0x1U)) != 0U);
+    const bool b = ((((SChains__cfg.word >> 3U) & 0x1U)) != 0U);
     if (b != true) {
         return 2U;
     }
-    const uint32_t n = (uint32_t) strlen(S__cfg.name);
+    const uint32_t n = (uint32_t) strlen(SChains__cfg.name);
     if (n != 3) {
         return 3U;
     }
-    const bool fa = ((((S__cfg.f >> 0) & 0x1U)) != 0U);
+    const bool fa = ((((SChains__cfg.f >> 0) & 0x1U)) != 0U);
     if (fa != true) {
         return 4U;
     }
-    const bool z = ((((S__cfg.word >> 2U) & 0x1U)) != 0U);
+    const bool z = ((((SChains__cfg.word >> 2U) & 0x1U)) != 0U);
     if (z != false) {
         return 5U;
     }
     return 0U;
 }
 
-int main(void) {
-    S__init();
-    const uint32_t inside = S__inside();
+uint32_t runChains(void) {
+    SChains__init();
+    const uint32_t inside = SChains__inside();
     if (inside != 0) {
         return cnx_clamp_add_u32(10U, inside);
     }
-    const uint8_t a = S__cfg.arr[1U];
+    const uint8_t a = SChains__cfg.arr[1U];
     if (a != 7) {
         return 2U;
     }
-    const bool b = ((((S__cfg.word >> 3U) & 0x1U)) != 0U);
+    const bool b = ((((SChains__cfg.word >> 3U) & 0x1U)) != 0U);
     if (b != true) {
         return 3U;
     }
-    const uint32_t n = (uint32_t) strlen(S__cfg.name);
+    const uint32_t n = (uint32_t) strlen(SChains__cfg.name);
     if (n != 3) {
         return 4U;
     }
-    const bool fa = ((((S__cfg.f >> 0) & 0x1U)) != 0U);
+    const bool fa = ((((SChains__cfg.f >> 0) & 0x1U)) != 0U);
     if (fa != true) {
         return 5U;
     }
-    const bool fb = ((((S__cfg.f >> 1) & 0x1U)) != 0U);
+    const bool fb = ((((SChains__cfg.f >> 1) & 0x1U)) != 0U);
     if (fb != false) {
         return 6U;
     }

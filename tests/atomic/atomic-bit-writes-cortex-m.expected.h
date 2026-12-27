@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsCortex
  *   A: bit 0
  *   B: bit 1
  *   Mode: bits 2-4 (3 bits)
@@ -22,23 +22,24 @@ extern "C" {
  *   D: bit 6
  *   E: bit 7
  */
-typedef uint8_t Flags;
+typedef uint8_t FlagsCortex;
 
 /* External variables */
-extern volatile uint8_t word;
-extern volatile uint16_t wide;
-extern volatile Flags flags;
-extern volatile int32_t sword;
-extern volatile int8_t sbyte;
+extern volatile uint8_t wordCortex;
+extern volatile uint16_t wideCortex;
+extern volatile FlagsCortex flagsCortex;
+extern volatile int32_t swordCortex;
+extern volatile int8_t sbyteCortex;
 extern volatile int16_t shalf;
-extern volatile float fl;
-extern uint8_t plain;
-extern volatile Flags Sc__paf;
-extern volatile uint8_t Sc__cnt;
+extern volatile float flCortex;
+extern uint8_t plainCortex;
+extern volatile FlagsCortex ScCortex__paf;
+extern volatile uint8_t ScCortex__cnt;
 
 /* Function prototypes */
-void Sc__viaThis(void);
-void set(const bool on);
+void ScCortex__viaThis(void);
+void setCortex(const bool on);
+void entryCortex(void);
 
 #ifdef __cplusplus
 }

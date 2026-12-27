@@ -5,13 +5,13 @@
 #include "lib/log-sink.h"
 #include "quiet-log.cnx"
 
-mut u8[log_sink.type_element_count] copy;
+mut u8[log_sink.type_element_count] copyPerFile;
 
-u32 main() {
-    if (copy.type_element_count != 6) {
+u32 runPerFile() {
+    if (copyPerFile.type_element_count != 6) {
         return 1;
     }
-    u8 level <- quiet_level();
+    u8 level <- quiet_levelQuiet();
     if (level != 0) {
         return 2;
     }

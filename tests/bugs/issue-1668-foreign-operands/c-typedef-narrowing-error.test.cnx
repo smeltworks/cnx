@@ -6,7 +6,7 @@
 // compiled with no E0869: the parameter had no type.
 #include "fo.h"
 
-u8 narrow(uint32_t big) {
+u8 narrowNarrowing(uint32_t big) {
     u8 n <- big;
     return n;
 }
@@ -17,7 +17,7 @@ u32 signChange(int32_t cs) {
 }
 
 // NEGATIVE CONTROL: the same width and signedness
-u32 same(uint32_t v) {
+u32 sameNarrowing(uint32_t v) {
     u32 n <- v;
     return n;
 }

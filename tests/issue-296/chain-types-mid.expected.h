@@ -7,17 +7,17 @@
  */
 
 #include <stdint.h>
-#include <chain-types-base.h>
+#include <issue-296/chain-types-base.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Waypoint {
+typedef struct WaypointMid {
     ChainTypesBase__Coordinate position;
     uint32_t id;
-} Waypoint;
+} WaypointMid;
 
 #ifdef __cplusplus
 }

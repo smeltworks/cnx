@@ -16,7 +16,7 @@ uint32_t getVal(void) {
     return 0xAABBCCDDU;
 }
 
-int main(void) {
+uint32_t runCitation(void) {
     uint32_t arr[8] = {};
     arr[0] = (uint32_t)(getVal());
     if (arr[0U] != 0xAABBCCDD) {

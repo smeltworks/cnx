@@ -15,6 +15,7 @@ extern "C" {
 /* Function prototypes */
 uint8_t Ramp__passes(void);
 uint8_t Ramp__getLevel(void);
+uint32_t runScopeMethod(void);
 
 #ifdef __cplusplus
 }

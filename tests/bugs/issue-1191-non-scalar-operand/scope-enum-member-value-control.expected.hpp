@@ -6,17 +6,22 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    Motor__Perm__READ = 1,
-    Motor__Perm__WRITE = 2,
-    Motor__Perm__RW = 3,
-    Motor__Perm__ALL = 7
-} Motor__Perm;
+    MotorScopeValue__Perm__READ = 1,
+    MotorScopeValue__Perm__WRITE = 2,
+    MotorScopeValue__Perm__RW = 3,
+    MotorScopeValue__Perm__ALL = 7
+} MotorScopeValue__Perm;
+
+/* Function prototypes */
+uint32_t runScopeValue(void);
 
 #ifdef __cplusplus
 }

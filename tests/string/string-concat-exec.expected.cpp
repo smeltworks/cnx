@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-concat-exec.test.hpp"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -24,7 +26,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // test-execution
 // ADR-045: Validate string concatenation at runtime
-int main(void) {
+uint32_t runConcatExec(void) {
     const char first[33] = "Hello";
     const char second[33] = " World";
     char result[65] = "";
@@ -34,13 +36,13 @@ int main(void) {
         cnx_string_copy(&result[cnx_used], second, 64U - cnx_used);
     }
     if ((uint32_t) strlen(result) != 11) {
-        return 1;
+        return 1U;
     }
     if (strcmp(result, "Hello World") != 0) {
-        return 2;
+        return 2U;
     }
     if (64 != 64) {
-        return 3;
+        return 3U;
     }
     char withLit[65] = "";
     cnx_string_copy(withLit, first, 64U);
@@ -49,10 +51,10 @@ int main(void) {
         cnx_string_copy(&withLit[cnx_used], "!", 64U - cnx_used);
     }
     if ((uint32_t) strlen(withLit) != 6) {
-        return 4;
+        return 4U;
     }
     if (strcmp(withLit, "Hello!") != 0) {
-        return 5;
+        return 5U;
     }
     const char a[9] = "AB";
     const char b[9] = "CD";
@@ -63,10 +65,10 @@ int main(void) {
         cnx_string_copy(&ab[cnx_used], b, 16U - cnx_used);
     }
     if ((uint32_t) strlen(ab) != 4) {
-        return 6;
+        return 6U;
     }
     if (strcmp(ab, "ABCD") != 0) {
-        return 7;
+        return 7U;
     }
     const char part1[33] = "The quick ";
     const char part2[33] = "brown fox";
@@ -77,10 +79,10 @@ int main(void) {
         cnx_string_copy(&sentence[cnx_used], part2, 64U - cnx_used);
     }
     if ((uint32_t) strlen(sentence) != 19) {
-        return 8;
+        return 8U;
     }
     if (strcmp(sentence, "The quick brown fox") != 0) {
-        return 9;
+        return 9U;
     }
     const char nonEmpty[33] = "Text";
     const char empty[33] = "";
@@ -91,10 +93,10 @@ int main(void) {
         cnx_string_copy(&withEmpty[cnx_used], empty, 64U - cnx_used);
     }
     if ((uint32_t) strlen(withEmpty) != 4) {
-        return 10;
+        return 10U;
     }
     if (strcmp(withEmpty, "Text") != 0) {
-        return 11;
+        return 11U;
     }
     char emptyFirst[65] = "";
     cnx_string_copy(emptyFirst, empty, 64U);
@@ -103,7 +105,7 @@ int main(void) {
         cnx_string_copy(&emptyFirst[cnx_used], nonEmpty, 64U - cnx_used);
     }
     if (strcmp(emptyFirst, "Text") != 0) {
-        return 12;
+        return 12U;
     }
     char litConcat[12] = "";
     cnx_string_copy(litConcat, "Hello", 11U);
@@ -112,10 +114,10 @@ int main(void) {
         cnx_string_copy(&litConcat[cnx_used], " World", 11U - cnx_used);
     }
     if ((uint32_t) strlen(litConcat) != 11) {
-        return 13;
+        return 13U;
     }
     if (strcmp(litConcat, "Hello World") != 0) {
-        return 14;
+        return 14U;
     }
-    return 0;
+    return 0U;
 }

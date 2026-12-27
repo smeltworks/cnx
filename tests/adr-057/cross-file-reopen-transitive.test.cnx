@@ -1,23 +1,23 @@
 // test-execution
 // test-adr: 057
 // #1402: ADR-057's scope-first resolution of names DECLARED two include(s) away.
-// The fixture reopens the provider's `Sensor`, so a bare `offset` in a member
+// The fixture reopens the provider's `SensorProvider`, so a bare `offset` in a member
 // initializer and a bare `raw()` in a method bind declarations in
 // cross-file-provider.cnx -- the binds-scope cells of the imported columns.
 
 #include "cross-file-middle.cnx"
 
-scope Sensor {
-    mut u32 shifted <- offset;
+scope SensorProvider {
+    mut u32 shiftedFar <- offset;
 
-    public u32 doubled() {
-        shifted <- shifted + 1;
+    public u32 doubledFar() {
+        shiftedFar <- shiftedFar + 1;
         return raw() + raw();
     }
 }
 
-i32 main() {
-    u32 v <- Sensor.doubled();
+u32 runReopenTransitive() {
+    u32 v <- SensorProvider.doubledFar();
     if (v != 14) {
         return 1;
     }

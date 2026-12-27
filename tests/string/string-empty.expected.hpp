@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char buffer[65];
+extern const char bufferEmpty[65];
 extern const char largeBuffer[257];
 
 #ifdef __cplusplus

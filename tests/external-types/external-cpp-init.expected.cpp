@@ -13,11 +13,11 @@
 // but NOT here, so transpiler won't find it during symbol collection
 #include "external-cpp-type.hpp"
 
-void test(void) {
+void testExternalInit(void) {
     ExternalCppType value = {};
     value.code = 42;
 }
 
-int main(void) {
-    test();
+void entryExternalInit(void) {
+    testExternalInit();
 }

@@ -14,14 +14,14 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-bool enabled[4] = {!true, !true, !true, !true};
+bool enabledExternalConst[4] = {!true, !true, !true, !true};
 
-int main(void) {
-    enabled[0] = !false;
-    if (enabled[0U] != true) {
+uint32_t entryExternalConst(void) {
+    enabledExternalConst[0] = !false;
+    if (enabledExternalConst[0U] != true) {
         return 1U;
     }
-    if (enabled[1U] != false) {
+    if (enabledExternalConst[1U] != false) {
         return 2U;
     }
     return 0U;

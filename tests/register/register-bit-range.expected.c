@@ -11,30 +11,30 @@
 
 // Tests: Bit range access on register members using [start, width] syntax
 void setTimerPrescaler(const uint8_t prescaler) {
-    TIMER__PRESCALE = (TIMER__PRESCALE & ~((uint32_t)0xFFU << 0)) | ((prescaler & (uint32_t)0xFFU) << 0);
+    TIMERBitRange__PRESCALE = (TIMERBitRange__PRESCALE & ~((uint32_t)0xFFU << 0)) | ((prescaler & (uint32_t)0xFFU) << 0);
 }
 
 void setTimerMode(const uint8_t mode) {
-    TIMER__CTRL = (TIMER__CTRL & ~((uint32_t)0xFU << 0)) | ((mode & (uint32_t)0xFU) << 0);
+    TIMERBitRange__CTRL = (TIMERBitRange__CTRL & ~((uint32_t)0xFU << 0)) | ((mode & (uint32_t)0xFU) << 0);
 }
 
 void setTimerFlags(const uint8_t flags) {
-    TIMER__CTRL = (TIMER__CTRL & ~((uint32_t)0xFU << 4)) | ((flags & (uint32_t)0xFU) << 4);
+    TIMERBitRange__CTRL = (TIMERBitRange__CTRL & ~((uint32_t)0xFU << 4)) | ((flags & (uint32_t)0xFU) << 4);
 }
 
 void configureOptions(const uint16_t opts) {
-    CONFIG__OPTIONS = (CONFIG__OPTIONS & ~((uint32_t)0xFFFFU << 0)) | ((opts & (uint32_t)0xFFFFU) << 0);
+    CONFIGBitRange__OPTIONS = (CONFIGBitRange__OPTIONS & ~((uint32_t)0xFFFFU << 0)) | ((opts & (uint32_t)0xFFFFU) << 0);
 }
 
 uint8_t readTimerMode(void) {
-    return (uint8_t)((TIMER__CTRL) & 0xFU);
+    return (uint8_t)((TIMERBitRange__CTRL) & 0xFU);
 }
 
 uint8_t readTimerFlags(void) {
-    return (uint8_t)((TIMER__CTRL >> 4U) & 0xFU);
+    return (uint8_t)((TIMERBitRange__CTRL >> 4U) & 0xFU);
 }
 
-int main(void) {
+void entryBitRange(void) {
     setTimerPrescaler(100U);
     setTimerMode(5U);
     setTimerFlags(0x0FU);

@@ -1,8 +1,8 @@
 17:11 error[E0891]: Implicit conversion from floating f32 to integer u32
        help: Write the conversion as a cast, which saturates: (u32)value (ADR-024)
-25:9 error[E0891]: Implicit conversion from floating f32 to integer u32
+25:17 error[E0891]: Implicit conversion from floating f32 to integer u32
        help: Write the conversion as a cast, which saturates: (u32)value (ADR-024)
-26:19 error[E0891]: Implicit conversion from floating f32 to integer u32
+26:27 error[E0891]: Implicit conversion from floating f32 to integer u32
        help: Write the conversion as a cast, which saturates: (u32)value (ADR-024)
 27:20 error[E0891]: Implicit conversion from floating f32 to integer u32
        help: Write the conversion as a cast, which saturates: (u32)value (ADR-024)

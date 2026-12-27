@@ -3,17 +3,19 @@
  * A safer C for embedded systems
  */
 
+#include "header-array-bits.test.h"
+
 // test-execution
 // #1668 review: a bit of an element of a C header's array is written like
 // any other element's. The handler asserted the ROOT's cnx array
 // dimensions, which a header variable does not have, so `gbuf[1][3]` was an
 // internal error.
-#include "wide.h"
+#include "../../../../../../tests/bugs/issue-1668-bit-write-base/wide.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-int main(void) {
+uint32_t runHeaderArray(void) {
     gbuf[1] = 0U;
     gbuf[1] = (uint8_t)((gbuf[1] & ~(1U << 3)) | (1U << 3));
     if (gbuf[1U] != 8) {

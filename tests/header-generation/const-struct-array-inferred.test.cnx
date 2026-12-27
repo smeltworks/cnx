@@ -32,7 +32,7 @@ i32[2] EXPLICIT <- [100, 200];
 
 u8 ITEM_COUNT <- 3;
 
-void main() {
+void entryInferred() {
     mut u32 total <- 0;
     for (mut u8 i <- 0; i < ITEM_COUNT; i <- i + 1) {
         ConstInferred.TItem item <- ITEMS[i];

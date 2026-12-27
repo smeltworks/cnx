@@ -6,24 +6,26 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    Color__RED = 0,
-    Color__GREEN = 1
-} Color;
+    ColorResolution__RED = 0,
+    ColorResolution__GREEN = 1
+} ColorResolution;
 typedef enum {
-    Status__RED = 10,
-    Status__GREEN = 20
-} Status;
+    StatusResolution__RED = 10,
+    StatusResolution__GREEN = 20
+} StatusResolution;
 
 /* Struct definitions */
 typedef struct EnumNestedRes__NestedConfig {
-    Status status;
-    Color color;
+    StatusResolution status;
+    ColorResolution color;
 } EnumNestedRes__NestedConfig;
 typedef struct EnumNestedRes__Config {
     EnumNestedRes__NestedConfig nested;
@@ -32,6 +34,7 @@ typedef struct EnumNestedRes__Config {
 /* Function prototypes */
 void setNestedStatus(EnumNestedRes__Config& cfg);
 void setNestedColor(EnumNestedRes__Config& cfg);
+uint32_t runResolution(void);
 
 #ifdef __cplusplus
 }

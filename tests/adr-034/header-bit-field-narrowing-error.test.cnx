@@ -8,7 +8,7 @@
 
 #include "header-bit-field.h"
 
-mut CReg r <- {
+mut CReg rBitNarrowing <- {
     mode: 0,
     wide: 0,
     level: 0,
@@ -18,16 +18,16 @@ mut CReg r <- {
     fast: 0
 };
 
-void main() {
+void entryBitNarrowing() {
     u8 m <- 5;
-    r.wide <- m;
+    rBitNarrowing.wide <- m;
     // NEGATIVE CONTROLS -- each stays silent.
-    r.mode <- m[0, 3];
-    u8 mode <- r.mode;
-    u16 wide <- r.wide;
-    r.count <- m;
-    r.fast <- m[0, 3];
-    r.fast <- 256 >> 8;
+    rBitNarrowing.mode <- m[0, 3];
+    u8 mode <- rBitNarrowing.mode;
+    u16 wide <- rBitNarrowing.wide;
+    rBitNarrowing.count <- m;
+    rBitNarrowing.fast <- m[0, 3];
+    rBitNarrowing.fast <- 256 >> 8;
     CReg built <- {
         mode: m[0, 3],
         count: m,
@@ -51,10 +51,10 @@ void main() {
     };
 
     // ASSERTIONS
-    r.mode <- m;
-    u8 narrow <- r.wide;
-    i8 signed <- r.mode;
-    r.fast <- m;
+    rBitNarrowing.mode <- m;
+    u8 narrow <- rBitNarrowing.wide;
+    i8 signed <- rBitNarrowing.mode;
+    rBitNarrowing.fast <- m;
     CReg init <- {
         mode: m,
         wide: 0,

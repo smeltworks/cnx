@@ -18,11 +18,11 @@
 // cnx bitmap field is -- `BF.a.type_bit_length` is 3, not its `uint32_t`'s 32 --
 // as a value, a dimension and a case label.
 //
-// NEGATIVE CONTROL: `Point`, a cnx struct, sized by the same rule; and
+// NEGATIVE CONTROL: `PointByte`, a cnx struct, sized by the same rule; and
 // `Wrap`, a cnx struct with a header struct's field, sized by it too.
 #include "shapes.h"
 
-struct Point {
+struct PointByte {
     u32 x;
     u8 y;
 }
@@ -36,22 +36,22 @@ struct Wrap {
 
 u8[Wrap.type_byte_length] wrapBytes;
 
-enum Gear {
+enum GearByte {
     LOW,
     HIGH
 }
 
-struct Slots {
+struct SlotsByte {
     u8[3] f;
 }
 
 u8[word_t.type_byte_length] wordBytes;
-u8[Gear.type_byte_length] gearBytes;
+u8[GearByte.type_byte_length] gearBytes;
 u8[BF.b.type_bit_length] bfBits;
 
-scope Box {
+scope BoxByte {
     public u32 count() {
-        mut Slots s;
+        mut SlotsByte s;
         u32 elements <- s.f.type_element_count;
         s <- { f: [0, 0, 0] };
         return elements;
@@ -60,10 +60,10 @@ scope Box {
 
 u32 sizeName(u32 n) {
     switch (n) {
-        case Point.type_byte_length {
+        case PointByte.type_byte_length {
             return 1;
         }
-        case Gear.type_byte_length {
+        case GearByte.type_byte_length {
             return 2;
         }
         case BF.a.type_bit_length {
@@ -75,7 +75,7 @@ u32 sizeName(u32 n) {
     }
 }
 
-u32 main() {
+u32 runByte() {
     mut Cfg c;
     mut Outer o;
     if (Cfg.type_byte_length != 5) {
@@ -99,10 +99,10 @@ u32 main() {
     if (c.a.type_byte_length != u32.type_byte_length) {
         return 7;
     }
-    if (Point.type_byte_length != 5) {
+    if (PointByte.type_byte_length != 5) {
         return 8;
     }
-    if (Point.x.type_byte_length != 4) {
+    if (PointByte.x.type_byte_length != 4) {
         return 9;
     }
     if (Wrap.type_byte_length != Cfg.type_byte_length + 1) {
@@ -123,11 +123,11 @@ u32 main() {
     if (gearBytes.type_element_count != 1) {
         return 15;
     }
-    mut Slots s;
+    mut SlotsByte s;
     if (s.f.type_element_count != 3) {
         return 16;
     }
-    u32 counted <- Box.count();
+    u32 counted <- BoxByte.count();
     if (counted != 3) {
         return 17;
     }

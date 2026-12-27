@@ -7,14 +7,14 @@
 // -- drops the declaration here and puts the Rule 8.4 violation straight back,
 // with every other fixture still green, because no other fixture reaches a
 // header whose only external definition is a generated one.
-struct Message {
+struct MessageOnly {
     u32 id;
 }
 
-scope S {
-    private void onTick(Message m) {}
+scope SOnly {
+    private void onTick(MessageOnly m) {}
 }
 
-struct Controller {
-    S.onTick handler;
+struct ControllerOnly {
+    SOnly.onTick handler;
 }

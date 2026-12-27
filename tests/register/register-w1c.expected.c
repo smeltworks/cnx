@@ -21,14 +21,14 @@ void clearPendingIRQ(const uint8_t irqNum) {
 }
 
 void clearGpioInterrupt(const uint32_t bitMask) {
-    GPIO__INTSTAT = bitMask;
+    GPIOW1c__INTSTAT = bitMask;
 }
 
 void clearSingleBit(const uint8_t bit) {
     INT__STATUS = ((uint32_t)1U << bit);
 }
 
-int main(void) {
+void entryW1c(void) {
     clearInterrupt(0x01U);
     clearInterrupt(0xFFU);
     clearPendingIRQ(5U);

@@ -11,21 +11,21 @@
 
 // NEGATIVE CONTROL -- the rw member of the same imported register, read and
 // written, and a read of its ro member.
-u32 okAccess() {
+u32 okAccessTransitive() {
     HW.CTRL <- 1;
     HW.CTRL[3] <- true;
     return HW.CTRL + HW.STATUS;
 }
 
 // ASSERTION 1 -- global variable initializer (E0870).
-u32 globalRead <- HW.COMMAND;
+u32 globalReadTransitive <- HW.COMMAND;
 
 // ASSERTION 2 -- top-level function (E0871).
-void main() {
+void entryTransitive() {
     HW.STATUS <- 1;
 }
 
-scope Board {
+scope BoardTransitive {
     // ASSERTION 3 -- scope member initializer (E0870).
     u32 memberRead <- global.HW.COMMAND;
 

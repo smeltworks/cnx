@@ -13,7 +13,7 @@
 
 DeepThreeLevel__Scene scenes[2] = {{ .objects = {{ .material = { .ambient = { .r = 0U, .g = 0U, .b = 0U }, .diffuse = { .r = 0U, .g = 0U, .b = 0U }, .opacity = 0U }, .id = 0 }, { .material = { .ambient = { .r = 0U, .g = 0U, .b = 0U }, .diffuse = { .r = 0U, .g = 0U, .b = 0U }, .opacity = 0U }, .id = 0 }, { .material = { .ambient = { .r = 0U, .g = 0U, .b = 0U }, .diffuse = { .r = 0U, .g = 0U, .b = 0U }, .opacity = 0U }, .id = 0 }, { .material = { .ambient = { .r = 0U, .g = 0U, .b = 0U }, .diffuse = { .r = 0U, .g = 0U, .b = 0U }, .opacity = 0U }, .id = 0 }}, .count = 0U }, { .objects = {{ .material = { .ambient = { .r = 0U, .g = 0U, .b = 0U }, .diffuse = { .r = 0U, .g = 0U, .b = 0U }, .opacity = 0U }, .id = 0 }, { .material = { .ambient = { .r = 0U, .g = 0U, .b = 0U }, .diffuse = { .r = 0U, .g = 0U, .b = 0U }, .opacity = 0U }, .id = 0 }, { .material = { .ambient = { .r = 0U, .g = 0U, .b = 0U }, .diffuse = { .r = 0U, .g = 0U, .b = 0U }, .opacity = 0U }, .id = 0 }, { .material = { .ambient = { .r = 0U, .g = 0U, .b = 0U }, .diffuse = { .r = 0U, .g = 0U, .b = 0U }, .opacity = 0U }, .id = 0 }}, .count = 0U }};
 
-int main(void) {
+void entryThree(void) {
     scenes[0].objects[0].material.ambient.r = 255U;
     scenes[0].objects[0].material.ambient.g = 128U;
     scenes[0].objects[0].material.ambient.b = 64U;

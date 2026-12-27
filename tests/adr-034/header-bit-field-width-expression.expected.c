@@ -3,15 +3,17 @@
  * A safer C for embedded systems
  */
 
+#include "header-bit-field-width-expression.test.h"
+
 // test-execution
 // #2474 review: a header bit-field whose width is an expression is settled
 // once, in every header's own field record too, so a file that reads the
 // header through its view writes each field's largest value without E0946.
-#include "header-bit-field-width.h"
+#include "../../../../../tests/adr-034/header-bit-field-width.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runExpression(void) {
     WReg r = {0};
     r.mode = 0U;
     r.rest = 0U;

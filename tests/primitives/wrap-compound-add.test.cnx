@@ -1,7 +1,7 @@
 // ADR-044: Wrap with compound assignment
 // Tests: wrap modifier with compound addition
-mut wrap u8 counter <- 250;
+mut wrap u8 counterWrapAdd <- 250;
 
-void main() {
-    counter +<- 10; // Wraps around: 250 + 10 = 260 -> wraps to 4
+void entryWrapAdd() {
+    counterWrapAdd +<- 10; // Wraps around: 250 + 10 = 260 -> wraps to 4
 }

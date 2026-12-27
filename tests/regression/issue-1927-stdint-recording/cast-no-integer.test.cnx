@@ -1,10 +1,11 @@
 // test-execution
 // #1927: the cast's uint8_t is the file's only fixed-width type, so
 // <stdint.h> must come from the cast alone
-mut f32 value <- 3.75;
+mut f32 valueCastNo <- 3.75;
 
-void main() {
-    if ((u8)value = 3) {
-        value <- 1.5;
+u32 runCastNo() {
+    if ((u8)valueCastNo = 3) {
+        valueCastNo <- 1.5;
     }
+    return 0;
 }

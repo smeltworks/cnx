@@ -11,17 +11,17 @@
 
 // NEGATIVE CONTROL -- the same `for` header reading the imported register's
 // rw and ro members.
-void okReads() {
+void okReadsRegister() {
     for (mut u32 i <- HW.CTRL; i < 3; i <- i + 1) {}
     for (mut u32 j <- HW.STATUS; j < 3; j <- j + 1) {}
 }
 
 // ASSERTION 1 -- a `for` header in a top-level function.
-void main() {
+void entryRegister() {
     for (mut u32 i <- HW.COMMAND; i < 3; i <- i + 1) {}
 }
 
-scope Board {
+scope BoardRegister {
     // ASSERTION 2 -- a `for` header in a scope method.
     public void scan() {
         for (mut u32 i <- global.HW.COMMAND; i < 3; i <- i + 1) {}

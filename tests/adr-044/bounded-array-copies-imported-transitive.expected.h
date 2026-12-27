@@ -14,10 +14,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t pair[2];
+extern uint8_t pairArrayCopies[2];
 
 /* Function prototypes */
-uint32_t copies(const uint8_t high, const uint8_t low);
+uint32_t copiesArrayCopies(const uint8_t high, const uint8_t low);
+uint32_t runArrayCopies(void);
 
 #ifdef __cplusplus
 }

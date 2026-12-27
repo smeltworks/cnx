@@ -13,16 +13,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct SerialPort {
+typedef struct SerialPortCommentInitializer {
     uint32_t baudRate;
     uint8_t parity;
     uint16_t receiveLength;
     uint16_t transmitLength;
-} SerialPort;
-typedef struct Point {
+} SerialPortCommentInitializer;
+typedef struct PointCommentInitializer {
     uint8_t x;
     uint8_t y;
-} Point;
+} PointCommentInitializer;
 typedef struct Limit {
     uint8_t value;
 } Limit;
@@ -32,7 +32,8 @@ extern const uint8_t QUARTERS[2][4];
 extern const uint8_t LIMITS[3];
 
 /* Function prototypes */
-uint32_t area(const Point* corner);
+uint32_t areaCommentInitializer(const PointCommentInitializer* corner);
+uint32_t runCommentInitializer(void);
 
 #ifdef __cplusplus
 }

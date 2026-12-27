@@ -23,33 +23,33 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // Coverage: Section 7.2 - while loop inside scope
 // Tests: while loops inside scope declarations
-uint32_t globalResult = 0U;
+uint32_t globalResultWhile = 0U;
 
-/* Scope: Counter */
-static uint32_t Counter__value = 0U;
+/* Scope: CounterWhile */
+static uint32_t CounterWhile__value = 0U;
 
-void Counter__countToFive(void) {
+void CounterWhile__countToFive(void) {
     uint32_t i = 0U;
     while (i < 5) {
-        Counter__value = cnx_clamp_add_u32(Counter__value, 1U);
+        CounterWhile__value = cnx_clamp_add_u32(CounterWhile__value, 1U);
         i = cnx_clamp_add_u32(i, 1U);
     }
 }
 
-void Counter__countWhileCondition(const bool shouldCount) {
+void CounterWhile__countWhileCondition(const bool shouldCount) {
     uint32_t i = 0U;
     while (i < 3 && shouldCount == true) {
-        Counter__value = cnx_clamp_add_u32(Counter__value, 10U);
+        CounterWhile__value = cnx_clamp_add_u32(CounterWhile__value, 10U);
         i = cnx_clamp_add_u32(i, 1U);
     }
 }
 
-uint32_t Counter__getValue(void) {
-    return Counter__value;
+uint32_t CounterWhile__getValue(void) {
+    return CounterWhile__value;
 }
 
-void Counter__reset(void) {
-    Counter__value = 0U;
+void CounterWhile__reset(void) {
+    CounterWhile__value = 0U;
 }
 
 /* Scope: Accumulator */
@@ -67,10 +67,10 @@ uint32_t Accumulator__getSum(void) {
     return Accumulator__sum;
 }
 
-int main(void) {
-    Counter__countToFive();
-    globalResult = Counter__getValue();
-    Counter__reset();
-    Counter__countWhileCondition(!false);
+void entryWhile(void) {
+    CounterWhile__countToFive();
+    globalResultWhile = CounterWhile__getValue();
+    CounterWhile__reset();
+    CounterWhile__countWhileCondition(!false);
     Accumulator__sumRange(5U);
 }

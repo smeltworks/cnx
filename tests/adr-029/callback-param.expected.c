@@ -9,14 +9,14 @@
 
 // ADR-029: Test callback as function parameter
 // test-adr: 029
-void onReceive(const Message* msg) {
+void onReceiveParam(const MessageParam* msg) {
 }
 
-Controller Controller_init(void) {
-    Controller value = { ._handler = onReceive };
+ControllerParam ControllerParam_init(void) {
+    ControllerParam value = { ._handler = onReceiveParam };
     return value;
 }
 
-void setHandler(Controller* c, onReceive_fp handler) {
+void setHandler(ControllerParam* c, onReceiveParam_fp handler) {
     c->_handler = handler;
 }

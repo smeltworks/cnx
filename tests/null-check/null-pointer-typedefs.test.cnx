@@ -10,7 +10,7 @@ mut intp_t gi;
 mut isr_t gcb;
 mut vh2_t gchain;
 
-scope Board {
+scope BoardTypedefs {
     mut vhandle_t sv;
     mut isr_t scb;
     mut vh2_t schain;
@@ -22,11 +22,11 @@ scope Board {
     }
 }
 
-u32 main() {
+u32 entryTypedefs() {
     gv <- user_handle();
     gi <- user_int();
     gcb <- user_pick_isr();
-    Board.load();
+    BoardTypedefs.load();
     mut vhandle_t lv;
     lv <- user_handle();
     mut isr_t lcb;

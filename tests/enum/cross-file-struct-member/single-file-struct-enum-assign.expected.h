@@ -14,14 +14,14 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    MyEnum__A = 0,
-    MyEnum__B = 1,
-    MyEnum__NONE = 255
-} MyEnum;
+    MyEnumSingleStruct__A = 0,
+    MyEnumSingleStruct__B = 1,
+    MyEnumSingleStruct__NONE = 255
+} MyEnumSingleStruct;
 
 /* Struct definitions */
 typedef struct SingleFileEnum__TItem {
-    MyEnum assigned;
+    MyEnumSingleStruct assigned;
     uint8_t padding;
 } SingleFileEnum__TItem;
 typedef struct SingleFileEnum__Config {
@@ -29,8 +29,11 @@ typedef struct SingleFileEnum__Config {
 } SingleFileEnum__Config;
 
 /* External variables */
-extern const uint8_t COUNT;
-extern SingleFileEnum__Config config;
+extern const uint8_t COUNTSingleStruct;
+extern SingleFileEnum__Config configSingleStruct;
+
+/* Function prototypes */
+uint32_t runSingleStruct(void);
 
 #ifdef __cplusplus
 }

@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char* fallback;
+extern const char* fallbackNull;
 extern uint32_t rebound;
-extern int32_t order;
+extern int32_t orderNull;
 extern const char* c_found;
 
 /* Function prototypes */
-void relabel(const char* c_label);
+void relabelNull(const char* c_label);
+uint32_t runNull(void);
 
 #ifdef __cplusplus
 }

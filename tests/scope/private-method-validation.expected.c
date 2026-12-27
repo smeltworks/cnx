@@ -39,11 +39,11 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // Tests: private calling private, private accessing this., private accessing global.
 // Note: Avoids passing computed expressions to functions (transpiler generates pointer params)
 // Global variables for private method global. access testing
-const uint32_t globalCounter = 100U;
+const uint32_t globalCounterMethodValidation = 100U;
 
 const bool globalFlag = !false;
 
-const int32_t globalOffset = -50;
+const int32_t globalOffsetMethodValidation = -50;
 
 /* Scope: PrivateMethods */
 static uint32_t PrivateMethods__privateState = 0U;
@@ -75,7 +75,7 @@ uint8_t PrivateMethods__getCallCount(void) {
 }
 
 uint32_t PrivateMethods__readGlobalCounter(void) {
-    return globalCounter;
+    return globalCounterMethodValidation;
 }
 
 bool PrivateMethods__readGlobalFlag(void) {
@@ -83,11 +83,11 @@ bool PrivateMethods__readGlobalFlag(void) {
 }
 
 int32_t PrivateMethods__readGlobalOffset(void) {
-    return globalOffset;
+    return globalOffsetMethodValidation;
 }
 
 uint32_t PrivateMethods__combineStateAndGlobal(void) {
-    return cnx_clamp_add_u32(PrivateMethods__privateState, globalCounter);
+    return cnx_clamp_add_u32(PrivateMethods__privateState, globalCounterMethodValidation);
 }
 
 bool PrivateMethods__checkBothFlags(void) {
@@ -163,7 +163,7 @@ void PrivateMethods__copyPrivateToPublic(void) {
     PrivateMethods__publicAccumulator = PrivateMethods__getPrivateAccumulator();
 }
 
-int main(void) {
+uint32_t runMethodValidation(void) {
     uint32_t resultState = PrivateMethods__exposePrivateState();
     if (resultState != 0) {
         return 1U;

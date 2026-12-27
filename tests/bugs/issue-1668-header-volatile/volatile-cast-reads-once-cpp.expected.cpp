@@ -9,7 +9,7 @@
 // #1760 review: a C++ header's volatile variable is volatile too -- its
 // saturating cast reads it once, through the helper. The C++ collector kept
 // simple type specifiers alone, so `volatile float` was recorded as `float`.
-#include "sensor_regs_cpp.hpp"
+#include "../../../../../../tests/bugs/issue-1668-header-volatile/sensor_regs_cpp.hpp"
 
 #include <stdint.h>
 #include <limits.h>
@@ -23,7 +23,7 @@ static inline uint8_t cnx_cast_sat_f32_u8(float value) {
     return ((value) >= ((float)UINT8_MAX) ? static_cast<uint8_t>(UINT8_MAX) : (value) < 0.0f ? static_cast<uint8_t>(0) : static_cast<uint8_t>((value)));
 }
 
-void sample(void) {
+void sampleCpp(void) {
     const uint8_t a = cnx_cast_sat_f32_u8(cvf);
     const uint8_t b = ((cnf) >= ((float)UINT8_MAX) ? static_cast<uint8_t>(UINT8_MAX) : (cnf) < 0.0f ? static_cast<uint8_t>(0) : static_cast<uint8_t>((cnf)));
 }

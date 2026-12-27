@@ -10,33 +10,33 @@
 // test-execution
 // Tests .type_bit_length property for bitmap types (ADR-058)
 // bitmap8 = 8 bits, bitmap16 = 16 bits, bitmap32 = 32 bits
-const Flags8 global8 = 0;
+const Flags8BitmapBit global8BitmapBit = 0;
 
-const Flags16 global16 = 0;
+const Flags16BitmapBit global16BitmapBit = 0;
 
-const Flags32 global32 = 0;
+const Flags32BitmapBit global32BitmapBit = 0;
 
-int main(void) {
+uint32_t runBitmapBit(void) {
     if (8 != 8) {
-        return 1;
+        return 1U;
     }
     if (16 != 16) {
-        return 2;
+        return 2U;
     }
     if (32 != 32) {
-        return 3;
+        return 3U;
     }
-    const Flags8 local8 = 0;
+    const Flags8BitmapBit local8 = 0;
     if (8 != 8) {
-        return 4;
+        return 4U;
     }
-    const Flags16 local16 = 0;
+    const Flags16BitmapBit local16 = 0;
     if (16 != 16) {
-        return 5;
+        return 5U;
     }
-    const Flags32 local32 = 0;
+    const Flags32BitmapBit local32 = 0;
     if (32 != 32) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

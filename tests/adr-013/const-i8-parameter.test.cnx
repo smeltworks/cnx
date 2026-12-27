@@ -9,7 +9,7 @@ i8 negateConstI8(i8 value) {
     return 0 - value;
 }
 
-u32 main() {
+u32 runI8Parameter() {
 
     // Test 1: Read positive const parameter
     i8 result <- readConstI8(100);

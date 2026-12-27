@@ -12,9 +12,9 @@
 // typedef is an element access. A cnx struct field, a parameter, a global and
 // a local of `CsiBytes` were bit-indexed, `((r->data >> i) & 0x1U)`, which C
 // rejects; a header struct's `CsiBytes` field was already an element.
-// `Rec` is declared in an included file, so its fields reach the typer
+// `RecCsi` is declared in an included file, so its fields reach the typer
 // across the include.
-#include "csi-bytes.h"
+#include "../../../../../../tests/bugs/issue-2497-pointer-typedef-subscript/csi-bytes.h"
 #include "csi-rec.hpp"
 
 #include <stdint.h>
@@ -22,18 +22,18 @@
 
 CsiBytes gBytes = nullptr;
 
-/* Scope: Buf */
-CsiBytes Buf__data = nullptr;
+/* Scope: BufPointerTypedef */
+CsiBytes BufPointerTypedef__data = nullptr;
 
-void Buf__init(void) {
-    Buf__data = csi_frame();
+void BufPointerTypedef__init(void) {
+    BufPointerTypedef__data = csi_frame();
 }
 
-uint8_t Buf__at(const uint32_t i) {
-    return Buf__data[i];
+uint8_t BufPointerTypedef__at(const uint32_t i) {
+    return BufPointerTypedef__data[i];
 }
 
-uint8_t fromField(const Rec& r, const uint32_t i) {
+uint8_t fromField(const RecCsi& r, const uint32_t i) {
     return r.data[i];
 }
 
@@ -45,7 +45,7 @@ uint8_t fromAlias(const CsiBytesAlias p, const uint32_t i) {
     return p[i];
 }
 
-uint8_t fromGlobal(const uint32_t i) {
+uint8_t fromGlobalPointerTypedef(const uint32_t i) {
     return gBytes[i];
 }
 
@@ -57,13 +57,13 @@ CsiBytes giveBytes(void) {
     return csi_frame();
 }
 
-void writeField(Rec& r, const uint32_t i, const uint8_t v) {
+void writeFieldPointerTypedef(RecCsi& r, const uint32_t i, const uint8_t v) {
     r.out[i] = v;
     r.out[i] += 1;
 }
 
-int main(void) {
-    Rec rec = { .data = csi_frame(), .out = csi_scratch() };
+uint32_t runPointerTypedef(void) {
+    RecCsi rec = { .data = csi_frame(), .out = csi_scratch() };
     const uint8_t field = fromField(rec, 1U);
     if (field != 0x21) {
         return 1U;
@@ -77,7 +77,7 @@ int main(void) {
         return 3U;
     }
     gBytes = csi_frame();
-    const uint8_t fromG = fromGlobal(0U);
+    const uint8_t fromG = fromGlobalPointerTypedef(0U);
     if (fromG != 0x10) {
         return 4U;
     }
@@ -91,7 +91,7 @@ int main(void) {
     if (header != 0x42) {
         return 6U;
     }
-    writeField(rec, 2U, 0x55U);
+    writeFieldPointerTypedef(rec, 2U, 0x55U);
     const CsiMutBytes scratch = csi_scratch();
     if (scratch[2U] != 0x56) {
         return 7U;
@@ -100,8 +100,8 @@ int main(void) {
     if (viaCall != 0x32) {
         return 10U;
     }
-    Buf__init();
-    const uint8_t fromScope = Buf__at(1U);
+    BufPointerTypedef__init();
+    const uint8_t fromScope = BufPointerTypedef__at(1U);
     if (fromScope != 0x21) {
         return 11U;
     }

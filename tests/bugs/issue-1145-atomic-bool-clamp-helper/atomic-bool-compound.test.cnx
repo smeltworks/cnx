@@ -9,8 +9,8 @@
 // MISRA C:2012 Rule 10.1.
 #pragma target teensy41
 
-atomic bool flag <- false;
+atomic bool flagAtomicBool <- false;
 
-void main() {
-    flag +<- true; // E0806: compound assignment not valid on bool
+void entryAtomicBool() {
+    flagAtomicBool +<- true; // E0806: compound assignment not valid on bool
 }

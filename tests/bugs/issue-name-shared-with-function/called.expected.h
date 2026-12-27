@@ -12,32 +12,33 @@
 extern "C" {
 #endif
 
-typedef struct Point Point;
+typedef struct PointNameCalled PointNameCalled;
 
 /* Callback typedefs */
-typedef uint32_t (*onTick_fp)(const uint32_t);
-typedef uint32_t (*onMove_fp)(const Point*);
+typedef uint32_t (*onTickNameCalled_fp)(const uint32_t);
+typedef uint32_t (*onMove_fp)(const PointNameCalled*);
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointNameCalled {
     uint32_t x;
-} Point;
-typedef struct Handlers {
-    onTick_fp handler;
-} Handlers;
+} PointNameCalled;
+typedef struct HandlersNameCalled {
+    onTickNameCalled_fp handler;
+} HandlersNameCalled;
 
 /* Function prototypes */
-uint32_t first(uint32_t* count);
-uint32_t onTick(const uint32_t count);
-uint32_t onMove(const Point* point);
-uint32_t callReadOnly(onTick_fp callReadOnly__first);
-uint32_t callStruct(onMove_fp callStruct__first);
-uint32_t Panel__onTick(uint32_t* count);
-uint32_t Panel__callField(void);
-uint32_t Panel__callParameter(onTick_fp Panel__callParameter__onTick);
-uint32_t Panel__callOwn(void);
+uint32_t firstNameCalled(uint32_t* count);
+uint32_t onTickNameCalled(const uint32_t count);
+uint32_t onMove(const PointNameCalled* point);
+uint32_t callReadOnlyNameCalled(onTickNameCalled_fp callReadOnlyNameCalled__firstNameCalled);
+uint32_t callStruct(onMove_fp callStruct__firstNameCalled);
+uint32_t PanelNameCalled__onTickNameCalled(uint32_t* count);
+uint32_t PanelNameCalled__callField(void);
+uint32_t PanelNameCalled__callParameter(onTickNameCalled_fp PanelNameCalled__callParameter__onTickNameCalled);
+uint32_t PanelNameCalled__callOwn(void);
+uint32_t runNameCalled(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Handlers Handlers_init(void);
+HandlersNameCalled HandlersNameCalled_init(void);
 
 #ifdef __cplusplus
 }

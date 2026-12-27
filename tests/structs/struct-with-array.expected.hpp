@@ -18,6 +18,9 @@ typedef struct StructWithArray__Buffer {
     uint32_t len;
 } StructWithArray__Buffer;
 
+/* Function prototypes */
+void entryWithArray(void);
+
 #ifdef __cplusplus
 }
 #endif

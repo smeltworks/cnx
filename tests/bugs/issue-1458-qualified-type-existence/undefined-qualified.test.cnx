@@ -4,34 +4,34 @@
 // (#1312). Before the fix every one exits 0 and emits a C type name nothing
 // defines.
 //
-// The `Point` lines are live negative controls, as in register-qualified.
-struct Point {
+// The `PointUndefinedQualified` lines are live negative controls, as in register-qualified.
+struct PointUndefinedQualified {
     u32 x;
 }
 
-u32 count <- 0;
+u32 countUndefinedQualified <- 0;
 
-scope Board {
-    public struct Point {
+scope BoardUndefinedQualified {
+    public struct PointUndefinedQualified {
         u32 y;
     }
 
     public u32 level <- 0;
 
     public void go() {
-        global.Point gp <- { x: 1 };
-        this.Point tp <- { y: 2 };
+        global.PointUndefinedQualified gp <- { x: 1 };
+        this.PointUndefinedQualified tp <- { y: 2 };
         global.Nope gn;
         this.Nope tn;
-        global.count gv;
+        global.countUndefinedQualified gv;
         this.level tv;
     }
 }
 
-u32 main() {
-    Board.Point sp <- { y: 3 };
-    Board.Nope sn;
-    Board.level sv;
-    Board.go();
+u32 entryUndefinedQualified() {
+    BoardUndefinedQualified.PointUndefinedQualified sp <- { y: 3 };
+    BoardUndefinedQualified.Nope sn;
+    BoardUndefinedQualified.level sv;
+    BoardUndefinedQualified.go();
     return sp.y;
 }

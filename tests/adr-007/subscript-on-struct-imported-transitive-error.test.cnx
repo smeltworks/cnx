@@ -7,11 +7,11 @@
 #include "access-relay.cnx"
 
 // global variable
-u8 pairGlobal <- sharedPair[0];
+u8 pairGlobalStruct <- sharedPairDecls[0];
 
-scope Probe {
+scope ProbeStruct {
     // scope member
-    u8 pairMember <- sharedPair[0, 8];
+    u8 pairMember <- sharedPairDecls[0, 8];
 
     // scope method
     public void go() {
@@ -20,12 +20,12 @@ scope Probe {
 }
 
 // top-level function, and the `for` header's declaration inside it
-void main() {
+void entryStruct() {
     u8 low <- sharedPairs[0][0].low;
-    for (mut u8 i <- sharedPair[0]; i < 3; i +<- 1) {}
+    for (mut u8 i <- sharedPairDecls[0]; i < 3; i +<- 1) {}
     // NEGATIVE CONTROL -- a field, an element, an element's field, a field's bit
-    u8 field <- sharedPair.low;
-    sharedPairs[1] <- sharedPair;
+    u8 field <- sharedPairDecls.low;
+    sharedPairs[1] <- sharedPairDecls;
     sharedPairs[1].high <- field;
-    bool bit <- sharedPair.low[3];
+    bool bit <- sharedPairDecls.low[3];
 }

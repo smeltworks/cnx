@@ -7,21 +7,21 @@
 // lengths were already folded.
 #include "sizes.h"
 
-u8[BUF_SIZE] buf;
-u16[2][BUF_SIZE] grid;
-u8[4] fixed;
-bool[BUF_SIZE] flags;
+u8[BUF_SIZE] bufLengths;
+u16[2][BUF_SIZE] gridLengths;
+u8[4] fixedLengths;
+bool[BUF_SIZE] flagsLengths;
 
-u32 main() {
-    u32 bits <- buf.type_bit_length;
-    u32 bytes <- buf.type_byte_length;
-    u32 gridBits <- grid.type_bit_length;
-    u32 gridBytes <- grid.type_byte_length;
-    u32 rowBits <- grid[0].type_bit_length;
-    u32 count <- buf.type_element_count;
-    u32 fixedBits <- fixed.type_bit_length;
-    u32 flagBits <- flags.type_bit_length;
-    u32 flagBytes <- flags.type_byte_length;
+u32 runLengths() {
+    u32 bits <- bufLengths.type_bit_length;
+    u32 bytes <- bufLengths.type_byte_length;
+    u32 gridBits <- gridLengths.type_bit_length;
+    u32 gridBytes <- gridLengths.type_byte_length;
+    u32 rowBits <- gridLengths[0].type_bit_length;
+    u32 count <- bufLengths.type_element_count;
+    u32 fixedBits <- fixedLengths.type_bit_length;
+    u32 flagBits <- flagsLengths.type_bit_length;
+    u32 flagBytes <- flagsLengths.type_byte_length;
     if (bits != 48) {
         return 1;
     }

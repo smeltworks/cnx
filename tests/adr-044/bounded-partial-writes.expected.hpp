@@ -15,13 +15,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t digit;
-extern uint8_t levels[2];
-extern uint8_t digits[4];
-extern uint8_t plain;
+extern uint8_t digitPartial;
+extern uint8_t levelsPartial[2];
+extern uint8_t digitsPartial[4];
+extern uint8_t plainPartial;
 
 /* Function prototypes */
-uint32_t partialWrites(const bool on, const uint8_t nibble, const uint16_t pair);
+uint32_t partialWritesPartial(const bool on, const uint8_t nibble, const uint16_t pair);
+uint32_t runPartial(void);
 
 #ifdef __cplusplus
 }

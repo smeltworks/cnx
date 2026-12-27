@@ -13,26 +13,27 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t globalBuffer[16];
+extern uint8_t globalBufferParity[16];
 extern uint8_t globalSlice[16];
-extern uint8_t globalFlags;
-extern uint8_t Other__buffer[16];
-extern uint8_t Other__slice[16];
-extern uint8_t Other__flags;
+extern uint8_t globalFlagsParity;
+extern uint8_t OtherParity__buffer[16];
+extern uint8_t OtherParity__slice[16];
+extern uint8_t OtherParity__flags;
 
 /* Function prototypes */
-uint8_t Reg__elementBit(void);
-uint8_t Reg__sliceByte(const uint32_t index);
-uint8_t Reg__bitRange(void);
-uint8_t Reg__viaGlobalPrefix(void);
-uint8_t Reg__globalBitRange(void);
-uint8_t Reg__globalSliceByte(const uint32_t index);
-uint8_t Reg__scopedElementBit(void);
-uint8_t Reg__scopedSliceByte(const uint32_t index);
-uint8_t Reg__scopedBitRange(void);
-uint8_t Reg__bareScopedElementBit(void);
-uint8_t Reg__bareScopedSliceByte(const uint32_t index);
-uint8_t Reg__bareScopedBitRange(void);
+uint8_t RegParity__elementBit(void);
+uint8_t RegParity__sliceByte(const uint32_t index);
+uint8_t RegParity__bitRange(void);
+uint8_t RegParity__viaGlobalPrefix(void);
+uint8_t RegParity__globalBitRange(void);
+uint8_t RegParity__globalSliceByte(const uint32_t index);
+uint8_t RegParity__scopedElementBit(void);
+uint8_t RegParity__scopedSliceByte(const uint32_t index);
+uint8_t RegParity__scopedBitRange(void);
+uint8_t RegParity__bareScopedElementBit(void);
+uint8_t RegParity__bareScopedSliceByte(const uint32_t index);
+uint8_t RegParity__bareScopedBitRange(void);
+uint32_t runParity(void);
 
 #ifdef __cplusplus
 }

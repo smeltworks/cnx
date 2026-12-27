@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "u8-arithmetic.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -31,7 +33,7 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // test-execution
 // Tests: u8 arithmetic operations (+, -, *, /, %)
 // Coverage: Section 4.1-4.5 for u8 type
-int main(void) {
+uint32_t runU8Arithmetic(void) {
     const uint8_t a = 100U;
     const uint8_t b = 50U;
     const uint8_t sum = cnx_clamp_add_u8(a, b);

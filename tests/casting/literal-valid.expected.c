@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "literal-valid.test.h"
+
 #include <stdint.h>
 #include <limits.h>
 
 // ADR-024: Test that valid literal values work correctly
 // This should compile successfully
-int main(void) {
+void entryValid(void) {
     const uint8_t byte = 255U;
     const uint8_t zero = 0U;
     const uint16_t word = 65535U;

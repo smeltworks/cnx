@@ -10,7 +10,7 @@
 // (A scope whose members are ALL private, which produced a header holding only
 // include guards, is covered in HeaderEmissionDecision.test.ts -- such a scope
 // is unreachable from main, so it cannot be an execution test.)
-scope Internal {
+scope InternalPrivate {
     private u8 helper() {
         return 7;
     }
@@ -20,8 +20,8 @@ scope Internal {
     }
 }
 
-u32 main() {
-    u8 result <- Internal.callHelper();
+u32 runPrivate() {
+    u8 result <- InternalPrivate.callHelper();
     if (result != 7) {
         return 1;
     }

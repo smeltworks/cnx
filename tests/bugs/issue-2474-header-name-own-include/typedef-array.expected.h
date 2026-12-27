@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t copy[4];
+extern uint8_t copyTypedefArray[4];
 extern uint8_t bytesCopy[4];
+
+/* Function prototypes */
+uint32_t runTypedefArray(void);
 
 #ifdef __cplusplus
 }

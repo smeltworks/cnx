@@ -4,23 +4,23 @@
 // returns char*: E0879.
 #include "lib/labels.h"
 
-mut string<8> stored <- "abc";
-mut string<8> other <- "xy";
+mut string<8> storedMutCallback <- "abc";
+mut string<8> otherMutCallback <- "xy";
 
-cstring label() {
-    mut cstring text <- other;
-    text <- stored;
+cstring labelMutCallback() {
+    mut cstring text <- otherMutCallback;
+    text <- storedMutCallback;
     return text;
 }
 
 // Control: a type returning const char* matches
 cstring view() {
-    cstring text <- stored;
+    cstring text <- storedMutCallback;
     return text;
 }
 
-u32 main() {
-    u32 made <- label_length(label);
+u32 entryMutCallback() {
+    u32 made <- label_length(labelMutCallback);
     u32 viewed <- label_view_length(view);
     return made + viewed;
 }

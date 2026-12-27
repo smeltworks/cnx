@@ -3,18 +3,18 @@
 
 #include "relay.cnx"
 
-i32 globalShifted <- signedValue >> 1;
+i32 globalShiftedShift <- signedValueDecl >> 1;
 
-i32 topLevelFunction() {
-    i32 shifted <- signedValue >> 1;
+i32 topLevelFunctionShift() {
+    i32 shifted <- signedValueDecl >> 1;
     return shifted;
 }
 
-scope Widget {
-    i32 memberShifted <- signedValue >> 1;
+scope WidgetShift {
+    i32 memberShifted <- signedValueDecl >> 1;
 
     i32 methodValue() {
-        i32 shifted <- signedValue >> 1;
+        i32 shifted <- signedValueDecl >> 1;
         return shifted;
     }
 }

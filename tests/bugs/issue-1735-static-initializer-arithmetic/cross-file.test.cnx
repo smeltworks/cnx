@@ -6,19 +6,19 @@
 // read in a constant expression.
 #include "static-provider.cnx"
 
-u32 copied <- BASE;
-u32 sum <- BASE + 1;
-u8[2] smalls <- [SMALL, SMALL * 2];
+u32 copiedFil <- BASEProvider;
+u32 sumFil <- BASEProvider + 1;
+u8[2] smalls <- [SMALLProvider, SMALLProvider * 2];
 
-scope Holder {
-    public u32 doubled <- BASE * 2;
+scope HolderFil {
+    public u32 doubled <- BASEProvider * 2;
 }
 
-u32 main() {
-    if (copied != 7) {
+u32 runFil() {
+    if (copiedFil != 7) {
         return 1;
     }
-    if (sum != 8) {
+    if (sumFil != 8) {
         return 2;
     }
     if (smalls[0] != 5) {
@@ -27,7 +27,7 @@ u32 main() {
     if (smalls[1] != 10) {
         return 4;
     }
-    if (Holder.doubled != 14) {
+    if (HolderFil.doubled != 14) {
         return 5;
     }
     return 0;

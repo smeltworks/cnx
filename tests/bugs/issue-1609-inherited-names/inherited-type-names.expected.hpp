@@ -14,30 +14,31 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: valueOf
+/* Bitmap: valueOfNames
  *   Ready: bit 0
  *   Mode: bits 1-7 (7 bits)
  */
-typedef uint8_t valueOf;
+typedef uint8_t valueOfNames;
 
 /* Struct definitions */
-typedef struct Reading {
+typedef struct ReadingNames {
     uint32_t count;
-} Reading;
-typedef struct Holder {
-    toString text;
-    constructor step;
-    valueOf flags;
-} Holder;
+} ReadingNames;
+typedef struct HolderNames {
+    toStringInherited text;
+    constructorInherited step;
+    valueOfNames flags;
+} HolderNames;
 
 /* Function prototypes */
-uint32_t counted(const toString& given);
-uint32_t countedReading(const Reading& given);
-toString make(const uint32_t count);
-void bump(toString& given);
-constructor pick(void);
+uint32_t countedNames(const toStringInherited& given);
+uint32_t countedReading(const ReadingNames& given);
+toStringInherited makeNames(const uint32_t count);
+void bumpNames(toStringInherited& given);
+constructorInherited pickNames(void);
+uint32_t runNames(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Holder Holder_init(void);
+HolderNames HolderNames_init(void);
 
 #ifdef __cplusplus
 }

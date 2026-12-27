@@ -3,11 +3,11 @@
 // Issue #1806: the memory row is a u32 (owner ruling), so comparing it with a
 // signed operand mixes essential type categories (E0810), on every subject.
 
-struct Cfg {
+struct CfgSignedCompare {
     u8 a;
 }
 
-u32 main() {
+u32 entrySignedCompare() {
     u8[4] buf <- [0*];
     string<8> str <- "ab";
     u32 limit <- 2;
@@ -21,7 +21,7 @@ u32 main() {
     // ASSERTIONS -- a signed operand does not.
     bool bytes <- buf.memory_byte_length > s;
     bool chars <- str.memory_char_count > s;
-    bool named <- Cfg.memory_bit_length > s;
+    bool named <- CfgSignedCompare.memory_bit_length > s;
     i32 sum <- buf.memory_byte_length + s;
     i32 product <- buf.memory_byte_length * k;
     return 0;

@@ -8,7 +8,7 @@
 mut u8[ltable.type_element_count] lcopy;
 mut u8[mtable.type_element_count] mcopy;
 
-void main() {
+void entryLinkage() {
     lcopy[0] <- 1;
     mcopy[0] <- 1;
 }

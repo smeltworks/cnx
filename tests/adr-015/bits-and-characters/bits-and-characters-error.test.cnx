@@ -88,7 +88,7 @@ u32 main(u8 pick) {
     u8 unwritten <- slots[1];
 
     mut u8 called;
-    lowHalf(called);
+    lowHalfWriter(called);
     u8 calledValue <- called;
 
     mut clamp(0, 19) u8 level;

@@ -6,7 +6,7 @@ scope TransMutation {
     }
 }
 
-scope Test {
+scope TestMutation {
     // Directly mutates — transpiler correctly generates non-const
     void fillData(mut TransMutation.Data d) {
         d.value <- 42;
@@ -18,7 +18,7 @@ scope Test {
     }
 }
 
-u32 main() {
+u32 entryMutation() {
     mut TransMutation.Data d <- { value: 0 };
 
     // Verify initial value
@@ -27,7 +27,7 @@ u32 main() {
     }
 
     // Call loadData which delegates to fillData
-    global.Test.loadData(d);
+    global.TestMutation.loadData(d);
 
     // Verify value was mutated through delegation
     if (d.value != 42) {

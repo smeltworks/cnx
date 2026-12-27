@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "hex-dimension-fill-all.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -45,7 +47,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // `decFill` is the negative control: the spelling that always worked has to
 // keep working, so a fix that broke the decimal path to satisfy the hex one
 // fails here.
-int main(void) {
+uint32_t runHex(void) {
     const uint8_t hexFill[8] = {7U, 7U, 7U, 7U, 7U, 7U, 7U, 7U};
     const uint8_t binFill[8] = {7U, 7U, 7U, 7U, 7U, 7U, 7U, 7U};
     const uint8_t decFill[8] = {7U, 7U, 7U, 7U, 7U, 7U, 7U, 7U};

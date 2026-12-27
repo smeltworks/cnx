@@ -8,11 +8,11 @@
 #include <string.h>
 
 // ADR-045: Test string inequality comparison
-const char name[65] = "Alice";
+const char nameNeq[65] = "Alice";
 
-const char other[65] = "Bob";
+const char otherNeq[65] = "Bob";
 
-void test(void) {
-    if (strcmp(name, other) != 0) {
+void testNeq(void) {
+    if (strcmp(nameNeq, otherNeq) != 0) {
     }
 }

@@ -6,7 +6,7 @@
 // #1322 moved this out of codegen, where it reported `1:0` and decided by
 // regexing the expression's source text for a bare integer literal.
 
-enum State {
+enum StateInt {
     IDLE,
     RUNNING
 }
@@ -14,8 +14,8 @@ enum State {
 // NEGATIVE CONTROL -- the sanctioned way across the boundary. ADR-017 makes an
 // explicit cast the conversion, so this must stay accepted; a rule that typed a
 // cast by what is inside the parentheses would see the literal and reject it.
-State fromRaw() {
-    return (State)1;
+StateInt fromRaw() {
+    return (StateInt)1;
 }
 
 // NEGATIVE CONTROL -- an ordinary integer variable getting an integer. The rule
@@ -29,23 +29,23 @@ u32 plainInteger() {
 // NEGATIVE CONTROL -- the two DECLARATION contexts, used correctly. An enum
 // value is an expression, so it reaches an initializer as well as a function
 // body; both spellings have to stay accepted.
-State okGlobal <- State.IDLE;
+StateInt okGlobalInt <- StateInt.IDLE;
 
-scope Ok {
-    State okMember <- State.RUNNING;
+scope OkInt {
+    StateInt okMember <- StateInt.RUNNING;
 }
 
-void main() {
-    State s <- State.IDLE;
+void entryInt() {
+    StateInt s <- StateInt.IDLE;
 
     // THE ASSERTION, in a function body.
     s <- 1;
 }
 
 // THE ASSERTION, in a global variable initializer.
-State badGlobal <- 1;
+StateInt badGlobalInt <- 1;
 
-scope Bad {
+scope BadInt {
     // THE ASSERTION, in a scope member initializer.
-    State badMember <- 2;
+    StateInt badMember <- 2;
 }

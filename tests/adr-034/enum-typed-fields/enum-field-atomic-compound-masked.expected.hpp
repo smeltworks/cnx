@@ -14,32 +14,32 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeMasked__Idle = 0,
+    ModeMasked__Run = 1,
+    ModeMasked__Fault = 2
+} ModeMasked;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlMasked
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
-/* Bitmap: Plain
+typedef uint8_t ControlMasked;
+/* Bitmap: PlainMasked
  *   LOW: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Plain;
+typedef uint8_t PlainMasked;
 
 /* External variables */
-extern volatile Control shared;
-extern volatile Plain counts;
-extern volatile Control flags[2];
-extern uint32_t calls;
+extern volatile ControlMasked sharedMasked;
+extern volatile PlainMasked countsMasked;
+extern volatile ControlMasked flagsMasked[2];
+extern uint32_t callsMasked;
 
 /* Function prototypes */
-uint32_t pick(void);
-void tick(const uint8_t raw);
+uint32_t pickMasked(void);
+void tickMasked(const uint8_t raw);
 
 #ifdef __cplusplus
 }

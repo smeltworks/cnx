@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char title[9];
-extern const char Cfg__label[9];
+extern const char titleStrlenMember[9];
+extern const char CfgStrlenMember__label[9];
 
 /* Function prototypes */
-uint32_t Cfg__check(void);
+uint32_t CfgStrlenMember__check(void);
+uint32_t runStrlenMember(void);
 
 #ifdef __cplusplus
 }

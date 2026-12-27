@@ -9,7 +9,7 @@
 // #1609: an opaque handle that is not the first name in its typedef,
 // `typedef struct device *device_ref_t, device_t;`, was no handle to cnx, so a
 // parameter of it was a `device_t` by value, a type C has not defined.
-#include "typedef-lists.h"
+#include "../../../../../../tests/bugs/issue-1609-typedef-lists/typedef-lists.h"
 
 #include <stdint.h>
 
@@ -18,10 +18,10 @@ uint32_t idOf(const device_t* idOf__device) {
     return device_id(idOf__device);
 }
 
-int main(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `device` emitted as `main__device` (a plain `device` would hide the file-scope `device` for the rest of its scope, so `global.device` would reach the local). */
-    const device_t* main__device = device_open();
-    const uint32_t id = idOf(main__device);
+int32_t entryLater(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `device` emitted as `entryLater__device` (a plain `device` would hide the file-scope `device` for the rest of its scope, so `global.device` would reach the local). */
+    const device_t* entryLater__device = device_open();
+    const uint32_t id = idOf(entryLater__device);
     if (id == 0) {
         return 1;
     }

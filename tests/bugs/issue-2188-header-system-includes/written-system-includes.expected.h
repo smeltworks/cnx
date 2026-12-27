@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "issue-2188-dims.h"
+#include "../../../../../../tests/bugs/issue-2188-header-system-includes/issue-2188-dims.h"
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -15,8 +15,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t slots[SLOT_COUNT];
-extern bool ready;
+extern uint8_t slotsIncludes[SLOT_COUNT];
+extern bool readyIncludes;
+
+/* Function prototypes */
+uint32_t runIncludes(void);
 
 #ifdef __cplusplus
 }

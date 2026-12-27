@@ -14,11 +14,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t MAX_VALUE;
-extern const uint8_t VERSION_MAJOR;
-extern const uint8_t VERSION_MINOR;
-extern const float PI;
-extern const bool ENABLED;
+extern const uint32_t MAX_VALUESimpleConst;
+extern const uint8_t VERSION_MAJORSimpleConst;
+extern const uint8_t VERSION_MINORSimpleConst;
+extern const float PISimpleConst;
+extern const bool ENABLEDSimpleConst;
+
+/* Function prototypes */
+uint32_t runSimpleConst(void);
 
 #ifdef __cplusplus
 }

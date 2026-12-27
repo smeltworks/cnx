@@ -8,33 +8,33 @@
 
 #include "register-imported-bitmap-type.cnx"
 
-register LoopBlock {
-    0x08 w1c Ctl CLR,
-    0x0C wo Ctl CFG,
-    0x04 ro Ctl ST,
-    0x00 rw Ctl RW,
+register LoopBlockAccess {
+    0x08 w1c CtlType CLR,
+    0x0C wo CtlType CFG,
+    0x04 ro CtlType ST,
+    0x00 rw CtlType RW,
 }
 
-LoopBlock LREG(0x40001000);
+LoopBlockAccess LREGAccess(0x40001000);
 
-mut u8 sink;
+mut u8 sinkAccess;
 
 // NEGATIVE CONTROL -- the rw member, read and written, a one written to the
 // w1c member's bit, and a read of the ro member.
-void okAccess() {
-    LREG.RW <- 1;
-    sink <- LREG.RW;
-    LREG.CLR[0] <- true;
-    sink <- LREG.ST;
+void okAccessAccess() {
+    LREGAccess.RW <- 1;
+    sinkAccess <- LREGAccess.RW;
+    LREGAccess.CLR[0] <- true;
+    sinkAccess <- LREGAccess.ST;
 }
 
-void main() {
+void entryAccess() {
     // ASSERTION 1 -- read of a wo member (E0870).
-    sink <- LREG.CFG;
+    sinkAccess <- LREGAccess.CFG;
     // ASSERTION 2 -- zero written to a w1c member's bit (E0872).
-    LREG.CLR[0] <- false;
+    LREGAccess.CLR[0] <- false;
     // ASSERTION 3 -- compound write reads a wo member (E0870).
-    LREG.CFG +<- 1;
+    LREGAccess.CFG +<- 1;
     // ASSERTION 4 -- write to an ro member (E0871).
-    LREG.ST <- 1;
+    LREGAccess.ST <- 1;
 }

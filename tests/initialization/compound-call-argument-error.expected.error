@@ -1,2 +1,2 @@
 10:4 error[E0381]: use of uninitialized variable 'x'
-10:19 error[E0381]: use of uninitialized variable 'x'
+10:23 error[E0381]: use of uninitialized variable 'x'

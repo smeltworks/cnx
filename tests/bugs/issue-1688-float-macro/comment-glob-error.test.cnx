@@ -4,7 +4,7 @@
 // the #define after it; the preprocessor reads comments as C does.
 #include "comment_glob.h"
 
-void main() {
+void entryComment() {
     u32 i <- 3;
     f32 x <- i * GLOB_SCALE;
 }

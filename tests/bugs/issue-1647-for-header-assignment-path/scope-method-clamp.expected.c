@@ -44,7 +44,7 @@ uint8_t Ramp__getLevel(void) {
     return Ramp__level;
 }
 
-int main(void) {
+uint32_t runScopeMethod(void) {
     const uint8_t count = Ramp__passes();
     if (count != 1) {
         return 1U;

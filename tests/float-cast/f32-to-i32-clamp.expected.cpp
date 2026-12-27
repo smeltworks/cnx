@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "f32-to-i32-clamp.test.hpp"
+
 #include <stdint.h>
 #include <limits.h>
 
 // test-execution
 // Tests: f32 to i32 cast should clamp values to -2147483648 to 2147483647 range
-int main(void) {
+uint32_t runF32I32(void) {
     const float over = 3000000000.0;
     const float under = -3000000000.0;
     const float in_range = 1000000.0;

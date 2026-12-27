@@ -70,7 +70,7 @@ void modifyInCritical(uint32_t* x) {
     }
 }
 
-int main(void) {
+uint32_t runSmallCritical(void) {
     uint32_t criticalVal = 50U;
     modifyInCritical(&criticalVal);
     if (criticalVal != 100) {

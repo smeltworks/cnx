@@ -16,18 +16,18 @@
 // is narrowed. The values arrive as parameters, so they are known only at
 // run time. An `atomic` place's bit write is in the
 // bounded-compound-atomic fixtures, one per form of the write.
-// - `sharedLevel` (`clamp(0, 100)`, one include away) is 100; setting bit 7
+// - `sharedLevelAdr` (`clamp(0, 100)`, one include away) is 100; setting bit 7
 //   gives 228, narrowed to 100.
-// - `sharedRing[1]` (`wrap(10, 20)`) is 20; setting bit 3 gives 28, wrapped
+// - `sharedRingAdr[1]` (`wrap(10, 20)`) is 20; setting bit 3 gives 28, wrapped
 //   to 17 (10 + 18 mod 11).
-// - `dial.level` (a `clamp(0, 100)` field of an included struct) is 100;
+// - `dial.levelNegations` (a `clamp(0, 100)` field of an included struct) is 100;
 //   writing 15 into bits 4..7 gives 244, narrowed to 100.
-// - `digit` (`wrap(0, 9)`) is 9; writing 15 into bits 0..3 gives 15, wrapped
+// - `digitPartial` (`wrap(0, 9)`) is 9; writing 15 into bits 0..3 gives 15, wrapped
 //   to 5.
-// - `levels[0]` (`clamp(0, 100)` elements) is 0; writing 15 into bits 4..7
+// - `levelsPartial[0]` (`clamp(0, 100)` elements) is 0; writing 15 into bits 4..7
 //   gives 240, narrowed to 100.
-// - `digits[0, 2] <- 0x0C0B` writes the bytes 11 and 12, wrapped to 1 and 2.
-// NEGATIVE CONTROL: `plain`, a `u8` with no bounds, is 100; setting bit 7
+// - `digitsPartial[0, 2] <- 0x0C0B` writes the bytes 11 and 12, wrapped to 1 and 2.
+// NEGATIVE CONTROL: `plainPartial`, a `u8` with no bounds, is 100; setting bit 7
 // gives 228, which it keeps.
 #include "adr-044-bounded.hpp"
 
@@ -68,55 +68,55 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
     return result;
 }
 
-uint8_t digit = 9U;
+uint8_t digitPartial = 9U;
 
-uint8_t levels[2] = {0U, 0U};
+uint8_t levelsPartial[2] = {0U, 0U};
 
-uint8_t digits[4] = {0U, 0U, 0U, 0U};
+uint8_t digitsPartial[4] = {0U, 0U, 0U, 0U};
 
-uint8_t plain = 100U;
+uint8_t plainPartial = 100U;
 
-uint32_t partialWrites(const bool on, const uint8_t nibble, const uint16_t pair) {
-    sharedLevel = 100U;
-    sharedLevel = cnx_clamp_bounds_u8((uint8_t)((sharedLevel & ~(1U << 7)) | ((on ? 1U : 0U) << 7)), 0U, 100U);
-    if (sharedLevel != 100) {
+uint32_t partialWritesPartial(const bool on, const uint8_t nibble, const uint16_t pair) {
+    sharedLevelAdr = 100U;
+    sharedLevelAdr = cnx_clamp_bounds_u8((uint8_t)((sharedLevelAdr & ~(1U << 7)) | ((on ? 1U : 0U) << 7)), 0U, 100U);
+    if (sharedLevelAdr != 100) {
         return 1U;
     }
-    sharedRing[1] = 20U;
-    sharedRing[1] = cnx_wrap_bounds_u8((uint8_t)((sharedRing[1] & ~(1U << 3)) | ((on ? 1U : 0U) << 3)), 10U, 20U);
-    if (sharedRing[1U] != 17) {
+    sharedRingAdr[1] = 20U;
+    sharedRingAdr[1] = cnx_wrap_bounds_u8((uint8_t)((sharedRingAdr[1] & ~(1U << 3)) | ((on ? 1U : 0U) << 3)), 10U, 20U);
+    if (sharedRingAdr[1U] != 17) {
         return 2U;
     }
-    Dial dial = { .level = 100U };
-    dial.level = cnx_clamp_bounds_u8((uint8_t)((dial.level & ~(0xFU << 4)) | ((nibble & 0xFU) << 4)), 0U, 100U);
-    if (dial.level != 100) {
+    DialAdr dial = { .levelNegations = 100U };
+    dial.levelNegations = cnx_clamp_bounds_u8((uint8_t)((dial.levelNegations & ~(0xFU << 4)) | ((nibble & 0xFU) << 4)), 0U, 100U);
+    if (dial.levelNegations != 100) {
         return 3U;
     }
-    digit = cnx_wrap_bounds_u8((uint8_t)((digit & ~(0xFU << 0)) | ((nibble & 0xFU) << 0)), 0U, 9U);
-    if (digit != 5) {
+    digitPartial = cnx_wrap_bounds_u8((uint8_t)((digitPartial & ~(0xFU << 0)) | ((nibble & 0xFU) << 0)), 0U, 9U);
+    if (digitPartial != 5) {
         return 4U;
     }
-    levels[0] = cnx_clamp_bounds_u8((uint8_t)((levels[0] & ~(0xFU << 4)) | ((nibble & 0xFU) << 4)), 0U, 100U);
-    if (levels[0U] != 100) {
+    levelsPartial[0] = cnx_clamp_bounds_u8((uint8_t)((levelsPartial[0] & ~(0xFU << 4)) | ((nibble & 0xFU) << 4)), 0U, 100U);
+    if (levelsPartial[0U] != 100) {
         return 5U;
     }
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint16_t*). */
     const uint16_t cnx_tmp0 = (uint16_t)(pair);
-    digits[0] = cnx_wrap_bounds_u8((uint8_t)(cnx_tmp0), 0U, 9U);
-    digits[1] = cnx_wrap_bounds_u8((uint8_t)(cnx_tmp0 >> 8U), 0U, 9U);
-    if (digits[0U] != 1) {
+    digitsPartial[0] = cnx_wrap_bounds_u8((uint8_t)(cnx_tmp0), 0U, 9U);
+    digitsPartial[1] = cnx_wrap_bounds_u8((uint8_t)(cnx_tmp0 >> 8U), 0U, 9U);
+    if (digitsPartial[0U] != 1) {
         return 6U;
     }
-    if (digits[1U] != 2) {
+    if (digitsPartial[1U] != 2) {
         return 7U;
     }
-    plain = (uint8_t)((plain & ~(1U << 7)) | ((on ? 1U : 0U) << 7));
-    if (plain != 228) {
+    plainPartial = (uint8_t)((plainPartial & ~(1U << 7)) | ((on ? 1U : 0U) << 7));
+    if (plainPartial != 228) {
         return 8U;
     }
     return 0U;
 }
 
-int main(void) {
-    return partialWrites(!false, 15U, 0x0C0BU);
+uint32_t runPartial(void) {
+    return partialWritesPartial(!false, 15U, 0x0C0BU);
 }

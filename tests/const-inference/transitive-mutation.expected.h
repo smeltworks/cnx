@@ -18,8 +18,9 @@ typedef struct TransMutation__Data {
 } TransMutation__Data;
 
 /* Function prototypes */
-void Test__fillData(TransMutation__Data* d);
-void Test__loadData(TransMutation__Data* d);
+void TestMutation__fillData(TransMutation__Data* d);
+void TestMutation__loadData(TransMutation__Data* d);
+uint32_t entryMutation(void);
 
 #ifdef __cplusplus
 }

@@ -1,7 +1,7 @@
 // test-execution
 // Tests: Integer modulo should work correctly (no error)
 // The % operator is valid for integer types
-u32 main() {
+u32 runModulo() {
     u32 a <- 10;
     u32 b <- 3;
     u32 result <- a % b;

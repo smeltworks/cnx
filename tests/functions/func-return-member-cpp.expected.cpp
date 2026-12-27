@@ -11,35 +11,35 @@
 // Tests: Issue #256 - function return member passing in C++ mode
 // When passing getConfig().member to u8 parameter, must generate temp variable
 // because bool* and enum* cannot convert to uint8_t* in C++
-#include "func-return-member-cpp.h"
+#include "../../../../../tests/functions/func-return-member-cpp.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 
 // Global config for the getter to return
-DeviceConfig globalConfig = {};
+DeviceConfig globalConfigFunc = {};
 
 // Function that returns a struct by value
 DeviceConfig getConfig(void) {
-    return globalConfig;
+    return globalConfigFunc;
 }
 
-uint32_t process(const uint32_t crc, const uint8_t byte) {
+uint32_t processFunc(const uint32_t crc, const uint8_t byte) {
     return crc ^ byte;
 }
 
 uint32_t testFuncReturnMember(void) {
     uint32_t crc = 0U;
-    globalConfig.enabled = !false;
-    globalConfig.mode = MODE_AUTO;
-    globalConfig.value = 42U;
-    crc = process(crc, static_cast<uint8_t>(getConfig().enabled));
-    crc = process(crc, static_cast<uint8_t>(getConfig().mode));
-    crc = process(crc, getConfig().value);
+    globalConfigFunc.enabled = !false;
+    globalConfigFunc.mode = MODE_AUTO;
+    globalConfigFunc.value = 42U;
+    crc = processFunc(crc, static_cast<uint8_t>(getConfig().enabled));
+    crc = processFunc(crc, static_cast<uint8_t>(getConfig().mode));
+    crc = processFunc(crc, getConfig().value);
     return crc;
 }
 
-int main(void) {
+uint32_t runFunc(void) {
     const uint32_t result = testFuncReturnMember();
     if (result != 41) {
         return 1U;

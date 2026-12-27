@@ -2,19 +2,19 @@
 // test-adr: 057
 // #1805 negative control: with no shadow, Motor.get() is the scope's call;
 // with one, global.Motor.get() reaches past the shadow to the scope.
-scope Motor {
+scope MotorCallNot {
     public u32 get() {
         return 7;
     }
 }
 
 u32 readShadowed() {
-    u8 Motor <- 1;
-    return global.Motor.get() + Motor;
+    u8 MotorCallNot <- 1;
+    return global.MotorCallNot.get() + MotorCallNot;
 }
 
-u32 main() {
-    u32 direct <- Motor.get();
+u32 runCallNot() {
+    u32 direct <- MotorCallNot.get();
     if (direct != 7) {
         return 1;
     }

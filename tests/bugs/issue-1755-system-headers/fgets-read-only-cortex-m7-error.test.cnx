@@ -5,8 +5,8 @@
 #pragma target cortex-m7
 #include <stdio.h>
 
-string<64> buffer;
+string<64> bufferCortex;
 
-void readLine() {
-    cstring c_line <- fgets(buffer, buffer.size, stdin);
+void readLineCortex() {
+    cstring c_line <- fgets(bufferCortex, bufferCortex.size, stdin);
 }

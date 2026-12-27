@@ -20,4 +20,4 @@
 #include "cnx-alt-helper.cnx"
 #include "no-such-file.cnx"
 
-void test() {}
+void testMissing() {}

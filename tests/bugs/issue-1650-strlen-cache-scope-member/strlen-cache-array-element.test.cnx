@@ -12,7 +12,7 @@
 // and a plain string local read twice (cached, which worked and must keep
 // working).
 
-u32 main() {
+u32 runCache() {
     string<8>[4] names <- ["ab"*];
     if (names[0].value_char_count != 2 || names[0].value_char_count < 1) {
         return 1;

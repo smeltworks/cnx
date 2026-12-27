@@ -6,7 +6,7 @@
 //
 // NEGATIVE CONTROL: x / (y - 1) is not constant and stays silent.
 
-u32 divide(u32 x, u32 y) {
+u32 divideDiv(u32 x, u32 y) {
     u32 a <- x / (1 - 1);
     u32 b <- x / (y - 1);
     return a + b;

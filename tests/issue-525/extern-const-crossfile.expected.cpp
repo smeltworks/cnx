@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "extern-const-crossfile.test.hpp"
+
 // test-execution
 // Issue #525: Cross-file const linkage test
 // This tests the ACTUAL bug scenario: const defined in one file, used in another
@@ -10,27 +12,27 @@
 
 #include <stdint.h>
 
-int main(void) {
-    if (BYTE_CONST != 42) {
+uint32_t runCrossfile(void) {
+    if (BYTE_CONSTTypes != 42) {
         return 1U;
     }
-    if (WORD_CONST != 1000) {
+    if (WORD_CONSTTypes != 1000) {
         return 2U;
     }
-    if (DWORD_CONST != 100000) {
+    if (DWORD_CONSTTypes != 100000) {
         return 3U;
     }
-    const uint8_t firstChar = static_cast<uint8_t>(STRING_CONST[0U]);
+    const uint8_t firstChar = static_cast<uint8_t>(STRING_CONSTTypes[0U]);
     if (firstChar != 72) {
         return 4U;
     }
-    if (BYTE_ARRAY[0U] != 1) {
+    if (BYTE_ARRAYTypes[0U] != 1) {
         return 5U;
     }
-    if (BYTE_ARRAY[3U] != 4) {
+    if (BYTE_ARRAYTypes[3U] != 4) {
         return 6U;
     }
-    const uint8_t oneFirst = static_cast<uint8_t>(STRING_ARRAY[0U][0U]);
+    const uint8_t oneFirst = static_cast<uint8_t>(STRING_ARRAYTypes[0U][0U]);
     if (oneFirst != 111) {
         return 7U;
     }

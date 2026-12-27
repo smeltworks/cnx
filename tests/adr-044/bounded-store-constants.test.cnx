@@ -20,11 +20,11 @@
 // quotient on the bound, 200 / 2, and 250 % 7 are inside.
 #include "adr-044-bounded.cnx"
 
-u8 LIMIT <- 150;
+u8 LIMITStore <- 150;
 u8 STEP <- 101;
-mut clamp(0, 100) u8 local <- 150;
-mut clamp(0, 100) u8 fine <- 100;
-mut wrap(10, 20) u8[3] ring <- [0*];
+mut clamp(0, 100) u8 localStore <- 150;
+mut clamp(0, 100) u8 fineStore <- 100;
+mut wrap(10, 20) u8[3] ringStore <- [0*];
 mut wrap(10, 20) u8[3] ringFine <- [10*];
 
 clamp(0, 100) u8 tooMuch() {
@@ -38,15 +38,15 @@ clamp(0, 100) u8 enough() {
 mut clamp(-50, 50) i16 signedLevel <- 0;
 
 void setLocal(clamp(0, 100) u8 percent) {
-    local <- percent;
+    localStore <- percent;
 }
 
-void through(setLocal forward) {
+void throughStore(setLocal forward) {
     forward(200);
     forward(100);
 }
 
-scope Meter {
+scope MeterStore {
     mut wrap(1, 12) u8 month <- 1;
     public mut clamp(0, 100) u8 limit <- 101;
     public mut clamp(0, 100) u8 limitFine <- 100;
@@ -63,62 +63,62 @@ scope Meter {
     }
 }
 
-void run() {
-    sharedLevel <- LIMIT;
-    sharedLevel <- 100;
-    sharedRing[0] <- 21;
-    sharedRing[1] <- 20;
-    Dial over <- { level: 101 };
-    Dial under <- { level: 0 };
-    local <- fine;
-    sharedLevel <- over.level + under.level;
+void runStore() {
+    sharedLevelAdr <- LIMITStore;
+    sharedLevelAdr <- 100;
+    sharedRingAdr[0] <- 21;
+    sharedRingAdr[1] <- 20;
+    DialAdr over <- { levelNegations: 101 };
+    DialAdr under <- { levelNegations: 0 };
+    localStore <- fineStore;
+    sharedLevelAdr <- over.levelNegations + under.levelNegations;
     // a cast that names bounds is a store into them: a constant is judged
-    u8 castOver <- (clamp(0, 100) u8)LIMIT;
+    u8 castOver <- (clamp(0, 100) u8)LIMITStore;
     u8 castFine <- (clamp(0, 100) u8)100;
     // a constant argument to a bounded parameter is judged at the call
     setLocal(101);
     setLocal(0);
-    setShared(LIMIT);
-    setShared(100);
-    Meter.set(13);
-    Meter.set(12);
-    setLocal(fine);
+    setSharedAdr(LIMITStore);
+    setSharedAdr(100);
+    MeterStore.set(13);
+    MeterStore.set(12);
+    setLocal(fineStore);
     // a step must be smaller than the bounds' span
-    local +<- 101;
-    local -<- 100;
-    local <- local + STEP;
-    local <- 101 + local;
-    sharedLevel <- sharedLevel - 101;
-    sharedRing[0] +<- 11;
-    sharedRing[1] -<- 10;
+    localStore +<- 101;
+    localStore -<- 100;
+    localStore <- localStore + STEP;
+    localStore <- 101 + localStore;
+    sharedLevelAdr <- sharedLevelAdr - 101;
+    sharedRingAdr[0] +<- 11;
+    sharedRingAdr[1] -<- 10;
     signedLevel -<- -101;
     signedLevel +<- -100;
-    local <- 200 - local;
-    local <- local * 2;
-    local <- fine + 101;
-    mut u8 shadow <- fine;
+    localStore <- 200 - localStore;
+    localStore <- localStore * 2;
+    localStore <- fineStore + 101;
+    mut u8 shadow <- fineStore;
     shadow +<- 1;
-    local <- shadow + 101;
+    localStore <- shadow + 101;
     // a default is stored into the output
-    bool overDefault <- safe_div(local, shadow, shadow, 101);
-    bool fineDefault <- safe_mod(local, shadow, shadow, 100);
+    bool overDefault <- safe_div(localStore, shadow, shadow, 101);
+    bool fineDefault <- safe_mod(localStore, shadow, shadow, 100);
     if (overDefault = fineDefault) {
-        local <- 0;
+        localStore <- 0;
     }
     // and so is a quotient known at compile time
-    bool overQuotient <- safe_div(local, 250, 2, 0);
-    bool fineQuotient <- safe_div(local, 200, 2, 0);
-    bool fineRemainder <- safe_mod(local, LIMIT, 7, 0);
+    bool overQuotient <- safe_div(localStore, 250, 2, 0);
+    bool fineQuotient <- safe_div(localStore, 200, 2, 0);
+    bool fineRemainder <- safe_mod(localStore, LIMITStore, 7, 0);
     if (overQuotient = fineQuotient) {
-        local <- 0;
+        localStore <- 0;
     }
     if (fineRemainder = true) {
-        local <- 0;
+        localStore <- 0;
     }
 }
 
-void shadowed(u8 reading) {
-    mut u8 local <- reading;
-    local +<- 1;
-    global.local <- local + 101;
+void shadowedStore(u8 reading) {
+    mut u8 localStore <- reading;
+    localStore +<- 1;
+    global.localStore <- localStore + 101;
 }

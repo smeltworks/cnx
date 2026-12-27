@@ -16,6 +16,9 @@ extern "C" {
 #define TIMER64__COMPARE (*(volatile uint64_t*)(0x40001008U))
 #define TIMER64__CONTROL (*(volatile uint32_t*)(0x40001010U))
 
+/* Function prototypes */
+void entryU64Field(void);
+
 #ifdef __cplusplus
 }
 #endif

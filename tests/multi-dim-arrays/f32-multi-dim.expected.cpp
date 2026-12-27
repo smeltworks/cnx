@@ -24,45 +24,45 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Tests: multi-dimensional f32 arrays (2D and 3D)
 // Validates array indexing, length properties, and nested iteration
 // Typical use case: sensor readings, graphics coordinates, physics simulations
-float matrix2d[4][8] = {};
+float matrix2dF32Multi[4][8] = {};
 
-float cube3d[2][3][4] = {{{0}, {0}, {0}}, {{0}, {0}, {0}}};
+float cube3dF32Multi[2][3][4] = {{{0}, {0}, {0}}, {{0}, {0}, {0}}};
 
-int main(void) {
-    matrix2d[0][0] = 3.125;
-    matrix2d[0][7] = -2.75;
-    matrix2d[1][3] = 100.5;
-    matrix2d[3][7] = 0.0;
-    if (matrix2d[0U][0U] != 3.125) {
+uint32_t runF32Multi(void) {
+    matrix2dF32Multi[0][0] = 3.125;
+    matrix2dF32Multi[0][7] = -2.75;
+    matrix2dF32Multi[1][3] = 100.5;
+    matrix2dF32Multi[3][7] = 0.0;
+    if (matrix2dF32Multi[0U][0U] != 3.125) {
         return 1U;
     }
-    if (matrix2d[0U][7U] != -2.75) {
+    if (matrix2dF32Multi[0U][7U] != -2.75) {
         return 2U;
     }
-    if (matrix2d[1U][3U] != 100.5) {
+    if (matrix2dF32Multi[1U][3U] != 100.5) {
         return 3U;
     }
-    if (matrix2d[3U][7U] != 0.0) {
+    if (matrix2dF32Multi[3U][7U] != 0.0) {
         return 4U;
     }
-    cube3d[0][0][0] = 1.5;
-    cube3d[0][0][3] = -10.25;
-    cube3d[0][2][3] = 0.0;
-    cube3d[1][0][0] = 99.5;
-    cube3d[1][2][3] = -0.0625;
-    if (cube3d[0U][0U][0U] != 1.5) {
+    cube3dF32Multi[0][0][0] = 1.5;
+    cube3dF32Multi[0][0][3] = -10.25;
+    cube3dF32Multi[0][2][3] = 0.0;
+    cube3dF32Multi[1][0][0] = 99.5;
+    cube3dF32Multi[1][2][3] = -0.0625;
+    if (cube3dF32Multi[0U][0U][0U] != 1.5) {
         return 5U;
     }
-    if (cube3d[0U][0U][3U] != -10.25) {
+    if (cube3dF32Multi[0U][0U][3U] != -10.25) {
         return 6U;
     }
-    if (cube3d[0U][2U][3U] != 0.0) {
+    if (cube3dF32Multi[0U][2U][3U] != 0.0) {
         return 7U;
     }
-    if (cube3d[1U][0U][0U] != 99.5) {
+    if (cube3dF32Multi[1U][0U][0U] != 99.5) {
         return 8U;
     }
-    if (cube3d[1U][2U][3U] != -0.0625) {
+    if (cube3dF32Multi[1U][2U][3U] != -0.0625) {
         return 9U;
     }
     if (4 != 4) {
@@ -88,39 +88,39 @@ int main(void) {
     }
     for (uint32_t i = 0U; i < 4; i = cnx_clamp_add_u32(i, 1U)) {
         for (uint32_t j = 0U; j < 8; j = cnx_clamp_add_u32(j, 1U)) {
-            matrix2d[i][j] = static_cast<float>(i) * 2.5 + static_cast<float>(j) * 0.5;
+            matrix2dF32Multi[i][j] = static_cast<float>(i) * 2.5 + static_cast<float>(j) * 0.5;
         }
     }
-    if (matrix2d[0U][0U] != 0.0) {
+    if (matrix2dF32Multi[0U][0U] != 0.0) {
         return 17U;
     }
-    if (matrix2d[0U][7U] != 3.5) {
+    if (matrix2dF32Multi[0U][7U] != 3.5) {
         return 18U;
     }
-    if (matrix2d[1U][3U] != 4.0) {
+    if (matrix2dF32Multi[1U][3U] != 4.0) {
         return 19U;
     }
-    if (matrix2d[3U][7U] != 11.0) {
+    if (matrix2dF32Multi[3U][7U] != 11.0) {
         return 20U;
     }
     float sum = 0.0;
     for (uint32_t i = 0U; i < 2; i = cnx_clamp_add_u32(i, 1U)) {
         for (uint32_t j = 0U; j < 3; j = cnx_clamp_add_u32(j, 1U)) {
             for (uint32_t k = 0U; k < 4; k = cnx_clamp_add_u32(k, 1U)) {
-                cube3d[i][j][k] = static_cast<float>(i) * 10.5 + static_cast<float>(j) * 2.25 + static_cast<float>(k) * 0.5;
-                sum += cube3d[i][j][k];
+                cube3dF32Multi[i][j][k] = static_cast<float>(i) * 10.5 + static_cast<float>(j) * 2.25 + static_cast<float>(k) * 0.5;
+                sum += cube3dF32Multi[i][j][k];
             }
         }
     }
     if (sum != 198.0) {
         return 21U;
     }
-    matrix2d[2][4] = -1000.0;
-    if (matrix2d[2U][4U] != -1000.0) {
+    matrix2dF32Multi[2][4] = -1000.0;
+    if (matrix2dF32Multi[2U][4U] != -1000.0) {
         return 22U;
     }
-    matrix2d[3][7] = 42.5;
-    if (matrix2d[3U][7U] != 42.5) {
+    matrix2dF32Multi[3][7] = 42.5;
+    if (matrix2dF32Multi[3U][7U] != 42.5) {
         return 23U;
     }
     float testArray[4][2] = {};

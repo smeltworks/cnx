@@ -24,35 +24,35 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-adr: 029
 // #1275: a callback-typed scope member is a value, called as this.tick(),
 // bare tick(), S.tick() and global.S.tick().
-uint32_t millis(void) {
+uint32_t millisScopeMember(void) {
     return 1U;
 }
 
-uint32_t tickSource(void) {
+uint32_t tickSourceScopeMember(void) {
     return 0U;
 }
 
-/* Scope: S */
-const tickSource_fp S__tick = millis;
+/* Scope: SScopeMember */
+const tickSourceScopeMember_fp SScopeMember__tick = millisScopeMember;
 
-uint32_t S__viaThis(void) {
-    return S__tick();
+uint32_t SScopeMember__viaThis(void) {
+    return SScopeMember__tick();
 }
 
-uint32_t S__viaBare(void) {
-    return S__tick();
+uint32_t SScopeMember__viaBare(void) {
+    return SScopeMember__tick();
 }
 
-uint32_t viaGlobal(void) {
-    return S__tick();
+uint32_t viaGlobalScopeMember(void) {
+    return SScopeMember__tick();
 }
 
-uint32_t viaScope(void) {
-    return S__tick();
+uint32_t viaScopeScopeMember(void) {
+    return SScopeMember__tick();
 }
 
-int main(void) {
-    const uint32_t total = cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_add_u32(viaGlobal(), viaScope()), S__viaThis()), S__viaBare());
+uint32_t runScopeMember(void) {
+    const uint32_t total = cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_add_u32(viaGlobalScopeMember(), viaScopeScopeMember()), SScopeMember__viaThis()), SScopeMember__viaBare());
     if (total != 4) {
         return 1U;
     }

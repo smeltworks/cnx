@@ -16,35 +16,35 @@
 // `i * 2.5` used to evaluate to 6.0. The cast alone makes each product
 // floating, so the macro rows check the spelling E0810's hint asks for, not
 // how the macro is typed -- the E0810 fixtures guard that.
-#include "scale_macros.h"
+#include "../../../../../../tests/bugs/issue-1668-int-float-clamp/scale_macros.h"
 
 #include <stdint.h>
 #include <limits.h>
 
-float half(void) {
+float halfNever(void) {
     return 2.5;
 }
 
-float scaleFn(void) {
+float scaleFnNever(void) {
     return 2.5;
 }
 
-Scaler Scaler_init(void) {
-    Scaler value = { scaleFn };
+ScalerNever ScalerNever_init(void) {
+    ScalerNever value = { scaleFnNever };
     return value;
 }
 
-/* Scope: Counter */
+/* Scope: CounterNever */
 
-float Counter__scaled(void) {
+float CounterNever__scaled(void) {
     return static_cast<float>(3U) * 2.5;
 }
 
-int main(void) {
+uint32_t runNever(void) {
     const uint32_t i = 3U;
-    const Sample s = { .v = 2.5 };
+    const SampleNever s = { .v = 2.5 };
     const float arr[2] = {2.5, 1.0};
-    const Scaler scaler = { .fn = scaleFn };
+    const ScalerNever scaler = { .fn = scaleFnNever };
     const float literal = static_cast<float>(i) * 2.5;
     if (literal != 7.5) {
         return 1U;
@@ -57,11 +57,11 @@ int main(void) {
     if (element != 7.5) {
         return 3U;
     }
-    const float call = static_cast<float>(i) * half();
+    const float call = static_cast<float>(i) * halfNever();
     if (call != 7.5) {
         return 4U;
     }
-    const float member = Counter__scaled();
+    const float member = CounterNever__scaled();
     if (member != 7.5) {
         return 5U;
     }

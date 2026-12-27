@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Test__writeToArray(uint8_t data[8], const uint8_t value);
-void Test__writeAtIndex(uint8_t data[8], const uint32_t index, const uint8_t value);
+void TestScopeArray__writeToArray(uint8_t data[8], const uint8_t value);
+void TestScopeArray__writeAtIndex(uint8_t data[8], const uint32_t index, const uint8_t value);
+uint32_t runScopeArray(void);
 
 #ifdef __cplusplus
 }

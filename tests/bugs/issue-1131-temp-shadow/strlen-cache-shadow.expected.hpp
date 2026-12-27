@@ -16,7 +16,8 @@ extern "C" {
 extern const uint8_t _msg_len;
 
 /* Function prototypes */
-uint32_t count(void);
+uint32_t countStrlen(void);
+uint32_t runStrlen(void);
 
 #ifdef __cplusplus
 }

@@ -10,7 +10,7 @@ enum EBin {
     LONE <- 0b11
 }
 
-u32 main() {
+u32 runBinary() {
     if ((u32)EBin.SUM != 2) {
         return 1;
     }

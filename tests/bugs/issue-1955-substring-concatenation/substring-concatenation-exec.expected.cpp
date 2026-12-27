@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "substring-concatenation-exec.test.hpp"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -26,7 +28,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-no-warnings
 // test-adr: 045
 // Tests: #1955 - ADR-045's Substring Concatenation example, a[0, 16] + b[16, 16], copies the first half of a and the second half of b, in a declaration and in an assignment; distinct characters show each part is taken from its own start and stops at its own length; a source shorter than its range contributes only the characters it holds, so the next part starts right after them
-int main(void) {
+uint32_t runSubstring(void) {
     const char a[33] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
     const char b[33] = "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
     char result[33] = "";

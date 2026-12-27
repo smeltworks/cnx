@@ -16,22 +16,23 @@ extern "C" {
 typedef void (*ISR)(void);
 
 /* Callback typedefs */
-typedef void (*advance_fp)(void);
+typedef void (*advanceDrop_fp)(void);
 
 /* External variables */
-extern uint32_t count;
-extern const advance_fp Panel__tick;
+extern uint32_t countDrop;
+extern const advanceDrop_fp PanelDrop__tickDrop;
 
 /* Function prototypes */
-uint32_t tick(void);
-uint32_t step(void);
-void advance(void);
-void callParameter(advance_fp callParameter__tick);
+uint32_t tickDrop(void);
+uint32_t stepDrop(void);
+void advanceDrop(void);
+void callParameterDrop(advanceDrop_fp callParameterDrop__tickDrop);
 void callLocal(void);
-void callInterrupt(ISR callInterrupt__tick);
-void callHeaderName(advance_fp callHeaderName__read_level);
-void Panel__step(void);
-void Panel__run(void);
+void callInterrupt(ISR callInterrupt__tickDrop);
+void callHeaderName(advanceDrop_fp callHeaderName__read_level);
+void PanelDrop__stepDrop(void);
+void PanelDrop__run(void);
+uint32_t runDrop(void);
 
 #ifdef __cplusplus
 }

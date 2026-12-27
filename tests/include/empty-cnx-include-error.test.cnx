@@ -19,4 +19,4 @@
 #include "empty-include-private-scope.cnx"
 #include "empty-include-c-header.cnx"
 
-void test() {}
+void testEmpty() {}

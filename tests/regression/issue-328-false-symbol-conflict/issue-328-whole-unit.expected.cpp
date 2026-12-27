@@ -16,21 +16,21 @@
 // the same name, so there is no conflict to report.
 // cppcheck-suppress misra-c2012-21.6
 #include <stdio.h>
-#include "SomeModule.hpp"
-#include <Display/AppData.hpp>
+#include "../../../../../../tests/regression/issue-328-false-symbol-conflict/SomeModule.hpp"
+#include <regression/issue-328-false-symbol-conflict/Display/AppData.hpp>
 
 #include <stdint.h>
 
-AppData sensorData = {};
+AppData sensorDataWholeUnit = {};
 
-int main(void) {
-    sensorData.humidity = 65.5;
-    sensorData.temperature = 22.3;
-    const int32_t valid = SomeModule::validateHumidity(sensorData.humidity);
+uint32_t runWholeUnit(void) {
+    sensorDataWholeUnit.humidity = 65.5;
+    sensorDataWholeUnit.temperature = 22.3;
+    const int32_t valid = SomeModule::validateHumidity(sensorDataWholeUnit.humidity);
     if (valid != 1) {
         return 1U;
     }
-    if (sensorData.temperature < 22.0) {
+    if (sensorDataWholeUnit.temperature < 22.0) {
         return 2U;
     }
     return 0U;

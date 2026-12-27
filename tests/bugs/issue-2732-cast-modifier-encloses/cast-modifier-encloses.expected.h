@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t c;
-extern uint8_t d;
-extern uint8_t e;
-extern uint8_t f;
+extern uint8_t cEncloses;
+extern uint8_t dEncloses;
+extern uint8_t eEncloses;
+extern uint8_t fEncloses;
 
 /* Function prototypes */
-uint8_t passed(const uint8_t value);
+uint8_t passedEncloses(const uint8_t value);
+uint32_t runEncloses(void);
 
 #ifdef __cplusplus
 }

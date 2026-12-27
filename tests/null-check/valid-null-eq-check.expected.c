@@ -12,10 +12,10 @@
 #include <string.h>
 #include <stddef.h>
 
-char buffer[65] = "";
+char bufferEq[65] = "";
 
 void handleEof(void) {
-    const char* c_result = fgets(buffer, 65, stdin);
+    const char* c_result = fgets(bufferEq, 65, stdin);
     if (c_result == NULL) {
         (void)printf("End of input\n");
     }

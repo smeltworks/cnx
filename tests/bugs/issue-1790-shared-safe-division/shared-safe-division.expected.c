@@ -97,7 +97,7 @@ static inline bool cnx_safe_mod_i32(int32_t* output, int32_t numerator, int64_t 
 // MIN / -1 guard, so a constant call after a run-time one left the run-time
 // call trapping on x86. The guard no longer depends on one call's divisor.
 // Each run-time call comes first, its constant call after it.
-int32_t safeQuotient(const int32_t n, const int32_t d) {
+int32_t safeQuotientShared(const int32_t n, const int32_t d) {
     int32_t q = 0;
     const bool failed = cnx_safe_div_i32(&q, n, d, 7);
     if (failed == true) {
@@ -115,7 +115,7 @@ int32_t halve(const int32_t n) {
     return h;
 }
 
-int32_t safeRemainder(const int32_t n, const int32_t d) {
+int32_t safeRemainderShared(const int32_t n, const int32_t d) {
     int32_t r = 0;
     const bool failed = cnx_safe_mod_i32(&r, n, d, 7);
     if (failed == true) {
@@ -152,8 +152,8 @@ int16_t wrapHalve16(const int16_t n) {
     return h;
 }
 
-int main(void) {
-    const int32_t r1 = safeQuotient(-2147483648, -1);
+uint32_t runShared(void) {
+    const int32_t r1 = safeQuotientShared(-2147483648, -1);
     if (r1 != 2147483647) {
         return 1U;
     }
@@ -161,7 +161,7 @@ int main(void) {
     if (r2 != -4) {
         return 2U;
     }
-    const int32_t r3 = safeRemainder(-2147483648, -1);
+    const int32_t r3 = safeRemainderShared(-2147483648, -1);
     if (r3 != 0) {
         return 3U;
     }

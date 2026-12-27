@@ -28,7 +28,7 @@
 // mismatch and therefore an incompatible-pointer assignment whatever cnx emits,
 // so a compiled fixture could only assert the developer's own error. The two
 // SNAPSHOTS are the assertion -- they disagreed before the fix and agree now.
-#include "arity_api.h"
+#include "../../../../../../tests/bugs/issue-1545-auto-const-one-rule/arity_api.h"
 
 #include <stdint.h>
 #include <string.h>

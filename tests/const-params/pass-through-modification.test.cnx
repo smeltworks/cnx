@@ -16,14 +16,14 @@ void passesThroughToModifier(mut u32 value) {
 }
 
 // Function that only reads its parameter - SHOULD get const
-u32 readOnly(u32 value) {
+u32 readOnlyThrough(u32 value) {
     return value + 1;
 }
 
-// Function that passes to readOnly - parameter is NOT modified
-// SHOULD get const since readOnly doesn't modify it
+// Function that passes to readOnlyThrough - parameter is NOT modified
+// SHOULD get const since readOnlyThrough doesn't modify it
 u32 passesThroughToReader(u32 value) {
-    return readOnly(value);
+    return readOnlyThrough(value);
 }
 
 // Mixed case: reads and passes to modifier
@@ -33,7 +33,7 @@ void mixedPassThrough(mut u32 value) {
     modifiesParam(value); // But this causes modification
 }
 
-u32 main() {
+u32 runThrough() {
     mut u32 x <- 10;
 
     // Test modifiesParam
@@ -49,9 +49,9 @@ u32 main() {
         return 2;
     }
 
-    // Test readOnly
+    // Test readOnlyThrough
     x <- 5;
-    mut u32 result <- readOnly(x);
+    mut u32 result <- readOnlyThrough(x);
     if (result != 6) {
         return 3;
     }

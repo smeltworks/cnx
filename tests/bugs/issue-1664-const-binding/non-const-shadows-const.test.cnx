@@ -4,47 +4,47 @@
 // whose value is only known at run time, a float const -- has no
 // compile-time value. The const views added only the folded consts, so each
 // of these read the file-scope const of the same name instead: a false
-// E0854 (`10 >= 4`, `7 >= 4`) or a false E0800 (the global `D` is 0).
-u32 N <- 10;
-u32 i <- 7;
-u32 D <- 0;
+// E0854 (`10 >= 4`, `7 >= 4`) or a false E0800 (the global `DNon` is 0).
+u32 NNon <- 10;
+u32 iNon <- 7;
+u32 DNon <- 0;
 
-u8 viaParameter(u32 N) {
+u8 viaParameterNon(u32 NNon) {
     u8[4] arr <- [5, 6, 7, 8];
-    return arr[N];
+    return arr[NNon];
 }
 
-u8 viaLocal() {
+u8 viaLocalNon() {
     u8[4] arr <- [5, 6, 7, 8];
-    u32 N <- 1;
-    return arr[N];
+    u32 NNon <- 1;
+    return arr[NNon];
 }
 
 u8 viaFor() {
     u8[4] arr <- [5, 6, 7, 8];
     mut u8 last <- 0;
-    for (mut u32 i <- 0; i < 4; i +<- 1) {
-        last <- arr[i];
+    for (mut u32 iNon <- 0; iNon < 4; iNon +<- 1) {
+        last <- arr[iNon];
     }
     return last;
 }
 
 u32 viaRuntimeConst(u32 a) {
-    u32 D <- a + 1;
-    return 100 / D;
+    u32 DNon <- a + 1;
+    return 100 / DNon;
 }
 
 f32 viaFloatConst() {
-    f32 D <- 2.5;
-    return 10.0 / D;
+    f32 DNon <- 2.5;
+    return 10.0 / DNon;
 }
 
-u32 main() {
-    u8 p <- viaParameter(2);
+u32 runNon() {
+    u8 p <- viaParameterNon(2);
     if (p != 7) {
         return 1;
     }
-    u8 l <- viaLocal();
+    u8 l <- viaLocalNon();
     if (l != 6) {
         return 2;
     }
@@ -63,7 +63,7 @@ u32 main() {
     // NEGATIVE CONTROL: the file-scope consts still fold where they are the
     // names in view
     u8[4] arr <- [5, 6, 7, 8];
-    u32 q <- N - i;
+    u32 q <- NNon - iNon;
     if (arr[q] != 8) {
         return 6;
     }

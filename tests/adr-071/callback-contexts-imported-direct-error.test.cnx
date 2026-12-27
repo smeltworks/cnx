@@ -3,30 +3,30 @@
 // E0879 across ONE include hop(s), in a scope member initializer, a scope
 // method and a top-level function: the callback type `onWrite` takes `mut`
 // from its declaration in an included file, so a function whose parameter is
-// read-only does not match it. CONTROL: each placement of `writes`, which
+// read-only does not match it. CONTROL: each placement of `writesContextsDirect`, which
 // declares `mut`, is silent.
 
 #include "imported-lib.cnx"
 
-void reads(u32 v) {}
+void readsContextsDirect(u32 v) {}
 
-void writes(mut u32 v) {
+void writesContextsDirect(mut u32 v) {
     v <- 1;
 }
 
-scope Board {
-    Slot wrong <- { handler: reads };
-    Slot right <- { handler: writes };
-    mut Slot wired;
+scope BoardContextsDirect {
+    SlotLib wrong <- { handler: readsContextsDirect };
+    SlotLib right <- { handler: writesContextsDirect };
+    mut SlotLib wired;
 
-    public void wire() {
-        this.wired.handler <- reads;
-        this.wired.handler <- writes;
+    public void wireContextsDirect() {
+        this.wired.handler <- readsContextsDirect;
+        this.wired.handler <- writesContextsDirect;
     }
 }
 
-void wire() {
-    mut Slot s;
-    s.handler <- reads;
-    s.handler <- writes;
+void wireContextsDirect() {
+    mut SlotLib s;
+    s.handler <- readsContextsDirect;
+    s.handler <- writesContextsDirect;
 }

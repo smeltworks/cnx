@@ -30,26 +30,26 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // When a file has public functions, the generated .cpp/.c must include
 // its own header file to ensure extern "C" linkage from the header applies.
 // Without this, functions get C++ mangling while the header promises C linkage.
-/* Scope: Calculator */
+/* Scope: CalculatorPublic */
 
-uint32_t Calculator__square(const uint32_t x) {
+uint32_t CalculatorPublic__square(const uint32_t x) {
     return cnx_clamp_mul_u32(x, x);
 }
 
-uint32_t Calculator__add(const uint32_t a, const uint32_t b) {
+uint32_t CalculatorPublic__add(const uint32_t a, const uint32_t b) {
     return cnx_clamp_add_u32(a, b);
 }
 
-uint32_t Calculator__multiply(const uint32_t a, const uint32_t b) {
-    return cnx_clamp_add_u32(Calculator__square(a), Calculator__square(b));
+uint32_t CalculatorPublic__multiply(const uint32_t a, const uint32_t b) {
+    return cnx_clamp_add_u32(CalculatorPublic__square(a), CalculatorPublic__square(b));
 }
 
-int main(void) {
-    uint32_t result = Calculator__add(5U, 3U);
+uint32_t entryPublic(void) {
+    uint32_t result = CalculatorPublic__add(5U, 3U);
     if (result != 8) {
         return 1U;
     }
-    result = Calculator__multiply(3U, 4U);
+    result = CalculatorPublic__multiply(3U, 4U);
     if (result != 25) {
         return 2U;
     }

@@ -15,11 +15,11 @@ extern "C" {
 
 /* External variables */
 extern const uint8_t thermoCouplePin;
-extern Adafruit_MAX31856 thermocouple;
+extern Adafruit_MAX31856 thermocoupleSingle;
 
 /* Function prototypes */
-void setup(void);
-void loop(void);
+void setupSingle(void);
+void loopSingle(void);
 
 #ifdef __cplusplus
 }

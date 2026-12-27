@@ -14,14 +14,14 @@
 
 #include <stddef.h>
 
-char haystack[65] = "hello world";
+char haystackC[65] = "hello world";
 
-void testReassignment(void) {
-    const char* c_found = strstr(haystack, "hello");
+void testReassignmentC(void) {
+    const char* c_found = strstr(haystackC, "hello");
     if (c_found != NULL) {
         (void)printf("Found: %s\n", c_found);
     }
-    c_found = strstr(haystack, "world");
+    c_found = strstr(haystackC, "world");
     if (c_found != NULL) {
         (void)printf("Found: %s\n", c_found);
     }

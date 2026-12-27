@@ -8,31 +8,31 @@
 // Before #1530 the C passed the literal by value against the pointer
 // parameter, and gcc rejected the call at transpile exit 0.
 
-struct Point {
+struct PointArgument {
     u32 x;
     u32 y;
 }
 
-struct Line {
-    Point a;
-    Point b;
+struct LineArgument {
+    PointArgument a;
+    PointArgument b;
 }
 
-u32 sum(Point p) {
+u32 sumArgument(PointArgument p) {
     return p.x + p.y;
 }
 
-u32 span(Line l) {
+u32 span(LineArgument l) {
     return (l.b.x - l.a.x) + (l.b.y - l.a.y);
 }
 
-u32 weighted(u32 k, Point p) {
+u32 weighted(u32 k, PointArgument p) {
     return k * p.x + p.y;
 }
 
-u32 main() {
+u32 runArgument() {
     // A literal argument
-    u32 v <- sum({ x: 1, y: 2 });
+    u32 v <- sumArgument({ x: 1, y: 2 });
     if (v != 3) {
         return 1;
     }
@@ -50,13 +50,13 @@ u32 main() {
     }
 
     // A literal argument inside a larger expression
-    u32 t <- sum({ x: 20, y: 22 }) + 1;
+    u32 t <- sumArgument({ x: 20, y: 22 }) + 1;
     if (t != 43) {
         return 4;
     }
 
     // A parenthesized literal argument
-    u32 p <- sum(({ x: 5, y: 6 }));
+    u32 p <- sumArgument(({ x: 5, y: 6 }));
     if (p != 11) {
         return 5;
     }

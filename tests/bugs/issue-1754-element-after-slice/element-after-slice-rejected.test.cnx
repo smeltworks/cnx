@@ -11,22 +11,22 @@
 // as the bare enum member does, and a slice that is the last step stays
 // ADR-007's to judge: its two bytes take 0x0102.
 
-enum Color {
+enum ColorRejected {
     RED,
     GREEN,
 }
 
-void writes() {
+void writesRejected() {
     mut u8[4] arr <- [0, 0, 0, 0];
     arr[0, 2][1] <- 300;
     arr[1] <- 300;
     arr[0, 2][1] <- 200;
     arr[0, 2] <- 0x0102;
-    mut Color[2] colors <- [Color.RED, Color.RED];
+    mut ColorRejected[2] colors <- [ColorRejected.RED, ColorRejected.RED];
     colors[0, 2][1] <- GREEN;
 }
 
-i32 main() {
-    writes();
+i32 entryRejected() {
+    writesRejected();
     return 0;
 }

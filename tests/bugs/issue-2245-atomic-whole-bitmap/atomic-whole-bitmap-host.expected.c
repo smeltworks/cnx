@@ -30,47 +30,47 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
 // of its backing integer, as a write to one of its fields is. On host both
 // are compare-exchange loops on `uint16_t`; `main` crashed here with
 // "reading 'split'". The non-atomic bitmap is the control: plain C.
-volatile F fl = 0;
+volatile FWholeHost flWholeHost = 0;
 
-F pl = 0;
+FWholeHost plWholeHost = 0;
 
-void set(const uint8_t m) {
+void setWholeHost(const uint8_t m) {
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         uint32_t __operand = 1;
         uint16_t __old;
         uint16_t __new;
-        __atomic_load(&fl, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&flWholeHost, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_add_u16(__old, __operand);
-        } while (!__atomic_compare_exchange(&fl, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&flWholeHost, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         uint8_t __operand = (uint8_t)((m) & 0x7U);
         uint16_t __old;
         uint16_t __new;
-        __atomic_load(&fl, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&flWholeHost, &__old, __ATOMIC_RELAXED);
         do {
             __new = (uint16_t)((__old & ~(0x7U << 1)) | ((__operand & 0x7U) << 1));
-        } while (!__atomic_compare_exchange(&fl, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&flWholeHost, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    pl = cnx_clamp_add_u16(pl, 1);
-    pl = (uint16_t)((pl & ~(0x7U << 1)) | (((m) & 0x7U) << 1));
+    plWholeHost = cnx_clamp_add_u16(plWholeHost, 1);
+    plWholeHost = (uint16_t)((plWholeHost & ~(0x7U << 1)) | (((m) & 0x7U) << 1));
 }
 
-int main(void) {
-    set(2U);
-    if (((fl >> 0) & 0x1U) != true) {
+uint32_t runWholeHost(void) {
+    setWholeHost(2U);
+    if (((flWholeHost >> 0) & 0x1U) != true) {
         return 1U;
     }
-    if (((fl >> 1) & 0x7U) != 2) {
+    if (((flWholeHost >> 1) & 0x7U) != 2) {
         return 2U;
     }
-    if (((pl >> 0) & 0x1U) != true) {
+    if (((plWholeHost >> 0) & 0x1U) != true) {
         return 3U;
     }
-    if (((pl >> 1) & 0x7U) != 2) {
+    if (((plWholeHost >> 1) & 0x7U) != 2) {
         return 4U;
     }
     return 0U;

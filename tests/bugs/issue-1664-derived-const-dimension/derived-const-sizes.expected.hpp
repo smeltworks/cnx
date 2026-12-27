@@ -13,19 +13,22 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Packet {
+typedef struct PacketDerived {
     uint8_t data[4];
-} Packet;
+} PacketDerived;
 
 /* External variables */
-extern const uint32_t A;
-extern const uint32_t B;
-extern const uint8_t table[4];
-extern const Packet packet;
-extern const uint32_t Buffer__C;
-extern const uint8_t Buffer__bytes[4];
-extern const uint32_t L;
-extern const uint8_t literal[3];
+extern const uint32_t ADerived;
+extern const uint32_t BDerived;
+extern const uint8_t tableDerived[4];
+extern const PacketDerived packetDerived;
+extern const uint32_t BufferDerived__C;
+extern const uint8_t BufferDerived__bytes[4];
+extern const uint32_t LDerived;
+extern const uint8_t literalDerived[3];
+
+/* Function prototypes */
+uint32_t runDerived(void);
 
 #ifdef __cplusplus
 }

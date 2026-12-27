@@ -5,7 +5,7 @@
 // names keeps its declaration even when its other use is a folded width.
 #include "Tally.hpp"
 
-u32 main() {
+u32 runConstructor() {
     u8 W <- 3;
     u32 b <- 0xFF;
     u32 r <- b[0, W];

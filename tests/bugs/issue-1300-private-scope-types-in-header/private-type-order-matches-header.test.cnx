@@ -29,7 +29,7 @@ scope Ord {
     }
 }
 
-i32 main() {
+i32 entryOrder() {
     u32 got <- Ord.use();
     if (got != 3) {
         return 1;

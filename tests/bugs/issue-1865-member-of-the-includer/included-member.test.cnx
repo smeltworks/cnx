@@ -4,7 +4,7 @@
 // its include declares, bare and through `this.`.
 #include "silent-half.cnx"
 
-scope Meter {
+scope MeterSilent {
     public u32 useBare() {
         u32 sum <- add(2);
         return sum;
@@ -16,12 +16,12 @@ scope Meter {
     }
 }
 
-u32 main() {
-    u32 first <- Meter.useBare();
+u32 runIncludedMember() {
+    u32 first <- MeterSilent.useBare();
     if (first != 2) {
         return 1;
     }
-    u32 second <- Meter.useThis();
+    u32 second <- MeterSilent.useThis();
     if (second != 5) {
         return 2;
     }

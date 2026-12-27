@@ -11,10 +11,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const float pattern[4];
+extern const float patternReturn[4];
 
 /* Function prototypes */
-void give(float cnx_return[4]);
+void giveReturn(float cnx_return[4]);
 
 #ifdef __cplusplus
 }

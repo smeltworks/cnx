@@ -5,7 +5,7 @@
 // (`MAGNITUDE(-3U)` is 4294967293), and one past `i32` in a signed place.
 #include "macro-argument.h"
 
-void show(u32 count, u8 small, i32 low, i64 wide) {
+void showArgument(u32 count, u8 small, i32 low, i64 wide) {
     // NEGATIVE CONTROLS: the sign fits, the number names its type, the place is
     // wide enough, or the macro takes the number as text
     i32 lowered <- low + SAME(-3);
@@ -37,7 +37,7 @@ void show(u32 count, u8 small, i32 low, i64 wide) {
     u32 besideLow <- read_word(1, low + SAME(4000000000));
 }
 
-u32 main() {
-    show(1, 2, 3, 4);
+u32 entryArgument() {
+    showArgument(1, 2, 3, 4);
     return 0;
 }

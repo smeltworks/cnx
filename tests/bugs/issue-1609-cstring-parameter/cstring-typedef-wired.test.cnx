@@ -6,26 +6,26 @@
 // body uses the pointer itself, not a dereference of a reference to it.
 #include "cstring-callback-param.h"
 
-mut cstring lastSeen <- "init";
+mut cstring lastSeenWired <- "init";
 
-void onNote(cstring msg) {
-    lastSeen <- msg;
+void onNoteWired(cstring msg) {
+    lastSeenWired <- msg;
 }
 
-void wire() {
-    note_cb_t handler <- onNote;
+void wireWired() {
+    note_cb_t handler <- onNoteWired;
     if (handler != C_NULL) {
         handler("wired");
     }
 }
 
-i32 main() {
-    wire();
-    if (lastSeen != "wired") {
+u32 runWired() {
+    wireWired();
+    if (lastSeenWired != "wired") {
         return 1;
     }
-    onNote("direct");
-    if (lastSeen != "direct") {
+    onNoteWired("direct");
+    if (lastSeenWired != "direct") {
         return 2;
     }
     return 0;

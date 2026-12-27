@@ -12,6 +12,6 @@
 
 #include <stdint.h>
 
-void narrow(void) {
-    small = static_cast<uint8_t>(((big) & 0xFFU));
+void narrowNarrowingImported(void) {
+    smallValues = static_cast<uint8_t>(((bigValues) & 0xFFU));
 }

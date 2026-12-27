@@ -7,7 +7,7 @@
 
 #include "scope-rules-relay.cnx"
 
-u32 count() {
+u32 countHeaderThis() {
     mut u32 n <- 0;
     // ASSERTION 1 -- E0431: `this.` in a top-level function's for header.
     for (mut u32 i <- this.GATE_MARKER; i < 5; i +<- 1) {
@@ -24,7 +24,7 @@ u32 count() {
     return n;
 }
 
-scope Fine {
+scope FineHeaderThis {
     u32 own <- 2;
 
     // NEGATIVE CONTROL -- `this.` in a scope method's for header.
@@ -37,6 +37,6 @@ scope Fine {
     }
 }
 
-u32 main() {
-    return count();
+u32 entryHeaderThis() {
+    return countHeaderThis();
 }

@@ -9,10 +9,10 @@
 
 // ADR-029: Basic callback type test
 // test-adr: 029
-void onReceive(const Message& msg) {
+void onReceiveBasic(const MessageBasic& msg) {
 }
 
-Controller Controller_init(void) {
-    Controller value = { onReceive };
+ControllerBasic ControllerBasic_init(void) {
+    ControllerBasic value = { onReceiveBasic };
     return value;
 }

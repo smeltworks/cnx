@@ -18,7 +18,7 @@
 //
 // Both forms must now produce identical signatures: neither callee writes its
 // parameter, so both callers keep pass-by-value.
-scope Counter {
+scope CounterIntra {
     u8 readOnly(u8 value) {
         return value + 1;
     }
@@ -32,15 +32,15 @@ scope Counter {
     }
 }
 
-u32 main() {
+u32 runIntra() {
     u8 start <- 3;
 
-    u8 bare <- Counter.viaBare(start);
+    u8 bare <- CounterIntra.viaBare(start);
     if (bare != 4) {
         return 1;
     }
 
-    u8 qualified <- Counter.viaThis(start);
+    u8 qualified <- CounterIntra.viaThis(start);
     if (qualified != 4) {
         return 2;
     }

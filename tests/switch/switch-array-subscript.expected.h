@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t result;
+extern uint32_t resultArraySubscript;
 
 /* Function prototypes */
 void handleByArray(const uint8_t data[4], const uint8_t idx);
+uint32_t runArraySubscript(void);
 
 #ifdef __cplusplus
 }

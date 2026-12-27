@@ -29,16 +29,16 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
 // write to its field take the same form, an `__LDREXH` loop on the backing
 // `uint16_t`. Before #2155 the compound write took PRIMASK while the field
 // write took LDREX/STREX.
-volatile F fl = 0;
+volatile FWhole flWhole = 0;
 
-void set(const uint8_t m) {
+void setWhole(const uint8_t m) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1;
         do {
-            uint16_t __old = __LDREXH(&fl);
+            uint16_t __old = __LDREXH(&flWhole);
             uint16_t __new = cnx_clamp_add_u16(__old, __operand);
-            if (__STREXH(__new, &fl) == 0) {
+            if (__STREXH(__new, &flWhole) == 0) {
                 break;
             }
         } while (1);
@@ -47,16 +47,16 @@ void set(const uint8_t m) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint8_t __operand = static_cast<uint8_t>(((m) & 0x7U));
         do {
-            uint16_t __old = __LDREXH(&fl);
+            uint16_t __old = __LDREXH(&flWhole);
             uint16_t __new = (uint16_t)((__old & ~(0x7U << 1)) | ((__operand & 0x7U) << 1));
-            if (__STREXH(__new, &fl) == 0) {
+            if (__STREXH(__new, &flWhole) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-int main(void) {
-    set(2U);
+uint32_t entryWhole(void) {
+    setWhole(2U);
     return 0U;
 }

@@ -12,10 +12,10 @@
 #include <stdint.h>
 #include <string.h>
 
-const char message[33] = "Hello, World!";
+const char messageFputs[33] = "Hello, World!";
 
-void writeOutput(void) {
-    const int32_t c_result = fputs(message, stdout);
+void writeOutputFputs(void) {
+    const int32_t c_result = fputs(messageFputs, stdout);
     if (c_result != EOF) {
     }
 }

@@ -15,37 +15,37 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeCopy__Idle = 0,
+    ModeCopy__Run = 1,
+    ModeCopy__Fault = 2
+} ModeCopy;
 
 /* Bitmaps */
-/* Bitmap: Status
+/* Bitmap: StatusCopy
  *   MODE: bits 0-1 (2 bits)
  *   Reserved: bits 2-31 (30 bits)
  */
-typedef uint32_t Status;
-/* Bitmap: Half
+typedef uint32_t StatusCopy;
+/* Bitmap: HalfCopy
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-15 (14 bits)
  */
-typedef uint16_t Half;
+typedef uint16_t HalfCopy;
 
 /* Registers (ADR-072) */
-/* Register: DEV @ 0x40000000U */
-#define DEV__SR (*(volatile Status const *)(0x40000000U))
-#define DEV__CR (*(volatile Status*)(0x40000004U))
-#define DEV__HR (*(volatile Half*)(0x40000008U))
+/* Register: DEVCopy @ 0x40000000U */
+#define DEVCopy__SR (*(volatile StatusCopy const *)(0x40000000U))
+#define DEVCopy__CR (*(volatile StatusCopy*)(0x40000004U))
+#define DEVCopy__HR (*(volatile HalfCopy*)(0x40000008U))
 
 /* External variables */
-extern Status copy;
-extern Status other;
-extern Half half;
+extern StatusCopy copyCopy;
+extern StatusCopy otherCopy;
+extern HalfCopy halfCopy;
 
 /* Function prototypes */
-Status latest(void);
-void sample(const bool pick);
+StatusCopy latestCopy(void);
+void sampleCopy(const bool pick);
 
 #ifdef __cplusplus
 }

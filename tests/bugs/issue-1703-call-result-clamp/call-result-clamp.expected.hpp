@@ -14,12 +14,13 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t full(void);
-uint8_t empty(void);
+uint8_t fullCallResult(void);
+uint8_t emptyCallResult(void);
 uint8_t fullRing(void);
-uint8_t Gauge__top(void);
-uint8_t Gauge__peak(void);
-uint8_t Gauge__peakViaThis(void);
+uint8_t GaugeCallResult__top(void);
+uint8_t GaugeCallResult__peak(void);
+uint8_t GaugeCallResult__peakViaThis(void);
+uint32_t runCallResult(void);
 
 #ifdef __cplusplus
 }

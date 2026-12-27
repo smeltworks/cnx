@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "hw-dev.hpp"
+#include "../../../../../../tests/bugs/issue-1929-one-callback-builder/hw-dev.hpp"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,7 +18,8 @@ typedef void (*onDev_fp)(hw::Dev&);
 
 /* Function prototypes */
 void onDev(hw::Dev& d);
-int32_t useIt(onDev_fp cb);
+int32_t useItNamespaced(onDev_fp cb);
+uint32_t runNamespaced(void);
 
 #ifdef __cplusplus
 }

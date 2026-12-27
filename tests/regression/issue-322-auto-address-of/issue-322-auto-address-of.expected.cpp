@@ -10,7 +10,7 @@
 // Issue #322: Auto address-of for external C++ functions expecting pointers
 // The transpiler should automatically add & when passing structs to external
 // functions that expect pointer parameters (AppConfig*)
-#include "issue-322-auto-address-of.hpp"
+#include "../../../../../../tests/regression/issue-322-auto-address-of/issue-322-auto-address-of.hpp"
 
 #include <stdint.h>
 
@@ -30,7 +30,7 @@ uint32_t ConfigManager__getTimeout(void) {
     return ConfigStorage::getTimeout(&ConfigManager__config);
 }
 
-int main(void) {
+uint32_t runAutoAddress(void) {
     ConfigManager__initConfig();
     uint32_t timeout = ConfigManager__getTimeout();
     if (timeout != 1000) {

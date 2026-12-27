@@ -1,17 +1,17 @@
 // Tests: Qualified enum member used as array dimension
-// EColor.COUNT should generate EColor_COUNT in both code and header
+// EColorQualified.COUNT should generate EColor_COUNT in both code and header
 
-enum EColor {
+enum EColorQualified {
     RED,
     GREEN,
     BLUE,
     COUNT
 }
 
-u8[EColor.COUNT] DATA <- [10, 20, 30];
+u8[EColorQualified.COUNT] DATAQualified <- [10, 20, 30];
 
-scope Test {
+scope TestQualified {
     public u8 get(u8 idx) {
-        return global.DATA[idx];
+        return global.DATAQualified[idx];
     }
 }

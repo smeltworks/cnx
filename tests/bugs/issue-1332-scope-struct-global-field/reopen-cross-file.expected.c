@@ -8,15 +8,15 @@
 // test-execution
 // Issue #1332, cross-file: scope S is reopened (#1333) in this file, and the
 // second block's struct uses a global struct declared above it here. Before the
-// fix the header defined `S__H` ahead of `Config` ("unknown type name 'Config'").
+// fix the header defined `S__H` ahead of `ConfigReopenCross` ("unknown type name 'Config'").
 #include "reopen-lib.h"
 
 #include <stdint.h>
 
-/* Scope: S */
+/* Scope: SReopen */
 
-int main(void) {
-    const S__H h = { .c = { .x = 3U }, .a = { .x = 4U } };
+uint32_t runReopenCross(void) {
+    const SReopen__H h = { .c = { .x = 3U }, .a = { .x = 4U } };
     if (h.c.x != 3) {
         return 1U;
     }

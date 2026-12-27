@@ -20,22 +20,22 @@
 // the member, because the symbol table was keyed by the generated name.
 const uint8_t Reg_flags = 99U;
 
-/* Scope: Reg */
+/* Scope: RegVsMember */
 
-uint8_t Reg__readBare(void) {
+uint8_t RegVsMember__readBare(void) {
     return Reg_flags;
 }
 
-uint8_t Reg__readMember(void) {
+uint8_t RegVsMember__readMember(void) {
     return 7U;
 }
 
-int main(void) {
-    const uint8_t fromGlobal = Reg__readBare();
+uint32_t runVsMember(void) {
+    const uint8_t fromGlobal = RegVsMember__readBare();
     if (fromGlobal != 99) {
         return 1U;
     }
-    const uint8_t fromMember = Reg__readMember();
+    const uint8_t fromMember = RegVsMember__readMember();
     if (fromMember != 7) {
         return 2U;
     }

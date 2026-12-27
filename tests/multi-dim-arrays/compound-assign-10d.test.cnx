@@ -2,7 +2,7 @@
 // Ensures transpiler correctly handles deeply nested array indexing
 mut u32[2][2][2][2][2][2][2][2][2][2] hyper;
 
-i32 main() {
+i32 entryComp() {
     // Initialize various positions in 10D array
     hyper[0][0][0][0][0][0][0][0][0][0] <- 100;
     hyper[1][1][1][1][1][1][1][1][1][1] <- 50;

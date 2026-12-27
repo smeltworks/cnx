@@ -9,12 +9,12 @@
 // The cache needs two `.value_char_count` reads; one read was already right.
 //
 // Negative controls: the member read ONCE (no cache, correct before the fix)
-// and a file-scope string read twice (cached as `strlen(title)`, which worked
+// and a file-scope string read twice (cached as `strlen(titleStrlenMember)`, which worked
 // and must keep working).
 
-string<8> title <- "xyz";
+string<8> titleStrlenMember <- "xyz";
 
-scope Cfg {
+scope CfgStrlenMember {
     public string<8> label <- "ab";
 
     public u32 check() {
@@ -28,12 +28,12 @@ scope Cfg {
     }
 }
 
-u32 main() {
-    u32 result <- Cfg.check();
+u32 runStrlenMember() {
+    u32 result <- CfgStrlenMember.check();
     if (result != 0) {
         return result;
     }
-    if (title.value_char_count != 3 || title.value_char_count < 1) {
+    if (titleStrlenMember.value_char_count != 3 || titleStrlenMember.value_char_count < 1) {
         return 3;
     }
     return 0;

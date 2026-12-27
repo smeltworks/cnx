@@ -39,7 +39,7 @@
 // linked -- the harness linked a fixture's DIRECT includes only, so a symbol
 // reached through the consumers had nothing defining it at link time. That was
 // a workaround for #1508, recorded as one in this comment; the harness now
-// links the transitive closure and the redundant include is gone. `sharedWork`
+// links the transitive closure and the redundant include is gone. `sharedWorkDup`
 // still reaches this file through both consumers, which is the shape the
 // duplicate-typedef decision is actually about.
 #include "consumer-a.cnx"
@@ -47,16 +47,16 @@
 
 // Public, so this file gets a header and the ownership decision is reachable.
 u32 combined() {
-    return useA() + useB();
+    return useAConsumer() + useBB();
 }
 
-u32 main() {
-    u32 a <- useA();
+u32 runTwo() {
+    u32 a <- useAConsumer();
     if (a != 3) {
         return 1;
     }
 
-    u32 b <- useB();
+    u32 b <- useBB();
     if (b != 3) {
         return 2;
     }
@@ -68,7 +68,7 @@ u32 main() {
 
     // Names the type here too -- this is what puts the typedef in this file's
     // own compared output and makes the regression visible.
-    sharedWork viaMain <- sharedWork;
+    sharedWorkDup viaMain <- sharedWorkDup;
     u32 m <- viaMain();
     if (m != 3) {
         return 4;

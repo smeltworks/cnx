@@ -1,11 +1,11 @@
 // test-coverage: 1.1-u8-with-const-modifier, 1.1-u32-with-const-modifier
 // ADR-013: Const variable usage
 // Tests: const variable can be read but not written
-u32 MAX_SIZE <- 100;
+u32 MAX_SIZEVariable <- 100;
 
 u8 FLAGS <- 0x55;
 
-void main() {
-    u32 size <- MAX_SIZE;
+void entryVariable() {
+    u32 size <- MAX_SIZEVariable;
     u8 f <- FLAGS;
 }

@@ -41,17 +41,17 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // Tests: Auto-const with compound assignments
 // Coverage: Parameters modified via compound assignment operators
 // Compound add - should NOT get const
-void addToValue(uint32_t* val, const uint32_t amount) {
+void addToValueAutoCompound(uint32_t* val, const uint32_t amount) {
     (*val) = cnx_clamp_add_u32((*val), amount);
 }
 
 // Compound subtract - should NOT get const
-void subtractFromValue(int32_t* val, const int32_t amount) {
+void subtractFromValueAutoCompound(int32_t* val, const int32_t amount) {
     (*val) = cnx_clamp_sub_i32((*val), amount);
 }
 
 // Compound multiply - should NOT get const
-void multiplyValue(uint32_t* val, const uint32_t factor) {
+void multiplyValueAutoCompound(uint32_t* val, const uint32_t factor) {
     (*val) = cnx_clamp_mul_u32((*val), factor);
 }
 
@@ -74,19 +74,19 @@ uint32_t onlyReads(const uint32_t a, const uint32_t b) {
     return cnx_clamp_add_u32(a, cnx_clamp_mul_u32(b, 2U));
 }
 
-int main(void) {
+uint32_t runAutoCompound(void) {
     uint32_t x = 100U;
-    addToValue(&x, 50U);
+    addToValueAutoCompound(&x, 50U);
     if (x != 150) {
         return 1U;
     }
     int32_t y = 100;
-    subtractFromValue(&y, 30);
+    subtractFromValueAutoCompound(&y, 30);
     if (y != 70) {
         return 2U;
     }
     uint32_t z = 10U;
-    multiplyValue(&z, 5U);
+    multiplyValueAutoCompound(&z, 5U);
     if (z != 50) {
         return 3U;
     }

@@ -4,13 +4,13 @@
 // which gcc rejects -- and turned the element write into a bit write too.
 // Fixed on #1668's branch: the target's final subscript is the typer's kind
 // (C12b), and a bit write's base is rendered by the target's own renderer.
-struct Cfg {
+struct CfgThis {
     u8[4] data;
     u32 flags;
 }
 
-scope S {
-    mut Cfg local <- { data: [0*], flags: 0 };
+scope SThis {
+    mut CfgThis local <- { data: [0*], flags: 0 };
 
     public void run() {
         this.local.flags[4] <- true;
@@ -27,13 +27,13 @@ scope S {
     }
 }
 
-u32 main() {
-    S.run();
-    bool f <- S.flag();
+u32 runThis() {
+    SThis.run();
+    bool f <- SThis.flag();
     if (f != true) {
         return 1;
     }
-    u8 e <- S.element();
+    u8 e <- SThis.element();
     if (e != 3) {
         return 2;
     }

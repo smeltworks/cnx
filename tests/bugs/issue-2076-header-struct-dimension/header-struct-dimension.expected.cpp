@@ -13,22 +13,22 @@
 // `u8[Cfg.type_byte_length]` holds 5. It was E0909 ("is a member access"): 1.4,
 // which folds dimensions, could not see a header's structs.
 //
-// NEGATIVE CONTROL: `Point`, a cnx struct, sized by the same rule.
-#include "dims.h"
+// NEGATIVE CONTROL: `PointHeaderStruct`, a cnx struct, sized by the same rule.
+#include "../../../../../../tests/bugs/issue-2076-header-struct-dimension/dims.h"
 
 #include <stdint.h>
 
-extern const uint8_t raw[5] = {};
+extern const uint8_t rawHeaderStruct[5] = {};
 
-extern const uint8_t outer[11] = {};
+extern const uint8_t outerHeaderStruct[11] = {};
 
 extern const uint8_t arrBytes[6] = {};
 
-extern const uint8_t bits[32] = {};
+extern const uint8_t bitsHeaderStruct[32] = {};
 
-extern const uint8_t point[5] = {};
+extern const uint8_t pointHeaderStruct[5] = {};
 
-int main(void) {
+uint32_t runHeaderStruct(void) {
     const Cfg c = { .a = 0U, .b = 0U };
     const uint8_t local[5] = {};
     if (5 != 5) {

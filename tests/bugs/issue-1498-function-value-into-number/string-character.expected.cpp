@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-character.test.hpp"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -28,7 +30,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // goes (ADR-045), from a string<N> or from a string literal. A literal's
 // character, `"hi"[0]`, is typed as the string it subscripts, and copied
 // from the literal itself.
-int main(void) {
+uint32_t runCharacter(void) {
     const char name[9] = "pump";
     char first[2] = "";
     cnx_string_copy(first, "hi" + 0, 1U);

@@ -37,14 +37,14 @@ void passesThroughToModifier(uint32_t* value) {
 }
 
 // Function that only reads its parameter - SHOULD get const
-uint32_t readOnly(const uint32_t value) {
+uint32_t readOnlyThrough(const uint32_t value) {
     return cnx_clamp_add_u32(value, 1U);
 }
 
-// Function that passes to readOnly - parameter is NOT modified
-// SHOULD get const since readOnly doesn't modify it
+// Function that passes to readOnlyThrough - parameter is NOT modified
+// SHOULD get const since readOnlyThrough doesn't modify it
 uint32_t passesThroughToReader(const uint32_t value) {
-    return readOnly(value);
+    return readOnlyThrough(value);
 }
 
 // Mixed case: reads and passes to modifier
@@ -54,7 +54,7 @@ void mixedPassThrough(uint32_t* value) {
     modifiesParam(value);
 }
 
-int main(void) {
+uint32_t runThrough(void) {
     uint32_t x = 10U;
     modifiesParam(&x);
     if (x != 42) {
@@ -66,7 +66,7 @@ int main(void) {
         return 2U;
     }
     x = 5U;
-    uint32_t result = readOnly(x);
+    uint32_t result = readOnlyThrough(x);
     if (result != 6) {
         return 3U;
     }

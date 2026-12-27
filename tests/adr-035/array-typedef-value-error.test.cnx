@@ -6,39 +6,39 @@
 // judges `bytes_t` (`uint8_t[3]`) as it judges its `u8[3]` twin.
 #include "array-typedef.h"
 
-struct Packet {
+struct PacketValue {
     bytes_t data;
     name_t label;
 }
 
-bytes_t table <- [1, 2, 3];
-u8[2] pair <- [1, 2];
+bytes_t tableValue <- [1, 2, 3];
+u8[2] pairValue <- [1, 2];
 
-void take(bytes_t values) {
+void takeValue(bytes_t values) {
     u8 first <- values[0];
     if (first = 9) {
         return;
     }
 }
 
-void fields() {
+void fieldsValue() {
     // NEGATIVE CONTROL -- exactly three elements, and a string with room for
     // its terminator.
-    Packet ok <- { data: [1, 2, 3], label: "abc" };
+    PacketValue ok <- { data: [1, 2, 3], label: "abc" };
     // ASSERTION -- a field, short.
-    Packet shortList <- { data: [1, 2], label: "abc" };
+    PacketValue shortList <- { data: [1, 2], label: "abc" };
     // ASSERTION -- a field given a scalar.
-    Packet scalarValue <- { data: 5, label: "abc" };
+    PacketValue scalarValue <- { data: 5, label: "abc" };
 }
 
 void arguments() {
     // NEGATIVE CONTROL -- exactly three elements.
-    take([1, 2, 3]);
+    takeValue([1, 2, 3]);
     // ASSERTION -- a parameter, short.
-    take([1, 2]);
+    takeValue([1, 2]);
 }
 
-void assignments() {
+void assignmentsValue() {
     mut bytes_t target <- [1, 2, 3];
     // NEGATIVE CONTROL -- exactly three elements.
     target <- [4, 5, 6];
@@ -46,11 +46,11 @@ void assignments() {
     target <- [1, 2];
 }
 
-void locals() {
+void localsValue() {
     // NEGATIVE CONTROL -- a copy of another array of its shape.
-    bytes_t copied <- table;
+    bytes_t copied <- tableValue;
     // ASSERTION -- a local given a scalar.
     bytes_t scalarLocal <- 5;
     // ASSERTION -- a local given an array of another shape.
-    bytes_t otherShape <- pair;
+    bytes_t otherShape <- pairValue;
 }

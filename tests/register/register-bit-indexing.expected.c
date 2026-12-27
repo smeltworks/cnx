@@ -11,9 +11,9 @@
 
 // ADR-004 + ADR-007: Bit indexing on registers
 // Tests: single bit access on register members
-int main(void) {
-    GPIO__DR = (GPIO__DR & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
-    GPIO__DR = (GPIO__DR & ~((uint32_t)1U << 7)) | ((uint32_t)1U << 7);
-    const bool bit3 = ((((GPIO__DR >> 3U) & 0x1U)) != 0U);
-    GPIO__DR_SET = ((uint32_t)1U << 4);
+void entryIndexing(void) {
+    GPIOIndexing__DR = (GPIOIndexing__DR & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
+    GPIOIndexing__DR = (GPIOIndexing__DR & ~((uint32_t)1U << 7)) | ((uint32_t)1U << 7);
+    const bool bit3 = ((((GPIOIndexing__DR >> 3U) & 0x1U)) != 0U);
+    GPIOIndexing__DR_SET = ((uint32_t)1U << 4);
 }

@@ -6,15 +6,15 @@
 // affected -- the defect was the function's visibility, not its signature.
 #include "lib/global-helpers.cnx"
 
-u32 main() {
-    Point point <- { value: 7 };
+u32 runTop() {
+    PointGlobal point <- { value: 7 };
 
-    u8 fromStruct <- readStructField(point);
+    u8 fromStruct <- readStructFieldGlobal(point);
     if (fromStruct != 7) {
         return 1;
     }
 
-    u8 fromPrimitive <- addOne(41);
+    u8 fromPrimitive <- addOneGlobal(41);
     if (fromPrimitive != 42) {
         return 2;
     }

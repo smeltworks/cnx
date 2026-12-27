@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "u64-comparison.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -24,7 +26,7 @@ static inline uint64_t cnx_clamp_add_u64(uint64_t a, uint64_t b) {
 // Tests: u64 comparison operations (<, >, <=, >=, =, !=)
 // Validates all comparison operators with u64 type
 // Includes edge cases with zero, max values, and typical embedded use cases
-int main(void) {
+uint32_t runU64Comparison(void) {
     const uint64_t a = 1000000000000ULL;
     const uint64_t b = 1000000000000ULL;
     const uint64_t c = 2000000000000ULL;

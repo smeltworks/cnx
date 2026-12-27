@@ -13,10 +13,13 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Controller {
+typedef struct ControllerLeading {
     uint8_t _handler;
     uint8_t count;
-} Controller;
+} ControllerLeading;
+
+/* Function prototypes */
+uint32_t runLeading(void);
 
 #ifdef __cplusplus
 }

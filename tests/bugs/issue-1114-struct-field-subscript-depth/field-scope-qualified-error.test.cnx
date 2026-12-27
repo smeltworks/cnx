@@ -1,15 +1,15 @@
 // test-error
 // test-adr: 007
 // Issue #1114: a scope's struct member read from outside (Dev.cfg) is measured by the field's own type.
-struct Config {
+struct ConfigScope {
     u8 header;
 }
 
-scope Dev {
-    public Config cfg <- { header: 0 };
+scope DevScope {
+    public ConfigScope cfg <- { header: 0 };
 }
 
-u8 read() {
-    u8 a <- Dev.cfg.header[4][3];
+u8 readScope() {
+    u8 a <- DevScope.cfg.header[4][3];
     return a;
 }

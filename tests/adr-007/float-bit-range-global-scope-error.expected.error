@@ -1,4 +1,4 @@
-33:15 error[E0888]: Float bits 'value[31]' cannot be read at file scope
+33:15 error[E0888]: Float bits 'valueFloat[31]' cannot be read at file scope
        help: Reading a float's bits copies it through a union (a pointer cast would break MISRA C:2012 Rule 11.3), and a copy is a statement -- there is none at file scope. Read it inside a function.
-36:12 error[E0888]: Float bits 'value[0, 8]' cannot be read at file scope
+36:17 error[E0888]: Float bits 'valueFloat[0, 8]' cannot be read at file scope
        help: Reading a float's bits copies it through a union (a pointer cast would break MISRA C:2012 Rule 11.3), and a copy is a statement -- there is none at file scope. Read it inside a function.

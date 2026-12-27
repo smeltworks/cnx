@@ -13,11 +13,11 @@
 // a macro named like a struct tag, which sizes nothing: 2. typed is a
 // buf_t, an array typedef of SENSOR_COUNT (3); kinds reads KIND_COUNT, a macro
 // named like an enum tag: 2.
-#include "lib/counted.h"
+#include "../../../../../../tests/bugs/issue-header-macro-array-bound/lib/counted.h"
 
 #include <stdint.h>
 
-uint8_t tableCopy[3] = {};
+uint8_t tableCopyMacroCount[3] = {};
 
 uint8_t pairsCopy[6] = {};
 
@@ -25,7 +25,7 @@ uint8_t dataCopy[4] = {};
 
 uint8_t duoCopy[2] = {};
 
-duo_bits_t bits = {};
+duo_bits_t bitsMacroCount = {};
 
 uint8_t typedCopy[3] = {};
 
@@ -33,7 +33,7 @@ uint8_t typedBytes[3] = {};
 
 uint8_t kindsCopy[2] = {};
 
-int main(void) {
+uint32_t runMacroCount(void) {
     if (3 != 3) {
         return 1U;
     }
@@ -50,8 +50,8 @@ int main(void) {
     if (2 != 2) {
         return 5U;
     }
-    bits.two = 3U;
-    if (bits.two != 3) {
+    bitsMacroCount.two = 3U;
+    if (bitsMacroCount.two != 3) {
         return 6U;
     }
     if (3 != 3) {

@@ -2,67 +2,67 @@
 // test-execution
 // Tests: ternary expressions in complex contexts (function args, array indices)
 // Coverage: Section 33.1 - Nested/Complex Expressions
-mut u32 result;
+mut u32 resultTernaryExpressions;
 
 // Helper function to receive ternary result
-u32 identity(u32 value) {
+u32 identityTernaryExpressions(u32 value) {
     return value;
 }
 
 // Helper function with multiple params to test ternary in different positions
-u32 add(u32 a, u32 b) {
+u32 addTernaryExpressions(u32 a, u32 b) {
     return a + b;
 }
 
-u32 max(u32 a, u32 b) {
+u32 maxTernaryExpressions(u32 a, u32 b) {
     return (a > b) ? a : b;
 }
 
-u32 main() {
+u32 runTernaryExpressions() {
     // === TERNARY IN FUNCTION ARGUMENT TESTS ===
 
     // Test 1: Simple ternary as function argument
     u32 a <- 10;
     u32 b <- 20;
-    result <- identity((a > b) ? a : b);
-    if (result != 20) {
+    resultTernaryExpressions <- identityTernaryExpressions((a > b) ? a : b);
+    if (resultTernaryExpressions != 20) {
         return 1;
     }
 
     // Test 2: Ternary as first argument
-    result <- add((a < b) ? 100 : 200, 5);
-    if (result != 105) {
+    resultTernaryExpressions <- addTernaryExpressions((a < b) ? 100 : 200, 5);
+    if (resultTernaryExpressions != 105) {
         return 2;
     }
 
     // Test 3: Ternary as second argument
-    result <- add(5, (a < b) ? 100 : 200);
-    if (result != 105) {
+    resultTernaryExpressions <- addTernaryExpressions(5, (a < b) ? 100 : 200);
+    if (resultTernaryExpressions != 105) {
         return 3;
     }
 
     // Test 4: Ternary in both arguments
-    result <- add((a < b) ? 10 : 20, (b > a) ? 30 : 40);
-    if (result != 40) {
+    resultTernaryExpressions <- addTernaryExpressions((a < b) ? 10 : 20, (b > a) ? 30 : 40);
+    if (resultTernaryExpressions != 40) {
         return 4;
     }
 
     // Test 5: Nested function call with ternary
-    result <- identity(max((a < b) ? a : b, 15));
-    if (result != 15) {
+    resultTernaryExpressions <- identityTernaryExpressions(maxTernaryExpressions((a < b) ? a : b, 15));
+    if (resultTernaryExpressions != 15) {
         return 5;
     }
 
     // Test 6: Ternary with equality condition in function arg
     u32 x <- 5;
-    result <- identity((x = 5) ? 100 : 200);
-    if (result != 100) {
+    resultTernaryExpressions <- identityTernaryExpressions((x = 5) ? 100 : 200);
+    if (resultTernaryExpressions != 100) {
         return 6;
     }
 
     // Test 7: Ternary selecting function result as arg
-    result <- identity((a < b) ? max(a, b) : a);
-    if (result != 20) {
+    resultTernaryExpressions <- identityTernaryExpressions((a < b) ? maxTernaryExpressions(a, b) : a);
+    if (resultTernaryExpressions != 20) {
         return 7;
     }
 
@@ -76,45 +76,45 @@ u32 main() {
 
     // Test 8: Ternary selecting array index (true branch)
     mut bool cond <- true;
-    result <- arr[(cond = true) ? 0 : 4];
-    if (result != 100) {
+    resultTernaryExpressions <- arr[(cond = true) ? 0 : 4];
+    if (resultTernaryExpressions != 100) {
         return 8;
     }
 
     // Test 9: Ternary selecting array index (false branch)
     cond <- false;
-    result <- arr[(cond = true) ? 0 : 4];
-    if (result != 500) {
+    resultTernaryExpressions <- arr[(cond = true) ? 0 : 4];
+    if (resultTernaryExpressions != 500) {
         return 9;
     }
 
     // Test 10: Ternary with comparison as array index
     u32 idx <- 2;
-    result <- arr[(idx > 3) ? 0 : idx];
-    if (result != 300) {
+    resultTernaryExpressions <- arr[(idx > 3) ? 0 : idx];
+    if (resultTernaryExpressions != 300) {
         return 10;
     }
 
     // Test 11: Ternary with variable indices
     u32 lowIdx <- 1;
     u32 highIdx <- 3;
-    result <- arr[(a > b) ? lowIdx : highIdx];
-    if (result != 400) {
+    resultTernaryExpressions <- arr[(a > b) ? lowIdx : highIdx];
+    if (resultTernaryExpressions != 400) {
         return 11;
     }
 
     // Test 12: Ternary for bounds checking pattern
     u32 requestedIdx <- 10;
     u32 maxIdx <- 4;
-    result <- arr[(requestedIdx > maxIdx) ? maxIdx : requestedIdx];
-    if (result != 500) {
+    resultTernaryExpressions <- arr[(requestedIdx > maxIdx) ? maxIdx : requestedIdx];
+    if (resultTernaryExpressions != 500) {
         return 12;
     }
 
     // Test 13: Ternary index with zero fallback
     i32 signedIdx <- -1;
-    result <- arr[(signedIdx < 0) ? 0 : 2];
-    if (result != 100) {
+    resultTernaryExpressions <- arr[(signedIdx < 0) ? 0 : 2];
+    if (resultTernaryExpressions != 100) {
         return 13;
     }
 

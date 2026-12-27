@@ -6,7 +6,7 @@
 // struct, an array element or a scope member reached codegen and failed there
 // as an internal error. E0881 and E0883 read the same typed chain.
 
-bitmap8 Flags {
+bitmap8 FlagsThrough {
     A,
     B,
     Mode[3],
@@ -15,39 +15,39 @@ bitmap8 Flags {
     E
 }
 
-struct S {
-    Flags fl;
+struct SThrough {
+    FlagsThrough fl;
 }
 
-mut S[2] gss <- [{ fl: 0 }*];
-mut S gs;
+mut SThrough[2] gssThrough <- [{ fl: 0 }*];
+mut SThrough gsThrough;
 
-scope Sc {
-    public mut S ps;
-    public mut Flags fl;
+scope ScThrough {
+    public mut SThrough ps;
+    public mut FlagsThrough fl;
 
     public void m() {
         this.fl.Nope <- true;
     }
 }
 
-u8 main() {
+u8 entryThrough() {
     // NEGATIVE CONTROLS -- declared fields through every prefix
-    gss[1].fl.Mode <- 5;
-    gs.fl.A <- true;
-    Sc.ps.fl.B <- true;
-    bool ok <- gss[1].fl.A;
+    gssThrough[1].fl.Mode <- 5;
+    gsThrough.fl.A <- true;
+    ScThrough.ps.fl.B <- true;
+    bool ok <- gssThrough[1].fl.A;
 
     // ASSERTIONS -- a field the bitmap does not declare, written and read
-    gss[1].fl.Nope <- true;
-    gs.fl.Nope <- true;
-    Sc.ps.fl.Nope <- true;
-    bool r <- gss[1].fl.Nope;
+    gssThrough[1].fl.Nope <- true;
+    gsThrough.fl.Nope <- true;
+    ScThrough.ps.fl.Nope <- true;
+    bool r <- gssThrough[1].fl.Nope;
     // E0881 (a literal too wide for the field) and E0883 (bracket indexing
     // on a bitmap) through the same prefixes (#2155 review 9)
-    gss[1].fl.Mode <- 9;
-    Sc.ps.fl.Mode <- 8;
-    gss[1].fl[0] <- true;
-    gs.fl[0] <- true;
+    gssThrough[1].fl.Mode <- 9;
+    ScThrough.ps.fl.Mode <- 8;
+    gssThrough[1].fl[0] <- true;
+    gsThrough.fl[0] <- true;
     return 0;
 }

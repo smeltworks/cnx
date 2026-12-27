@@ -6,12 +6,12 @@
 // folds none of them (macro-count-base-plain: a base that declares nothing).
 #include "lib/based.hpp"
 
-mut u8[based.data.type_element_count] copy;
+mut u8[based.data.type_element_count] copyBase;
 mut u8[tbased.data.type_element_count] tcopy;
 mut u8[ibased.data.type_element_count] icopy;
 
-void main() {
-    copy[0] <- 1;
+void entryBase() {
+    copyBase[0] <- 1;
     tcopy[0] <- 1;
     icopy[0] <- 1;
 }

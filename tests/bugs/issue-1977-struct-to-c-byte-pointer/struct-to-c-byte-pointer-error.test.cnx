@@ -1,38 +1,38 @@
 // test-error
 // #1977, owner rulings. A C function's pointer parameter takes an object of
-// the type it points to: E0895. The C was `send_u8(&r, 12U)` and
-// `send_u8(w, 4U)`, exit 0. cnx cannot see how the C function uses the
+// the type it points to: E0895. The C was `send_u8(&rByte, 12U)` and
+// `send_u8(wByte, 4U)`, exit 0. cnx cannot see how the C function uses the
 // pointer -- one byte or n of them -- so a `u8` and a `u8[]` are both accepted,
 // with warning E0896 that the call is not memory safe.
 
 #include "byte-sink.h"
 
-struct R {
+struct RByte {
     u32 t;
     u8 s;
 }
 
-R r <- { t: 0, s: 0 };
-R[2] rs <- [{ t: 0, s: 0 }*];
-mut u8[16] buf <- [0*];
-u8[4] table <- [1, 2, 3, 4];
-u8 b <- 0;
-u32 w <- 0;
+RByte rByte <- { t: 0, s: 0 };
+RByte[2] rs <- [{ t: 0, s: 0 }*];
+mut u8[16] bufByte <- [0*];
+u8[4] tableByte <- [1, 2, 3, 4];
+u8 bByte <- 0;
+u32 wByte <- 0;
 
-void f() {
+void fByte() {
     // NEGATIVE CONTROL -- no pointer parameter: no warning, no error
     send_count(4);
     // ACCEPTED, each with E0896
-    send_u8(buf, buf.type_element_count);
-    send_u8(b, 1);
-    send_u8(table, table.type_element_count);
-    fill_u8(buf, buf.type_element_count);
-    send_any(r, 5);
+    send_u8(bufByte, bufByte.type_element_count);
+    send_u8(bByte, 1);
+    send_u8(tableByte, tableByte.type_element_count);
+    fill_u8(bufByte, bufByte.type_element_count);
+    send_any(rByte, 5);
     // THE ASSERTIONS -- E0895
-    send_u8(r, 12);
+    send_u8(rByte, 12);
     send_u8(rs[0], 5);
     send_u8(rs, 10);
-    send_u8(w, 4);
-    fill_u8(w, 4);
-    fill_u8(table, 4);
+    send_u8(wByte, 4);
+    fill_u8(wByte, 4);
+    fill_u8(tableByte, 4);
 }

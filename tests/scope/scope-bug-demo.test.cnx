@@ -2,10 +2,10 @@
 // Test: Scope member shadowing works correctly (ADR-016)
 // The scope member 'count' should shadow the global 'count'
 
-u8 globalCount <- 0; // Global
-u8 limit <- 10; // Global const
+u8 globalCountBug <- 0; // Global
+u8 limitBug <- 10; // Global const
 
-scope Counter {
+scope CounterBug {
     mut u8 count <- 0; // Scope member shadows any global 'count'
 
     public void increment() {
@@ -17,28 +17,28 @@ scope Counter {
     }
 }
 
-u32 main() {
+u32 runBug() {
     // Initially 0
-    mut u8 val <- Counter.getCount();
+    mut u8 val <- CounterBug.getCount();
     if (val != 0) {
         return 1;
     }
 
-    // Increment should modify Counter.count, not globalCount
-    Counter.increment();
-    val <- Counter.getCount();
+    // Increment should modify Counter.count, not globalCountBug
+    CounterBug.increment();
+    val <- CounterBug.getCount();
     if (val != 1) {
         return 2;
     }
 
-    Counter.increment();
-    val <- Counter.getCount();
+    CounterBug.increment();
+    val <- CounterBug.getCount();
     if (val != 2) {
         return 3;
     }
 
     // Global should be unchanged
-    if (globalCount != 0) {
+    if (globalCountBug != 0) {
         return 4;
     }
 

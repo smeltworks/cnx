@@ -10,7 +10,7 @@ struct Dev {
     int32_t pokes;
 };
 
-static Dev devices[8];
+static Dev devices[64];
 static int32_t device_count = 0;
 
 Dev* dev_create(void) {

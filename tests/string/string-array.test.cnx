@@ -19,7 +19,7 @@ u32 getElementLength(string<32>[5] arr, u32 index) {
     return arr[index].value_char_count;
 }
 
-i32 main() {
+u32 runStringArray() {
 
     // Test 1: Initialize global array elements
     globalNames[0] <- "Alice";

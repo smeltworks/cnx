@@ -9,15 +9,15 @@
 
 // test-execution
 // Tests: Scope method returning global enum
-/* Scope: Test */
+/* Scope: TestScopeReturns */
 
-EGlobal Test__getGlobalEnum(void) {
-    return EGlobal__A;
+EGlobalScopeReturns TestScopeReturns__getGlobalEnum(void) {
+    return EGlobalScopeReturns__A;
 }
 
-int main(void) {
-    const EGlobal fromScope = Test__getGlobalEnum();
-    if (fromScope != EGlobal__A) {
+uint32_t runScopeReturns(void) {
+    const EGlobalScopeReturns fromScope = TestScopeReturns__getGlobalEnum();
+    if (fromScope != EGlobalScopeReturns__A) {
         return 1U;
     }
     return 0U;

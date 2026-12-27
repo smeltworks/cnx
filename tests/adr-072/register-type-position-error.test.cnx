@@ -4,59 +4,59 @@
 // ADR-072, E0936: a register type only declares a fixed-address instance.
 // Every other type position is a data register (Part 4), not supported yet.
 
-register GpioPort {
+register GpioPortPosition {
     0x00 rw u32 DR,
 }
 
-GpioPort GPIO1(0x401B8000);
+GpioPortPosition GPIO1Position(0x401B8000);
 
-struct Ok {
+struct OkPosition {
     u32 dr;
 }
 
-GpioPort plain;
-GpioPort[2] ports;
+GpioPortPosition plainPosition;
+GpioPortPosition[2] portsPosition;
 
-struct Holder {
-    GpioPort port;
+struct HolderPosition {
+    GpioPortPosition port;
 }
 
-GpioPort pick() {
-    return GPIO1;
+GpioPortPosition pickPosition() {
+    return GPIO1Position;
 }
 
-u32 A <- 1;
-u32 B <- 2;
-GpioPort TWO(A, B);
+u32 APosition <- 1;
+u32 BPosition <- 2;
+GpioPortPosition TWOPosition(APosition, BPosition);
 
 // Negative control: a scoped struct shadows the global register type
-scope Shadow {
-    struct GpioPort {
+scope ShadowPosition {
+    struct GpioPortPosition {
         u32 dr;
     }
 
-    GpioPort held <- { dr: 0 };
+    GpioPortPosition held <- { dr: 0 };
 }
 
 // A scoped variable named like the register type shadows no type
-scope Named {
-    u32 GpioPort <- 0;
-    GpioPort field;
+scope NamedPosition {
+    u32 GpioPortPosition <- 0;
+    GpioPortPosition field;
 }
 
-scope Board {
-    GpioPort held;
+scope BoardPosition {
+    GpioPortPosition held;
 
-    GpioPort choose() {
-        return GPIO1;
+    GpioPortPosition choose() {
+        return GPIO1Position;
     }
 }
 
-register Outer {
-    0x00 rw GpioPort INNER,
+register OuterPosition {
+    0x00 rw GpioPortPosition INNER,
 }
 
-scope Hw {
+scope HwPosition {
     register Port {
         0x00 rw u32 DR,
     }
@@ -71,12 +71,12 @@ scope Hw {
 }
 
 u32 cast(u32 raw) {
-    return (GpioPort)raw;
+    return (GpioPortPosition)raw;
 }
 
-void main() {
-    GpioPort local;
-    for (GpioPort p <- GPIO1; GPIO1.DR = 0; ) {}
-    Ok fine <- { dr: 0 };
-    GPIO1.DR <- 1;
+void entryPosition() {
+    GpioPortPosition local;
+    for (GpioPortPosition p <- GPIO1Position; GPIO1Position.DR = 0; ) {}
+    OkPosition fine <- { dr: 0 };
+    GPIO1Position.DR <- 1;
 }

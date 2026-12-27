@@ -18,7 +18,7 @@
 // (Issue #1100 replaced #579's prior heuristic, which treated ANY subscripted
 // parameter without array brackets as array access; that heuristic silently broke
 // ADR-007 bit-indexing for scalar parameters.)
-const uint32_t result = 0U;
+const uint32_t resultParamArray = 0U;
 
 // Test 1: Write to parameter with variable index
 void writeToParam(uint8_t buf[8], const uint32_t idx) {
@@ -31,12 +31,12 @@ uint8_t readFromParam(const uint8_t buf[4], const uint32_t idx) {
 }
 
 // Test 3: Both read and write in same function
-void copyElement(const uint8_t src[4], uint8_t dst[4], const uint32_t idx) {
+void copyElementParamArray(const uint8_t src[4], uint8_t dst[4], const uint32_t idx) {
     dst[idx] = src[idx];
 }
 
 // Test 4: Constant index on parameter
-uint8_t readFirst(const uint8_t buf[4]) {
+uint8_t readFirstParamArray(const uint8_t buf[4]) {
     return buf[0U];
 }
 
@@ -54,11 +54,11 @@ void writeExplicit(uint8_t buf[8], const uint32_t idx) {
 
 // Test 7: Bit range on parameter should still be bit extraction (NOT array access)
 // This ensures we don't over-correct and treat value[0, 8] as array access
-uint8_t getLowByte(const uint16_t value) {
+uint8_t getLowByteParamArray(const uint16_t value) {
     return (uint8_t)((value) & 0xFFU);
 }
 
-uint8_t getHighByte(const uint16_t value) {
+uint8_t getHighByteParamArray(const uint16_t value) {
     return (uint8_t)((value >> 8U) & 0xFFU);
 }
 
@@ -73,7 +73,7 @@ void setArrayBit(uint8_t matrix[2][2], const uint32_t row, const uint32_t col, c
     matrix[row][col] = (uint8_t)((matrix[row][col] & ~(1U << bit)) | ((val ? 1U : 0U) << bit));
 }
 
-int main(void) {
+uint32_t runParamArray(void) {
     uint8_t buffer[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
     const uint8_t source[4] = {10U, 20U, 30U, 40U};
     uint8_t dest[4] = {0U, 0U, 0U, 0U};
@@ -85,11 +85,11 @@ int main(void) {
     if (val != 30) {
         return 2U;
     }
-    copyElement(source, dest, 1U);
+    copyElementParamArray(source, dest, 1U);
     if (dest[1U] != 20) {
         return 3U;
     }
-    val = readFirst(source);
+    val = readFirstParamArray(source);
     if (val != 10) {
         return 4U;
     }
@@ -107,11 +107,11 @@ int main(void) {
         return 7U;
     }
     const uint16_t testWord = 0x1234U;
-    const uint8_t low = getLowByte(testWord);
+    const uint8_t low = getLowByteParamArray(testWord);
     if (low != 0x34) {
         return 8U;
     }
-    const uint8_t high = getHighByte(testWord);
+    const uint8_t high = getHighByteParamArray(testWord);
     if (high != 0x12) {
         return 9U;
     }

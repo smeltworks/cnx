@@ -9,4 +9,4 @@
 // <stddef.h> got no forward declaration before the fix either (#2723).
 #include <stddef.h>
 
-const size_t count = 5U;
+const size_t countDirect = 5U;

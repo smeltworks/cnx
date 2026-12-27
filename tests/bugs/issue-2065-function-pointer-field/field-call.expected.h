@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-float sample(const int32_t channel);
+float sampleFieldCall(const int32_t channel);
+uint32_t runFieldCall(void);
 
 #ifdef __cplusplus
 }

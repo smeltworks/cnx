@@ -2,7 +2,7 @@
 // test-adr: 046
 // The control of `header-function`: where nothing of cnx's has the name, the
 // call is the header's function's, and a number for its `const char*` is
-// E0969. In `Panel`, `global.log_text` names the header's past the scope's
+// E0969. In `PanelHe`, `global.log_text` names the header's past the scope's
 // own, whose call takes the number.
 #include "log-text.h"
 
@@ -10,7 +10,7 @@ void sendNumber() {
     log_text(4);
 }
 
-scope Panel {
+scope PanelHe {
     void log_text(u32 count) {}
 
     public void sendGlobal() {
@@ -19,8 +19,8 @@ scope Panel {
     }
 }
 
-u32 main() {
+u32 entryHe() {
     sendNumber();
-    Panel.sendGlobal();
+    PanelHe.sendGlobal();
     return 0;
 }

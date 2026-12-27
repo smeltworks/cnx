@@ -7,16 +7,16 @@
 // Spelled: a return, a parameter, a variable and a struct field.
 #include "system-relay.h"
 
-uint16_t total <- 0;
+uint16_t totalSystem <- 0;
 
-size_t capacity <- 64;
+size_t capacitySystem <- 64;
 
-struct Sample {
+struct SampleSystem {
     uint32_t stamp;
     int_least16_t offset;
 }
 
-uint8_t twice(uint8_t x) {
+uint8_t twiceSystem(uint8_t x) {
     return x;
 }
 

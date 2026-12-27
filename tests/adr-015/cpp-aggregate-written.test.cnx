@@ -5,7 +5,7 @@
 // write of each field before it is read.
 #include "lib/aggregates.hpp"
 
-u32 main() {
+u32 runWritten() {
     Agg given <- { a: 3, b: 4 };
     mut Agg written;
     written.b <- 6;

@@ -21,8 +21,8 @@ typedef enum {
 } EIndex;
 
 /* Function prototypes */
-void Test__set(const EIndex idx, const float value);
-float Test__get(const EIndex idx);
+void TestScopeArrayReturn__set(const EIndex idx, const float value);
+float TestScopeArrayReturn__get(const EIndex idx);
 void TestIntIndex__set(const uint8_t idx, const int32_t value);
 int32_t TestIntIndex__get(const uint8_t idx);
 void TestLiteral__set(const uint8_t idx, const uint16_t value);
@@ -34,6 +34,7 @@ uint8_t TestMultiple__getSecond(const EIndex idx);
 void TestArithmetic__set(const uint8_t idx, const int32_t value);
 int32_t TestArithmetic__getNext(const uint8_t idx);
 int32_t TestArithmetic__getPrev(const uint8_t idx);
+uint32_t runScopeArrayReturn(void);
 
 #ifdef __cplusplus
 }

@@ -29,7 +29,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 //
 // The members are UNSIGNED on purpose, and that is a limitation rather than a
 // preference. With `i32` members the emitted loop trips MISRA C:2012 Rule 14.2
-// -- `for (Point p = (Point){...}; p.x < 7; p.x += 1)` initializes the STRUCT in
+// -- `for (PointLiteral p = (PointLiteral){...}; p.x < 7; p.x += 1)` initializes the STRUCT in
 // its first clause while the counter is `p.x`, one of its members -- and 14.2 is
 // deliberately absent from `scripts/misra-baseline.ts`'s BASELINE, so a
 // compiling fixture in that shape would fail `validate:c` on an enforced rule
@@ -40,9 +40,9 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // cppcheck reports only the signed one. So this fixture covers the POSITION,
 // and #1539 covers the emitted loop's shape. Neither is a substitute for the
 // other, which is why both exist.
-int main(void) {
+uint32_t entryLiteral(void) {
     uint32_t total = 0U;
-    for (Point p = (Point){ .x = 0U, .y = 3U }; p.x < 4; p.x = cnx_clamp_add_u32(p.x, 1U)) {
+    for (PointLiteral p = (PointLiteral){ .x = 0U, .y = 3U }; p.x < 4; p.x = cnx_clamp_add_u32(p.x, 1U)) {
         total = cnx_clamp_add_u32(total, p.y);
     }
     if (total != 12) {

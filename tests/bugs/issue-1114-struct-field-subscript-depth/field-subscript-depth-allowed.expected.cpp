@@ -14,8 +14,8 @@
 // Issue #1114: the depth limit E0856 enforces on a struct field is the
 // field's own shape plus one bit index -- no tighter. Each form below is the
 // deepest legal chain for its field and must keep compiling and running.
-int main(void) {
-    Grid g = { .header = 0U, .bytes = {0U, 0U, 0U, 0U}, .cells = {{0U, 0U, 0U}, {0U, 0U, 0U}} };
+uint32_t runSubscript(void) {
+    GridSubscript g = { .header = 0U, .bytes = {0U, 0U, 0U, 0U}, .cells = {{0U, 0U, 0U}, {0U, 0U, 0U}} };
     g.header = 0U;
     g.header = (uint8_t)((g.header & ~(1U << 4)) | (1U << 4));
     if (g.header != 16) {

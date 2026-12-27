@@ -4,4 +4,4 @@
 
 #include "enum-field-declarations.cnx"
 
-u32 ENUM_FIELD_RELAY_MARKER <- 2;
+u32 ENUM_FIELD_RELAY_MARKERRelay <- 2;

@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "callback_types.h"
+#include "../../../../../../tests/interop/callback-signature/callback_types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,6 +18,7 @@ extern int32_t handler_sum;
 
 /* Function prototypes */
 void my_point_handler(const Point p);
+uint32_t runCallbackAssign(void);
 
 #ifdef __cplusplus
 }

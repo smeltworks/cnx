@@ -42,6 +42,6 @@ volatile uint32_t plainAtomic = 1U;
 
 extern const char unqualified[17] = "u";
 
-int main(void) {
+uint8_t entryStringInit(void) {
     return 0U;
 }

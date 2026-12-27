@@ -14,13 +14,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char s[17];
-extern const uint32_t limit;
-extern bool b;
-extern uint64_t n;
+extern const char sUnsigned[17];
+extern const uint32_t limitUnsigned;
+extern bool bUnsigned;
+extern uint64_t nUnsigned;
 
 /* Function prototypes */
-void f(void);
+void fUnsigned(void);
 
 #ifdef __cplusplus
 }

@@ -65,7 +65,7 @@ void testMixedUsage() {
 // ============================================================================
 // MAIN
 // ============================================================================
-void main() {
+void entryGlobalCall() {
     testDeclaredClasses();
     testUndeclaredExternalClasses();
     testMixedUsage();

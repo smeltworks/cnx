@@ -97,12 +97,12 @@ u8 bitwise(clamp(0, 9) u8 a, clamp(0, 9) u8 b) {
     return r;
 }
 
-u8 mixed(wrap(0, 9) u8 a, u8 b) {
+u8 mixedOperations(wrap(0, 9) u8 a, u8 b) {
     wrap(0, 9) u8 r <- a + b;
     return r;
 }
 
-i32 main() {
+u32 runOperations() {
     u8 chain <- clampChain(80, 80, 70);
     if (chain != 30) {
         return 1;
@@ -151,7 +151,7 @@ i32 main() {
     if (bits != 9) {
         return 12;
     }
-    u8 mix <- mixed(9, 250);
+    u8 mix <- mixedOperations(9, 250);
     if (mix != 5) {
         return 13;
     }

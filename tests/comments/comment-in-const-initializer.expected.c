@@ -3,22 +3,24 @@
  * A safer C for embedded systems
  */
 
+#include "comment-in-const-initializer.test.h"
+
 
 #include <stdint.h>
 
 // Tests: a comment inside a const initializer never reaches the C (#1991 review)
 // A block comment, and a line comment that splits the initializer over lines
-/* Scope: Board */
+/* Scope: BoardConstInitializer */
 
-/* Register: Board__Gpio @ 0x40000000U */
-#define Board__Gpio__DATA (*(volatile uint32_t*)(0x40000000U))
-
-
-/* Register: Board__Pins @ 0x40000100U */
-#define Board__Pins__DATA (*(volatile uint32_t*)(0x40000100U))
+/* Register: BoardConstInitializer__Gpio @ 0x40000000U */
+#define BoardConstInitializer__Gpio__DATA (*(volatile uint32_t*)(0x40000000U))
 
 
-int main(void) {
-    Board__Gpio__DATA = 1U;
-    Board__Pins__DATA = 2U;
+/* Register: BoardConstInitializer__Pins @ 0x40000100U */
+#define BoardConstInitializer__Pins__DATA (*(volatile uint32_t*)(0x40000100U))
+
+
+void entryConstInitializer(void) {
+    BoardConstInitializer__Gpio__DATA = 1U;
+    BoardConstInitializer__Pins__DATA = 2U;
 }

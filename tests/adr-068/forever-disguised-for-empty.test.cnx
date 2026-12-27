@@ -1,7 +1,7 @@
 // test-error
 // test-adr: 068
 // Coverage: ADR-068 / #1075 - empty for(;;) is forbidden, steered to forever (E0707)
-void run() {
+void runEmpty() {
     u8 state <- 0;
     // NEGATIVE CONTROL -- an empty init and update are fine when a condition
     // is present.

@@ -3,20 +3,20 @@
 
 #include "relay.cnx"
 
-u32 unsignedValue <- 1;
+u32 unsignedValueCategory <- 1;
 
-i32 globalMixed <- signedValue + unsignedValue;
+i32 globalMixedCategory <- signedValueDecl + unsignedValueCategory;
 
-i32 topLevelFunction() {
-    i32 mixed <- signedValue + unsignedValue;
+i32 topLevelFunctionCategory() {
+    i32 mixed <- signedValueDecl + unsignedValueCategory;
     return mixed;
 }
 
-scope Widget {
-    i32 memberMixed <- signedValue + unsignedValue;
+scope WidgetCategory {
+    i32 memberMixed <- signedValueDecl + unsignedValueCategory;
 
     i32 methodValue() {
-        i32 mixed <- signedValue + unsignedValue;
+        i32 mixed <- signedValueDecl + unsignedValueCategory;
         return mixed;
     }
 }

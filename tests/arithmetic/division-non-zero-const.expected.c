@@ -8,8 +8,8 @@
 #include <stdint.h>
 
 // ADR-051: Division by non-zero constant should compile
-const uint32_t TEN = 10U;
+const uint32_t TENConst = 10U;
 
 void testNonZeroConst(void) {
-    const uint32_t result = 100U / TEN;
+    const uint32_t result = 100U / TENConst;
 }

@@ -3,16 +3,18 @@
  * A safer C for embedded systems
  */
 
+#include "macro-opened-header.test.hpp"
+
 // test-execution
 // lib/pins-by-macro.h opens lib/hidden-pins.h only through a macro,
 // PINS_HEADER. Discovery follows it, so its declaration is read: pins has 2
 // elements. hide-class-config.h hides its class from C, so the run is C.
-#include "lib/hide-class-config.h"
-#include "lib/pins-by-macro.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/hide-class-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/pins-by-macro.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runOpened(void) {
     const uint32_t count = 2;
     if (count != 2) {
         return 1U;

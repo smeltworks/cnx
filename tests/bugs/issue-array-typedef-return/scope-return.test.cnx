@@ -6,7 +6,7 @@
 // includes <stdint.h> for it without declaring it again.
 #include "hw.h"
 
-scope Sensor {
+scope SensorScopeReturn {
     hw_bytes_t latest <- [1, 2, 3, 4];
 
     public hw_bytes_t read() {
@@ -19,12 +19,12 @@ scope Sensor {
     }
 }
 
-i32 main() {
-    hw_bytes_t outside <- Sensor.read();
+u32 runScopeReturn() {
+    hw_bytes_t outside <- SensorScopeReturn.read();
     if (outside[3] != 4) {
         return 1;
     }
-    u8 inside <- Sensor.firstInside();
+    u8 inside <- SensorScopeReturn.firstInside();
     if (inside != 1) {
         return 2;
     }

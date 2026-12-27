@@ -7,7 +7,7 @@
 
 #include "const-struct-member-cpp.h"
 
-u32 process(u32 crc, u8 byte) {
+u32 processConstStruct(u32 crc, u8 byte) {
     return crc ^ byte;
 }
 
@@ -15,11 +15,11 @@ u32 testConstStruct(TestConfig cfg) {
     mut u32 crc <- 0;
     // This should generate: uint8_t _cnx_tmp = cfg->value; process(&crc, &_cnx_tmp);
     // NOT: process(&crc, &cfg->value); which gives: Error const uint8_t* to uint8_t*
-    crc <- process(crc, cfg.value);
+    crc <- processConstStruct(crc, cfg.value);
     return crc;
 }
 
-u32 main() {
+u32 runConstStruct() {
     mut TestConfig cfg;
     cfg.value <- 0x42;
     cfg.flags <- 0xFF;

@@ -14,8 +14,11 @@ extern "C" {
 typedef void (*ISR)(void);
 
 /* Registers (ADR-072) */
-/* Register: VTOR @ 0x20000000U */
-#define VTOR__reset (*(volatile ISR*)(0x20000000U))
+/* Register: VTORIsr @ 0x20000000U */
+#define VTORIsr__reset (*(volatile ISR*)(0x20000000U))
+
+/* Function prototypes */
+void entryIsr(void);
 
 #ifdef __cplusplus
 }

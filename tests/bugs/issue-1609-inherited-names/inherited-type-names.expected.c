@@ -8,7 +8,7 @@
 // test-execution
 // test-no-warnings
 // #1609: the transpiler looks a type up by its name, and its tables answered
-// for `toString`, `constructor` and `valueOf` too, which every JavaScript
+// for `toStringInherited`, `constructorInherited` and `valueOfNames` too, which every JavaScript
 // object has. A struct of such a name was an internal error.
 #include "inherited-names.h"
 
@@ -28,62 +28,62 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 }
 
 // CONTROL: a type of any other name
-Holder Holder_init(void) {
-    Holder value = { .step = constructor__FIRST };
+HolderNames HolderNames_init(void) {
+    HolderNames value = { .step = constructorInherited__FIRST };
     return value;
 }
 
-uint32_t counted(const toString* given) {
+uint32_t countedNames(const toStringInherited* given) {
     return given->count;
 }
 
-uint32_t countedReading(const Reading* given) {
+uint32_t countedReading(const ReadingNames* given) {
     return given->count;
 }
 
-toString make(const uint32_t count) {
-    const toString made = { .count = count };
+toStringInherited makeNames(const uint32_t count) {
+    const toStringInherited made = { .count = count };
     return made;
 }
 
-void bump(toString* given) {
+void bumpNames(toStringInherited* given) {
     given->count = cnx_clamp_add_u32(given->count, 1U);
 }
 
-constructor pick(void) {
-    return constructor__SECOND;
+constructorInherited pickNames(void) {
+    return constructorInherited__SECOND;
 }
 
-int main(void) {
-    toString made = make(4U);
-    bump(&made);
-    const uint32_t count = counted(&made);
+uint32_t runNames(void) {
+    toStringInherited made = makeNames(4U);
+    bumpNames(&made);
+    const uint32_t count = countedNames(&made);
     if (count != 5) {
-        return 1;
+        return 1U;
     }
-    const Reading reading = { .count = 6U };
+    const ReadingNames reading = { .count = 6U };
     const uint32_t control = countedReading(&reading);
     if (control != 6) {
-        return 2;
+        return 2U;
     }
-    const toString pair[2] = {{ .count = 7U }, { .count = 8U }};
+    const toStringInherited pair[2] = {{ .count = 7U }, { .count = 8U }};
     if (pair[1U].count != 8) {
-        return 3;
+        return 3U;
     }
-    const constructor picked = pick();
-    if (picked != constructor__SECOND) {
-        return 4;
+    const constructorInherited picked = pickNames();
+    if (picked != constructorInherited__SECOND) {
+        return 4U;
     }
-    Holder holder = { .text = { .count = 9U }, .step = constructor__SECOND, .flags = 0 };
+    HolderNames holder = { .text = { .count = 9U }, .step = constructorInherited__SECOND, .flags = 0 };
     holder.flags = (uint8_t)((holder.flags & ~(0x7FU << 1)) | (3U << 1));
     if (holder.text.count != 9) {
-        return 5;
+        return 5U;
     }
-    if (holder.step != constructor__SECOND) {
-        return 6;
+    if (holder.step != constructorInherited__SECOND) {
+        return 6U;
     }
     if (((holder.flags >> 1) & 0x7FU) != 3) {
-        return 7;
+        return 7U;
     }
-    return 0;
+    return 0U;
 }

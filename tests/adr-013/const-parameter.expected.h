@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 void printValue(const int32_t value, const uint8_t flags);
+void entryParameter(void);
 
 #ifdef __cplusplus
 }

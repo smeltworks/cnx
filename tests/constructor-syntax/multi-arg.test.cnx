@@ -7,6 +7,6 @@ u8 diPin <- 11;
 u8 doPin <- 12;
 u8 clkPin <- 13;
 
-Adafruit_MAX31856 thermocouple(csPin, diPin, doPin, clkPin);
+Adafruit_MAX31856 thermocoupleMulti(csPin, diPin, doPin, clkPin);
 
-void main() {}
+void entryMulti() {}

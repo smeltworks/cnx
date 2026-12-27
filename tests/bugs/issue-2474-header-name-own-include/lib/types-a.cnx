@@ -2,7 +2,7 @@
 // only inside a function body.
 #include "a-types.h"
 
-u8 readA() {
+u8 readATypes() {
     sample_t s <- 200;
     return s;
 }

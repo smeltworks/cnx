@@ -14,7 +14,7 @@
 
 #include "span-lib.cnx"
 
-scope Lib {
+scope LibSpan {
     // A function-body LOCAL. This position is resolved by the codegen layer alone,
     // which is why it was the only one the first version of this fixture covered --
     // and why it stayed green while three other positions emitted broken C.
@@ -72,8 +72,8 @@ scope Lib {
     }
 }
 
-u32 main() {
-    u32 result <- Lib.runAll();
+u32 runCrossSpan() {
+    u32 result <- LibSpan.runAll();
     // useBoth 9 + sumThrough 3 + origin.x 10 + l.start.x 100 + flags 0 = 122
     if (result != 122) {
         return 1;

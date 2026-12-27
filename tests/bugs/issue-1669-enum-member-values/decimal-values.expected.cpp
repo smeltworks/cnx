@@ -17,7 +17,7 @@
 // NEGATIVE CONTROL: PLAIN keeps a single literal, which every reading agrees on.
 extern const uint32_t FOO = 3U;
 
-int main(void) {
+uint32_t runDecimal(void) {
     if (static_cast<uint32_t>(ESum__A) != 3) {
         return 1U;
     }

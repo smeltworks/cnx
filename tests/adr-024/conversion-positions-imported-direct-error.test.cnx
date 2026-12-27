@@ -7,60 +7,60 @@
 
 #include "conversion-declarations.cnx"
 
-struct P8 {
+struct P8Direct {
     u8 x;
 }
 
-u8 pass8(u8 v) {
+u8 pass8Direct(u8 v) {
     return v;
 }
 
-void sink8(u8 v) {}
+void sink8Direct(u8 v) {}
 
-u32 counter <- 0;
+u32 counterDirect <- 0;
 
 // NEGATIVE CONTROLS -- the bit extraction at the same positions.
-P8 okField <- { x: wideShared[0, 8] };
-u8[2] okList <- [wideShared[0, 8], 0];
+P8Direct okFieldDirect <- { x: wideSharedDeclarations[0, 8] };
+u8[2] okListDirect <- [wideSharedDeclarations[0, 8], 0];
 
 // ASSERTION -- global variable context: field, element, ternary arm.
-P8 fieldGlobal <- { x: wideShared };
-u8[2] listGlobal <- [wideShared, 0];
-u8 ternGlobal <- (counter = 1) ? wideShared : 0;
+P8Direct fieldGlobalDirect <- { x: wideSharedDeclarations };
+u8[2] listGlobalDirect <- [wideSharedDeclarations, 0];
+u8 ternGlobalDirect <- (counterDirect = 1) ? wideSharedDeclarations : 0;
 
-scope Gauge {
+scope GaugeDirect {
     // ASSERTION -- scope member context: field, element.
-    P8 field <- { x: wideShared };
-    u8[2] list <- [wideShared, 0];
+    P8Direct field <- { x: wideSharedDeclarations };
+    u8[2] list <- [wideSharedDeclarations, 0];
 
     // ASSERTION -- scope method context: return, argument, compound.
-    public u8 give() {
-        return wideShared;
+    public u8 giveDirect() {
+        return wideSharedDeclarations;
     }
 
     public void take() {
         mut u8 a <- 0;
-        sink8(wideShared);
-        a +<- wideShared;
-        sink8(wideShared[0, 8]);
+        sink8Direct(wideSharedDeclarations);
+        a +<- wideSharedDeclarations;
+        sink8Direct(wideSharedDeclarations[0, 8]);
         (void)a;
     }
 }
 
 // ASSERTION -- top-level function context: every position.
-u8 give() {
-    return wideShared;
+u8 giveDirect() {
+    return wideSharedDeclarations;
 }
 
-void positions() {
+void positionsDirect() {
     mut u8 a <- 0;
-    a +<- wideShared;
-    sink8(wideShared);
-    u8[2] list <- [wideShared, 0];
-    u8[2] filled <- [wideShared*];
-    P8 p <- { x: wideShared };
-    u8 t <- (counter = 1) ? 0 : wideShared;
-    sink8(wideShared[0, 8]);
+    a +<- wideSharedDeclarations;
+    sink8Direct(wideSharedDeclarations);
+    u8[2] list <- [wideSharedDeclarations, 0];
+    u8[2] filled <- [wideSharedDeclarations*];
+    P8Direct p <- { x: wideSharedDeclarations };
+    u8 t <- (counterDirect = 1) ? 0 : wideSharedDeclarations;
+    sink8Direct(wideSharedDeclarations[0, 8]);
     (void)a;
     (void)list;
     (void)filled;
@@ -69,8 +69,8 @@ void positions() {
 }
 
 // ASSERTION -- for header context: argument, ternary arm.
-void loops() {
-    for (u8 i <- pass8(wideShared); counter < 1; counter +<- 1) {}
-    for (u8 j <- (counter = 1) ? wideShared : 0; counter < 1; counter +<- 1) {}
-    for (u8 k <- pass8(wideShared[0, 8]); counter < 1; counter +<- 1) {}
+void loopsDirect() {
+    for (u8 i <- pass8Direct(wideSharedDeclarations); counterDirect < 1; counterDirect +<- 1) {}
+    for (u8 j <- (counterDirect = 1) ? wideSharedDeclarations : 0; counterDirect < 1; counterDirect +<- 1) {}
+    for (u8 k <- pass8Direct(wideSharedDeclarations[0, 8]); counterDirect < 1; counterDirect +<- 1) {}
 }

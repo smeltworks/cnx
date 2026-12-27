@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "float-literal-suffixes.test.hpp"
+
 #include <stdint.h>
 
 // test-execution
 // Tests: f32 and f64 literal suffix syntax (ADR-024)
 // Validates that suffixed float literals work correctly
-int main(void) {
+uint32_t runSuffixes(void) {
     const float a = 3.14f;
     if (a < 3.13) {
         return 1U;

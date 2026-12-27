@@ -14,40 +14,40 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__IDLE = 5,
-    Mode__RUNNING = 6
-} Mode;
+    ModeDefaults__IDLE = 5,
+    ModeDefaults__RUNNING = 6
+} ModeDefaults;
 
 /* Callback typedefs */
-typedef uint32_t (*tickDefault_fp)(void);
+typedef uint32_t (*tickDefaultDefaults_fp)(void);
 
 /* Struct definitions */
-typedef struct Inner {
-    Mode m;
-} Inner;
-typedef struct Holder {
-    tickDefault_fp handler;
-    Mode direct;
-    Inner inner;
-} Holder;
+typedef struct InnerDefaults {
+    ModeDefaults m;
+} InnerDefaults;
+typedef struct HolderDefaults {
+    tickDefaultDefaults_fp handler;
+    ModeDefaults direct;
+    InnerDefaults inner;
+} HolderDefaults;
 typedef struct Modes {
-    Mode ms[3];
-    Inner inners[2];
+    ModeDefaults ms[3];
+    InnerDefaults inners[2];
 } Modes;
 
 /* External variables */
-extern Inner standalone;
-extern const Mode bare;
-extern const Mode globalModes[3];
-extern Holder h;
-extern Modes modes;
-extern const Mode localModes[2];
+extern InnerDefaults standalone;
+extern const ModeDefaults bareDefaults;
+extern const ModeDefaults globalModes[3];
+extern HolderDefaults hDefaults;
+extern Modes modesDefaults;
+extern const ModeDefaults localModes[2];
 
 /* Function prototypes */
-uint32_t tickDefault(void);
+uint32_t tickDefaultDefaults(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Inner Inner_init(void);
-Holder Holder_init(void);
+InnerDefaults InnerDefaults_init(void);
+HolderDefaults HolderDefaults_init(void);
 Modes Modes_init(void);
 
 #ifdef __cplusplus

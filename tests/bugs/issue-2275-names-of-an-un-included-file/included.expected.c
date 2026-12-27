@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "included.test.h"
+
 // test-execution
 // test-adr: 030
 // #2275: the controls of provider-first.test.cnx, run. A file reads the names
 // it includes, directly or through another file, and that holds when an
 // earlier part of the scope is in the run and not in its include closure.
 //
-// own-names.cnx is the other half: a part of `Dev` it does not include
+// own-names.cnx is the other half: a part of `DevCalls` it does not include
 // declares `helper`, `LIMIT` and `CTRL`, and hid the file's own globals.
 #include "first-part.h"
 #include "sees-direct.h"
@@ -17,24 +19,24 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint8_t direct = Dev__directSum();
+uint32_t runIncl(void) {
+    const uint8_t direct = DevCalls__directSum();
     if (direct != 11) {
         return 1U;
     }
-    const uint8_t outside = directOutside();
+    const uint8_t outside = directOutsideDirect();
     if (outside != 15) {
         return 2U;
     }
-    const uint8_t through = Dev__throughSum();
+    const uint8_t through = DevCalls__throughSum();
     if (through != 11) {
         return 3U;
     }
-    const uint8_t throughOut = throughOutside();
+    const uint8_t throughOut = throughOutsideThrough();
     if (throughOut != 10) {
         return 4U;
     }
-    const uint8_t first = Dev__firstPart();
+    const uint8_t first = DevCalls__firstPart();
     if (first != 9) {
         return 5U;
     }

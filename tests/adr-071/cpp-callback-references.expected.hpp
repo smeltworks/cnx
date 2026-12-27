@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "cpp-callback-references.hpp"
+#include "../../../../../tests/adr-071/cpp-callback-references.hpp"
 
 #ifdef __cplusplus
 extern "C" {

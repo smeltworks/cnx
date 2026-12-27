@@ -7,15 +7,16 @@
  */
 
 #include <stdint.h>
-#include "fake_lib.h"
+#include "../../../../../../tests/bugs/issue-995-opaque-param-const/fake_lib.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void UI__reposition(widget_t* w, const int32_t x);
-int32_t UI__run(void);
+void UIOpaqueParam__reposition(widget_t* w, const int32_t x);
+uint32_t UIOpaqueParam__run(void);
+uint32_t runOpaqueParam(void);
 
 #ifdef __cplusplus
 }

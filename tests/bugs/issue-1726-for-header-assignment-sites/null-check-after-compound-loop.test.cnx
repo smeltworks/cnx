@@ -3,10 +3,10 @@
 // before still holds when the body does not reassign the variable.
 #include <stdio.h>
 
-mut string<64> buffer;
+mut string<64> bufferAfter;
 
-void run() {
-    cstring c_line <- fgets(buffer, buffer.size, stdin);
+void runAfter() {
+    cstring c_line <- fgets(bufferAfter, bufferAfter.size, stdin);
     if (c_line = C_NULL) {
         return;
     }
@@ -17,6 +17,6 @@ void run() {
     i32 r <- puts(c_line);
 }
 
-void main() {
-    run();
+void entryAfter() {
+    runAfter();
 }

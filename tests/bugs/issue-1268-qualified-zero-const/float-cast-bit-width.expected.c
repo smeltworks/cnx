@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "float-cast-bit-width.test.h"
+
 #include <stdint.h>
 #include <limits.h>
 
@@ -13,7 +15,7 @@
 // at compile time. Main built the mask at run time from the cast.
 //
 // CONTROL: `(u32)3.99` is 3 bits -- the cast truncates, it does not round.
-int main(void) {
+uint32_t runBitWidth(void) {
     const uint8_t x = 0xFFU;
     const uint8_t four = (uint8_t)((x) & 0xFU);
     if (four != 15) {

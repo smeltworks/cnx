@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint64_t BIG;
-extern const uint64_t SMALL;
+extern const uint64_t BIGLiteralPast;
+extern const uint64_t SMALLLiteralPast;
 
 /* Function prototypes */
-uint64_t divide(const uint64_t x);
+uint64_t divideLiteralPast(const uint64_t x);
 uint64_t divideSmall(const uint64_t x);
+uint32_t runLiteralPast(void);
 
 #ifdef __cplusplus
 }

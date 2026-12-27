@@ -5,13 +5,13 @@
 // what a member name begins with never matters. This guards the private-member
 // idiom taught in ADR-029 and docs/language-guide.md against a future tightening.
 
-struct Controller {
+struct ControllerLeading {
     u8 _handler;
     u8 count;
 }
 
-u32 main() {
-    Controller c <- { _handler: 42, count: 7 };
+u32 runLeading() {
+    ControllerLeading c <- { _handler: 42, count: 7 };
 
     if (c._handler != 42) {
         return 1;

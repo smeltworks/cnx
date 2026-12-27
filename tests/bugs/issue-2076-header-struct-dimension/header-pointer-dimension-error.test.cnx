@@ -5,9 +5,9 @@
 // NEGATIVE CONTROL: `Odd.i`, the struct's other field, sizes one.
 #include "dims.h"
 
-u8[Odd.i.type_byte_length] ok;
-u8[Odd.type_byte_length] bad;
+u8[Odd.i.type_byte_length] okHeaderPointer;
+u8[Odd.type_byte_length] badHeaderPointer;
 
-u32 main() {
-    return ok.type_element_count + bad.type_element_count;
+u32 entryHeaderPointer() {
+    return okHeaderPointer.type_element_count + badHeaderPointer.type_element_count;
 }

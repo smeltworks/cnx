@@ -7,9 +7,9 @@
 
 // ADR-030: Valid define-before-use
 // Tests: function defined before it's called compiles successfully
-void helper(void) {
+void helperUse(void) {
 }
 
-int main(void) {
-    helper();
+void entryUse(void) {
+    helperUse();
 }

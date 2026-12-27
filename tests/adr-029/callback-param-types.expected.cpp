@@ -76,12 +76,12 @@ BoolHandler BoolHandler_init(void) {
     return value;
 }
 
-PointHandler PointHandler_init(void) {
-    PointHandler value = { processPoint };
+PointHandlerTypes PointHandlerTypes_init(void) {
+    PointHandlerTypes value = { processPoint };
     return value;
 }
 
-int main(void) {
+uint32_t runTypes(void) {
     U8Handler u8h = { processU8 };
     u8h.handler = processU8;
     uint32_t result = u8h.handler(50U);
@@ -112,7 +112,7 @@ int main(void) {
     if (result != 0) {
         return 6U;
     }
-    PointHandler ph = { processPoint };
+    PointHandlerTypes ph = { processPoint };
     ph.handler = processPoint;
     CallbackParamType__Point pt = {};
     pt.x = 10U;

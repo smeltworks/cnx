@@ -11,7 +11,7 @@
 
 // #1775: a bit of a write-1 register member takes the value it is given.
 // A runtime value was discarded and a one written instead, so
-// `GPIO.DR_SET[3] <- flag` set bit 3 when `flag` was false -- and on a `w1c`
+// `GPIOWrite.DR_SET[3] <- flag` set bit 3 when `flag` was false -- and on a `w1c`
 // member cleared a pending flag the program did not ask to clear. ADR-004
 // rejects a compile-time zero here (E0872), not a runtime one.
 /* Scope: Led */
@@ -24,9 +24,9 @@ void Led__show(const bool on) {
     Led__PORT__SET = ((uint32_t)(on ? 1U : 0U) << 5);
 }
 
-void apply(const bool flag, const bool ack, const bool go) {
-    GPIO__DR_SET = ((uint32_t)(flag ? 1U : 0U) << 3);
-    GPIO__PENDING = ((uint32_t)(ack ? 1U : 0U) << 16);
-    GPIO__CMD = (uint8_t)((go ? 1U : 0U) << 1);
-    GPIO__DR_SET = ((uint32_t)1U << 4);
+void applyWrite(const bool flag, const bool ack, const bool go) {
+    GPIOWrite__DR_SET = ((uint32_t)(flag ? 1U : 0U) << 3);
+    GPIOWrite__PENDING = ((uint32_t)(ack ? 1U : 0U) << 16);
+    GPIOWrite__CMD = (uint8_t)((go ? 1U : 0U) << 1);
+    GPIOWrite__DR_SET = ((uint32_t)1U << 4);
 }

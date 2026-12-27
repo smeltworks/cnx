@@ -8,7 +8,7 @@
 
 #include "header-bit-fields.h"
 
-bitmap8 Flags {
+bitmap8 FlagsField {
     a,
     b,
     c,
@@ -27,8 +27,8 @@ void bumpU32(mut u32 v) {
     v +<- 1;
 }
 
-void useAll() {
-    mut Flags f <- 0;
+void useAllField() {
+    mut FlagsField f <- 0;
     f.b <- true;
     mut Control c <- { mode: 0, count: 0 };
     bumpBool(f.a);

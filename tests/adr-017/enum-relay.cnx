@@ -7,4 +7,4 @@
 
 #include "enum-declarations.cnx"
 
-u32 RELAY_MARKER <- 2;
+u32 RELAY_MARKERRelay <- 2;

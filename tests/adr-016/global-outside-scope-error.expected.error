@@ -1,4 +1,4 @@
-65:19 error[E0431]: 'global' can only be used inside a scope or a function
+65:25 error[E0431]: 'global' can only be used inside a scope or a function
        help: `global` reaches a file-scope declaration past a name that shadows it inside a scope or a function. At file level nothing shadows it, so write its bare name.
 67:18 error[E0431]: 'global' can only be used inside a scope or a function
        help: `global` reaches a file-scope declaration past a name that shadows it inside a scope or a function. At file level nothing shadows it, so write its bare name.
@@ -12,5 +12,5 @@
        help: `global` reaches a file-scope declaration past a name that shadows it inside a scope or a function. At file level nothing shadows it, so write its bare name.
 86:4 error[E0431]: 'global' can only be used inside a scope or a function
        help: `global` reaches a file-scope declaration past a name that shadows it inside a scope or a function. At file level nothing shadows it, so write its bare name.
-89:14 error[E0431]: 'global' can only be used inside a scope or a function
+89:26 error[E0431]: 'global' can only be used inside a scope or a function
        help: `global` reaches a file-scope declaration past a name that shadows it inside a scope or a function. At file level nothing shadows it, so write its bare name.

@@ -2,7 +2,7 @@
 // Tests: Float to u8 cast should clamp values to 0-255 range
 // Issue #632: Float casts currently wrap instead of clamping
 
-u32 main() {
+u32 runF32U8() {
     f32 over <- 261.7;
     f32 way_over <- 1000.0;
     f32 negative <- -50.5;

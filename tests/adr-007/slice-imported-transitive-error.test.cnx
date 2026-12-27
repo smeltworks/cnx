@@ -13,14 +13,14 @@
 // NEGATIVE CONTROL -- the same imported buffer, sliced within its capacity.
 // The fallback that makes the assertion below reachable must not make this one
 // fire: 0 + 8 is exactly the capacity.
-u32 inBounds() {
+u32 inBoundsImportedTransitive() {
     u64 v <- 0xDEADBEEFDEADBEEF;
-    sharedBuf[0, 8] <- v;
+    sharedBufDeclarations[0, 8] <- v;
     return 0;
 }
 
-u32 main() {
+u32 entryImportedTransitive() {
     u64 v <- 0xDEADBEEFDEADBEEF;
-    sharedBuf[4, 8] <- v;
+    sharedBufDeclarations[4, 8] <- v;
     return 0;
 }

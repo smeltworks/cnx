@@ -9,12 +9,12 @@
 // is an element. `uint8_t *buf` was recorded as a `uint8_t` field, and
 // `dops.buf[2]` read bit 2 of the pointer: `(dops.buf >> 2U) & 1`, which gcc
 // rejects.
-#include "declared_ops.h"
+#include "../../../../../../tests/bugs/issue-1668-foreign-operands/declared_ops.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-void read(void) {
+void readPointer(void) {
     const uint8_t v = dops.buf[2U];
     const uint8_t e = dops.arr[2U];
     const bool b = ((((dops.flags >> 2U) & 0x1U)) != 0U);

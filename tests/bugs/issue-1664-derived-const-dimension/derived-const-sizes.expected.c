@@ -11,31 +11,31 @@
 // test-no-warnings
 // A const derived from another const sizes an array like a literal one does.
 // 1.3 and 1.4 folded integer literals only, and render re-folded the rest
-// itself. So `u8[B] table` was `table[4]` in the .c and `table[B]` in the .h,
-// a struct field was `data[B]`, and a scope member was
+// itself. So `u8[BDerived] tableDerived` was `tableDerived[4]` in the .c and `tableDerived[BDerived]` in the .h,
+// a struct field was `data[BDerived]`, and a scope member was
 // `Buffer__bytes[Buffer__C]`: variably modified at file scope, which C rejects
 // and MISRA C:2012 Rule 18.8 forbids. The consts are aliases, not arithmetic:
 // arithmetic in a file-scope const initializer is #1735.
-const uint32_t A = 4U;
+const uint32_t ADerived = 4U;
 
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const uint32_t B = 4U;
+const uint32_t BDerived = 4U;
 
-const uint8_t table[4] = {0};
+const uint8_t tableDerived[4] = {0};
 
-const Packet packet = { .data = {0U, 0U, 0U, 0U} };
+const PacketDerived packetDerived = { .data = {0U, 0U, 0U, 0U} };
 
-/* Scope: Buffer */
+/* Scope: BufferDerived */
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const uint32_t Buffer__C = 4U;
-const uint8_t Buffer__bytes[4] = {0};
+const uint32_t BufferDerived__C = 4U;
+const uint8_t BufferDerived__bytes[4] = {0};
 
 // NEGATIVE CONTROL: a literal const sized arrays before this change too
-const uint32_t L = 3U;
+const uint32_t LDerived = 3U;
 
-const uint8_t literal[3] = {0};
+const uint8_t literalDerived[3] = {0};
 
-int main(void) {
+uint32_t runDerived(void) {
     const uint32_t t = 4;
     if (t != 4) {
         return 1U;

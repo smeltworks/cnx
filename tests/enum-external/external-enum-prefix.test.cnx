@@ -6,36 +6,36 @@
 
 scope ExtEnumPrefix {
     public struct Config {
-        EPressureType pType;
+        EPressureTypeTypes pType;
     }
 }
 
-void setDefault(mut ExtEnumPrefix.Config config) {
+void setDefaultExternal(mut ExtEnumPrefix.Config config) {
     config.pType <- PRESSURE_TYPE_PSIG;
 }
 
 void setExplicit(mut ExtEnumPrefix.Config config) {
     // Qualified access should also work
-    config.pType <- EPressureType.PRESSURE_TYPE_PSIA;
+    config.pType <- EPressureTypeTypes.PRESSURE_TYPE_PSIA;
 }
 
-u32 main() {
+u32 runExternal() {
     mut ExtEnumPrefix.Config cfg <- { pType: PRESSURE_TYPE_PSIA };
 
     // Test 1: Initial value via struct initializer
-    if (cfg.pType != EPressureType.PRESSURE_TYPE_PSIA) {
+    if (cfg.pType != EPressureTypeTypes.PRESSURE_TYPE_PSIA) {
         return 1;
     }
 
     // Test 2: Assignment via function (unqualified access)
-    setDefault(cfg);
-    if (cfg.pType != EPressureType.PRESSURE_TYPE_PSIG) {
+    setDefaultExternal(cfg);
+    if (cfg.pType != EPressureTypeTypes.PRESSURE_TYPE_PSIG) {
         return 2;
     }
 
     // Test 3: Assignment via function (qualified access)
     setExplicit(cfg);
-    if (cfg.pType != EPressureType.PRESSURE_TYPE_PSIA) {
+    if (cfg.pType != EPressureTypeTypes.PRESSURE_TYPE_PSIA) {
         return 3;
     }
 

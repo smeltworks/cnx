@@ -13,10 +13,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-extern const char haystack[17] = "hello";
+extern const char haystackCNull[17] = "hello";
 
-int main(void) {
-    const char* c_pos = strstr(haystack, "l");
+uint32_t runCNull(void) {
+    const char* c_pos = strstr(haystackCNull, "l");
     if (c_pos == nullptr) {
         return 1U;
     }
@@ -24,7 +24,7 @@ int main(void) {
     if (tail != 3) {
         return 2U;
     }
-    const char* c_none = strstr(haystack, "z");
+    const char* c_none = strstr(haystackCNull, "z");
     if (c_none != nullptr) {
         return 3U;
     }

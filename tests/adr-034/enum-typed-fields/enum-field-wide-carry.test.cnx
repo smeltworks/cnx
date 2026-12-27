@@ -12,29 +12,29 @@
 // sum written whole are masked the same way. Before, `+<-` stored 0x1000000.
 // NEGATIVE CONTROL: a sum that stays inside 24 bits is stored as computed.
 
-enum Mode {
+enum ModeCarry {
     Idle,
     Run,
     Fault
 }
 
-bitmap24 Big {
-    Mode MODE[2],
+bitmap24 BigCarry {
+    ModeCarry MODE[2],
     COUNT[22]
 }
 
-u32 atRunTime(u32 value) {
+u32 atRunTimeCarry(u32 value) {
     return value;
 }
 
-u32 main() {
-    mut Big b <- 0xFFFFFE;
-    b +<- atRunTime(2);
+u32 runCarry() {
+    mut BigCarry b <- 0xFFFFFE;
+    b +<- atRunTimeCarry(2);
     mut u32 raw <- b;
     if (raw != 0x000000) {
         return 1;
     }
-    b -<- atRunTime(1);
+    b -<- atRunTimeCarry(1);
     raw <- b;
     if (raw != 0xFFFFFE) {
         return 2;
@@ -45,12 +45,12 @@ u32 main() {
     if (raw != 0xFFFFFE) {
         return 3;
     }
-    b <- b + atRunTime(3);
+    b <- b + atRunTimeCarry(3);
     raw <- b;
     if (raw != 0x000001) {
         return 4;
     }
-    b +<- atRunTime(4);
+    b +<- atRunTimeCarry(4);
     raw <- b;
     if (raw != 0x000005) {
         return 5;

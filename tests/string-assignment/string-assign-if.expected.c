@@ -27,41 +27,41 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // test-execution
 // Issue #139: Test string assignment inside if/else blocks
-char status[33] = "Unknown";
+char statusAssignIf[33] = "Unknown";
 
-void setStatus(const bool ok) {
+void setStatusAssignIf(const bool ok) {
     if (ok == true) {
-        cnx_string_copy(status, "Success", 32U);
+        cnx_string_copy(statusAssignIf, "Success", 32U);
     } else {
-        cnx_string_copy(status, "Failure", 32U);
+        cnx_string_copy(statusAssignIf, "Failure", 32U);
     }
 }
 
 void setNested(const uint32_t level) {
     if (level > 0) {
         if (level > 1) {
-            cnx_string_copy(status, "Nested", 32U);
+            cnx_string_copy(statusAssignIf, "Nested", 32U);
         } else {
-            cnx_string_copy(status, "Level1", 32U);
+            cnx_string_copy(statusAssignIf, "Level1", 32U);
         }
     }
 }
 
-int main(void) {
-    setStatus(!false);
-    if ((uint32_t) strlen(status) != 7) {
+uint32_t runAssignIf(void) {
+    setStatusAssignIf(!false);
+    if ((uint32_t) strlen(statusAssignIf) != 7) {
         return 1U;
     }
-    setStatus(!true);
-    if ((uint32_t) strlen(status) != 7) {
+    setStatusAssignIf(!true);
+    if ((uint32_t) strlen(statusAssignIf) != 7) {
         return 2U;
     }
     setNested(2U);
-    if ((uint32_t) strlen(status) != 6) {
+    if ((uint32_t) strlen(statusAssignIf) != 6) {
         return 3U;
     }
     setNested(1U);
-    if ((uint32_t) strlen(status) != 6) {
+    if ((uint32_t) strlen(statusAssignIf) != 6) {
         return 4U;
     }
     return 0U;

@@ -2,30 +2,30 @@
 // Tests: a callback argument to a later call in a chain is checked against that call's callee (#2473)
 #pragma target cortex-m7
 
-void handler(u32 v) {}
+void handlerArgumentType(u32 v) {}
 
-void wrong(u8 a, u8 b) {}
+void wrongArgumentType(u8 a, u8 b) {}
 
-void takes(handler h) {
+void takesArgumentType(handlerArgumentType h) {
     h(1);
 }
 
-struct Ops {
-    takes t;
+struct OpsArgumentType {
+    takesArgumentType t;
 }
 
-Ops make() {
-    Ops o <- { t: takes };
+OpsArgumentType makeArgumentType() {
+    OpsArgumentType o <- { t: takesArgumentType };
     return o;
 }
 
-void main() {
-    make().t(wrong);
-    Ops o <- make();
-    o.t(wrong);
-    takes cb <- takes;
-    cb(wrong);
-    make().t(handler);
-    o.t(handler);
-    cb(handler);
+void entryArgumentType() {
+    makeArgumentType().t(wrongArgumentType);
+    OpsArgumentType o <- makeArgumentType();
+    o.t(wrongArgumentType);
+    takesArgumentType cb <- takesArgumentType;
+    cb(wrongArgumentType);
+    makeArgumentType().t(handlerArgumentType);
+    o.t(handlerArgumentType);
+    cb(handlerArgumentType);
 }

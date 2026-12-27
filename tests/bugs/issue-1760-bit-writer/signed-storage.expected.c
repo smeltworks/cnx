@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "signed-storage.test.h"
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -10,7 +12,7 @@
 // #1760 second review: a bit write's operators promote, and the result is
 // unsigned, so a signed target takes the MISRA C:2012 Rule 10.3 cast back to
 // its type at every width. An `i32` or `i64` target took none.
-int main(void) {
+uint32_t runSignedStorage(void) {
     int8_t a = -1;
     a = (int8_t)((a & ~(0xFU << 0)) | (0U << 0));
     if (a != -16) {

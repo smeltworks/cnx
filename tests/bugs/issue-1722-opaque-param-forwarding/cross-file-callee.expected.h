@@ -6,15 +6,17 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "poker.h"
-#include "dev.h"
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void configure(Dev* d);
+void configureCrossCallee(Dev* d);
+uint32_t runCrossCallee(void);
 
 #ifdef __cplusplus
 }

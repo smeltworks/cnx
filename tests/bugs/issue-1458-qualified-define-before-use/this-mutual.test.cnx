@@ -1,6 +1,6 @@
 // test-error
 // #2339: two structs of one scope holding each other through `this.T`.
-scope S {
+scope SThisMutual {
     public struct A {
         this.B b;
     }
@@ -10,6 +10,6 @@ scope S {
     }
 }
 
-u32 main() {
+u32 entryThisMutual() {
     return 0;
 }

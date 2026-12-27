@@ -8,7 +8,7 @@
 
 #include "float_api.h"
 
-f32 globalFloat() {
+f32 globalFloatForeign() {
     u32 i <- 3;
     f32 x <- i * apiScale;
     return x;
@@ -26,18 +26,18 @@ f32 structField() {
     return x;
 }
 
-f32 floatFunction() {
+f32 floatFunctionForeign() {
     u32 i <- 3;
     f32 x <- i * apiHalf();
     return x;
 }
 
-f32 floatOnly() {
+f32 floatOnlyForeign() {
     f32 x <- apiScale * 2.5;
     return x;
 }
 
-f32 castInteger() {
+f32 castIntegerForeign() {
     u32 i <- 3;
     f32 x <- (f32)i * apiScale;
     return x;

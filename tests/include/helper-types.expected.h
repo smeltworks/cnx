@@ -13,10 +13,10 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointTypes {
     int32_t x;
     int32_t y;
-} Point;
+} PointTypes;
 typedef struct HelperTypes__Color {
     uint8_t red;
     uint8_t green;

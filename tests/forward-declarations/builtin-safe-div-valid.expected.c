@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "builtin-safe-div-valid.test.h"
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -44,7 +46,7 @@ static inline bool cnx_safe_mod_u32(uint32_t* output, uint32_t numerator, uint64
 
 // ADR-030/ADR-051: Built-in functions don't need definition
 // Tests: safe_div and safe_mod are recognized as built-ins
-int main(void) {
+void entryBuiltin(void) {
     uint32_t result = 0;
     (void)cnx_safe_div_u32(&result, 100, 0, 999);
     (void)cnx_safe_mod_u32(&result, 100, 0, 0);

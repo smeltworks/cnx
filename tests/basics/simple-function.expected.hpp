@@ -13,14 +13,15 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t counter;
+extern uint32_t counterSimpleFunction;
 
 /* Function prototypes */
 uint32_t getFortyTwo(void);
-uint32_t add(const uint32_t a, const uint32_t b);
-uint32_t multiply(const uint32_t x, const uint32_t y);
-void incrementCounter(void);
+uint32_t addSimpleFunction(const uint32_t a, const uint32_t b);
+uint32_t multiplySimpleFunction(const uint32_t x, const uint32_t y);
+void incrementCounterSimpleFunction(void);
 uint32_t addThenDouble(const uint32_t a, const uint32_t b);
+uint32_t runSimpleFunction(void);
 
 #ifdef __cplusplus
 }

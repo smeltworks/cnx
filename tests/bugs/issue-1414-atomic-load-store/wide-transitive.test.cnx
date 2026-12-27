@@ -3,19 +3,19 @@
 // #1414: the same reads and stores two includes away from the declaration
 #include "wide-middle.cnx"
 
-mut u64 sink <- 0;
+mut u64 sinkWideTransitive <- 0;
 
-void readShared() {
-    sink <- sharedTicks;
-    sharedTicks <- 5;
+void readSharedWideTransitive() {
+    sinkWideTransitive <- sharedTicksWide;
+    sharedTicksWide <- 5;
 }
 
-scope Reader {
+scope ReaderWideTransitive {
     public u64 read() {
-        return sharedTicks;
+        return sharedTicksWide;
     }
 
     public void write() {
-        sharedTicks <- 6;
+        sharedTicksWide <- 6;
     }
 }

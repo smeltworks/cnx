@@ -24,39 +24,39 @@
 //
 // Both forms below must keep pass-by-value and auto-const, matching a direct
 // call. The mutating and non-mutating targets are paired so the guard cannot
-// be satisfied by blanket-disabling the fail-safe for every callback: `record`
+// be satisfied by blanket-disabling the fail-safe for every callback: `recordCallback`
 // writes through its parameter and `inspect` does not.
-uint8_t witness = 0U;
+uint8_t witnessCallback = 0U;
 
-void record(const uint8_t v) {
-    witness = v;
+void recordCallback(const uint8_t v) {
+    witnessCallback = v;
 }
 
 void inspect(const uint8_t v) {
 }
 
-void viaParameter(record_fp cb, const uint8_t value) {
+void viaParameterCallback(recordCallback_fp cb, const uint8_t value) {
     cb(value);
 }
 
-/* Scope: Bus */
-static const inspect_fp Bus__listener = inspect;
+/* Scope: BusCallback */
+static const inspect_fp BusCallback__listener = inspect;
 
-uint8_t Bus__publish(const uint8_t value) {
-    Bus__listener(value);
+uint8_t BusCallback__publish(const uint8_t value) {
+    BusCallback__listener(value);
     return value;
 }
 
-int main(void) {
+uint32_t runCallback(void) {
     const uint8_t sent = 7U;
-    viaParameter(record, sent);
-    if (witness != 7) {
+    viaParameterCallback(recordCallback, sent);
+    if (witnessCallback != 7) {
         return 1U;
     }
     if (sent != 7) {
         return 2U;
     }
-    const uint8_t echoed = Bus__publish(sent);
+    const uint8_t echoed = BusCallback__publish(sent);
     if (echoed != 7) {
         return 3U;
     }

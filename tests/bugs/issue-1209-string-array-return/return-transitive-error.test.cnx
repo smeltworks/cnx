@@ -5,19 +5,19 @@
 #include "return-chain.cnx"
 
 // NEGATIVE CONTROL -- a return of the same shape.
-u8[3] kept() {
-    return source;
+u8[3] keptReturn() {
+    return sourceChain;
 }
 
 // ASSERTION 1 -- a return copy of another shape.
-u8[2] narrowed() {
-    return source;
+u8[2] narrowedReturn() {
+    return sourceChain;
 }
 
-u32 main() {
+u32 entryReturn() {
     // NEGATIVE CONTROL -- a declaration copy of the same shape.
-    u8[3] same <- source;
+    u8[3] same <- sourceChain;
     // ASSERTION 2 -- a declaration copy of another shape.
-    u8[2] cut <- source;
+    u8[2] cut <- sourceChain;
     return 0;
 }

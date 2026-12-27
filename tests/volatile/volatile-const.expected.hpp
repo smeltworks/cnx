@@ -15,6 +15,9 @@ extern "C" {
 /* External variables */
 extern volatile const uint32_t hardware_status;
 
+/* Function prototypes */
+uint32_t runVolatileConst(void);
+
 #ifdef __cplusplus
 }
 #endif

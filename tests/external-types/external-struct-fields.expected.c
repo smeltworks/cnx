@@ -30,7 +30,7 @@ uint32_t readBaudRate(const ExternalSerialConfig* cfg) {
     return cfg->baudRate;
 }
 
-int main(void) {
+void entryExternalFields(void) {
     ExternalSerialConfig serial = {0};
     configureSerial(&serial);
     ExternalI2CConfig i2c = {0};

@@ -14,34 +14,35 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    GpioMode__Input = 0,
-    GpioMode__Output = 1,
-    GpioMode__Alternate = 2,
-    GpioMode__Analog = 3
-} GpioMode;
+    GpioModeRead__Input = 0,
+    GpioModeRead__Output = 1,
+    GpioModeRead__Alternate = 2,
+    GpioModeRead__Analog = 3
+} GpioModeRead;
 typedef enum {
-    Speed__Slow = 0,
-    Speed__Fast = 1
-} Speed;
+    SpeedRead__Slow = 0,
+    SpeedRead__Fast = 1
+} SpeedRead;
 
 /* Bitmaps */
-/* Bitmap: Pins
+/* Bitmap: PinsRead
  *   MODE: bits 0-1 (2 bits)
  *   SPEED: bits 2-3 (2 bits)
  *   REST: bits 4-7 (4 bits)
  */
-typedef uint8_t Pins;
+typedef uint8_t PinsRead;
 
 /* Struct definitions */
-typedef struct Device {
-    Pins pins;
+typedef struct DeviceRead {
+    PinsRead pins;
     uint8_t id;
-} Device;
+} DeviceRead;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t bits);
-GpioMode identity(const GpioMode mode);
-Speed passSpeed(const Speed speed);
+uint8_t atRunTimeRead(const uint8_t bits);
+GpioModeRead identityRead(const GpioModeRead mode);
+SpeedRead passSpeed(const SpeedRead speed);
+uint32_t runRead(void);
 
 #ifdef __cplusplus
 }

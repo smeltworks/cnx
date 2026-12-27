@@ -1,29 +1,29 @@
 // test-error
 // test-adr: 034
 // #2583: a bitmap field's type must be a cnx enum. A struct, a bitmap and a C
-// header's enum are E0950. GpioMode is the negative control.
+// header's enum are E0950. GpioModeNot is the negative control.
 
 #include "enum-field-header-enum.h"
 
-enum GpioMode {
+enum GpioModeNot {
     Input,
     Output,
     Alternate,
     Analog
 }
-struct Point {
+struct PointNot {
     u8 x;
     u8 y;
 }
-bitmap8 Inner {
+bitmap8 InnerNot {
     Low[4],
     High[4]
 }
 
-bitmap32 Fields {
-    GpioMode MODE[2],
-    Point AT[2],
-    Inner NESTED[8],
+bitmap32 FieldsNot {
+    GpioModeNot MODE[2],
+    PointNot AT[2],
+    InnerNot NESTED[8],
     HeaderMode FROM_HEADER[2],
     Reserved[18]
 }

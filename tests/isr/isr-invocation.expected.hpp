@@ -24,6 +24,7 @@ extern ISR globalHandler;
 void invokeHandler1(void);
 void invokeHandler2(void);
 void invokeHandler3(void);
+uint32_t runInvocation(void);
 
 #ifdef __cplusplus
 }

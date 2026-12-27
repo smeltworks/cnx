@@ -4,7 +4,7 @@
 // declares it.
 #include "other-packs.h"
 
-u32 packReaderBits() {
+u32 packReaderBitsPack() {
     u32 inner <- Inner.type_bit_length;
     return inner + pack_level_t.type_bit_length;
 }

@@ -12,7 +12,7 @@
 //   1. A brace initializer `= {0}`, NOT a scalar `= NULL`.
 //   2. Plain element access `arr[i]` (widget_t*) when passed to a
 //      function expecting widget_t* — NOT `&arr[i]` (widget_t**).
-#include "fake_lib.h"
+#include "../../../../../../tests/bugs/issue-996-array-opaque-handles/fake_lib.h"
 
 #include <stdint.h>
 
@@ -29,14 +29,14 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-/* Scope: UI */
-static widget_t* UI__widgets[3] = {};
+/* Scope: UIArray */
+static widget_t* UIArray__widgets[3] = {};
 
-void UI__run(void) {
+void UIArray__run(void) {
     for (uint8_t i = 0U; i < 3; i = cnx_clamp_add_u8(i, 1U)) {
-        UI__widgets[i] = widget_create();
+        UIArray__widgets[i] = widget_create();
     }
     for (uint8_t j = 0U; j < 3; j = cnx_clamp_add_u8(j, 1U)) {
-        widget_move(UI__widgets[j], 5);
+        widget_move(UIArray__widgets[j], 5);
     }
 }

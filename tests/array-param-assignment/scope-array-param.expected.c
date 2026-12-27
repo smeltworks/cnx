@@ -9,26 +9,26 @@
 
 // test-execution
 // Tests: Issue #368 - Array parameter in scope (original bug report case)
-/* Scope: Test */
+/* Scope: TestScopeArray */
 
-void Test__writeToArray(uint8_t data[8], const uint8_t value) {
+void TestScopeArray__writeToArray(uint8_t data[8], const uint8_t value) {
     data[0] = value;
 }
 
-void Test__writeAtIndex(uint8_t data[8], const uint32_t index, const uint8_t value) {
+void TestScopeArray__writeAtIndex(uint8_t data[8], const uint32_t index, const uint8_t value) {
     data[index] = value;
 }
 
-int main(void) {
+uint32_t runScopeArray(void) {
     uint8_t buffer[8] = {0};
     buffer[0] = 0U;
     buffer[1] = 0U;
     buffer[2] = 0U;
-    Test__writeToArray(buffer, 42U);
+    TestScopeArray__writeToArray(buffer, 42U);
     if (buffer[0U] != 42) {
         return 1U;
     }
-    Test__writeAtIndex(buffer, 1U, 99U);
+    TestScopeArray__writeAtIndex(buffer, 1U, 99U);
     if (buffer[1U] != 99) {
         return 2U;
     }

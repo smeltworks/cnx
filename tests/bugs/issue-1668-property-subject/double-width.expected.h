@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void measure(void);
+void measureDouble(void);
 
 #ifdef __cplusplus
 }

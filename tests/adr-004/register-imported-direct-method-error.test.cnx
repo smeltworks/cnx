@@ -6,7 +6,7 @@
 
 #include "register-declarations.cnx"
 
-scope Board {
+scope BoardMethod {
     // NEGATIVE CONTROL -- the rw member written and read, and the ro member
     // read, from a method of this scope.
     public u32 okAccess() {
@@ -22,6 +22,6 @@ scope Board {
     }
 }
 
-void main() {
-    Board.go();
+void entryMethod() {
+    BoardMethod.go();
 }

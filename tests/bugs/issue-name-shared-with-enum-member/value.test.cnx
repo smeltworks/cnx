@@ -6,93 +6,93 @@
 
 #include "shared-kinds.cnx"
 
-enum Kind {
+enum KindValu {
     idle,
     busy,
-    done,
+    doneValu,
     failed
 }
 
-struct Job {
-    Kind kind;
+struct JobValu {
+    KindValu kind;
 }
 
-mut Kind done <- Kind.idle;
+mut KindValu doneValu <- KindValu.idle;
 
-Kind current() {
-    return done;
+KindValu currentValu() {
+    return doneValu;
 }
 
-scope Worker {
-    mut Kind failed <- Kind.idle;
+scope WorkerValu {
+    mut KindValu failed <- KindValu.idle;
 
-    public Kind state() {
-        failed <- Kind.busy;
-        Kind copied <- failed;
-        if (copied != Kind.busy) {
-            return Kind.failed;
+    public KindValu state() {
+        failed <- KindValu.busy;
+        KindValu copied <- failed;
+        if (copied != KindValu.busy) {
+            return KindValu.failed;
         }
         return failed;
     }
 
-    public Kind outer() {
-        return done;
+    public KindValu outer() {
+        return doneValu;
     }
 }
 
-u32 main() {
-    Kind busy <- Kind.idle;
-    Kind declared <- busy;
-    if (declared != Kind.idle) {
+u32 runValu() {
+    KindValu busy <- KindValu.idle;
+    KindValu declared <- busy;
+    if (declared != KindValu.idle) {
         return 1;
     }
-    mut Kind assigned <- Kind.failed;
+    mut KindValu assigned <- KindValu.failed;
     assigned <- busy;
-    if (assigned != Kind.idle) {
+    if (assigned != KindValu.idle) {
         return 2;
     }
-    Job job <- { kind: busy };
-    if (job.kind != Kind.idle) {
+    JobValu job <- { kind: busy };
+    if (job.kind != KindValu.idle) {
         return 3;
     }
-    Kind[2] kinds <- [busy, done];
-    if (kinds[0] != Kind.idle) {
+    KindValu[2] kinds <- [busy, doneValu];
+    if (kinds[0] != KindValu.idle) {
         return 4;
     }
-    if (kinds[1] != Kind.idle) {
+    if (kinds[1] != KindValu.idle) {
         return 5;
     }
-    Kind chosen <- (job.kind = Kind.idle) ? busy : failed;
-    if (chosen != Kind.idle) {
+    KindValu chosen <- (job.kind = KindValu.idle) ? busy : failed;
+    if (chosen != KindValu.idle) {
         return 6;
     }
 
-    Kind returned <- current();
-    if (returned != Kind.idle) {
+    KindValu returned <- currentValu();
+    if (returned != KindValu.idle) {
         return 7;
     }
-    Kind state <- Worker.state();
-    if (state != Kind.busy) {
+    KindValu state <- WorkerValu.state();
+    if (state != KindValu.busy) {
         return 8;
     }
-    Kind outer <- Worker.outer();
-    if (outer != Kind.idle) {
+    KindValu outer <- WorkerValu.outer();
+    if (outer != KindValu.idle) {
         return 9;
     }
 
     // Declared in an included file, and in one that file includes
-    HeaderKind included <- header_first;
-    if (included != HeaderKind.header_idle) {
+    HeaderKindShared included <- header_firstShared;
+    if (included != HeaderKindShared.header_idle) {
         return 10;
     }
-    BaseKind reached <- base_first;
-    if (reached != BaseKind.kept) {
+    BaseKindBase reached <- base_firstBase;
+    if (reached != BaseKindBase.keptShared) {
         return 11;
     }
 
     // Unchanged: a bare member no variable shares its name with
-    Kind bare <- failed;
-    if (bare != Kind.failed) {
+    KindValu bare <- failed;
+    if (bare != KindValu.failed) {
         return 12;
     }
     return 0;

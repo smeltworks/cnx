@@ -3,7 +3,7 @@
 // `Dev*` either way. What was wrong is how the includer rendered its argument.
 #include "dev.h"
 
-void aPoke(mut Dev d) {
+void aPokePoker(mut Dev d) {
     dev_poke(d);
 }
 
