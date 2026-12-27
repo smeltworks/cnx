@@ -29,12 +29,16 @@ import type ITargetCompiler from "./types/ITargetCompiler";
 import SourceModule from "./utils/SourceModule";
 import TranspilerEnvironment from "./utils/TranspilerEnvironment";
 
-const INCLUDE_DIR = join(SourceModule.rootDir, "tests/include");
-
 /** Everything in a program and its project that can name its target. */
 type TTargetNames = Pick<IRunTargetInputs, "option" | "platformio" | "files">;
 
 class ProgramTarget {
+  /** The folder of the headers that any test may include */
+  static readonly SHARED_INCLUDE_DIR = join(
+    SourceModule.rootDir,
+    "tests/include",
+  );
+
   /**
    * The target of the program that starts at `entry`, or why it has none.
    *
@@ -120,7 +124,11 @@ class ProgramTarget {
   ): TTargetNames | string {
     const directory = dirname(entry);
     const config = EffectiveConfig.of(
-      { inputFiles: [entry], includeDirs: [INCLUDE_DIR], target: option },
+      {
+        inputFiles: [entry],
+        includeDirs: [ProgramTarget.SHARED_INCLUDE_DIR],
+        target: option,
+      },
       ConfigLoader.load(directory),
     );
     const settings = { ...config, outDir: directory, debugMode: false };

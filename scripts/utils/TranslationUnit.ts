@@ -9,10 +9,6 @@ import type IValidationResult from "../types/IValidationResult";
 import type TTestMode from "../types/TTestMode";
 import CompileCheck from "./CompileCheck";
 import GccArguments from "./GccArguments";
-import SourceModule from "./SourceModule";
-
-/** The headers that any generated file may include */
-const SHARED_HEADERS = join(SourceModule.rootDir, "tests/include");
 
 /** Compiles one file of generated code by itself, for a check of that file. */
 class TranslationUnit {
@@ -92,7 +88,7 @@ class TranslationUnit {
     return [
       "-Wno-main",
       "-I",
-      SHARED_HEADERS,
+      ProgramTarget.SHARED_INCLUDE_DIR,
       "-I",
       sourceRootDir,
       ...projectFolders.flatMap((folder) => ["-I", folder]),

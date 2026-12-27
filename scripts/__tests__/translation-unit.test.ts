@@ -201,6 +201,37 @@ describe("a strict compile is in the language of the unit (#1557)", () => {
   });
 });
 
+describe("a unit's own folder is searched for headers (#1553)", () => {
+  let tempDir: string;
+
+  beforeEach(() => {
+    tempDir = mkdtempSync(join(tmpdir(), "cnx-1553-"));
+  });
+
+  afterEach(() => {
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it("finds a header beside the unit that is included in angle brackets", () => {
+    writeFileSync(join(tempDir, "helper.h"), "int helperValue(void);\n");
+    const tuFile = join(tempDir, "entry.c");
+    writeFileSync(
+      tuFile,
+      "#include <helper.h>\n\nint entryValue(void) {\n    return helperValue();\n}\n",
+    );
+
+    const result = TranslationUnit.compile(
+      tuFile,
+      tempDir,
+      "c",
+      TargetToolchain.BUILD_MACHINE,
+      true,
+    );
+
+    expect(result).toEqual({ valid: true });
+  });
+});
+
 describe("a strict compile reports an unused local (#1791)", () => {
   let tempDir: string;
 
