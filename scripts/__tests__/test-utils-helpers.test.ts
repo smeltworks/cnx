@@ -111,7 +111,7 @@ describe("TestUtils.helperClosure", () => {
           {
             directory: ".",
             file: "main.c",
-            arguments: ["gcc", "-Ielsewhere", "-c", "main.c"],
+            arguments: ["gcc", "-I./elsewhere", "-c", "main.c"],
           },
         ],
       ],
