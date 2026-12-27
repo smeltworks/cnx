@@ -59,7 +59,7 @@ describe("TranspilerLaunch", () => {
 
   it("is the one way in which a script starts it", () => {
     expect(scriptsWhere("scripts/*.ts", startsNode)).toEqual([
-      // It starts the harness
+      // It starts the test runner
       "scripts/fresh-bundle-check.ts",
       "scripts/utils/TranspilerLaunch.ts",
     ]);

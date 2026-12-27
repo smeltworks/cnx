@@ -1,6 +1,8 @@
 import { join } from "node:path";
 
+import type IPooledEnd from "../types/IPooledEnd";
 import type IToolResult from "../types/IToolResult";
+import type ProcessPool from "./ProcessPool";
 import SourceModule from "./SourceModule";
 import ToolProcess from "./ToolProcess";
 import TranspilerEnvironment from "./TranspilerEnvironment";
@@ -19,6 +21,24 @@ class TranspilerLaunch {
       cwd,
       env: TranspilerEnvironment.variables(),
     });
+  }
+
+  /**
+   * `COMMAND` as one of the processes of `pool`, for a process that starts
+   * many and has entered the transpiler's environment itself
+   * (`TranspilerEnvironment.enter`): a pool's process has the environment of
+   * the process that started it.
+   */
+  static pooled(
+    pool: ProcessPool,
+    args: readonly string[],
+    timeout: number,
+  ): Promise<IPooledEnd> {
+    return pool.end(
+      process.execPath,
+      [TranspilerLaunch.COMMAND, ...args],
+      timeout,
+    );
   }
 }
 

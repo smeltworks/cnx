@@ -19,10 +19,9 @@ class CnxLaunch {
   static run(program: IProgram, pool: ProcessPool): Promise<IPooledEnd> {
     mkdirSync(program.output, { recursive: true });
     const target = CnxLaunch.givenTarget(program);
-    return pool.end(
-      process.execPath,
+    return TranspilerLaunch.pooled(
+      pool,
       [
-        TranspilerLaunch.COMMAND,
         program.entry,
         ...(target === undefined ? [] : ["--target", target]),
         program.mode === "cpp" ? "--cpp" : "--no-cpp",

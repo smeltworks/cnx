@@ -9,7 +9,8 @@
  * ## What it does not see
  *
  * - What is wrong in the same way both times. The code and the header of the
- *   first round are compared with the fixture's snapshots, and the codes of a
+ *   first round are compared with the fixture's snapshots, their includes
+ *   aside (`linesOf`), and the codes of a
  *   rejected program with the ones its fixture asserts. The rest is compared only
  *   with itself: the text and the place of a diagnostic, and the warnings of a
  *   program that transpiles, which no fixture asserts.
@@ -306,13 +307,19 @@ const falseCodes = ({ program, result }: TAnswer): string[] => {
 
 const ran = (mode: boolean | undefined): "c" | "cpp" => (mode ? "cpp" : "c");
 
-/** The lines of a code and its header, white space at their ends aside */
+/**
+ * The lines of a code and its header, white space at their ends aside, and
+ * without the includes. An include is spelled for the folder that the output
+ * goes to: the test runner writes a snapshot's below `.cnx/tests/`, and a
+ * server writes none.
+ */
 const linesOf = (texts: string[]): string[] =>
   texts.flatMap((text) =>
     text
       .trim()
       .split("\n")
-      .map((line) => line.trimEnd()),
+      .map((line) => line.trimEnd())
+      .filter((line) => !line.startsWith("#include ")),
   );
 
 /** The first line of its code or its header that its fixture's snapshots lack */

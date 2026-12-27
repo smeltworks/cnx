@@ -315,9 +315,10 @@ i32 total() {
 
 /**
  * The corpus's own: each of these fixtures has a hand-written header that
- * includes the header its run writes. The harness only runs them with that
- * header committed beside its source, so here they run as a fresh checkout
- * would, then again, then with a header no run of theirs wrote.
+ * includes the header its run writes. The test runner writes their output
+ * below `.cnx/tests/`, so here they run as a user's build does, with each
+ * file's output beside it: fresh, then again, then with a header no run of
+ * theirs wrote.
  */
 describe.each([
   {
@@ -379,7 +380,7 @@ describe.each([
     ).transpile({ kind: "files" });
   }
 
-  /** The fixture's own output, as the harness compares it */
+  /** The fixture's own output */
   async function generated(): Promise<string | undefined> {
     const result = await run();
     expect(result.errors).toEqual([]);
@@ -402,9 +403,13 @@ describe.each([
     writeFileSync(join(dir, corpus.written), '#error "a stale header"\n');
     const stale = await generated();
 
-    expect(fresh).toBe(snapshot);
-    expect(again).toBe(snapshot);
-    expect(stale).toBe(snapshot);
+    // The test runner writes the snapshot's program below `.cnx/tests/`, and
+    // an include is spelled for the folder that the output goes to
+    const withoutIncludes = (code: string | undefined): string[] =>
+      (code ?? "").split("\n").filter((line) => !line.startsWith("#include "));
+    expect(withoutIncludes(fresh)).toEqual(withoutIncludes(snapshot));
+    expect(again).toBe(fresh);
+    expect(stale).toBe(fresh);
   });
 });
 
