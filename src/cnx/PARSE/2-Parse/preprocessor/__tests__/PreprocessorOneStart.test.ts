@@ -124,6 +124,37 @@ describe.skipIf(!available)("a cached run of the preprocessor", () => {
     ]);
   });
 
+  // A header that is a file is known before the start, as its text is when
+  // it is given as a string: only what it includes is known after
+  it("starts it once for a header that is a file, when it listed what the header includes", async () => {
+    await read("int a;");
+    const header = join(dir, "own.h");
+    writeFileSync(header, text("int own;"));
+    const record = vi.spyOn(cache, "record");
+    starts.length = 0;
+
+    const result = await preprocessor.preprocess(header, {
+      includePaths: [dir],
+    });
+
+    expect(starts.map(lists)).toEqual([true]);
+    expect(result.content).toContain("int own;");
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record.mock.calls[0][1].deps).toContainEqual([
+      header,
+      fs.stat(header).mtimeMs,
+    ]);
+  });
+
+  it("starts it twice for a header that is a file and includes one it never listed", async () => {
+    const header = join(dir, "own.h");
+    writeFileSync(header, text("int own;"));
+
+    await preprocessor.preprocess(header, { includePaths: [dir] });
+
+    expect(starts.map(lists)).toEqual([true, true]);
+  });
+
   it("gives, from one start, what a run with no cache gives", async () => {
     await read("int a;");
     const kept = await read("int b;");

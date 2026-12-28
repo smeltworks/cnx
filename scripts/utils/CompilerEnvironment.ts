@@ -1,3 +1,5 @@
+import COMPILER_SEARCH_VARIABLES from "../../src/cnx/types/COMPILER_SEARCH_VARIABLES";
+
 /**
  * The environment in which GCC reads the project's own files, whether a script
  * starts it or cnx does.
@@ -10,11 +12,7 @@
  */
 class CompilerEnvironment {
   /** GCC searches the folders that these name for the headers of every file */
-  static readonly SEARCHED: readonly string[] = [
-    "CPATH",
-    "C_INCLUDE_PATH",
-    "CPLUS_INCLUDE_PATH",
-  ];
+  static readonly SEARCHED: readonly string[] = COMPILER_SEARCH_VARIABLES;
 
   /**
    * For one compiler.

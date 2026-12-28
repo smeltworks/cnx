@@ -130,6 +130,52 @@ describe("LineMarkers.readsOf", () => {
     ]);
   });
 
+  // `-fworking-directory` has GCC say where it ran, in a marker after the first
+  it("does not count the directory a run says it ran in, nor take a file for entered from it", () => {
+    const withDirectory = [
+      '# 0 "main.c"',
+      '# 1 "/work//"',
+      '# 1 "inc/a.h" 1',
+      "int a;",
+      '# 2 "main.c" 2',
+    ].join("\n");
+
+    const read = LineMarkers.readsOf(withDirectory, "/work");
+
+    expect(read.files).toEqual(["/work/main.c", "/work/inc/a.h"]);
+    expect([...read.includerOf]).toEqual([["/work/inc/a.h", "/work/main.c"]]);
+  });
+
+  // A header the command forces in is entered from the command line, as the
+  // one the compiler reads before all is: `-include config.h` gives this
+  it("names each file entered from no file, and none a file included", () => {
+    const withForced = [
+      '# 0 "main.c"',
+      '# 0 "<built-in>"',
+      '# 0 "<command-line>"',
+      '# 1 "/usr/include/stdc-predef.h" 1 3 4',
+      '# 0 "<command-line>" 2',
+      '# 1 "defaults/config.h" 1',
+      '# 1 "defaults/more.h" 1',
+      '# 2 "defaults/config.h" 2',
+      '# 0 "<command-line>" 2',
+      '# 1 "main.c"',
+      '# 1 "inc/a.h" 1',
+      '# 2 "main.c" 2',
+    ].join("\n");
+
+    const read = LineMarkers.readsOf(withForced, "/work");
+
+    expect(read.forced).toEqual([
+      "/usr/include/stdc-predef.h",
+      "/work/defaults/config.h",
+    ]);
+    expect([...read.includerOf]).toEqual([
+      ["/work/defaults/more.h", "/work/defaults/config.h"],
+      ["/work/inc/a.h", "/work/main.c"],
+    ]);
+  });
+
   it("names the file each was entered from, and none for a file no marker entered", () => {
     expect([...reads.includerOf]).toEqual([
       ["/work/inc/a.h", "/work/main.c"],

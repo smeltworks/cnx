@@ -12,6 +12,7 @@ import {
   resolve,
   sep,
 } from "node:path";
+import type IAskedHeader from "./types/IAskedHeader";
 import type IAnsweringToolchain from "./types/IAnsweringToolchain";
 import type IToolchain from "./types/IToolchain";
 import IPreprocessResult from "./types/IPreprocessResult";
@@ -19,9 +20,11 @@ import IPreprocessOptions from "./types/IPreprocessOptions";
 import DependencyList from "../../../utils/DependencyList";
 import ExecFailure from "../../../utils/ExecFailure";
 import type IPreprocessCacheEntry from "./types/IPreprocessCacheEntry";
+import type ICachedRun from "./types/ICachedRun";
 import type IStandIn from "./types/IStandIn";
 import IFileSystem from "../../../types/IFileSystem";
 import LineMarkers from "./LineMarkers";
+import AskedHeaders from "./AskedHeaders";
 import ListedFileTimes from "./ListedFileTimes";
 import PreprocessCache from "./PreprocessCache";
 import AsIncludedUnit from "./AsIncludedUnit";
@@ -52,6 +55,12 @@ type TKeepRun = (
   deps: [string, number][],
   names: readonly string[],
 ) => void;
+
+/**
+ * What opens the key of a build unit's run in the cache of runs, so that it is
+ * no header's: a header's key opens with its compiler's name and is shorter
+ */
+const UNIT_RUN = "unit";
 
 /** The `-MT` target the dependency list is printed for */
 const DEPS_TARGET = "cnx";
@@ -139,6 +148,11 @@ class Preprocessor implements IHeaderPreprocessor {
   private readonly writer: ICompilerRunWriter;
   /** What each file's mtime was when a run of this preprocessor listed it */
   private readonly listed = new ListedFileTimes();
+  /** By path: the mtime a file had when it was read, and what it asks about (`AskedHeaders.of`) */
+  private readonly asked = new Map<
+    string,
+    readonly [mtimeMs: number, asked: readonly IAskedHeader[] | null]
+  >();
 
   /** Each compiler a bare name was found as, when none was chosen */
   private readonly found: () => readonly ICompilerCandidate[];
@@ -210,8 +224,9 @@ class Preprocessor implements IHeaderPreprocessor {
    *
    * What `read` makes of it is kept, valid while each file the run read keeps
    * its mtime and no file is added ahead of one of them, so a warm run starts
-   * none. The run asks for its search list (`-v`), which changes only what it
-   * prints on standard error, to say where a file added would be found first.
+   * none. So is what the run printed (`unitRun`): `read` depends on the
+   * program (`unit.key`), the run does not, so another program's reading
+   * starts no compiler either.
    */
   async readUnit(
     unit: IUnitRun,
@@ -233,9 +248,88 @@ class Preprocessor implements IHeaderPreprocessor {
     };
     const kept = place?.cache.lookup(place.key) ?? null;
     if (kept !== null) return { kind: "read", calls: kept.calls };
-    let run: { stdout: string; stderr: string };
+    const run = await this.unitRun(toolchain, unit);
+    if (typeof run === "string") return { kind: "unread", why: run };
+    const calls = read(run.stdout);
+    if (typeof calls === "string") return { kind: "unread", why: calls };
+    if (run.valid !== null) {
+      place?.cache.record(place.key, { calls, ...run.valid });
+    }
+    return { kind: "read", calls };
+  }
+
+  /**
+   * What `unit`'s own command prints when it preprocesses, or why it prints
+   * nothing. `valid` is what keeps it true, null when it cannot be kept.
+   *
+   * It is the same for every program, so it is kept by the command alone, in
+   * the cache of runs, by the rule a header's run is kept by
+   * (`startedUnchanged`). The file it compiles is known before the start.
+   *
+   * Where nothing is kept, neither runs nor readings, it is one start and
+   * nothing is worked out about it.
+   */
+  private async unitRun(
+    toolchain: IAnsweringToolchain,
+    unit: IUnitRun,
+  ): Promise<
+    { readonly stdout: string; readonly valid: ICachedRun | null } | string
+  > {
+    if (this.cache === null && this.unitCache === null) {
+      const run = await this.unitStart(toolchain, unit);
+      return typeof run === "string"
+        ? run
+        : { stdout: run.stdout, valid: null };
+    }
+    // Only a run that is kept has a key made: it asks the compiler's version
+    const place = this.cache && {
+      cache: this.cache,
+      key: PreprocessCache.keyOf([
+        UNIT_RUN,
+        ...Preprocessor.identity(toolchain),
+        unit.args,
+        unit.directory,
+        unit.file,
+      ]),
+    };
+    const kept = place?.cache.lookup(place.key) ?? null;
+    if (kept !== null) {
+      return {
+        stdout: kept.stdout,
+        valid: { deps: kept.deps, absent: kept.absent },
+      };
+    }
+    let failure = "";
+    const whole = await this.startedUnchanged(
+      [resolve(unit.directory, unit.file)],
+      async () => {
+        const run = await this.unitStart(toolchain, unit);
+        if (typeof run === "string") {
+          failure = run;
+          return null;
+        }
+        const valid = this.unitValidity(unit, run);
+        return {
+          started: { run, absent: valid?.absent ?? [] },
+          deps: valid?.deps ?? null,
+        };
+      },
+    );
+    if (whole === null) return failure;
+    const { run, absent } = whole.started;
+    if (whole.deps === null) return { stdout: run.stdout, valid: null };
+    const valid = { deps: whole.deps, absent };
+    place?.cache.record(place.key, { ...run, error: null, ...valid });
+    return { stdout: run.stdout, valid };
+  }
+
+  /** One start of `unit`'s command: what it printed, or why it failed */
+  private async unitStart(
+    toolchain: IAnsweringToolchain,
+    unit: IUnitRun,
+  ): Promise<{ readonly stdout: string; readonly stderr: string } | string> {
     try {
-      run = await CompilerProcess.run(
+      return await CompilerProcess.run(
         toolchain.cpp,
         [...unit.args, "-E", "-v"],
         {
@@ -248,40 +342,147 @@ class Preprocessor implements IHeaderPreprocessor {
         UnitFailure.BUFFER,
       );
     } catch (error) {
-      return { kind: "unread", why: UnitFailure.why(error) };
+      return UnitFailure.why(error);
     }
-    const calls = read(run.stdout);
-    if (typeof calls === "string") return { kind: "unread", why: calls };
-    const entry = place && this.unitEntry(unit, run, calls);
-    if (entry !== null) place?.cache.record(place.key, entry);
-    return { kind: "read", calls };
   }
 
-  /** What the cache keeps of `unit`'s `run`; null when a file it read cannot be stat'd */
-  private unitEntry(
+  /**
+   * The rule every kept run goes by. The files a run read are known only
+   * once it is over, and one may have been saved after the run read it. So a
+   * start is kept when each file was seen, before it began, with the mtime it
+   * has now (`ListedFileTimes`): none changed meanwhile. `input`, the files
+   * known to be read before any start, are seen then. Else the files are seen
+   * now and it is started once more, kept by the same rule; a run whose files
+   * change under both starts is given what it printed and is not kept.
+   *
+   * `start` is one start: what it made, and the files it read with the mtime
+   * each has now, null when they cannot keep it. The answer is the start
+   * that counts, its `deps` null unless it is to be kept. Null when a start
+   * gives null, which the caller knows the meaning of.
+   */
+  private async startedUnchanged<S>(
+    input: readonly string[],
+    start: () => Promise<{
+      readonly started: S;
+      readonly deps: [string, number][] | null;
+    } | null>,
+    again = true,
+  ): Promise<{
+    readonly started: S;
+    readonly deps: [string, number][] | null;
+  } | null> {
+    const known = this.modifiedTimes(input);
+    if (known !== null) this.listed.remember(known);
+    const began = this.listed.begin();
+    const once = await start();
+    if (once === null || once.deps === null) return once;
+    if (this.listed.unchangedSince(once.deps, began)) return once;
+    return again
+      ? this.startedUnchanged(input, start, false)
+      : { started: once.started, deps: null };
+  }
+
+  /**
+   * What keeps `unit`'s `run` true; null when it cannot be kept: a file it
+   * read cannot be stat'd, or it asks about a header that is not known, in
+   * one of those files or in an argument of its command (`AskedHeaders`).
+   *
+   * Besides the files it read: a directory the command names that does not
+   * exist is searched once it does, so its coming to exist ends the run's
+   * truth as a file added ahead does. And each place a header it asks about
+   * with `__has_include` would be found stays as it is, there or not.
+   */
+  private unitValidity(
     unit: IUnitRun,
     run: { readonly stdout: string; readonly stderr: string },
-    calls: IFrameworkCalls,
-  ): IUnitCacheEntry | null {
+  ): {
+    readonly deps: [string, number][];
+    readonly absent: readonly string[];
+  } | null {
+    if (AskedHeaders.inArguments(unit.args)) return null;
     const reads = LineMarkers.readsOf(run.stdout, unit.directory);
-    const deps = this.modifiedTimes([
-      ...new Set([resolve(unit.directory, unit.file), ...reads.files]),
-    ]);
-    if (deps === null) return null;
+    const files = new Set([resolve(unit.directory, unit.file), ...reads.files]);
+    const read = this.modifiedTimes([...files]);
+    if (read === null) return null;
     const list = SearchList.of(run.stderr);
     const search = [...list.quoted, ...list.angled].map((directory) =>
       resolve(unit.directory, directory),
     );
+    // A header the command forces in is looked for where the run ran, before
+    // the search list, whichever way the command spells `-include`. The one
+    // the compiler reads before all is not, and counts too: one path more.
+    const first = Preprocessor.besideIncluders(reads.includerOf);
+    for (const file of reads.forced) first.set(file, resolve(unit.directory));
+    const asked = this.askedPlaces(read, search);
+    if (asked === null) return null;
+    // One that is asked about and then included is among the files read
+    const there = this.modifiedTimes(
+      asked.there.filter((place) => !files.has(place)),
+    );
+    if (there === null) return null;
     return {
-      calls,
-      deps,
-      absent: this.shadowing(reads.files, search, reads.includerOf),
+      deps: [...read, ...there],
+      absent: [
+        ...this.shadowing(reads.files, search, first),
+        ...list.nonexistent.map((directory) =>
+          resolve(unit.directory, directory),
+        ),
+        ...asked.missing,
+      ],
     };
   }
 
   /**
-   * What tells one compiler's runs from another's, for a cache key. It asks
-   * the compiler its version, so only a run that is kept has a key made.
+   * Every place where a header that one of `files` asks about with
+   * `__has_include` would be found over `search` (`AskedHeaders.places`), as
+   * those that are `there` now and those that are `missing`. Null when a file
+   * asks about a header that is not known.
+   */
+  private askedPlaces(
+    files: readonly (readonly [string, number])[],
+    search: readonly string[],
+  ): { readonly there: string[]; readonly missing: string[] } | null {
+    const every: IAskedHeader[] = [];
+    for (const [file, mtimeMs] of files) {
+      const asked = this.askedBy(file, mtimeMs);
+      if (asked === null) return null;
+      every.push(...asked);
+    }
+    const beside = [...new Set(files.map(([file]) => dirname(file)))];
+    const places = new Set(AskedHeaders.places(every, beside, search));
+    const there: string[] = [];
+    const missing: string[] = [];
+    for (const place of places) {
+      (this.fs.exists(place) ? there : missing).push(place);
+    }
+    return { there, missing };
+  }
+
+  /**
+   * What `file` asks about, read once for each mtime it has; null when that
+   * is not known: its text does not say, or cannot be read.
+   */
+  private askedBy(
+    file: string,
+    mtimeMs: number,
+  ): readonly IAskedHeader[] | null {
+    const known = this.asked.get(file);
+    if (known?.[0] === mtimeMs) return known[1];
+    let asked: readonly IAskedHeader[] | null = null;
+    try {
+      asked = AskedHeaders.of(this.fs.readFile(file));
+    } catch {
+      // Not known: as a file that asks about a header it does not name
+    }
+    this.asked.set(file, [mtimeMs, asked]);
+    return asked;
+  }
+
+  /**
+   * What tells one compiler's runs from another's, for a cache key: the
+   * compiler, and where the environment has it search (`SearchList.searched`),
+   * which no argument says. It asks the compiler its version, so only a run
+   * that is kept has a key made.
    */
   private static identity(toolchain: IAnsweringToolchain): readonly unknown[] {
     return [
@@ -289,6 +490,7 @@ class Preprocessor implements IHeaderPreprocessor {
       toolchain.cpp,
       toolchain.version(),
       toolchain.target ?? null,
+      SearchList.searched(),
     ];
   }
 
@@ -427,15 +629,14 @@ class Preprocessor implements IHeaderPreprocessor {
    * than its entry, so the next run misses.
    *
    * One start gives the outcome and the files (`runListed`), which are known
-   * only once it is over. It is kept when each of them was listed, before the
-   * start began, with the mtime it has now: none changed meanwhile
-   * (`ListedFileTimes`). Else a file may have been saved after the start read
-   * it, and the run is started once more, its files now listed. That start is
-   * kept by the same rule, so one that read another file -- an include added
-   * between the two -- is not: a run whose files change under it is given its
-   * outcome and is not recorded.
+   * only once it is over, so it is kept by the rule of `startedUnchanged`:
+   * a start that read another file than the one before it -- an include
+   * added between the two -- is not kept. A header that is a file is known
+   * before the start. A run that read no file, or one that is gone by now,
+   * has nothing to be recorded with.
    *
-   * A run that fails so is listed apart (`runListedApart`).
+   * A run whose start fails, or writes no list, is listed apart
+   * (`runListedApart`).
    */
   private async runRecorded(
     toolchain: IAnsweringToolchain,
@@ -455,51 +656,30 @@ class Preprocessor implements IHeaderPreprocessor {
           ...this.shadowing(
             read,
             search,
-            LineMarkers.readsOf(outcome.stdout, this.cwdFor(run.text) ?? ".")
-              .includerOf,
+            Preprocessor.besideIncluders(
+              LineMarkers.readsOf(outcome.stdout, this.cwdFor(run.text) ?? ".")
+                .includerOf,
+            ),
           ),
           ...this.wouldBeFound(names, read, search),
         ],
       });
     };
-    const first = await this.runKept(toolchain, filePath, options, run, keep);
-    const last =
-      first?.changed === true
-        ? await this.runKept(toolchain, filePath, options, run, keep)
-        : first;
-    return (
-      last?.outcome ??
-      this.runListedApart(toolchain, filePath, options, run, keep)
+    const whole = await this.startedUnchanged(
+      run.text === null ? [resolve(filePath)] : [],
+      async () => {
+        const listed = await this.runListed(toolchain, filePath, options, run);
+        if (listed === null) return null;
+        const deps = this.modifiedTimes(listed.read);
+        return { started: listed, deps: deps?.length ? deps : null };
+      },
     );
-  }
-
-  /**
-   * One start that runs and lists (`runListed`), kept when no file it read
-   * changed since before it began. `changed` when one may have: the files are
-   * listed now, so a start after this one can be kept. A run that read no
-   * file, or one that is gone by now, has nothing to be recorded with. Null
-   * when the start fails or writes no list.
-   */
-  private async runKept(
-    toolchain: IAnsweringToolchain,
-    filePath: string,
-    options: IPreprocessOptions,
-    run: IRunInput,
-    keep: TKeepRun,
-  ): Promise<{
-    readonly outcome: IPreprocessOutcome;
-    readonly changed: boolean;
-  } | null> {
-    const began = this.listed.begin();
-    const whole = await this.runListed(toolchain, filePath, options, run);
-    if (whole === null) return null;
-    const deps = this.modifiedTimes(whole.read);
-    if (deps === null || deps.length === 0) {
-      return { outcome: whole.outcome, changed: false };
+    if (whole === null) {
+      return this.runListedApart(toolchain, filePath, options, run, keep);
     }
-    const changed = !this.listed.unchangedSince(deps, began);
-    if (!changed) keep(whole.outcome, whole.read, deps, []);
-    return { outcome: whole.outcome, changed };
+    const { outcome, read } = whole.started;
+    if (whole.deps !== null) keep(outcome, read, whole.deps, []);
+    return outcome;
   }
 
   /**
@@ -840,26 +1020,38 @@ class Preprocessor implements IHeaderPreprocessor {
   }
 
   /**
+   * The directory each file a file included was looked for in before the
+   * search list: a quoted include looks beside its includer first
+   */
+  private static besideIncluders(
+    includerOf: ReadonlyMap<string, string>,
+  ): Map<string, string> {
+    return new Map(
+      [...includerOf].map(([file, includer]) => [file, dirname(includer)]),
+    );
+  }
+
+  /**
    * #1844: where a file added would be found ahead of one the run read -- the
    * same name in an earlier directory of its search path -- that does not
    * exist now. A file under several search directories (one inside another)
    * may have been found through any of them, so each counts; a candidate that
-   * exists now was not ahead of it.
+   * exists now was not ahead of it. `firstIn` is the directory each file was
+   * looked for in before them all.
    */
   private shadowing(
     read: readonly string[],
     search: readonly string[],
-    includerOf: ReadonlyMap<string, string> = new Map(),
+    firstIn: ReadonlyMap<string, string> = new Map(),
   ): string[] {
     const absent = new Set<string>();
     for (const file of read) {
-      const includer = includerOf.get(file);
+      const first = firstIn.get(file);
       search.forEach((found, k) => {
         if (!file.startsWith(found.endsWith(sep) ? found : found + sep)) return;
         const name = relative(found, file);
-        // A quoted include looks in its includer's directory before them all
         const ahead = [
-          ...(includer === undefined ? [] : [dirname(includer)]),
+          ...(first === undefined ? [] : [first]),
           ...search.slice(0, k),
         ];
         for (const dir of ahead) {

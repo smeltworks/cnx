@@ -244,6 +244,7 @@
     "funsigned",
     "fval",
     "fversion",
+    "fworking",
     "fwrapv",
     "fwrite",
     "fwscanf",

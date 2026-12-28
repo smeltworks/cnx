@@ -37,24 +37,37 @@ class LineMarkers {
   static readsOf(output: string, directory: string): IRunReads {
     const files: string[] = [];
     const includerOf = new Map<string, string>();
+    const forced: string[] = [];
     const seen = new Set<string>();
     // Each marker names the file its lines are in: entered, returned to, or the same
     let current: string | null = null;
     for (const match of output.matchAll(DIRECTIVE)) {
       const marker = LineMarkers.of(match[0]);
-      if (marker === null) continue;
+      // Where the run ran is no file, and the lines after it are not its lines
+      if (marker === null || LineMarkers._isWorkingDirectory(marker)) continue;
       const name = LineMarkers._nameOf(marker);
       const file = name.startsWith("<") ? null : resolve(directory, name);
       if (file !== null && !seen.has(file)) {
         seen.add(file);
         files.push(file);
-        if (current !== null && marker.flags.includes("1")) {
-          includerOf.set(file, current);
+        if (marker.flags.includes("1")) {
+          LineMarkers._enteredFrom(current, file, includerOf, forced);
         }
       }
       current = file;
     }
-    return { files, includerOf };
+    return { files, includerOf, forced };
+  }
+
+  /** Notes where `file` was entered from: the file `from`, or no file */
+  private static _enteredFrom(
+    from: string | null,
+    file: string,
+    includerOf: Map<string, string>,
+    forced: string[],
+  ): void {
+    if (from === null) forced.push(file);
+    else includerOf.set(file, from);
   }
 
   /** `content` without its markers */
@@ -188,6 +201,15 @@ class LineMarkers {
       if (flags.includes("2")) depth--;
     }
     return kept.join("\n");
+  }
+
+  /**
+   * True for the marker GCC prints for the directory a run ran in, which is
+   * that directory and two slashes. `-fworking-directory` turns that marker
+   * on, and a run keeps that option of a build's command.
+   */
+  private static _isWorkingDirectory(marker: ILineMarker): boolean {
+    return marker.file.endsWith("//");
   }
 
   /** The compiler escapes a backslash or quote in the name it prints */
