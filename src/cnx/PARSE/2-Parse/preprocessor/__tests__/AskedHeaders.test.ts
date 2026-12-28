@@ -216,10 +216,10 @@ describe("AskedHeaders.of", () => {
     expect(AskedHeaders.of(text)).toEqual([{ name: "a.h", quoted: false }]);
   });
 
-  // `FOOR` is one name, so the string after it is a plain one that ends at
+  // `MAKER` is one name, so the string after it is a plain one that ends at
   // its second quote, and the comment after that is a comment
   it("begins no raw string at the last letter of a name", () => {
-    const text = '#define FOOR\nFOOR"(" /* )" */ __has_include("a.h")\n';
+    const text = '#define MAKER\nMAKER"(" /* )" */ __has_include("a.h")\n';
 
     expect(AskedHeaders.of(text)).toEqual([{ name: "a.h", quoted: true }]);
   });
@@ -248,14 +248,15 @@ describe("AskedHeaders.inArguments", () => {
       AskedHeaders.inArguments([
         "-I",
         "inc",
-        "-DHAS_OPT=__has_include(<opt.h>)",
+        "-D",
+        "HAS_OPT=__has_include(<opt.h>)",
       ]),
     ).toBe(true);
   });
 
   it("is false for a command that names the operator nowhere", () => {
     expect(
-      AskedHeaders.inArguments(["-I", "inc", "-DHAS_OPT=1", "main.c"]),
+      AskedHeaders.inArguments(["-I", "inc", "-D", "HAS_OPT=1", "main.c"]),
     ).toBe(false);
   });
 });

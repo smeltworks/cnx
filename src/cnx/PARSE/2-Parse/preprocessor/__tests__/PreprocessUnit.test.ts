@@ -749,7 +749,7 @@ describe.skipIf(!available)(
         join(dir, "main.c"),
         "#if HAS_OPT\nint with_opt;\n#else\nint without;\n#endif\n",
       );
-      const flags = ["-DHAS_OPT=__has_include(<opt.h>)"];
+      const flags = ["-D", "HAS_OPT=__has_include(<opt.h>)"];
       const first = await reading("one", "main.c", flags);
       writeFileSync(join(dir, "inc", "opt.h"), "\n");
 
