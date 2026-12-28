@@ -275,7 +275,7 @@ describe.skipIf(!available)(
     /** How many times the compiler that preprocesses was started */
     let starts: number;
     /** Called when a start that passed is over, before its output is handed on */
-    let over: (nth: number) => void;
+    let over: (nth: number) => void | Promise<void>;
 
     beforeEach(() => {
       dir = mkdtempSync(join(tmpdir(), "cnx-unit-run-"));
@@ -291,7 +291,7 @@ describe.skipIf(!available)(
         starts += 1;
         const nth = starts;
         const done = await run(...call);
-        over(nth);
+        await over(nth);
         return done;
       });
     });
@@ -428,6 +428,80 @@ describe.skipIf(!available)(
 
       expect(other.started).toBeGreaterThan(0);
       expect(text(other.read)).toContain("int y;");
+    });
+
+    it("starts one for another file, though the arguments are the same", async () => {
+      // The file is stat'ed by its own name: an assembler's run names no file
+      const named = (file: string): IUnitRun => ({
+        args: ["-I", "inc", "main.c"],
+        directory: dir,
+        file: join(dir, file),
+        key: [],
+        stop: new AbortController().signal,
+      });
+      const runs = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
+      const preprocessor = testPreprocessor(fs, undefined, runs, null);
+      await preprocessor.readUnit(named("main.c"), printed);
+      starts = 0;
+
+      await preprocessor.readUnit(named("other.c"), printed);
+
+      expect(starts).toBeGreaterThan(0);
+    });
+
+    // The second program's reading starts no compiler, and is kept with the
+    // files of the run it was made of
+    it("starts one for a program whose reading was made of a kept run, once a file changed", async () => {
+      await reading("one");
+      await reading("two");
+      rewrite(join(dir, "inc", "where.h"), "int elsewhere;\n");
+
+      const next = await reading("two");
+
+      expect(next.started).toBeGreaterThan(0);
+      expect(text(next.read)).toContain("int elsewhere;");
+    });
+
+    // The runs of one preprocessor overlap (`AT_ONCE` files of the build). What
+    // a run that began later saw of a file is no word on what this one read.
+    it("does not keep a start for what a run that began after it saw", async () => {
+      writeFileSync(join(dir, "third.c"), '#include "where.h"\nint z;\n');
+      const runs = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
+      const preprocessor = testPreprocessor(fs, undefined, runs, null);
+      const unit = (file: string): IUnitRun => ({
+        args: ["-I", "inc", file],
+        directory: dir,
+        file: join(dir, file),
+        key: [],
+        stop: new AbortController().signal,
+      });
+      await preprocessor.readUnit(unit("other.c"), printed);
+      starts = 0;
+      let release = (): void => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let ran = (): void => {};
+      const hasRun = new Promise<void>((resolve) => {
+        ran = resolve;
+      });
+      over = async (nth) => {
+        if (nth !== 1) return;
+        ran();
+        await held;
+      };
+
+      const earlier = preprocessor.readUnit(unit("main.c"), printed);
+      await hasRun;
+      rewrite(join(dir, "inc", "where.h"), "int saved;\n");
+      const between = await preprocessor.readUnit(unit("third.c"), printed);
+      release();
+      const read = await earlier;
+
+      expect(text(callsOf(between))).toContain("int saved;");
+      expect(text(callsOf(read))).toContain("int saved;");
+      // The earlier run's first start read the header as it was: started again
+      expect(starts).toBe(4);
     });
 
     it("keeps the run though the reading made nothing of it", async () => {
