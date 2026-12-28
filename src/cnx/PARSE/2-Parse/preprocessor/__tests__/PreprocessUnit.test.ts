@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
 import testPreprocessor from "./testPreprocessor";
+import CompilerProcess from "../CompilerProcess";
 import PreprocessCache from "../PreprocessCache";
 import FrameworkCallsShape from "../../FrameworkCallsShape";
 import Write from "../../../../WRITE/1-Write/Write";
@@ -212,6 +213,7 @@ describe.skipIf(!available)("Preprocessor.readUnit keeps what it read", () => {
     expect((await run(["-D", "OTHER", ...ARGS])).started).toBe(true);
   });
 
+  // No cache of runs here: what the command printed is not kept
   it("starts one for another key", async () => {
     await run();
 
@@ -256,6 +258,252 @@ describe.skipIf(!available)("Preprocessor.readUnit keeps what it read", () => {
     expect(next.read?.unfollowed[0].name).toContain("int found;");
   });
 });
+
+/**
+ * ADR-015: what a file's command printed is the same for every program, so it
+ * is kept by the command alone, and another program's reading of the file
+ * starts no compiler. It is kept when each file the run read was seen, before
+ * the run began, with the mtime it has now. Each process is new caches over
+ * the same directory.
+ */
+describe.skipIf(!available)(
+  "Preprocessor.readUnit keeps what the command printed",
+  () => {
+    let dir: string;
+    const fs = NodeFileSystem.instance;
+    const writer = Write.cacheWriter(fs);
+    /** How many times the compiler that preprocesses was started */
+    let starts: number;
+    /** Called when a start that passed is over, before its output is handed on */
+    let over: (nth: number) => void;
+
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), "cnx-unit-run-"));
+      for (const folder of ["inc", "early"]) mkdirSync(join(dir, folder));
+      writeFileSync(join(dir, "inc", "where.h"), "int where;\n");
+      writeFileSync(join(dir, "main.c"), '#include "where.h"\nint x;\n');
+      writeFileSync(join(dir, "other.c"), '#include "where.h"\nint y;\n');
+      starts = 0;
+      over = () => {};
+      const run = CompilerProcess.run.bind(CompilerProcess);
+      vi.spyOn(CompilerProcess, "run").mockImplementation(async (...call) => {
+        if (!call[1].includes("-E")) return run(...call);
+        starts += 1;
+        const nth = starts;
+        const done = await run(...call);
+        over(nth);
+        return done;
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      rmSync(dir, { recursive: true, force: true });
+    });
+
+    /** One process, which reads `file` for the program `key` names and then ends */
+    async function reading(
+      key: string,
+      file = "main.c",
+      flags: readonly string[] = [],
+      made: (content: string) => IFrameworkCalls | string = printed,
+    ): Promise<{ started: number; read: IFrameworkCalls | null }> {
+      const runs = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
+      const units = new PreprocessCache(dir, fs, FrameworkCallsShape.KIND);
+      const before = starts;
+      const read = await testPreprocessor(fs, undefined, runs, units).readUnit(
+        {
+          args: [...flags, "-I", "early", "-I", "inc", file],
+          directory: dir,
+          file: join(dir, file),
+          key: [key],
+          stop: new AbortController().signal,
+        },
+        made,
+      );
+      runs.flush(writer);
+      units.flush(writer);
+      return { started: starts - before, read: callsOf(read) };
+    }
+
+    /** `path` rewritten, with an mtime no run could have seen */
+    function rewrite(path: string, content: string, minutes = 1): void {
+      writeFileSync(path, content);
+      const later = new Date(Date.now() + minutes * 60_000);
+      utimesSync(path, later, later);
+    }
+
+    const text = (read: IFrameworkCalls | null): string =>
+      read?.unfollowed[0].name ?? "";
+
+    it("starts no compiler for another program's reading of the file", async () => {
+      const first = await reading("one");
+      const made = vi.fn(printed);
+
+      const second = await reading("two", "main.c", [], made);
+
+      expect(second.started).toBe(0);
+      // Its reading is made anew, of what the first program's run printed
+      expect(made).toHaveBeenCalledTimes(1);
+      expect(second.read).toEqual(first.read);
+      expect(text(second.read)).toContain("int where;");
+    });
+
+    it("starts none for the same program either, and makes no reading", async () => {
+      await reading("one");
+      const made = vi.fn(printed);
+
+      expect((await reading("one", "main.c", [], made)).started).toBe(0);
+      expect(made).not.toHaveBeenCalled();
+    });
+
+    // The files are known once a start is over: those it sees for the first
+    // time may have been saved after it read them
+    it("starts the compiler twice for files it sees for the first time", async () => {
+      expect((await reading("one")).started).toBe(2);
+    });
+
+    it("starts it once for a file whose headers it saw before: the file is known before the run", async () => {
+      const runs = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
+      const preprocessor = testPreprocessor(fs, undefined, runs, null);
+      const unit = (file: string): IUnitRun => ({
+        args: ["-I", "inc", file],
+        directory: dir,
+        file: join(dir, file),
+        key: [],
+        stop: new AbortController().signal,
+      });
+      await preprocessor.readUnit(unit("main.c"), printed);
+      starts = 0;
+
+      const other = await preprocessor.readUnit(unit("other.c"), printed);
+
+      expect(starts).toBe(1);
+      expect(text(callsOf(other))).toContain("int y;");
+    });
+
+    it("starts one when the file itself changed", async () => {
+      await reading("one");
+      rewrite(join(dir, "main.c"), '#include "where.h"\nint z;\n');
+
+      const next = await reading("two");
+
+      expect(next.started).toBeGreaterThan(0);
+      expect(text(next.read)).toContain("int z;");
+    });
+
+    it("starts one when a header it included changed", async () => {
+      await reading("one");
+      rewrite(join(dir, "inc", "where.h"), "int elsewhere;\n");
+
+      const next = await reading("two");
+
+      expect(next.started).toBeGreaterThan(0);
+      expect(text(next.read)).toContain("int elsewhere;");
+    });
+
+    it("starts one once a header is added ahead on the search path", async () => {
+      await reading("one");
+      writeFileSync(join(dir, "early", "where.h"), "int early;\n");
+
+      const next = await reading("two");
+
+      expect(next.started).toBeGreaterThan(0);
+      expect(text(next.read)).toContain("int early;");
+    });
+
+    it("starts one for other arguments", async () => {
+      await reading("one");
+
+      expect(
+        (await reading("one", "main.c", ["-D", "OTHER"])).started,
+      ).toBeGreaterThan(0);
+    });
+
+    it("starts one for another file with the same arguments", async () => {
+      // The file is an argument, and is in the key by itself too
+      await reading("one");
+
+      const other = await reading("one", "other.c");
+
+      expect(other.started).toBeGreaterThan(0);
+      expect(text(other.read)).toContain("int y;");
+    });
+
+    it("keeps the run though the reading made nothing of it", async () => {
+      await reading("one", "main.c", [], () => "nothing");
+
+      const next = await reading("one");
+
+      expect(next.started).toBe(0);
+      expect(text(next.read)).toContain("int where;");
+    });
+
+    it("keeps nothing of a run that failed", async () => {
+      writeFileSync(join(dir, "main.c"), '#include "gone.h"\n');
+      const failed = await reading("one");
+      writeFileSync(join(dir, "gone.h"), "int found;\n");
+
+      const next = await reading("one");
+
+      expect(failed.read).toBeNull();
+      expect(failed.started).toBe(1);
+      expect(next.started).toBeGreaterThan(0);
+      expect(text(next.read)).toContain("int found;");
+    });
+
+    // The header is saved once the first start has read it. Its mtime is the
+    // new one by the time the files are stat'ed, and the output is the old one.
+    it("does not keep a start during which a file it read was saved", async () => {
+      await reading("one", "other.c");
+      over = (nth) => {
+        if (nth === 1) rewrite(join(dir, "inc", "where.h"), "int saved;\n");
+      };
+      starts = 0;
+
+      const first = await reading("one");
+      over = () => {};
+      const later = await reading("two");
+
+      expect(first.started).toBe(2);
+      expect(text(first.read)).toContain("int saved;");
+      expect(later.started).toBe(0);
+      expect(text(later.read)).toContain("int saved;");
+    });
+
+    it("keeps neither the run nor the reading when a file is saved during both starts", async () => {
+      over = (nth) =>
+        rewrite(join(dir, "inc", "where.h"), `int saved_${nth};\n`, nth);
+
+      const first = await reading("one");
+      over = () => {};
+      const same = await reading("one");
+
+      expect(first.started).toBe(2);
+      expect(text(first.read)).toContain("int saved_1;");
+      expect(same.started).toBeGreaterThan(0);
+      expect(text(same.read)).toContain("int saved_2;");
+    });
+
+    it("keeps neither when a file it read cannot be stat'ed", async () => {
+      const stat = fs.stat.bind(fs);
+      const gone = vi.spyOn(fs, "stat").mockImplementation((path) => {
+        if (path === join(dir, "inc", "where.h")) {
+          throw new Error("ENOENT: no such file or directory");
+        }
+        return stat(path);
+      });
+
+      const first = await reading("one");
+      gone.mockRestore();
+      const same = await reading("one");
+
+      expect(first.started).toBe(1);
+      expect(text(first.read)).toContain("int where;");
+      expect(same.started).toBeGreaterThan(0);
+    });
+  },
+);
 
 /**
  * A process that exits without reading its input closes the pipe before the

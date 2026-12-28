@@ -19,6 +19,7 @@ import IPreprocessOptions from "./types/IPreprocessOptions";
 import DependencyList from "../../../utils/DependencyList";
 import ExecFailure from "../../../utils/ExecFailure";
 import type IPreprocessCacheEntry from "./types/IPreprocessCacheEntry";
+import type ICachedRun from "./types/ICachedRun";
 import type IStandIn from "./types/IStandIn";
 import IFileSystem from "../../../types/IFileSystem";
 import LineMarkers from "./LineMarkers";
@@ -52,6 +53,12 @@ type TKeepRun = (
   deps: [string, number][],
   names: readonly string[],
 ) => void;
+
+/**
+ * What opens the key of a build unit's run in the cache of runs, so that it is
+ * no header's: a header's key opens with its compiler's name and is shorter
+ */
+const UNIT_RUN = "unit";
 
 /** The `-MT` target the dependency list is printed for */
 const DEPS_TARGET = "cnx";
@@ -210,8 +217,9 @@ class Preprocessor implements IHeaderPreprocessor {
    *
    * What `read` makes of it is kept, valid while each file the run read keeps
    * its mtime and no file is added ahead of one of them, so a warm run starts
-   * none. The run asks for its search list (`-v`), which changes only what it
-   * prints on standard error, to say where a file added would be found first.
+   * none. So is what the run printed (`unitRun`): `read` depends on the
+   * program (`unit.key`), the run does not, so another program's reading
+   * starts no compiler either.
    */
   async readUnit(
     unit: IUnitRun,
@@ -233,6 +241,91 @@ class Preprocessor implements IHeaderPreprocessor {
     };
     const kept = place?.cache.lookup(place.key) ?? null;
     if (kept !== null) return { kind: "read", calls: kept.calls };
+    const run = await this.unitRun(toolchain, unit);
+    if (typeof run === "string") return { kind: "unread", why: run };
+    const calls = read(run.stdout);
+    if (typeof calls === "string") return { kind: "unread", why: calls };
+    if (run.valid !== null) {
+      place?.cache.record(place.key, { calls, ...run.valid });
+    }
+    return { kind: "read", calls };
+  }
+
+  /**
+   * What `unit`'s own command prints when it preprocesses, or why it prints
+   * nothing. `valid` is what keeps it true, null when it cannot be kept.
+   *
+   * It is the same for every program, so it is kept by the command alone, in
+   * the cache of runs. The run asks for its search list (`-v`), which changes
+   * only what it prints on standard error, to say where a file added would be
+   * found first.
+   *
+   * The files are known only once the run is over, and one may have been
+   * saved after the run read it. So the run is kept as a header's is
+   * (`runRecorded`): when each file was seen, before the run began, with the
+   * mtime it has now. The file it compiles is known before, and is seen then.
+   * Else the run is started once more, its files now seen; a run whose files
+   * change under both starts is given what it printed and is not kept.
+   */
+  private async unitRun(
+    toolchain: IAnsweringToolchain,
+    unit: IUnitRun,
+  ): Promise<
+    { readonly stdout: string; readonly valid: ICachedRun | null } | string
+  > {
+    // Only a run that is kept has a key made: it asks the compiler's version
+    const place = this.cache && {
+      cache: this.cache,
+      key: PreprocessCache.keyOf([
+        UNIT_RUN,
+        ...Preprocessor.identity(toolchain),
+        unit.args,
+        unit.directory,
+        unit.file,
+      ]),
+    };
+    const kept = place?.cache.lookup(place.key) ?? null;
+    if (kept !== null) {
+      return {
+        stdout: kept.stdout,
+        valid: { deps: kept.deps, absent: kept.absent },
+      };
+    }
+    const first = await this.unitStart(toolchain, unit);
+    const last =
+      typeof first !== "string" && first.valid === "changed"
+        ? await this.unitStart(toolchain, unit)
+        : first;
+    if (typeof last === "string") return last;
+    if (last.valid === null || last.valid === "changed") {
+      return { stdout: last.run.stdout, valid: null };
+    }
+    place?.cache.record(place.key, {
+      ...last.run,
+      error: null,
+      ...last.valid,
+    });
+    return { stdout: last.run.stdout, valid: last.valid };
+  }
+
+  /**
+   * One start of `unit`'s command, or why it failed. `valid` is what keeps
+   * the run true; "changed" when a file it read may have been saved since the
+   * run read it, and null when one cannot be stat'ed.
+   */
+  private async unitStart(
+    toolchain: IAnsweringToolchain,
+    unit: IUnitRun,
+  ): Promise<
+    | {
+        readonly run: { readonly stdout: string; readonly stderr: string };
+        readonly valid: ICachedRun | "changed" | null;
+      }
+    | string
+  > {
+    const own = this.modifiedTimes([resolve(unit.directory, unit.file)]);
+    if (own !== null) this.listed.remember(own);
+    const began = this.listed.begin();
     let run: { stdout: string; stderr: string };
     try {
       run = await CompilerProcess.run(
@@ -248,21 +341,22 @@ class Preprocessor implements IHeaderPreprocessor {
         UnitFailure.BUFFER,
       );
     } catch (error) {
-      return { kind: "unread", why: UnitFailure.why(error) };
+      return UnitFailure.why(error);
     }
-    const calls = read(run.stdout);
-    if (typeof calls === "string") return { kind: "unread", why: calls };
-    const entry = place && this.unitEntry(unit, run, calls);
-    if (entry !== null) place?.cache.record(place.key, entry);
-    return { kind: "read", calls };
+    const valid = this.unitValidity(unit, run);
+    if (valid === null) return { run, valid };
+    const unchanged = this.listed.unchangedSince(valid.deps, began);
+    return { run, valid: unchanged ? valid : "changed" };
   }
 
-  /** What the cache keeps of `unit`'s `run`; null when a file it read cannot be stat'd */
-  private unitEntry(
+  /** What keeps `unit`'s `run` true; null when a file it read cannot be stat'd */
+  private unitValidity(
     unit: IUnitRun,
     run: { readonly stdout: string; readonly stderr: string },
-    calls: IFrameworkCalls,
-  ): IUnitCacheEntry | null {
+  ): {
+    readonly deps: [string, number][];
+    readonly absent: readonly string[];
+  } | null {
     const reads = LineMarkers.readsOf(run.stdout, unit.directory);
     const deps = this.modifiedTimes([
       ...new Set([resolve(unit.directory, unit.file), ...reads.files]),
@@ -273,7 +367,6 @@ class Preprocessor implements IHeaderPreprocessor {
       resolve(unit.directory, directory),
     );
     return {
-      calls,
       deps,
       absent: this.shadowing(reads.files, search, reads.includerOf),
     };
