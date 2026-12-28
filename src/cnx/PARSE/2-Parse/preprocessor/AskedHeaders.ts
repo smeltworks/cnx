@@ -1,42 +1,60 @@
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 
+import CTokenSource from "../../../utils/CTokenSource";
 import type IAskedHeader from "./types/IAskedHeader";
 
 const OPERATOR = "__has_include";
+const OPERATORS: ReadonlySet<string> = new Set([
+  OPERATOR,
+  "__has_include_next",
+]);
 /** A backslash that ends a line joins it to the next, before the compiler reads anything else */
 const SPLICE = /\\\r?\n/g;
 /**
- * A comment, to its first end and no further: there is one way to read a row
- * of comments, so a text that has many in a row is read once and not in every
- * way they could be told apart
+ * A header named in brackets where the compiler reads one, taken whole: what
+ * it holds begins no comment and no literal
  */
-const BLOCK_COMMENT = String.raw`\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/`;
+const BRACKETED_HEADER = String.raw`(?<![\w$])(?:__has_include(?:_next)?[ \t]*\(|include(?:_next)?|import|embed)[ \t]*<[^>\n]*>`;
 /**
- * In reading order: a comment, a string, or the operator's name
- * (`__has_include`, `__has_include_next`) as a whole word. A comment is read
- * before the name inside it, and a string before the `//` inside it.
+ * Every token that is read whole, a comment among them (group 2), so that a
+ * comment is not read inside a literal, nor a literal inside a comment, nor a
+ * name inside either. The raw string is first: its tag is group 1.
  */
-const PIECE = new RegExp(
-  String.raw`(${BLOCK_COMMENT}|\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*")|(?<![A-Za-z0-9_])__has_include(?:_next)?(?![A-Za-z0-9_])`,
+const WRITTEN = CTokenSource.anyOf(
+  [
+    CTokenSource.RAW_STRING_LITERAL,
+    BRACKETED_HEADER,
+    CTokenSource.STRING_LITERAL,
+    CTokenSource.CHARACTER_CONSTANT,
+    `(${CTokenSource.BLOCK_COMMENT}|${CTokenSource.LINE_COMMENT})`,
+    CTokenSource.PP_NUMBER,
+    CTokenSource.NAME,
+  ],
   "g",
 );
-/** What may stand between two tokens of one line: blanks, and a comment */
-const BETWEEN = String.raw`(?:[ \t]|${BLOCK_COMMENT})*`;
-/**
- * After the name: its parenthesis, and the header it names outright as
- * `<name>` or `"name"`. A name is taken whole, whatever it holds.
- */
-const NAMED = new RegExp(
-  String.raw`${BETWEEN}\(${BETWEEN}(?:<([^>\n]+)>|"([^"\n]+)")`,
-  "y",
+/** The tokens of code that holds no comment; a name is group 2 */
+const TOKEN = CTokenSource.anyOf(
+  [
+    CTokenSource.RAW_STRING_LITERAL,
+    CTokenSource.STRING_LITERAL,
+    CTokenSource.CHARACTER_CONSTANT,
+    CTokenSource.PP_NUMBER,
+    CTokenSource.NAME,
+  ],
+  "g",
 );
 /**
- * Before the name, on its line: what defines the operator (as a C library
- * does for a compiler that has none), only asks whether the compiler has it,
- * or makes the line the words of a message
+ * After the operator's name: its parenthesis, and the header it names
+ * outright as `<name>` or `"name"`
+ */
+const NAMED = /[ \t]*\([ \t]*(?:<([^>\n]+)>|"([^"\n]+)")/y;
+/**
+ * Before the operator's name, on its line: what makes the line the words of
+ * a message, defines the operator (as a C library does for a compiler that
+ * has none), or only asks whether the compiler has it
  */
 const ABOUT_THE_OPERATOR =
-  /(?:#[ \t]*(?:define|undef|ifdef|ifndef|elifdef|elifndef)[ \t]+|defined[ \t]*(?:\([ \t]*)?|^[ \t]*#[ \t]*(?:error|warning)[ \t].*)$/;
+  /^[ \t]*#[ \t]*(?:(?:error|warning)(?![\w$])|(?:define|undef|ifdef|ifndef|elifdef|elifndef)[ \t]+$)|(?<![\w$])defined[ \t]*(?:\([ \t]*)?$/;
 
 /**
  * The headers a file asks a compiler about with `__has_include`.
@@ -52,31 +70,38 @@ class AskedHeaders {
   /**
    * What `text` asks about; null when that is not known: the operator is
    * named and is not given a header outright. A macro for the header's name
-   * does that, and so does a macro for the operator, or its name in a string.
+   * does that, and so does a macro for the operator, or its name in a
+   * literal.
    *
    * The text is read as the compiler reads it where that changes what is
-   * asked: lines joined by a backslash are one, a comment between two tokens
-   * is a blank, and what a comment holds is not read. It is not read for
-   * which branch the compiler takes: an ask in a branch it skips counts.
+   * asked: lines joined by a backslash are one, a comment is a blank, and a
+   * token is read whole (`CTokenSource`), so no name is read inside a longer
+   * one, a literal or a comment. It is not read for which branch the compiler
+   * takes: an ask in a branch it skips counts.
    */
   static of(text: string): readonly IAskedHeader[] | null {
     const joined = text.replaceAll(SPLICE, "");
     if (!joined.includes(OPERATOR)) return [];
+    const code = joined.replaceAll(
+      WRITTEN,
+      (token: string, _tag?: string, comment?: string) =>
+        comment === undefined ? token : " ",
+    );
     const asked: IAskedHeader[] = [];
     let from = 0;
     for (;;) {
-      PIECE.lastIndex = from;
-      const piece = PIECE.exec(joined);
-      if (piece === null) return asked;
-      from = PIECE.lastIndex;
-      const [, comment, string] = piece;
-      if (string?.includes(OPERATOR)) return null;
-      if (comment !== undefined || string !== undefined) continue;
-      if (ABOUT_THE_OPERATOR.test(AskedHeaders.lineUpTo(joined, piece.index))) {
+      TOKEN.lastIndex = from;
+      const token = TOKEN.exec(code);
+      if (token === null) return asked;
+      from = TOKEN.lastIndex;
+      const name = token[2];
+      if (name === undefined && token[0].includes(OPERATOR)) return null;
+      if (name === undefined || !OPERATORS.has(name)) continue;
+      if (ABOUT_THE_OPERATOR.test(AskedHeaders.lineUpTo(code, token.index))) {
         continue;
       }
       NAMED.lastIndex = from;
-      const named = NAMED.exec(joined);
+      const named = NAMED.exec(code);
       if (named === null) return null;
       asked.push({
         name: named[1] ?? named[2],
@@ -86,27 +111,39 @@ class AskedHeaders {
     }
   }
 
-  /** The line `index` is on, up to it */
-  private static lineUpTo(text: string, index: number): string {
-    return text.slice(text.lastIndexOf("\n", index - 1) + 1, index);
+  /**
+   * True when one of a command's arguments names the operator: a macro it
+   * defines asks, and no file's text holds the ask, so what the command asks
+   * about is not known
+   */
+  static inArguments(args: readonly string[]): boolean {
+    return args.some((argument) => argument.includes(OPERATOR));
   }
 
   /**
-   * Every place where a header that `file` asks about would be found: its
-   * name under each directory of `search`, and beside `file` when it is asked
-   * for in quotes. Whether each exists is what the asks answered with,
-   * whichever of them the compiler looked in.
+   * Every place where a header among `asked` would be found: its name under
+   * each directory of `search`, and, when it is asked for in quotes, in each
+   * directory of `beside`, the directories of the files the run read. A
+   * quoted ask looks beside the file the compiler is reading when it answers
+   * the ask, and for an ask a macro holds that is whichever file uses the
+   * macro. Whether each exists is what the asks answered with, whichever of
+   * them the compiler looked in.
    */
   static places(
-    file: string,
     asked: readonly IAskedHeader[],
+    beside: readonly string[],
     search: readonly string[],
   ): string[] {
     return asked.flatMap(({ name, quoted }) =>
-      (quoted ? [dirname(file), ...search] : search).map((directory) =>
+      (quoted ? [...beside, ...search] : search).map((directory) =>
         resolve(directory, name),
       ),
     );
+  }
+
+  /** The line `index` is on, up to it */
+  private static lineUpTo(text: string, index: number): string {
+    return text.slice(text.lastIndexOf("\n", index - 1) + 1, index);
   }
 }
 

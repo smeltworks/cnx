@@ -358,8 +358,8 @@ class Preprocessor implements IHeaderPreprocessor {
 
   /**
    * What keeps `unit`'s `run` true; null when it cannot be kept: a file it
-   * read cannot be stat'd, or asks about a header that is not known
-   * (`AskedHeaders`).
+   * read cannot be stat'd, or it asks about a header that is not known, in
+   * one of those files or in an argument of its command (`AskedHeaders`).
    *
    * Besides the files it read: a directory the command names that does not
    * exist is searched once it does, so its coming to exist ends the run's
@@ -373,6 +373,7 @@ class Preprocessor implements IHeaderPreprocessor {
     readonly deps: [string, number][];
     readonly absent: readonly string[];
   } | null {
+    if (AskedHeaders.inArguments(unit.args)) return null;
     const reads = LineMarkers.readsOf(run.stdout, unit.directory);
     const files = new Set([resolve(unit.directory, unit.file), ...reads.files]);
     const read = this.modifiedTimes([...files]);
@@ -410,14 +411,14 @@ class Preprocessor implements IHeaderPreprocessor {
     files: readonly (readonly [string, number])[],
     search: readonly string[],
   ): { readonly there: string[]; readonly missing: string[] } | null {
-    const places = new Set<string>();
+    const every: IAskedHeader[] = [];
     for (const [file, mtimeMs] of files) {
       const asked = this.askedBy(file, mtimeMs);
       if (asked === null) return null;
-      for (const place of AskedHeaders.places(file, asked, search)) {
-        places.add(place);
-      }
+      every.push(...asked);
     }
+    const beside = [...new Set(files.map(([file]) => dirname(file)))];
+    const places = new Set(AskedHeaders.places(every, beside, search));
     const there: string[] = [];
     const missing: string[] = [];
     for (const place of places) {

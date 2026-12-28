@@ -129,6 +129,43 @@ describe("AskedHeaders.of", () => {
     expect(AskedHeaders.of(text)).toEqual([{ name: "a.h", quoted: false }]);
   });
 
+  // Devin, #2884: the name `optional_header_defined` is one token, and no `defined`
+  it("names the header asked about in a macro whose name ends as `defined` does", () => {
+    const text =
+      '#define optional_header_defined __has_include("opt.h")\n#define not_ifdef __has_include(<b.h>)\n';
+
+    expect(AskedHeaders.of(text)).toEqual([
+      { name: "opt.h", quoted: true },
+      { name: "b.h", quoted: false },
+    ]);
+  });
+
+  // Devin, #2884: what a raw string holds is no code, its newlines included
+  it("does not take what a raw string holds for the beginning of a comment", () => {
+    const text =
+      'const char *open = R"tag(\n/* never closed\n)tag";\n#if __has_include("opt.h")\n#endif\n/* a comment */\n';
+
+    expect(AskedHeaders.of(text)).toEqual([{ name: "opt.h", quoted: true }]);
+  });
+
+  // Devin, #2884: the quote in `'"'` begins no string
+  it("does not take the quote in a character constant for the beginning of a string", () => {
+    const text =
+      'char quote = \'"\'; const char *open = "/*";\n#if __has_include(<a.h>)\n#endif\n/* a comment */\n';
+
+    expect(AskedHeaders.of(text)).toEqual([{ name: "a.h", quoted: false }]);
+  });
+
+  it("does not take the mark that parts a number's digits for the beginning of a character constant", () => {
+    const text = "#if 1'000 > 5 && __has_include(<a.h>) && 2'000 > 5\n";
+
+    expect(AskedHeaders.of(text)).toEqual([{ name: "a.h", quoted: false }]);
+  });
+
+  it("does not know what the operator's name in a number is for", () => {
+    expect(AskedHeaders.of("#if 1__has_include\n")).toBeNull();
+  });
+
   it("does not know what a macro for the operator asks about", () => {
     expect(
       AskedHeaders.of("#define HAS __has_include\n#if HAS(<a.h>)\n"),
@@ -153,41 +190,60 @@ describe("AskedHeaders.of", () => {
   });
 });
 
+describe("AskedHeaders.inArguments", () => {
+  it("is true for a command that defines a macro which asks", () => {
+    expect(
+      AskedHeaders.inArguments([
+        "-I",
+        "inc",
+        "-DHAS_OPT=__has_include(<opt.h>)",
+      ]),
+    ).toBe(true);
+  });
+
+  it("is false for a command that names the operator nowhere", () => {
+    expect(
+      AskedHeaders.inArguments(["-I", "inc", "-DHAS_OPT=1", "main.c"]),
+    ).toBe(false);
+  });
+});
+
 describe("AskedHeaders.places", () => {
-  it("looks for a header asked about in brackets under each searched directory", () => {
+  it("looks for a header asked about in brackets under each searched directory, and beside no file", () => {
     expect(
       AskedHeaders.places(
-        "/src/a.h",
         [{ name: "sdk/opt.h", quoted: false }],
+        ["/src"],
         ["/one", "/two"],
       ),
     ).toEqual(["/one/sdk/opt.h", "/two/sdk/opt.h"]);
   });
 
-  it("looks beside the asking file first for one asked about in quotes", () => {
+  // A macro that holds the ask is answered beside whichever file uses it
+  it("looks beside every file the run read first for one asked about in quotes", () => {
     expect(
       AskedHeaders.places(
-        "/src/a.h",
         [{ name: "opt.h", quoted: true }],
+        ["/src", "/src/inc"],
         ["/one"],
       ),
-    ).toEqual(["/src/opt.h", "/one/opt.h"]);
+    ).toEqual(["/src/opt.h", "/src/inc/opt.h", "/one/opt.h"]);
   });
 
-  it("looks for each header a file asks about", () => {
+  it("looks for each header asked about", () => {
     expect(
       AskedHeaders.places(
-        "/src/a.h",
         [
           { name: "first.h", quoted: false },
           { name: "second.h", quoted: false },
         ],
+        [],
         ["/one"],
       ),
     ).toEqual(["/one/first.h", "/one/second.h"]);
   });
 
-  it("names no place for a file that asks about nothing", () => {
-    expect(AskedHeaders.places("/src/a.h", [], ["/one"])).toEqual([]);
+  it("names no place where nothing is asked about", () => {
+    expect(AskedHeaders.places([], ["/src"], ["/one"])).toEqual([]);
   });
 });

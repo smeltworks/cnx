@@ -677,6 +677,43 @@ describe.skipIf(!available)(
       expect(text(same.read)).toContain("int with_opt;");
     });
 
+    // Review of #2884: a quoted ask is answered beside the file that uses the macro
+    it("starts one once a header a macro asks about is added beside the file that uses the macro", async () => {
+      writeFileSync(
+        join(dir, "inc", "where.h"),
+        '#define HAS_OPT __has_include("opt.h")\n',
+      );
+      writeFileSync(
+        join(dir, "main.c"),
+        '#include "where.h"\n#if HAS_OPT\nint with_opt;\n#else\nint without;\n#endif\n',
+      );
+      const first = await reading("one");
+      writeFileSync(join(dir, "opt.h"), "\n");
+
+      const other = await reading("two");
+
+      expect(text(first.read)).toContain("int without;");
+      expect(other.started).toBeGreaterThan(0);
+      expect(text(other.read)).toContain("int with_opt;");
+    });
+
+    // Review of #2884: no file's text holds this ask
+    it("keeps no run of a command that defines a macro which asks", async () => {
+      writeFileSync(
+        join(dir, "main.c"),
+        "#if HAS_OPT\nint with_opt;\n#else\nint without;\n#endif\n",
+      );
+      const flags = ["-DHAS_OPT=__has_include(<opt.h>)"];
+      const first = await reading("one", "main.c", flags);
+      writeFileSync(join(dir, "inc", "opt.h"), "\n");
+
+      const same = await reading("one", "main.c", flags);
+
+      expect(text(first.read)).toContain("int without;");
+      expect(same.started).toBeGreaterThan(0);
+      expect(text(same.read)).toContain("int with_opt;");
+    });
+
     it("keeps the run of a file that asks about a header", async () => {
       writeFileSync(join(dir, "inc", "where.h"), ASKING);
       await reading("one");
