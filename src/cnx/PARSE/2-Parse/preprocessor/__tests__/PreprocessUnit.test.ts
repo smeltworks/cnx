@@ -445,6 +445,27 @@ describe.skipIf(!available)(
       expect(text(next.read)).toContain("int early;");
     });
 
+    // GCC looks for a header a command forces in where the run ran, before
+    // the search list, and enters it from the command line and from no file
+    it.each(["-include", "-imacros"])(
+      "starts one once a header %s forces in is added where the run ran",
+      async (option) => {
+        writeFileSync(join(dir, "inc", "forced.h"), "#define FORCED found\n");
+        writeFileSync(join(dir, "forced.c"), "int FORCED;\n");
+        const flags = [option, "forced.h"];
+        await reading("one", "forced.c", flags);
+        const kept = await reading("two", "forced.c", flags);
+        writeFileSync(join(dir, "forced.h"), "#define FORCED local\n");
+
+        const next = await reading("three", "forced.c", flags);
+
+        expect(kept.started).toBe(0);
+        expect(text(kept.read)).toContain("int found;");
+        expect(next.started).toBeGreaterThan(0);
+        expect(text(next.read)).toContain("int local;");
+      },
+    );
+
     it("starts one for other arguments", async () => {
       await reading("one");
 

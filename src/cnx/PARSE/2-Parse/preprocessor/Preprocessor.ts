@@ -408,6 +408,11 @@ class Preprocessor implements IHeaderPreprocessor {
     const search = [...list.quoted, ...list.angled].map((directory) =>
       resolve(unit.directory, directory),
     );
+    // A header the command forces in is looked for where the run ran, before
+    // the search list, whichever way the command spells `-include`. The one
+    // the compiler reads before all is not, and counts too: one path more.
+    const first = Preprocessor.besideIncluders(reads.includerOf);
+    for (const file of reads.forced) first.set(file, resolve(unit.directory));
     const asked = this.askedPlaces(read, search);
     if (asked === null) return null;
     // One that is asked about and then included is among the files read
@@ -418,7 +423,7 @@ class Preprocessor implements IHeaderPreprocessor {
     return {
       deps: [...read, ...there],
       absent: [
-        ...this.shadowing(reads.files, search, reads.includerOf),
+        ...this.shadowing(reads.files, search, first),
         ...list.nonexistent.map((directory) =>
           resolve(unit.directory, directory),
         ),
@@ -651,8 +656,10 @@ class Preprocessor implements IHeaderPreprocessor {
           ...this.shadowing(
             read,
             search,
-            LineMarkers.readsOf(outcome.stdout, this.cwdFor(run.text) ?? ".")
-              .includerOf,
+            Preprocessor.besideIncluders(
+              LineMarkers.readsOf(outcome.stdout, this.cwdFor(run.text) ?? ".")
+                .includerOf,
+            ),
           ),
           ...this.wouldBeFound(names, read, search),
         ],
@@ -1013,26 +1020,38 @@ class Preprocessor implements IHeaderPreprocessor {
   }
 
   /**
+   * The directory each file a file included was looked for in before the
+   * search list: a quoted include looks beside its includer first
+   */
+  private static besideIncluders(
+    includerOf: ReadonlyMap<string, string>,
+  ): Map<string, string> {
+    return new Map(
+      [...includerOf].map(([file, includer]) => [file, dirname(includer)]),
+    );
+  }
+
+  /**
    * #1844: where a file added would be found ahead of one the run read -- the
    * same name in an earlier directory of its search path -- that does not
    * exist now. A file under several search directories (one inside another)
    * may have been found through any of them, so each counts; a candidate that
-   * exists now was not ahead of it.
+   * exists now was not ahead of it. `firstIn` is the directory each file was
+   * looked for in before them all.
    */
   private shadowing(
     read: readonly string[],
     search: readonly string[],
-    includerOf: ReadonlyMap<string, string> = new Map(),
+    firstIn: ReadonlyMap<string, string> = new Map(),
   ): string[] {
     const absent = new Set<string>();
     for (const file of read) {
-      const includer = includerOf.get(file);
+      const first = firstIn.get(file);
       search.forEach((found, k) => {
         if (!file.startsWith(found.endsWith(sep) ? found : found + sep)) return;
         const name = relative(found, file);
-        // A quoted include looks in its includer's directory before them all
         const ahead = [
-          ...(includer === undefined ? [] : [dirname(includer)]),
+          ...(first === undefined ? [] : [first]),
           ...search.slice(0, k),
         ];
         for (const dir of ahead) {
