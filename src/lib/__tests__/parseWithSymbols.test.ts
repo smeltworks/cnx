@@ -660,7 +660,7 @@ u32 doubled(u32 level) {
       line: 6,
       column: 16,
       parentId: "doubled",
-      id: "doubled.level",
+      id: "doubled.level@6:16",
       fullName: "level",
     });
     expect(local).toMatchObject({
@@ -670,7 +670,7 @@ u32 doubled(u32 level) {
       line: 7,
       column: 6,
       parentId: "doubled",
-      id: "doubled.result",
+      id: "doubled.result@7:6",
       fullName: "result",
     });
   });
@@ -726,6 +726,33 @@ u32 doubled(u32 level) {
     ).toMatchObject({ line: 1, fullName: "level" });
   });
 
+  it("reports settled array dimensions for array parameters and locals", () => {
+    const source = `#pragma target host
+const u8 SIZE <- 8;
+u32 sum(mut u8[8] arr) {
+  mut u8[SIZE] buffer;
+  return 0;
+}
+`;
+    const result = parseWithSymbols(source);
+
+    expect(result.success).toBe(true);
+    const parameter = result.symbols.find(
+      (symbol) => symbol.kind === "parameter" && symbol.name === "arr",
+    );
+    const local = result.symbols.find(
+      (symbol) => symbol.kind === "local" && symbol.name === "buffer",
+    );
+    expect(parameter).toMatchObject({
+      type: "u8",
+      arrayDimensions: [8],
+    });
+    expect(local).toMatchObject({
+      type: "u8",
+      arrayDimensions: [8],
+    });
+  });
+
   it("keeps sibling blocks disjoint and does not bind a declaration inside its own initializer", () => {
     const source = `u32 outer <- 0;
 void f() {
@@ -739,6 +766,8 @@ void f() {
       (symbol) => symbol.kind === "local" && symbol.name === "x",
     );
     expect(locals.map((symbol) => symbol.line)).toEqual([3, 4]);
+    expect(locals.map((symbol) => symbol.id)).toEqual(["f.x@3:8", "f.x@4:8"]);
+    expect(new Set(locals.map((symbol) => symbol.id)).size).toBe(2);
     expect(
       localAt(result.symbols, "x", positionOf(source, "x;", 1)),
     ).toMatchObject({ line: 3 });

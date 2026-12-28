@@ -72,7 +72,10 @@ function convertLocalsToISymbolInfo(
           fullName,
           kind: declaration.kind === "parameter" ? "parameter" : "local",
           type: TypeResolver.getTypeName(declaration.type),
-          id: `${functionId}.${declaration.name}`,
+          ...(declaration.arrayDimensions.length > 0
+            ? { arrayDimensions: declaration.arrayDimensions }
+            : {}),
+          id: `${functionId}.${declaration.name}@${declaration.span.line}:${declaration.span.column}`,
           parentId: functionId,
           line: declaration.span.line,
           column: declaration.span.column,

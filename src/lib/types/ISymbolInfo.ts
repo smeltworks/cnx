@@ -13,7 +13,11 @@ interface ISymbolInfo {
   fullName: string;
   /** Kind of symbol */
   kind: TSymbolKind;
-  /** Dot-path identifier matching cnx syntax (e.g., "LED.toggle", "Color.Red") */
+  /**
+   * Dot-path identifier matching cnx syntax (e.g., "LED.toggle", "Color.Red").
+   * A parameter or local appends its declaration position as `@line:column`
+   * (e.g., "doubled.level@6:16"), so sibling blocks may declare the same name.
+   */
   id: string;
   /**
    * Parent's dot-path identifier (e.g., "LED" for "LED.toggle"), absent for
@@ -22,6 +26,11 @@ interface ISymbolInfo {
   parentId?: string;
   /** Type of the symbol (e.g., "void", "u32") */
   type?: string;
+  /**
+   * Settled array dimensions of an array parameter or local, leading first;
+   * absent for a scalar. A dimension is a number once folded, or its text.
+   */
+  arrayDimensions?: ReadonlyArray<number | string>;
   /** Parent namespace/class/register name */
   parent?: string;
   /** Function signature (e.g., "void toggle()") */
