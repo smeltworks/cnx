@@ -534,14 +534,15 @@ describe.skipIf(!available)(
 
       const cold = await run();
       const warm = await run();
-      // The warm run is the cache's: it made no directory of its own
+      // The cold run made two, for its list and for its empty files. The
+      // warm run is the cache's: it made no directory of its own
       const madeBeforeAdding = made.mock.calls.length;
       header("include/inner.h", "int inner_value(void);\n");
       const added = await run();
 
       expect(cold.content).not.toContain("inner_value");
       expect(warm.content).toBe(cold.content);
-      expect(madeBeforeAdding).toBe(1);
+      expect(madeBeforeAdding).toBe(2);
       expect(added.content).toContain("int inner_value(void);");
     });
   },

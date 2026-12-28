@@ -29,12 +29,13 @@ function testPreprocessor(
   toolchain: IToolchain | null = TestToolchain.find("gcc", fs).toolchain,
   cache: PreprocessCache<IPreprocessCacheEntry> | null = null,
   unitCache: PreprocessCache<IUnitCacheEntry> | null = null,
+  headerFreeDirectory: string = Installation.headerFreeDirectory(fs),
 ): Preprocessor {
   return new Preprocessor(fs, toolchain && answering(toolchain), {
-    headerFreeDirectory: Installation.headerFreeDirectory(fs),
+    headerFreeDirectory,
     cache,
     unitCache,
-    writer: Write.standInWriter(fs),
+    writer: Write.compilerRunWriter(fs),
   });
 }
 

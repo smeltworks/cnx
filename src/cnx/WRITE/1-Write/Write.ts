@@ -2,7 +2,7 @@ import { dirname } from "node:path";
 
 import IFileSystem from "../../types/IFileSystem";
 import type ICacheWriter from "../../PARSE/2-Parse/preprocessor/types/ICacheWriter";
-import type IStandInWriter from "../../PARSE/2-Parse/preprocessor/types/IStandInWriter";
+import type ICompilerRunWriter from "../../PARSE/2-Parse/preprocessor/types/ICompilerRunWriter";
 import type IRenderedOutput from "../../TRANSPILE/3-Render/types/IRenderedOutput";
 
 /**
@@ -10,8 +10,9 @@ import type IRenderedOutput from "../../TRANSPILE/3-Render/types/IRenderedOutput
  * #1451 box 1).
  *
  * Every file written, directory created, file deleted and file moved goes
- * through here -- the compiler run's empty files for a header's missing
- * includes too (`standInWriter`) -- and through the port the host injected. Reads go through the
+ * through here -- the compiler run's own files too, its dependency list and
+ * the empty files for a header's missing includes (`compilerRunWriter`) -- and
+ * through the port the host injected. Reads go through the
  * port directly, since reading changes nothing. A path is decided before it
  * arrives: naming an output never creates its directory, and writing it does.
  * `write-confined-to-3-1.test.ts` holds that no other module calls the port's
@@ -57,8 +58,8 @@ class Write {
     fs.removeDirectory(path);
   }
 
-  /** How the compiler run in 1.2 writes the empty files it reads (#2602) */
-  static standInWriter(fs: IFileSystem): IStandInWriter {
+  /** How the compiler run in 1.2 makes the files of its own (#2602) */
+  static compilerRunWriter(fs: IFileSystem): ICompilerRunWriter {
     return {
       temporaryDirectory: (prefix) => Write.temporaryDirectory(fs, prefix),
       directory: (path) => Write.directory(fs, path),
