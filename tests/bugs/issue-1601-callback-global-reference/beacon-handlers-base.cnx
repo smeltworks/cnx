@@ -1,0 +1,13 @@
+// Two includes away from the fixture that wires its function (#1601).
+#include "beacon_api.h"
+
+mut u16 global_includedBeaconSeen <- 0;
+
+void onBeaconTwoAway(mut BeaconFrame frame) {
+    global_includedBeaconSeen <- frame.value;
+}
+
+// Never a callback, and called through `global.` from the fixture
+void countBeaconTwoAway(BeaconFrame frame) {
+    global_includedBeaconSeen <- frame.value;
+}

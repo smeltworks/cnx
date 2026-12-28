@@ -1,5 +1,5 @@
-import type TValueBinding from "../../../types/TValueBinding";
-import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
+import type TValueBinding from "./TValueBinding";
+import type TPostfixOpSyntax from "./syntax/TPostfixOpSyntax";
 
 /** The declaration a written spelling reaches, and what follows it */
 interface IWrittenBinding {

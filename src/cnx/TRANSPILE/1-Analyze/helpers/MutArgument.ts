@@ -11,7 +11,7 @@
 import ExpressionShape from "../../../utils/ExpressionShape";
 import OperandTyper from "../../../utils/OperandTyper";
 import NamedConstant from "./NamedConstant";
-import WrittenBinding from "./WrittenBinding";
+import WrittenBinding from "../../../utils/WrittenBinding";
 import type ITypingContext from "../../../types/ITypingContext";
 import type TExpression from "../../../types/syntax/TExpression";
 

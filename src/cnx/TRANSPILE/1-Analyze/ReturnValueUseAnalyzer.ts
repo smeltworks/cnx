@@ -35,7 +35,7 @@ import TypeResolver from "../../utils/TypeResolver";
 import TypedefChain from "../../utils/TypedefChain";
 import StatementNodes from "../../utils/StatementNodes";
 import StdlibFunctions from "./StdlibFunctions";
-import WrittenBinding from "./helpers/WrittenBinding";
+import WrittenBinding from "../../utils/WrittenBinding";
 import type ICCallee from "./types/ICCallee";
 import IReturnValueUseError from "./types/IReturnValueUseError";
 import type IAnalysisContext from "./types/IAnalysisContext";
