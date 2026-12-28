@@ -715,6 +715,34 @@ describe.skipIf(!available)(
       expect(text(other.read)).toContain("int with_opt;");
     });
 
+    // The file that uses the macro is neither the one the command compiles
+    // nor the one that defines it
+    it("starts one once a header a macro asks about is added beside a header that uses the macro", async () => {
+      mkdirSync(join(dir, "apart"));
+      writeFileSync(
+        join(dir, "inc", "where.h"),
+        '#define HAS_OPT __has_include("opt.h")\n',
+      );
+      writeFileSync(
+        join(dir, "apart", "user.h"),
+        "#if HAS_OPT\nint with_opt;\n#else\nint without;\n#endif\n",
+      );
+      writeFileSync(
+        join(dir, "main.c"),
+        '#include "where.h"\n#include "apart/user.h"\n',
+      );
+      const first = await reading("one");
+      const same = await reading("two");
+      writeFileSync(join(dir, "apart", "opt.h"), "\n");
+
+      const other = await reading("three");
+
+      expect(text(first.read)).toContain("int without;");
+      expect(same.started).toBe(0);
+      expect(other.started).toBeGreaterThan(0);
+      expect(text(other.read)).toContain("int with_opt;");
+    });
+
     // Review of #2884: no file's text holds this ask
     it("keeps no run of a command that defines a macro which asks", async () => {
       writeFileSync(
@@ -859,6 +887,21 @@ describe.skipIf(!available)(
       expect(failed.started).toBe(1);
       expect(next.started).toBeGreaterThan(0);
       expect(text(next.read)).toContain("int found;");
+    });
+
+    it("says why a run that is to be kept failed", async () => {
+      writeFileSync(join(dir, "main.c"), "#error stop\n");
+      const runs = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
+
+      const read = await testPreprocessor(fs, undefined, runs).readUnit(
+        unitOf("main.c"),
+        printed,
+      );
+
+      expect(read).toEqual({
+        kind: "unread",
+        why: "its compiler fails on it: #error stop",
+      });
     });
 
     // The header is saved once the first start has read it. Its mtime is the

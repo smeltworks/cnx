@@ -178,6 +178,58 @@ describe("AskedHeaders.of", () => {
     ).toBeNull();
   });
 
+  it("does not know what a whole ask in a string is for", () => {
+    expect(
+      AskedHeaders.of('const char *words = "__has_include(<a.h>)";\n'),
+    ).toBeNull();
+  });
+
+  it("takes a header's name whole, though it holds the operator's name", () => {
+    expect(AskedHeaders.of('#if __has_include("my__has_include.h")\n')).toEqual(
+      [{ name: "my__has_include.h", quoted: true }],
+    );
+  });
+
+  it("takes a comment between two words for a blank, and not for nothing", () => {
+    expect(AskedHeaders.of('#if/* why */__has_include("a.h")\n')).toEqual([
+      { name: "a.h", quoted: true },
+    ]);
+  });
+
+  it("finds the comment after a number whose digits are parted, though the comment holds the mark", () => {
+    const text = "int big = 1'000; /* it's how __has_include( reads */\n";
+
+    expect(AskedHeaders.of(text)).toEqual([]);
+  });
+
+  it("reads a character constant whole, though a quote in it would begin a string", () => {
+    const text =
+      "char a = '\"'; int b = __has_include(<a.h>); char c = '\"';\n";
+
+    expect(AskedHeaders.of(text)).toEqual([{ name: "a.h", quoted: false }]);
+  });
+
+  it("reads a raw string whole, though a quote in it would end a plain one", () => {
+    const text =
+      'const char *raw = R"x(")x"; int b = __has_include(<a.h>); const char *plain = "tail";\n';
+
+    expect(AskedHeaders.of(text)).toEqual([{ name: "a.h", quoted: false }]);
+  });
+
+  // `FOOR` is one name, so the string after it is a plain one that ends at
+  // its second quote, and the comment after that is a comment
+  it("begins no raw string at the last letter of a name", () => {
+    const text = '#define FOOR\nFOOR"(" /* )" */ __has_include("a.h")\n';
+
+    expect(AskedHeaders.of(text)).toEqual([{ name: "a.h", quoted: true }]);
+  });
+
+  it("takes a header included in brackets whole, though its name holds what begins a comment", () => {
+    const text = '#include <sys/*.h>\n#if __has_include("a.h") /* x */\n';
+
+    expect(AskedHeaders.of(text)).toEqual([{ name: "a.h", quoted: true }]);
+  });
+
   it("reads a comment that never ends as what it holds", () => {
     expect(AskedHeaders.of("/* __has_include(BOARD_HEADER)\n")).toBeNull();
   });
