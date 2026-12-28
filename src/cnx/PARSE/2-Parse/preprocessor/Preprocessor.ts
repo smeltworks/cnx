@@ -28,7 +28,7 @@ import CompilerProcess from "./CompilerProcess";
 import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
 import type ICompilerCandidate from "../../../types/ICompilerCandidate";
 import type IIncludeListing from "./types/IIncludeListing";
-import type IStandInWriter from "./types/IStandInWriter";
+import type ICompilerRunWriter from "./types/ICompilerRunWriter";
 import CaughtError from "../../../utils/CaughtError";
 import MissingHeaderStandIns from "./MissingHeaderStandIns";
 import SearchList from "./SearchList";
@@ -124,7 +124,7 @@ class Preprocessor implements IHeaderPreprocessor {
   private readonly cache: PreprocessCache<IPreprocessCacheEntry> | null;
   /** ADR-015: what each file the build compiles calls, so a warm run starts none */
   private readonly unitCache: PreprocessCache<IUnitCacheEntry> | null;
-  private readonly writer: IStandInWriter;
+  private readonly writer: ICompilerRunWriter;
   /**
    * The mtime each file had when a run of this preprocessor last listed it. A
    * file a later run lists with that mtime did not change while the run read it.
@@ -147,8 +147,8 @@ class Preprocessor implements IHeaderPreprocessor {
       readonly headerFreeDirectory: string;
       readonly cache: PreprocessCache<IPreprocessCacheEntry> | null;
       readonly unitCache?: PreprocessCache<IUnitCacheEntry> | null;
-      /** How an include a header makes that is found nowhere is read empty */
-      readonly writer: IStandInWriter;
+      /** How a run makes the files of its own: its list, and its empty files */
+      readonly writer: ICompilerRunWriter;
       /**
        * Each compiler the bare name was found as, when none was chosen. The
        * call asks each for its version, so only a report of them makes it.

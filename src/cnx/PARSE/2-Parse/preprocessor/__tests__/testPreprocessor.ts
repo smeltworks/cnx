@@ -35,7 +35,7 @@ function testPreprocessor(
     headerFreeDirectory,
     cache,
     unitCache,
-    writer: Write.standInWriter(fs),
+    writer: Write.compilerRunWriter(fs),
   });
 }
 
