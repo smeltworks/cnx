@@ -190,11 +190,21 @@ class CallbackCompatibility {
     );
   }
 
+  /**
+   * `type` when it is a pointer to a function, by the reading `wiring` takes
+   * the parameters from (`CPointerParameter.functionPointedTo`), so a type is
+   * a callback's exactly where its parameters can be read. It follows a
+   * typedef of a function pointer, a pointer to a typedef of a function type
+   * (`typedef void log_fn(char *);` taken as `log_fn *`), a typedef of that
+   * pointer, and a pointer written with no typedef (#1601).
+   */
   private static functionPointerTypedef(
-    typeName: string,
+    type: string,
     symbolTable: IResolvedSymbols,
   ): string | null {
-    return symbolTable.isCFunctionPointerTypedef(typeName) ? typeName : null;
+    return CPointerParameter.functionPointedTo(type, symbolTable) === null
+      ? null
+      : type;
   }
 }
 

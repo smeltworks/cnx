@@ -476,6 +476,62 @@ describe("CallbackCompatibility", () => {
     expect(wiredFrom("global.widget_set_flush_cb(0, on_flush);")).toBe(true);
   });
 
+  it("recognizes a function passed for a pointer to a typedef of a function type, and for none of a plain type (#1601)", () => {
+    // `typedef void log_fn(uint32_t);` names a function TYPE, and
+    // `register_fn(log_fn *handler, plain_t *count)` takes a pointer to it.
+    // Recognition asked for the name of a function-pointer typedef, which
+    // `log_fn*` is not, while the wiring beside it could read the type.
+    const symbolTable = new SymbolTable();
+    symbolTable.addCSymbol({
+      name: "log_fn",
+      kind: "type",
+      sourceLanguage: ESourceLanguage.C,
+      sourceFile: "callback_types.h",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      type: "void (uint32_t)",
+      isFunctionType: true,
+    });
+    addCTypedef(symbolTable, "plain_t", "uint32_t");
+    symbolTable.addCSymbol({
+      name: "register_fn",
+      kind: "function",
+      sourceLanguage: ESourceLanguage.C,
+      sourceFile: "callback_types.h",
+      span: TestSourceSpan.at(2),
+      visibility: "public",
+      type: "void",
+      parameters: [
+        { name: "handler", type: "log_fn*", isConst: false, isArray: false },
+        { name: "count", type: "plain_t*", isConst: false, isArray: false },
+      ],
+      parameterList: "log_fn *handler, plain_t *count",
+    });
+
+    const callbacks = callbacksIn(
+      [
+        `
+        void on_log(u32 level) {
+          u32 x <- level;
+        }
+        void on_count(u32 level) {
+          u32 x <- level;
+        }
+        void main() {
+          register_fn(on_log, on_count);
+        }
+      `,
+      ],
+      symbolTable,
+    );
+
+    expect(callbacks.get("on_log")?.name).toBe("log_fn*");
+    expect(callbacks.get("on_log")?.takes.map((taking) => taking?.by)).toEqual([
+      "value",
+    ]);
+    expect(callbacks.has("on_count")).toBe(false);
+  });
+
   it("lets a later use of a function win the typedef an earlier one recorded", () => {
     const symbolTable = pointCallbackTable();
     addCTypedef(symbolTable, "OtherCallback", "void (*)(uint32_t)");

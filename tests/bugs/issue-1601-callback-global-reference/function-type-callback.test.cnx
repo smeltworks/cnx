@@ -1,0 +1,81 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// #1601: a C header may name a function TYPE, as in
+// `typedef void BeaconFunction(BeaconFrame *);`, and take a pointer to it. A
+// function passed for that pointer was not seen as a callback, so it kept the
+// ordinary parameter rules and no longer matched what the header calls.
+#include "beacon_function_api.h"
+
+mut u16 global_functionTypeSeen <- 0;
+mut u8 global_functionTypeLetter <- 0;
+
+// Passed for a pointer to the function type
+void onFunctionPointer(mut BeaconFrame frame) {
+    global_functionTypeSeen <- frame.value;
+}
+
+// Passed for a pointer to another name of the function type
+void onFunctionAlias(mut BeaconFrame frame) {
+    global_functionTypeSeen <- frame.value;
+}
+
+// The function type takes its struct by value
+void onFunctionByValue(BeaconFrame frame) {
+    global_functionTypeSeen <- frame.value;
+}
+
+// The function type takes a C string it may write
+void onFunctionText(mut string<32> text) {
+    global_functionTypeLetter <- (u8)text[0];
+}
+
+// Named through `global.`
+void onFunctionGlobal(mut BeaconFrame frame) {
+    global_functionTypeSeen <- frame.value;
+}
+
+// Stays an ordinary function: it is passed nowhere
+void countFunctionFrame(BeaconFrame frame) {
+    global_functionTypeSeen <- frame.value;
+}
+
+u32 runFunctionTypeCallback() {
+    global_functionTypeSeen <- 0;
+    beacon_listen_function(onFunctionPointer);
+    if (global_functionTypeSeen != 5) {
+        return 1;
+    }
+
+    global_functionTypeSeen <- 0;
+    beacon_listen_function_alias(onFunctionAlias);
+    if (global_functionTypeSeen != 6) {
+        return 2;
+    }
+
+    global_functionTypeSeen <- 0;
+    beacon_listen_value_function(onFunctionByValue);
+    if (global_functionTypeSeen != 7) {
+        return 3;
+    }
+
+    beacon_say(onFunctionText);
+    if (global_functionTypeLetter != 104) {
+        return 4;
+    }
+
+    global_functionTypeSeen <- 0;
+    beacon_listen_function(global.onFunctionGlobal);
+    if (global_functionTypeSeen != 5) {
+        return 5;
+    }
+
+    BeaconFrame own <- { value: 9 };
+    global_functionTypeSeen <- 0;
+    countFunctionFrame(own);
+    if (global_functionTypeSeen != 9) {
+        return 6;
+    }
+
+    return 0;
+}
