@@ -1,6 +1,7 @@
 // test-execution
 // test-no-warnings
 // test-adr: 029
+// test-adr: 057
 // #1601: a scope's own function hides a C header's function of its name
 // (ADR-057). A function passed to the scope's one was read as passed to the
 // header's, and was held to the header's callback type, which its call never

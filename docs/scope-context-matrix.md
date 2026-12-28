@@ -1347,6 +1347,11 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1562-fn-type-variable-header/fn-type-variable.test.cnx`
 - `bugs/issue-1566-struct-init-all-fields/struct-init-all-fields.test.cnx`
 - `bugs/issue-1568-init-designated-position/init-designated-position.test.cnx`
+- `bugs/issue-1601-callback-global-reference/function-type-callback.test.cnx`
+- `bugs/issue-1601-callback-global-reference/global-callback.test.cnx`
+- `bugs/issue-1601-callback-global-reference/included-callback.test.cnx`
+- `bugs/issue-1601-callback-global-reference/local-hides-function.test.cnx`
+- `bugs/issue-1601-callback-global-reference/scope-sibling-callback.test.cnx`
 - `bugs/issue-1609-wired-parameter-position/wired-position-error.test.cnx`
 - `bugs/issue-2065-function-pointer-field/field-call.test.cnx`
 - `bugs/issue-2065-function-pointer-field/value-rejected.test.cnx`
@@ -2887,9 +2892,9 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | warn      | warn   | warn       | warn        | warn       |
-| top-level function | ok        | ok     | ok         | ok          | warn       |
+| top-level function | ok        | ok     | ok         | ok          | ok         |
 | scope member       | ok        | warn   | warn       | warn        | warn       |
-| scope method       | ok        | warn   | warn       | ok          | warn       |
+| scope method       | ok        | warn   | ok         | ok          | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-057 binds-local

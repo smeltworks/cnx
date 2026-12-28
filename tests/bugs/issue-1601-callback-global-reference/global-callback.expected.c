@@ -8,6 +8,7 @@
 // test-execution
 // test-no-warnings
 // test-adr: 029
+// test-adr: 057
 // #1601: a callback named through `global.` with one name after it
 // (`global.onBeaconArgument`) was not seen as a callback. Its parameters then
 // kept the ordinary rules: a `mut` one that nothing writes was E0899, and a

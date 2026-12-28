@@ -1,6 +1,7 @@
 // test-execution
 // test-no-warnings
 // test-adr: 029
+// test-adr: 057
 // #1601: a callback named through `global.` whose function another file
 // declares, one include away and two. Which function the name is comes from
 // the declarations the naming file can see, so the fixture names each from

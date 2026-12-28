@@ -1,6 +1,7 @@
 // test-execution
 // test-no-warnings
 // test-adr: 029
+// test-adr: 057
 // #1601: a declared type may name a function (ADR-029), and inside a scope it
 // names the scope's own function before a global one (ADR-057). Written with
 // `this.`, the type named no function at all: the function was not seen as a

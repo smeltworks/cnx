@@ -1,5 +1,5 @@
 // test-error
-// test-adr: 029
+// test-adr: 071
 // #1601: inside a scope, a bare type name is the scope's own function before
 // a global of that name (ADR-057). Both were taken as named, so the global
 // was a callback type nothing had made it, and its unwritten `mut` was not

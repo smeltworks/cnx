@@ -8,6 +8,7 @@
 // test-execution
 // test-no-warnings
 // test-adr: 029
+// test-adr: 057
 // #1601: a C header may name a function TYPE, as in
 // `typedef void BeaconFunction(BeaconFrame *);`, and take a pointer to it. A
 // function passed for that pointer was not seen as a callback, so it kept the

@@ -8,6 +8,7 @@
 // test-execution
 // test-no-warnings
 // test-adr: 029
+// test-adr: 057
 // #1601: a bare name inside a scope names the scope's own member before a
 // global of that name (ADR-057). As a callback it was read as the global. The
 // member was then never a callback, and where a global of the name existed,

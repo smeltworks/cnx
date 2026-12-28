@@ -8,6 +8,7 @@
 // test-execution
 // test-no-warnings
 // test-adr: 029
+// test-adr: 057
 // #1601: a local or a parameter hides a function of its name (ADR-057).
 // Passed as a callback, the name was read as the function, and the function
 // was made a callback nothing had made it: its parameters lost the ordinary
