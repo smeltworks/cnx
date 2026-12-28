@@ -132,7 +132,7 @@ describe("AskedHeaders.of", () => {
 
   it("takes the operator's name only as a whole word", () => {
     const text =
-      "#if my__has_include(X) || __has_include_nextish(X) || __has_include2(X)\n";
+      "#if my__has_include(X) || __has_include_next_one(X) || __has_include2(X)\n";
 
     expect(AskedHeaders.of(text)).toEqual([]);
   });
