@@ -12,6 +12,7 @@ import {
   resolve,
   sep,
 } from "node:path";
+import type IAskedHeader from "./types/IAskedHeader";
 import type IAnsweringToolchain from "./types/IAnsweringToolchain";
 import type IToolchain from "./types/IToolchain";
 import IPreprocessResult from "./types/IPreprocessResult";
@@ -147,8 +148,11 @@ class Preprocessor implements IHeaderPreprocessor {
   private readonly writer: ICompilerRunWriter;
   /** What each file's mtime was when a run of this preprocessor listed it */
   private readonly listed = new ListedFileTimes();
-  /** The headers the files of a build file's run ask about */
-  private readonly asked: AskedHeaders;
+  /** By path: the mtime a file had when it was read, and what it asks about (`AskedHeaders.of`) */
+  private readonly asked = new Map<
+    string,
+    readonly [mtimeMs: number, asked: readonly IAskedHeader[] | null]
+  >();
 
   /** Each compiler a bare name was found as, when none was chosen */
   private readonly found: () => readonly ICompilerCandidate[];
@@ -176,7 +180,6 @@ class Preprocessor implements IHeaderPreprocessor {
     },
   ) {
     this.fs = fs;
-    this.asked = new AskedHeaders(fs);
     this.toolchain = toolchain;
     this.headerFreeDirectory = settings.headerFreeDirectory;
     this.cache = settings.cache;
@@ -378,7 +381,7 @@ class Preprocessor implements IHeaderPreprocessor {
     const search = [...list.quoted, ...list.angled].map((directory) =>
       resolve(unit.directory, directory),
     );
-    const asked = this.asked.places(read, search);
+    const asked = this.askedPlaces(read, search);
     if (asked === null) return null;
     // One that is asked about and then included is among the files read
     const there = this.modifiedTimes(
@@ -395,6 +398,52 @@ class Preprocessor implements IHeaderPreprocessor {
         ...asked.missing,
       ],
     };
+  }
+
+  /**
+   * Every place where a header that one of `files` asks about with
+   * `__has_include` would be found over `search` (`AskedHeaders.places`), as
+   * those that are `there` now and those that are `missing`. Null when a file
+   * asks about a header that is not known.
+   */
+  private askedPlaces(
+    files: readonly (readonly [string, number])[],
+    search: readonly string[],
+  ): { readonly there: string[]; readonly missing: string[] } | null {
+    const places = new Set<string>();
+    for (const [file, mtimeMs] of files) {
+      const asked = this.askedBy(file, mtimeMs);
+      if (asked === null) return null;
+      for (const place of AskedHeaders.places(file, asked, search)) {
+        places.add(place);
+      }
+    }
+    const there: string[] = [];
+    const missing: string[] = [];
+    for (const place of places) {
+      (this.fs.exists(place) ? there : missing).push(place);
+    }
+    return { there, missing };
+  }
+
+  /**
+   * What `file` asks about, read once for each mtime it has; null when that
+   * is not known: its text does not say, or cannot be read.
+   */
+  private askedBy(
+    file: string,
+    mtimeMs: number,
+  ): readonly IAskedHeader[] | null {
+    const known = this.asked.get(file);
+    if (known?.[0] === mtimeMs) return known[1];
+    let asked: readonly IAskedHeader[] | null = null;
+    try {
+      asked = AskedHeaders.of(this.fs.readFile(file));
+    } catch {
+      // Not known: as a file that asks about a header it does not name
+    }
+    this.asked.set(file, [mtimeMs, asked]);
+    return asked;
   }
 
   /**

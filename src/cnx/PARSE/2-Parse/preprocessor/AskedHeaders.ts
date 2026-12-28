@@ -1,6 +1,5 @@
 import { dirname, resolve } from "node:path";
 
-import IFileSystem from "../../../types/IFileSystem";
 import type IAskedHeader from "./types/IAskedHeader";
 
 const OPERATOR = "__has_include";
@@ -14,23 +13,16 @@ const ASK = /__has_include(?:_next)?\s*\(\s*(?:<([^>\n]+)>|"([^"\n]+)")?/g;
 const DEFINES_IT = /^[ \t]*#[ \t]*define[ \t]+__has_include.*$/gm;
 
 /**
- * The headers that files ask a compiler about with `__has_include`.
+ * The headers a file asks a compiler about with `__has_include`.
  *
  * What a run prints depends on whether each exists, and the run names none of
  * them: a header that is asked about and not there leaves no line in what the
- * run prints. So what the run read is asked again here, from its text, and a
- * kept run is true only while each place such a header would be found is as
- * it was.
+ * run prints. So what the run read is asked again, from its text, and a kept
+ * run is true only while each place such a header would be found is as it
+ * was. This says what is asked and where; the compiler run, which reads the
+ * files, looks.
  */
 class AskedHeaders {
-  /** By path: the mtime a file had when it was read, and what it asks */
-  private readonly known = new Map<
-    string,
-    readonly [mtimeMs: number, asked: readonly IAskedHeader[] | null]
-  >();
-
-  constructor(private readonly fs: IFileSystem) {}
-
   /**
    * What `text` asks about; null when it asks without naming a header
    * outright, so that what it asks about is not known. The text is read as it
@@ -51,52 +43,21 @@ class AskedHeaders {
   }
 
   /**
-   * Every place where a header that one of `files` asks about would be found:
-   * its name under each directory of `search`, and beside the asking file when
-   * it is asked for in quotes. Whether each exists is what the asks answered
-   * with, whichever of them the compiler looked in; so the places are given
-   * as those that are `there` now and those that are `missing`.
-   *
-   * Null when a file asks about a header that is not known (`of`), or cannot
-   * be read. Each file is read once for each mtime it has.
+   * Every place where a header that `file` asks about would be found: its
+   * name under each directory of `search`, and beside `file` when it is asked
+   * for in quotes. Whether each exists is what the asks answered with,
+   * whichever of them the compiler looked in.
    */
-  places(
-    files: readonly (readonly [string, number])[],
-    search: readonly string[],
-  ): { readonly there: string[]; readonly missing: string[] } | null {
-    const places = new Set<string>();
-    for (const [file, mtimeMs] of files) {
-      const asked = this.askedBy(file, mtimeMs);
-      if (asked === null) return null;
-      for (const { name, quoted } of asked) {
-        const directories = quoted ? [dirname(file), ...search] : search;
-        for (const directory of directories) {
-          places.add(resolve(directory, name));
-        }
-      }
-    }
-    const there: string[] = [];
-    const missing: string[] = [];
-    for (const place of places) {
-      (this.fs.exists(place) ? there : missing).push(place);
-    }
-    return { there, missing };
-  }
-
-  private askedBy(
+  static places(
     file: string,
-    mtimeMs: number,
-  ): readonly IAskedHeader[] | null {
-    const known = this.known.get(file);
-    if (known?.[0] === mtimeMs) return known[1];
-    let asked: readonly IAskedHeader[] | null = null;
-    try {
-      asked = AskedHeaders.of(this.fs.readFile(file));
-    } catch {
-      // Not known: as a file that asks about a header it does not name
-    }
-    this.known.set(file, [mtimeMs, asked]);
-    return asked;
+    asked: readonly IAskedHeader[],
+    search: readonly string[],
+  ): string[] {
+    return asked.flatMap(({ name, quoted }) =>
+      (quoted ? [dirname(file), ...search] : search).map((directory) =>
+        resolve(directory, name),
+      ),
+    );
   }
 }
 

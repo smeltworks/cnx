@@ -692,6 +692,42 @@ describe.skipIf(!available)(
       expect((await reading("two")).started).toBeGreaterThan(0);
     });
 
+    it("reads a file for what it asks once, for the mtime it has", async () => {
+      const preprocessor = testPreprocessor(
+        fs,
+        undefined,
+        new PreprocessCache(dir, fs, PreprocessCache.RUNS),
+        null,
+      );
+      const readFile = vi.spyOn(fs, "readFile");
+      await preprocessor.readUnit(unitOf("main.c"), printed);
+      await preprocessor.readUnit(unitOf("other.c"), printed);
+
+      expect(
+        readFile.mock.calls.filter(
+          ([path]) => path === join(dir, "inc", "where.h"),
+        ),
+      ).toHaveLength(1);
+    });
+
+    it("looks once at a place two files ask about", async () => {
+      writeFileSync(join(dir, "inc", "where.h"), ASKING);
+      writeFileSync(join(dir, "inc", "again.h"), ASKING);
+      writeFileSync(
+        join(dir, "main.c"),
+        '#include "where.h"\n#include "again.h"\n',
+      );
+      const exists = vi.spyOn(fs, "exists");
+      // Two starts, the first of files not seen before: one look for each
+      await reading("one");
+
+      expect(
+        exists.mock.calls.filter(
+          ([path]) => path === join(dir, "early", "opt.h"),
+        ),
+      ).toHaveLength(2);
+    });
+
     it("reads a file again for what it asks once it is saved", async () => {
       const runs = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
       const preprocessor = testPreprocessor(fs, undefined, runs, null);
