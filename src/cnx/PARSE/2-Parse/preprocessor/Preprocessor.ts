@@ -23,6 +23,7 @@ import type ICachedRun from "./types/ICachedRun";
 import type IStandIn from "./types/IStandIn";
 import IFileSystem from "../../../types/IFileSystem";
 import LineMarkers from "./LineMarkers";
+import AskedHeaders from "./AskedHeaders";
 import ListedFileTimes from "./ListedFileTimes";
 import PreprocessCache from "./PreprocessCache";
 import AsIncludedUnit from "./AsIncludedUnit";
@@ -146,6 +147,8 @@ class Preprocessor implements IHeaderPreprocessor {
   private readonly writer: ICompilerRunWriter;
   /** What each file's mtime was when a run of this preprocessor listed it */
   private readonly listed = new ListedFileTimes();
+  /** The headers the files of a build file's run ask about */
+  private readonly asked: AskedHeaders;
 
   /** Each compiler a bare name was found as, when none was chosen */
   private readonly found: () => readonly ICompilerCandidate[];
@@ -173,6 +176,7 @@ class Preprocessor implements IHeaderPreprocessor {
     },
   ) {
     this.fs = fs;
+    this.asked = new AskedHeaders(fs);
     this.toolchain = toolchain;
     this.headerFreeDirectory = settings.headerFreeDirectory;
     this.cache = settings.cache;
@@ -349,7 +353,16 @@ class Preprocessor implements IHeaderPreprocessor {
     return { run, valid: unchanged ? valid : "changed" };
   }
 
-  /** What keeps `unit`'s `run` true; null when a file it read cannot be stat'd */
+  /**
+   * What keeps `unit`'s `run` true; null when it cannot be kept: a file it
+   * read cannot be stat'd, or asks about a header that is not known
+   * (`AskedHeaders`).
+   *
+   * Besides the files it read: a directory the command names that does not
+   * exist is searched once it does, so its coming to exist ends the run's
+   * truth as a file added ahead does. And each place a header it asks about
+   * with `__has_include` would be found stays as it is, there or not.
+   */
   private unitValidity(
     unit: IUnitRun,
     run: { readonly stdout: string; readonly stderr: string },
@@ -358,23 +371,37 @@ class Preprocessor implements IHeaderPreprocessor {
     readonly absent: readonly string[];
   } | null {
     const reads = LineMarkers.readsOf(run.stdout, unit.directory);
-    const deps = this.modifiedTimes([
-      ...new Set([resolve(unit.directory, unit.file), ...reads.files]),
-    ]);
-    if (deps === null) return null;
+    const files = new Set([resolve(unit.directory, unit.file), ...reads.files]);
+    const read = this.modifiedTimes([...files]);
+    if (read === null) return null;
     const list = SearchList.of(run.stderr);
     const search = [...list.quoted, ...list.angled].map((directory) =>
       resolve(unit.directory, directory),
     );
+    const places = this.asked.places(read, search);
+    if (places === null) return null;
+    const missing = places.filter((place) => !this.fs.exists(place));
+    const there = this.modifiedTimes(
+      places.filter((place) => !files.has(place) && !missing.includes(place)),
+    );
+    if (there === null) return null;
     return {
-      deps,
-      absent: this.shadowing(reads.files, search, reads.includerOf),
+      deps: [...read, ...there],
+      absent: [
+        ...this.shadowing(reads.files, search, reads.includerOf),
+        ...list.nonexistent.map((directory) =>
+          resolve(unit.directory, directory),
+        ),
+        ...missing,
+      ],
     };
   }
 
   /**
-   * What tells one compiler's runs from another's, for a cache key. It asks
-   * the compiler its version, so only a run that is kept has a key made.
+   * What tells one compiler's runs from another's, for a cache key: the
+   * compiler, and where the environment has it search (`SearchList.searched`),
+   * which no argument says. It asks the compiler its version, so only a run
+   * that is kept has a key made.
    */
   private static identity(toolchain: IAnsweringToolchain): readonly unknown[] {
     return [
@@ -382,6 +409,7 @@ class Preprocessor implements IHeaderPreprocessor {
       toolchain.cpp,
       toolchain.version(),
       toolchain.target ?? null,
+      SearchList.searched(),
     ];
   }
 

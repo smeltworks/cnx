@@ -298,8 +298,22 @@ describe.skipIf(!available)(
 
     afterEach(() => {
       vi.restoreAllMocks();
+      vi.unstubAllEnvs();
       rmSync(dir, { recursive: true, force: true });
     });
+
+    /** `file` as `flags` and the include directory have its command compile it */
+    const unitOf = (file: string): IUnitRun => ({
+      args: ["-I", "inc", file],
+      directory: dir,
+      file: join(dir, file),
+      key: [],
+      stop: new AbortController().signal,
+    });
+
+    /** A header that reads one way with `opt.h` beside it and another without */
+    const ASKING =
+      '#if __has_include("opt.h")\nint with_opt;\n#else\nint without;\n#endif\n';
 
     /** One process, which reads `file` for the program `key` names and then ends */
     async function reading(
@@ -502,6 +516,163 @@ describe.skipIf(!available)(
       expect(text(callsOf(read))).toContain("int saved;");
       // The earlier run's first start read the header as it was: started again
       expect(starts).toBe(4);
+    });
+
+    // GCC searches the folders CPATH names, and no argument says so
+    it("starts one once the environment has the compiler search elsewhere", async () => {
+      mkdirSync(join(dir, "sdk"));
+      writeFileSync(join(dir, "sdk", "board.h"), "int board;\n");
+      writeFileSync(join(dir, "main.c"), "#include <board.h>\n");
+      vi.stubEnv("CPATH", join(dir, "sdk"));
+      const found = await reading("one");
+      vi.unstubAllEnvs();
+
+      const other = await reading("two");
+      const same = await reading("one");
+
+      expect(text(found.read)).toContain("int board;");
+      expect(other.started).toBeGreaterThan(0);
+      expect(other.read).toBeNull();
+      expect(same.started).toBeGreaterThan(0);
+      expect(same.read).toBeNull();
+    });
+
+    // GCC leaves a directory that does not exist out of its search list
+    it("starts one once a directory its command names comes to exist", async () => {
+      mkdirSync(join(dir, "defaults"));
+      writeFileSync(join(dir, "defaults", "board.h"), "int by_default;\n");
+      writeFileSync(join(dir, "main.c"), "#include <board.h>\n");
+      const flags = ["-I", "generated", "-I", "defaults"];
+      const first = await reading("one", "main.c", flags);
+      mkdirSync(join(dir, "generated"));
+      writeFileSync(join(dir, "generated", "board.h"), "int generated;\n");
+
+      const other = await reading("two", "main.c", flags);
+      const same = await reading("one", "main.c", flags);
+
+      expect(text(first.read)).toContain("int by_default;");
+      expect(other.started).toBeGreaterThan(0);
+      expect(text(other.read)).toContain("int generated;");
+      // The first program's reading went stale with the run; it reads the new one
+      expect(same.started).toBe(0);
+      expect(text(same.read)).toContain("int generated;");
+    });
+
+    // A header asked about and not there leaves no line in what the run prints
+    it("starts one once a header a file asks about is added", async () => {
+      writeFileSync(join(dir, "inc", "where.h"), ASKING);
+      const first = await reading("one");
+      writeFileSync(join(dir, "inc", "opt.h"), "\n");
+
+      const other = await reading("two");
+      const same = await reading("one");
+
+      expect(text(first.read)).toContain("int without;");
+      expect(other.started).toBeGreaterThan(0);
+      expect(text(other.read)).toContain("int with_opt;");
+      expect(same.started).toBe(0);
+      expect(text(same.read)).toContain("int with_opt;");
+    });
+
+    it("starts one once a header asked about in brackets is added where the command searches", async () => {
+      writeFileSync(
+        join(dir, "inc", "where.h"),
+        "#if __has_include(<sdk/opt.h>)\nint with_opt;\n#else\nint without;\n#endif\n",
+      );
+      const first = await reading("one");
+      mkdirSync(join(dir, "early", "sdk"));
+      writeFileSync(join(dir, "early", "sdk", "opt.h"), "\n");
+
+      const other = await reading("two");
+
+      expect(text(first.read)).toContain("int without;");
+      expect(other.started).toBeGreaterThan(0);
+      expect(text(other.read)).toContain("int with_opt;");
+    });
+
+    // Asked about and there, yet never included: the run does not name it
+    it("starts one once a header a file asks about is gone", async () => {
+      writeFileSync(join(dir, "inc", "where.h"), ASKING);
+      writeFileSync(join(dir, "inc", "opt.h"), "\n");
+      const first = await reading("one");
+      rmSync(join(dir, "inc", "opt.h"));
+
+      const other = await reading("two");
+
+      expect(text(first.read)).toContain("int with_opt;");
+      expect(other.started).toBeGreaterThan(0);
+      expect(text(other.read)).toContain("int without;");
+    });
+
+    it("keeps the run of a file that asks about a header", async () => {
+      writeFileSync(join(dir, "inc", "where.h"), ASKING);
+      await reading("one");
+
+      expect((await reading("two")).started).toBe(0);
+    });
+
+    // A C library defines it as 0 for a compiler that has none
+    it("keeps the run of a file that only defines what asks", async () => {
+      writeFileSync(
+        join(dir, "inc", "where.h"),
+        "#ifndef __has_include\n#define __has_include(x) 0\n#endif\nint where;\n",
+      );
+      await reading("one");
+
+      expect((await reading("two")).started).toBe(0);
+    });
+
+    // Which header a macro names is not known, so nothing says when the run ends
+    it("keeps neither the run nor its reading of a file that asks about a header it does not name", async () => {
+      writeFileSync(
+        join(dir, "inc", "where.h"),
+        '#define OPTIONAL "opt.h"\n#if __has_include(OPTIONAL)\nint with_opt;\n#else\nint without;\n#endif\n',
+      );
+      const first = await reading("one");
+      writeFileSync(join(dir, "inc", "opt.h"), "\n");
+
+      const other = await reading("two");
+      const same = await reading("one");
+
+      expect(text(first.read)).toContain("int without;");
+      expect(other.started).toBeGreaterThan(0);
+      expect(text(other.read)).toContain("int with_opt;");
+      expect(same.started).toBeGreaterThan(0);
+      expect(text(same.read)).toContain("int with_opt;");
+    });
+
+    it("keeps no run of a file whose text cannot be read", async () => {
+      const readFile = fs.readFile.bind(fs);
+      const unreadable = vi.spyOn(fs, "readFile").mockImplementation((path) => {
+        if (path === join(dir, "inc", "where.h")) throw new Error("EACCES");
+        return readFile(path);
+      });
+      await reading("one");
+      unreadable.mockRestore();
+
+      expect((await reading("two")).started).toBeGreaterThan(0);
+    });
+
+    it("reads a file again for what it asks once it is saved", async () => {
+      const runs = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
+      const preprocessor = testPreprocessor(fs, undefined, runs, null);
+      await preprocessor.readUnit(unitOf("main.c"), printed);
+      rewrite(join(dir, "inc", "where.h"), ASKING);
+      await preprocessor.readUnit(unitOf("main.c"), printed);
+      runs.flush(writer);
+      writeFileSync(join(dir, "inc", "opt.h"), "\n");
+      const later = testPreprocessor(
+        fs,
+        undefined,
+        new PreprocessCache(dir, fs, PreprocessCache.RUNS),
+        null,
+      );
+      starts = 0;
+
+      const read = await later.readUnit(unitOf("main.c"), printed);
+
+      expect(starts).toBeGreaterThan(0);
+      expect(text(callsOf(read))).toContain("int with_opt;");
     });
 
     it("keeps the run though the reading made nothing of it", async () => {
