@@ -29,7 +29,8 @@ const arm = TestToolchain.find(
 /**
  * A cached run needs the files it read, each with the mtime it had before it
  * was read. One start gives the output and the files, and its output is kept
- * when this preprocessor already listed each file with the mtime it has now.
+ * when this preprocessor listed each file, before the start began, with the
+ * mtime it has now.
  */
 describe.skipIf(!available)("a cached run of the preprocessor", () => {
   const fs = NodeFileSystem.instance;
@@ -42,6 +43,11 @@ describe.skipIf(!available)("a cached run of the preprocessor", () => {
   let starts: (readonly string[])[];
   /** Each directory a run made for files of its own */
   let made: string[];
+  /**
+   * Called when a start that passed is over, before the preprocessor is given
+   * its output: `nth` counts the starts since `starts` was last emptied
+   */
+  let over: (nth: number) => void | Promise<void>;
 
   const text = (more: string): string => `#include "shared.h"\n${more}\n`;
   /** A new string each time, so each run has a key of its own */
@@ -68,10 +74,15 @@ describe.skipIf(!available)("a cached run of the preprocessor", () => {
     preprocessor = testPreprocessor(fs, undefined, cache);
     starts = [];
     made = [];
+    over = () => {};
     const run = CompilerProcess.run.bind(CompilerProcess);
-    vi.spyOn(CompilerProcess, "run").mockImplementation((...call) => {
-      if (call[1].includes("-E")) starts.push(call[1]);
-      return run(...call);
+    vi.spyOn(CompilerProcess, "run").mockImplementation(async (...call) => {
+      if (!call[1].includes("-E")) return run(...call);
+      starts.push(call[1]);
+      const nth = starts.length;
+      const done = await run(...call);
+      await over(nth);
+      return done;
     });
     const makeDirectory = fs.makeTemporaryDirectory.bind(fs);
     vi.spyOn(fs, "makeTemporaryDirectory").mockImplementation((prefix) => {
@@ -90,7 +101,8 @@ describe.skipIf(!available)("a cached run of the preprocessor", () => {
     const result = await read("int a;");
 
     expect(result.content).toContain("int shared_first;");
-    expect(starts.map(lists)).toEqual([true, false]);
+    // The second lists too: it is kept when it read what the first listed
+    expect(starts.map(lists)).toEqual([true, true]);
   });
 
   it("starts it once when it listed every file before, unchanged", async () => {
@@ -117,7 +129,8 @@ describe.skipIf(!available)("a cached run of the preprocessor", () => {
     const kept = await read("int b;");
     const plain = await read("int b;", testPreprocessor(fs));
 
-    expect(starts.filter(lists)).toHaveLength(2);
+    // Two for the first read, one for the second, and the plain one lists none
+    expect(starts.map(lists)).toEqual([true, true, true, false]);
     expect(kept).toEqual(plain);
   });
 
@@ -147,36 +160,145 @@ describe.skipIf(!available)("a cached run of the preprocessor", () => {
 
     expect(saved.content).toContain("int shared_second;");
     expect(after.content).toContain("int shared_second;");
-    expect(starts.map(lists)).toEqual([true, false, true]);
+    expect(starts).toHaveLength(3);
   });
+
+  const laterProcess = (): Preprocessor =>
+    testPreprocessor(
+      fs,
+      undefined,
+      new PreprocessCache(dir, fs, PreprocessCache.RUNS),
+    );
 
   // The files are known only once the start is over. One saved after the
   // start read it has its new mtime by then, and the start's output is old.
   it("does not keep the output of a start during which a file was saved", async () => {
     await read("int a;");
     starts.length = 0;
-    const run = CompilerProcess.run.bind(CompilerProcess);
-    vi.mocked(CompilerProcess.run).mockImplementationOnce(async (...call) => {
-      // `run` is the counting one
-      const done = await run(...call);
-      save(shared, "int shared_second;\n", 5);
-      return done;
-    });
+    over = (nth) => {
+      if (nth === 1) save(shared, "int shared_second;\n", 5);
+    };
 
     const result = await read("int b;");
     cache.flush(writer);
 
-    expect(starts.map(lists)).toEqual([true, false]);
+    expect(starts).toHaveLength(2);
     expect(result.content).toContain("int shared_second;");
     expect(result.content).not.toContain("int shared_first;");
-    const later = testPreprocessor(
-      fs,
-      undefined,
-      new PreprocessCache(dir, fs, PreprocessCache.RUNS),
-    );
-    expect((await read("int b;", later)).content).toContain(
+    expect((await read("int b;", laterProcess())).content).toContain(
       "int shared_second;",
     );
+  });
+
+  // The reads of one preprocessor overlap. What the later one saw of a file
+  // is no word on what the earlier one read: it was saved between the two.
+  it("does not keep a start for what a read that began after it saw", async () => {
+    await read("int a;");
+    starts.length = 0;
+    let release = (): void => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let ran = (): void => {};
+    const hasRun = new Promise<void>((resolve) => {
+      ran = resolve;
+    });
+    over = async (nth) => {
+      if (nth !== 1) return;
+      ran();
+      await held;
+    };
+
+    const earlier = read("int b;");
+    await hasRun;
+    save(shared, "int shared_second;\n", 5);
+    const between = await read("int c;");
+    release();
+    const result = await earlier;
+    cache.flush(writer);
+
+    expect(between.content).toContain("int shared_second;");
+    expect(result.content).toContain("int shared_second;");
+    expect((await read("int b;", laterProcess())).content).toContain(
+      "int shared_second;",
+    );
+    // The earlier read's first start read the file as it was: started again
+    expect(starts).toHaveLength(4);
+  });
+
+  // The second start reads what is there by then, which may be another file
+  it("does not record a second start that read a file the first did not", async () => {
+    const added = join(dir, "added.h");
+    const record = vi.spyOn(cache, "record");
+    over = (nth) => {
+      if (nth !== 1) return;
+      writeFileSync(added, "int added_first;\n");
+      save(shared, '#include "added.h"\n', 5);
+    };
+
+    const result = await read("int a;");
+    cache.flush(writer);
+    save(added, "int added_second;\n", 5);
+    const started = starts.map(lists);
+
+    expect(result.content).toContain("int added_first;");
+    expect((await read("int a;", laterProcess())).content).toContain(
+      "int added_second;",
+    );
+    expect(record).not.toHaveBeenCalled();
+    expect(started).toEqual([true, true]);
+  });
+
+  it("is not recorded, and is not started a third time, when a file is saved during both starts", async () => {
+    const record = vi.spyOn(cache, "record");
+    over = (nth) => save(shared, `int shared_${nth};\n`, 5 * nth);
+
+    const result = await read("int a;");
+
+    expect(starts.map(lists)).toEqual([true, true]);
+    expect(result.content).toContain("int shared_1;");
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it("lists the run apart when its second start fails", async () => {
+    const record = vi.spyOn(cache, "record");
+    over = (nth) => {
+      if (nth === 1) save(shared, "#error stops here\n", 5);
+    };
+
+    const result = await read("int a;");
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("stops here");
+    expect(starts.map((args) => args.includes("-MG"))).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ]);
+    expect(record).toHaveBeenCalledTimes(1);
+  });
+
+  // `TMPDIR` may name no directory, or one that cannot be written
+  it("lists the run apart when no directory can be made for its list", async () => {
+    vi.mocked(fs.makeTemporaryDirectory).mockImplementation(() => {
+      throw new Error("ENOENT: no such file or directory, mkdtemp");
+    });
+    const record = vi.spyOn(cache, "record");
+
+    const result = await read("int a;");
+    const kept = await read("int b;");
+
+    expect(result.content).toContain("int shared_first;");
+    expect(kept.content).toContain("int b;");
+    expect(starts.map((args) => args.includes("-MG"))).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+    expect(starts.filter(lists)).toEqual([]);
+    expect(record).toHaveBeenCalledTimes(2);
   });
 
   it("counts a file listed by a run with an include found nowhere", async () => {
@@ -250,9 +372,9 @@ describe.skipIf(!available)("a cached run of the preprocessor", () => {
       dumpDefines: true,
     });
 
-    // The second way reads what the first listed: one start, the run's own output
-    expect(starts.filter(lists)).toHaveLength(2);
-    expect(starts).toHaveLength(4);
+    // The second way reads what the first listed: one start, the run's own
+    // output. The last is the plain one's.
+    expect(starts.map(lists)).toEqual([true, true, true, false]);
     expect(first.content).toContain("int shared_first;");
     expect(kept).toEqual(plain);
     expect(record).toHaveBeenCalledTimes(2);
@@ -270,8 +392,8 @@ describe.skipIf(!available)("a cached run of the preprocessor", () => {
     );
     expect(missing.success).toBe(true);
 
-    // One for each run's list, and one for the empty file
-    expect(made).toHaveLength(4);
+    // One for each start's list (two, one and one), and one for the empty file
+    expect(made).toHaveLength(5);
     expect(made.filter((path) => existsSync(path))).toEqual([]);
   });
 
