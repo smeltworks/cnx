@@ -1,0 +1,56 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// test-adr: 057
+// #1601: a callback named through `global.` whose function another file
+// declares, one include away and two. Which function the name is comes from
+// the declarations the naming file can see, so the fixture names each from
+// file scope and from inside a scope.
+#include <beacon-handlers.cnx>
+#include "beacon_api.h"
+
+scope IncludedWiring {
+    public void wireOneAway() {
+        beacon_listen(global.onBeaconOneAway);
+    }
+
+    public void wireTwoAway() {
+        beacon_listen(onBeaconTwoAway);
+    }
+}
+
+u32 runIncludedCallback() {
+    global_includedBeaconSeen <- 0;
+    beacon_listen(global.onBeaconTwoAway);
+    if (global_includedBeaconSeen != 5) {
+        return 1;
+    }
+
+    global_includedBeaconSeen <- 0;
+    beacon_listen(global.IncludedBeacon.relay);
+    if (global_includedBeaconSeen != 5) {
+        return 2;
+    }
+
+    global_includedBeaconSeen <- 0;
+    IncludedWiring.wireOneAway();
+    if (global_includedBeaconSeen != 5) {
+        return 3;
+    }
+
+    global_includedBeaconSeen <- 0;
+    IncludedWiring.wireTwoAway();
+    if (global_includedBeaconSeen != 5) {
+        return 4;
+    }
+
+    // The one that is never a callback takes a frame the ordinary way
+    BeaconFrame own <- { value: 9 };
+    global_includedBeaconSeen <- 0;
+    global.countBeaconTwoAway(own);
+    if (global_includedBeaconSeen != 9) {
+        return 5;
+    }
+
+    return 0;
+}

@@ -26,7 +26,7 @@ import DynamicAllocation from "./DynamicAllocation";
 import StdlibFunctions from "./StdlibFunctions";
 import CalleeNameResolver from "./helpers/CalleeNameResolver";
 import IncludeDirective from "./helpers/IncludeDirective";
-import WrittenBinding from "./helpers/WrittenBinding";
+import WrittenBinding from "../../utils/WrittenBinding";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type TSymbol from "../../types/symbols/TSymbol";
 import invariant from "../../utils/invariant";

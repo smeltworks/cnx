@@ -1,0 +1,13 @@
+// One include away from the fixture that wires its functions (#1601).
+#include <beacon-handlers-base.cnx>
+#include "beacon_api.h"
+
+void onBeaconOneAway(mut BeaconFrame frame) {
+    global_includedBeaconSeen <- frame.value;
+}
+
+scope IncludedBeacon {
+    public void relay(mut BeaconFrame frame) {
+        global_includedBeaconSeen <- frame.value;
+    }
+}

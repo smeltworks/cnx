@@ -40,11 +40,6 @@ one -- in source, in `ScopeJoinSites.ADJUDICATIONS`.
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----- | ------------ |
 | `src/cnx/PARSE/2-Parse/FrameworkClasses.ts`                             | `.join("::")`                                                          | 1     | encoder      |
 | `src/cnx/PARSE/3-Declare/cnx/collectors/BitmapCollector.ts`             | `identityOf({ name, scopePath })`                                      | 1     | encoder      |
-| `src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts`        | `qualifyInScope(members[0], scopePath)`                                | 1     | encoder      |
-| `src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts`        | `qualifyInScope(named, scopePath)`                                     | 1     | encoder      |
-| `src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts`        | `qualifyPathInScope([primary.name, ...members], "")`                   | 1     | encoder      |
-| `src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts`        | `qualifyPathInScope(members, "")`                                      | 1     | encoder      |
-| `src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts`        | `qualifyPathInScope(path, "")`                                         | 2     | encoder      |
 | `src/cnx/PARSE/3-Declare/cnx/collectors/EnumCollector.ts`               | `identityOf({ name, scopePath })`                                      | 1     | encoder      |
 | `src/cnx/PARSE/3-Declare/cnx/collectors/FunctionCollector.ts`           | `identityOf({ name, scopePath })`                                      | 1     | encoder      |
 | `src/cnx/PARSE/3-Declare/cnx/collectors/LexicalScopeCollector.ts`       | `getTranspiledCName({ name: fn.name, scopePath })`                     | 1     | encoder      |
@@ -90,11 +85,6 @@ one -- in source, in `ScopeJoinSites.ADJUDICATIONS`.
 
 - `src/cnx/PARSE/2-Parse/FrameworkClasses.ts` `.join("::")`: 2-Parse's reading of a framework's C++ file naming each namespace it defines once by its `A::B` path, the key `inlineByPath` records whether that namespace is inline under; only `FrameworkClasses.keyOf` spells it, and no C name is made from it (#2769)
 - `src/cnx/PARSE/3-Declare/cnx/collectors/BitmapCollector.ts` `identityOf({ name, scopePath })`: the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol
-- `src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts` `qualifyInScope(members[0], scopePath)`: the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol
-- `src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts` `qualifyInScope(named, scopePath)`: the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol
-- `src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts` `qualifyPathInScope([primary.name, ...members], "")`: the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol
-- `src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts` `qualifyPathInScope(members, "")`: the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol
-- `src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts` `qualifyPathInScope(path, "")`: the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol
 - `src/cnx/PARSE/3-Declare/cnx/collectors/EnumCollector.ts` `identityOf({ name, scopePath })`: the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol
 - `src/cnx/PARSE/3-Declare/cnx/collectors/FunctionCollector.ts` `identityOf({ name, scopePath })`: the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol
 - `src/cnx/PARSE/3-Declare/cnx/collectors/LexicalScopeCollector.ts` `getTranspiledCName({ name: fn.name, scopePath })`: the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol

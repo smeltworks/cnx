@@ -235,8 +235,6 @@ class Program {
     const functionParamLists = new Map(
       files.flatMap((file) => [...file.parameterLists]),
     );
-    const callbackFunctions = CallbackCompatibility.usedAsCallback(files);
-
     // #2036: settling is its own step, which a caller with no run reads
     // alone. Everything below reads the files' settled symbols and the inputs
     // they were settled against, never a second copy of either.
@@ -260,15 +258,6 @@ class Program {
     const constants = settled.constants;
     const framesByFile = settled.framesByFile;
     const symbolsByFile = settled.symbolsByFile;
-    // Of the settled symbols: how a callback typedef takes a parameter is
-    // read against the parameter's own type (#1609)
-    const callbackCompatibleFunctions = CallbackCompatibility.derive(
-      files.map((file) => ({
-        ...file,
-        symbols: symbolsByFile.get(file.sourceFile) ?? [],
-      })),
-      symbolTableFor,
-    );
     const overflowBoundsByFile = Program.indexOverflowBounds(
       symbolsByFile,
       framesByFile,
@@ -286,6 +275,31 @@ class Program {
       foreignValues,
       visibleFiles,
     };
+    const bindValue = (
+      sourceFile: string,
+      root: TChainRoot,
+      name: string,
+      at: TPosition,
+    ): TValueBinding | null =>
+      Program.bindValue(bound, sourceFile, root, name, at);
+    const memberOf = (
+      sourceFile: string,
+      scopePath: string,
+      name: string,
+    ): TSymbol | undefined =>
+      Program.visibleMemberIn(bound, sourceFile, scopePath, name);
+    // Of the settled symbols: how a callback typedef takes a parameter is
+    // read against the parameter's own type (#1609). After the binding facts:
+    // which function a use names is the binder's answer (#1601).
+    const callbacks = CallbackCompatibility.derive(
+      files.map((file) => ({
+        ...file,
+        symbols: symbolsByFile.get(file.sourceFile) ?? [],
+      })),
+      symbolTableFor,
+      { bindValue, memberOf },
+      callbackTypesByFile,
+    );
     // ADR-030: visibility is per file for a cnx symbol as for a header's. The
     // first is seen through the file's include closure, the second only
     // where the file includes the header itself (#1881, #2275)
@@ -358,12 +372,7 @@ class Program {
       ) => settled.readHeaderTypeIn(sourceFile)(name, knownForeign),
       symbolByCName: (cName: string): TSymbol | undefined =>
         symbolsByCName.get(cName)?.[0],
-      memberOf: (
-        sourceFile: string,
-        scopePath: string,
-        name: string,
-      ): TSymbol | undefined =>
-        Program.visibleMemberIn(bound, sourceFile, scopePath, name),
+      memberOf,
       qualifiedTypeName: (sourceFile: string, written: string): string =>
         fileFacts.qualifiedTypeName(sourceFile, written),
       isCallbackType: (sourceFile: string, cName: string): boolean =>
@@ -473,8 +482,8 @@ class Program {
       passByValueParams: (): ReadonlyMap<string, ReadonlySet<string>> =>
         passByValueParams,
       callbackCompatibleFunctions: (): ReadonlyMap<string, ICallbackWiring> =>
-        callbackCompatibleFunctions,
-      callbackFunctions: (): ReadonlySet<string> => callbackFunctions,
+        callbacks.wirings,
+      callbackFunctions: (): ReadonlySet<string> => callbacks.used,
       nominalCallbackTypes: (): ReadonlySet<string> => nominalCallbackTypes,
       lexicalFrameAt: (sourceFile: string, at: TPosition): ILexicalFrame => {
         const root = framesByFile.get(sourceFile);
@@ -496,13 +505,7 @@ class Program {
         invariant(root, `${sourceFile} is a file of this program`);
         return LexicalFrames.declarationAt(root, name, at);
       },
-      bindValue: (
-        sourceFile: string,
-        root: TChainRoot,
-        name: string,
-        at: TPosition,
-      ): TValueBinding | null =>
-        Program.bindValue(bound, sourceFile, root, name, at),
+      bindValue,
       declarationOf: (
         sourceFile: string,
         name: string,

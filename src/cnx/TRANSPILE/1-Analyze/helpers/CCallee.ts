@@ -6,7 +6,7 @@ import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import HeaderParameterText from "../../../utils/HeaderParameterText";
 import TypedefChain from "../../../utils/TypedefChain";
 import TypedefParamParser from "../../../utils/TypedefParamParser";
-import WrittenBinding from "./WrittenBinding";
+import WrittenBinding from "../../../utils/WrittenBinding";
 import type IFunctionPointerSpelling from "../../../utils/types/IFunctionPointerSpelling";
 import type ISourceSpan from "../../../types/ISourceSpan";
 import type TExpression from "../../../types/syntax/TExpression";
