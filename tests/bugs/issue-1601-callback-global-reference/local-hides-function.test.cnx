@@ -1,0 +1,59 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// #1601: a local or a parameter hides a function of its name (ADR-057).
+// Passed as a callback, the name was read as the function, and the function
+// was made a callback nothing had made it: its parameters lost the ordinary
+// rules, or E0879 was reported for it.
+#include "beacon_api.h"
+
+mut u16 global_hiddenSeen <- 0;
+
+void onHiddenFrame(mut BeaconFrame frame) {
+    global_hiddenSeen <- frame.value;
+}
+
+// A local below has this name. It stays an ordinary function.
+void heldBeacon(BeaconFrame frame) {
+    global_hiddenSeen <- frame.value;
+}
+
+// A parameter below has this name. It stays an ordinary function.
+void passedBeacon(BeaconFrame frame) {
+    global_hiddenSeen <- frame.value;
+}
+
+void listenThrough(BeaconHandler passedBeacon) {
+    beacon_listen(passedBeacon);
+}
+
+u32 runLocalHidesFunction() {
+    BeaconHandler heldBeacon <- onHiddenFrame;
+    global_hiddenSeen <- 0;
+    beacon_listen(heldBeacon);
+    if (global_hiddenSeen != 5) {
+        return 1;
+    }
+
+    global_hiddenSeen <- 0;
+    listenThrough(onHiddenFrame);
+    if (global_hiddenSeen != 5) {
+        return 2;
+    }
+
+    // `global.` reaches the function the local hides
+    BeaconFrame own <- { value: 9 };
+    global_hiddenSeen <- 0;
+    global.heldBeacon(own);
+    if (global_hiddenSeen != 9) {
+        return 3;
+    }
+
+    global_hiddenSeen <- 0;
+    passedBeacon(own);
+    if (global_hiddenSeen != 9) {
+        return 4;
+    }
+
+    return 0;
+}

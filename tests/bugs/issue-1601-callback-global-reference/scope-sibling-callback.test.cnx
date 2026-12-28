@@ -1,0 +1,78 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// #1601: a bare name inside a scope names the scope's own member before a
+// global of that name (ADR-057). As a callback it was read as the global. The
+// member was then never a callback, and where a global of the name existed,
+// that one was made a callback nothing had made it.
+#include "beacon_api.h"
+
+mut u16 global_siblingMemberSeen <- 0;
+mut u16 global_siblingGlobalSeen <- 0;
+
+// Shares its name with the member wired below, and stays an ordinary function
+void relaySibling(BeaconFrame frame) {
+    global_siblingGlobalSeen <- frame.value;
+}
+
+scope SiblingWiring {
+    // Named bare below, where a global has the same name
+    void relaySibling(mut BeaconFrame frame) {
+        global_siblingMemberSeen <- frame.value;
+    }
+
+    // Named bare below, where no global has the name
+    void relayAlone(mut BeaconFrame frame) {
+        global_siblingMemberSeen <- frame.value;
+    }
+
+    // Placed in a variable of the callback type by its initializer
+    void relayHeld(mut BeaconFrame frame) {
+        global_siblingMemberSeen <- frame.value;
+    }
+
+    public void wire() {
+        beacon_listen(relaySibling);
+    }
+
+    public void wireAlone() {
+        beacon_listen(relayAlone);
+    }
+
+    public void wireHeld() {
+        BeaconHandler held <- relayHeld;
+        beacon_listen(held);
+    }
+}
+
+u32 runScopeSiblingCallback() {
+    global_siblingMemberSeen <- 0;
+    SiblingWiring.wire();
+    if (global_siblingMemberSeen != 5) {
+        return 1;
+    }
+    if (global_siblingGlobalSeen != 0) {
+        return 2;
+    }
+
+    global_siblingMemberSeen <- 0;
+    SiblingWiring.wireAlone();
+    if (global_siblingMemberSeen != 5) {
+        return 3;
+    }
+
+    global_siblingMemberSeen <- 0;
+    SiblingWiring.wireHeld();
+    if (global_siblingMemberSeen != 5) {
+        return 4;
+    }
+
+    // The global of the member's name takes a frame the ordinary way
+    BeaconFrame own <- { value: 9 };
+    relaySibling(own);
+    if (global_siblingGlobalSeen != 9) {
+        return 5;
+    }
+
+    return 0;
+}
