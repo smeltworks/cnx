@@ -11,14 +11,14 @@ import BindingSite from "../../../utils/BindingSite";
 import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
 import OperandTyper from "../../../utils/OperandTyper";
 import ESourceLanguage from "../../../utils/types/ESourceLanguage";
-import WrittenBinding from "./WrittenBinding";
+import WrittenBinding from "../../../utils/WrittenBinding";
 import type ITypingContext from "../../../types/ITypingContext";
 import type TValueBinding from "../../../types/TValueBinding";
 import type TCSymbol from "../../../types/symbols/c/TCSymbol";
 import type TCppSymbol from "../../../types/symbols/cpp/TCppSymbol";
 import type TExpression from "../../../types/syntax/TExpression";
 import type INamedConstant from "../types/INamedConstant";
-import type IWrittenBinding from "../types/IWrittenBinding";
+import type IWrittenBinding from "../../../types/IWrittenBinding";
 
 type THeaderSymbol = TCSymbol | TCppSymbol;
 

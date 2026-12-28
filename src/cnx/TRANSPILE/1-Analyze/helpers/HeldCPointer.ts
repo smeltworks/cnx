@@ -17,7 +17,7 @@ import CHandleArgument from "./CHandleArgument";
 import CDeclaredValue from "./CDeclaredValue";
 import HeaderVariable from "./HeaderVariable";
 import NumberPointerConversion from "./NumberPointerConversion";
-import WrittenBinding from "./WrittenBinding";
+import WrittenBinding from "../../../utils/WrittenBinding";
 
 /** A parameter a header declares */
 type THeaderParameter = ICParameterInfo | ICppParameterInfo;

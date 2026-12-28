@@ -680,10 +680,13 @@ class SymbolTable implements IResolvedSymbols {
    * Whether `typeName` is a C typedef of a function pointer, through as many
    * typedefs as it takes (`typedef op_fn op_alias;`, #1498).
    *
-   * One rule for two readers (#1825): 1.4 recognizes a function assigned to
-   * such a typedef as an ADR-029 callback, and 2.1 treats a variable of one as
-   * callable (ADR-040). Read from `ForeignTypeFacts.functionPointerSpelling`,
-   * the one answer for a C type.
+   * 2.1 asks it, to treat a variable of such a type as callable (ADR-040).
+   * cnx calls a value of a C type only by a typedef that spells the pointer,
+   * `R (*)(...)`, so a C function type and a typedef of a pointer to one are
+   * none (E0422 says so). Which C types take a function as a callback is the
+   * wider question, and 1.4 asks `CPointerParameter.functionPointedTo` (#1601).
+   * Read from `ForeignTypeFacts.functionPointerSpelling`, the one answer for a
+   * C type.
    */
   isCFunctionPointerTypedef(typeName: string): boolean {
     return (

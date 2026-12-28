@@ -140,9 +140,7 @@ class CnxResolver {
       program,
       (scopeName) => registry.scopePathOf(scopeName),
     );
-    const callbackUses = CallbackUseCollector.collect(program, (scopeName) =>
-      registry.scopePathOf(scopeName),
-    );
+    const callbackUses = CallbackUseCollector.collect(program);
 
     return {
       sourceFile,
