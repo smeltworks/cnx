@@ -74,6 +74,21 @@ describe("AskedHeaders.of", () => {
     ]);
   });
 
+  it("takes a comment to its first end", () => {
+    const text = "#if __has_include(/* a * b **/<a.h>) /* c */ && X */\n";
+
+    expect(AskedHeaders.of(text)).toEqual([{ name: "a.h", quoted: false }]);
+  });
+
+  // Read in every way they could be told apart, 30 take seconds and 60 never end
+  it("reads a row of comments once", () => {
+    const text = `#if __has_include ${"/* a */".repeat(30)} BOARD_HEADER\n`;
+    const start = performance.now();
+
+    expect(AskedHeaders.of(text)).toBeNull();
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
   it("reads lines joined by a backslash as one", () => {
     const text =
       '#if __has_include( \\\n  <sdk/opt.h>) && __has_\\\r\ninclude("b.h")\n#define __has_include(x) \\\n  0\n';

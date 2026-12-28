@@ -5,7 +5,12 @@ import type IAskedHeader from "./types/IAskedHeader";
 const OPERATOR = "__has_include";
 /** A backslash that ends a line joins it to the next, before the compiler reads anything else */
 const SPLICE = /\\\r?\n/g;
-const BLOCK_COMMENT = String.raw`\/\*[^]*?\*\/`;
+/**
+ * A comment, to its first end and no further: there is one way to read a row
+ * of comments, so a text that has many in a row is read once and not in every
+ * way they could be told apart
+ */
+const BLOCK_COMMENT = String.raw`\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/`;
 /**
  * In reading order: a comment, a string, or the operator's name
  * (`__has_include`, `__has_include_next`) as a whole word. A comment is read
@@ -31,7 +36,7 @@ const NAMED = new RegExp(
  * or makes the line the words of a message
  */
 const ABOUT_THE_OPERATOR =
-  /(?:#[ \t]*(?:define|undef|ifdef|ifndef|elifdef|elifndef)[ \t]+|defined[ \t]*\(?[ \t]*|^[ \t]*#[ \t]*(?:error|warning)[ \t].*)$/;
+  /(?:#[ \t]*(?:define|undef|ifdef|ifndef|elifdef|elifndef)[ \t]+|defined[ \t]*(?:\([ \t]*)?|^[ \t]*#[ \t]*(?:error|warning)[ \t].*)$/;
 
 /**
  * The headers a file asks a compiler about with `__has_include`.
