@@ -1,6 +1,7 @@
 import type TExpression from "../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../types/syntax/TPostfixOpSyntax";
 import type IChainHead from "../types/IChainHead";
+import type IWrittenName from "../types/IWrittenName";
 import type TExpressionOf from "../types/syntax/TExpressionOf";
 import type TBinaryLevel from "../types/syntax/TBinaryLevel";
 
@@ -196,6 +197,23 @@ class ExpressionShape {
     return ExpressionShape.headOfView(
       ExpressionShape.postfixView(chain) ?? { primary: chain, ops: [] },
     );
+  }
+
+  /**
+   * The name an expression starts from and what is written after it, or null
+   * when its head names nothing. 1.3 records it where a function may be named,
+   * and 2.1 reads it of the expression it analyzes, so both hand the binder the
+   * same question (#1601).
+   */
+  static writtenName(expression: TExpression): IWrittenName | null {
+    const head = ExpressionShape.headOf(expression);
+    if (head.identifier === null) return null;
+    return {
+      root: head.root,
+      name: head.identifier.name,
+      ops: head.ops.slice(head.opsConsumed),
+      at: { line: expression.span.line, column: expression.span.column },
+    };
   }
 
   /**

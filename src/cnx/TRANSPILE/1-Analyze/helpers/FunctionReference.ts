@@ -25,7 +25,7 @@ import invariant from "../../../utils/invariant";
 import CalleeNameResolver from "./CalleeNameResolver";
 import CCallee from "./CCallee";
 import ScopeCandidates from "./ScopeCandidates";
-import WrittenBinding from "./WrittenBinding";
+import WrittenBinding from "../../../utils/WrittenBinding";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type IChainCall from "../types/IChainCall";
 
@@ -148,18 +148,10 @@ class FunctionReference {
     expression: TExpression,
     context: IAnalysisContext,
   ): IFunctionSymbol | null {
-    const head = ExpressionShape.headOf(expression);
-    if (head.identifier === null) return null;
-    const written = WrittenBinding.of(
-      head.root,
-      head.identifier.name,
-      head.ops.slice(head.opsConsumed),
-      expression.span,
-      context,
-    );
-    return written.binding?.kind === "function" && written.ops.length === 0
-      ? written.binding.symbol
-      : null;
+    const written = ExpressionShape.writtenName(expression);
+    return written === null
+      ? null
+      : WrittenBinding.functionNamed(written, context);
   }
 
   /**

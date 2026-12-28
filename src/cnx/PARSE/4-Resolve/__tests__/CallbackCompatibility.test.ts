@@ -2,8 +2,9 @@
  * ADR-029 callback recognition (#895, #1544), decided by 1.4 over what 1.3
  * recorded (#1825).
  *
- * Each case runs the real 1.3 resolver, so the uses `CallbackUseCollector`
- * records and the rule `CallbackCompatibility` applies are tested together, as
+ * Each case runs the real 1.3 resolver and builds the real program, so the
+ * uses `CallbackUseCollector` records, the binder that says what each name is
+ * (#1601) and the rule `CallbackCompatibility` applies are tested together, as
  * production runs them.
  */
 import ProgramLowering from "../../2-Parse/ProgramLowering";
@@ -12,25 +13,52 @@ import CnxSourceParser from "../../2-Parse/CnxSourceParser";
 import CnxResolver from "../../3-Declare/cnx/index";
 import SymbolRegistry from "../../3-Declare/SymbolRegistry";
 import SymbolTable from "../../3-Declare/SymbolTable";
-import CallbackCompatibility from "../CallbackCompatibility";
+import Program from "../Program";
+import noForeignSymbols from "./noForeignSymbols";
 import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../types/__testUtils__/testSourceSpan";
 import type ICallbackWiring from "../../../types/ICallbackWiring";
 
-/** The callbacks one program uses, its files given in declaration order. */
+/**
+ * The program of `sources`, its files given in declaration order. Each file
+ * includes every file before it, and every header of the table.
+ */
+function programOf(sources: ReadonlyArray<string>, symbolTable: SymbolTable) {
+  const registry = new SymbolRegistry();
+  const names = sources.map((_source, index) => `file${index}.cnx`);
+  const files = sources.map((source, index) =>
+    CnxResolver.resolve(
+      ProgramLowering.program(CnxSourceParser.parse(source).tree, null),
+      names[index],
+      registry,
+    ),
+  );
+  const headerSymbols = symbolTable.getAllCSymbols();
+  const headers = new Set(headerSymbols.map((symbol) => symbol.sourceFile));
+  return Program.build(files, {
+    cppMode: false,
+    registry,
+    symbolTable,
+    foreign: { ...noForeignSymbols, c: headerSymbols },
+    headerPathsByFile: new Map(names.map((name) => [name, headers])),
+    filesIncludingForeignHeaders: new Set(names),
+    visibility: {
+      cnxIncludesByFile: new Map(
+        names.map((name, index) => [
+          name,
+          names.slice(0, index).map((path) => ({ path })),
+        ]),
+      ),
+    },
+  });
+}
+
+/** The functions one program wires to a C callback typedef. */
 function callbacksIn(
   sources: ReadonlyArray<string>,
   symbolTable: SymbolTable,
 ): ReadonlyMap<string, ICallbackWiring> {
-  const registry = new SymbolRegistry();
-  const files = sources.map((source, index) =>
-    CnxResolver.resolve(
-      ProgramLowering.program(CnxSourceParser.parse(source).tree, null),
-      `file${index}.cnx`,
-      registry,
-    ),
-  );
-  return CallbackCompatibility.derive(files, () => symbolTable);
+  return programOf(sources, symbolTable).callbackCompatibleFunctions();
 }
 
 /** A C typedef, of a function pointer or not. */
@@ -316,6 +344,136 @@ describe("CallbackCompatibility", () => {
     );
 
     expect(callbacks.get("my_handler")?.name).toBe("PointCallback");
+  });
+
+  it("recognizes a function named through global. with one name after it (#1601)", () => {
+    // 1.3 read the function from the spelling, and one name after `global.`
+    // named nothing: the function was never a callback.
+    const symbolTable = pointCallbackTable();
+    addWidgetCallbackSymbols(symbolTable);
+
+    const callbacks = callbacksIn(
+      [
+        `
+        void on_point(u32 x) {
+          u32 y <- x;
+        }
+        void on_flush(u32 w) {
+          u32 x <- w;
+        }
+        void on_both(u32 w) {
+          u32 x <- w;
+        }
+        void main() {
+          PointCallback cb <- global.on_point;
+          widget_set_flush_cb(0, global.on_flush);
+          global.widget_set_flush_cb(0, global.on_both);
+        }
+      `,
+      ],
+      symbolTable,
+    );
+
+    expect(callbacks.get("on_point")?.name).toBe("PointCallback");
+    expect(callbacks.get("on_flush")?.name).toBe("flush_cb_t");
+    expect(callbacks.get("on_both")?.name).toBe("flush_cb_t");
+  });
+
+  /** A scope with a member `tick`, beside a global function `tick` */
+  const twoTicks = (wiring: string): string => `
+        void tick(u32 x) {
+          u32 y <- x;
+        }
+        scope Timer {
+          void tick(u32 x) {
+            u32 y <- x;
+          }
+          public void wire() {
+            PointCallback cb <- ${wiring};
+          }
+        }
+      `;
+
+  it.each([
+    ["a bare name in the scope", "tick", "Timer__tick", "tick"],
+    ["this.name", "this.tick", "Timer__tick", "tick"],
+    ["global.name", "global.tick", "tick", "Timer__tick"],
+    ["global.Scope.name", "global.Timer.tick", "Timer__tick", "tick"],
+  ])(
+    "binds %s to the function ADR-057 gives it, and not to the other of its name (#1601)",
+    (_spelling, wiring, named, other) => {
+      const callbacks = callbacksIn([twoTicks(wiring)], pointCallbackTable());
+
+      expect(callbacks.get(named)?.name).toBe("PointCallback");
+      expect(callbacks.has(other)).toBe(false);
+    },
+  );
+
+  it("does not take a local for the function that shares its name (#1601)", () => {
+    // The argument is the local `held`. The function `held` is never placed
+    // anywhere, so it is no callback; read from the spelling, it was one.
+    const symbolTable = pointCallbackTable();
+    addWidgetCallbackSymbols(symbolTable);
+
+    const program = programOf(
+      [
+        `
+        void held(u32 w) {
+          u32 x <- w;
+        }
+        void on_flush(u32 w) {
+          u32 x <- w;
+        }
+        void main() {
+          flush_cb_t held <- on_flush;
+          widget_set_flush_cb(0, held);
+        }
+        void later() {
+          widget_set_flush_cb(0, on_flush);
+          flush_cb_t on_flush_late <- on_flush;
+        }
+      `,
+      ],
+      symbolTable,
+    );
+
+    expect(program.callbackCompatibleFunctions().has("held")).toBe(false);
+    expect(program.callbackFunctions().has("held")).toBe(false);
+    expect(program.callbackCompatibleFunctions().get("on_flush")?.name).toBe(
+      "flush_cb_t",
+    );
+    expect(program.callbackFunctions().has("on_flush")).toBe(true);
+  });
+
+  it("reads the called function as the header's only where no cnx declaration hides it (#1601)", () => {
+    const symbolTable = new SymbolTable();
+    addWidgetCallbackSymbols(symbolTable);
+    const wiredFrom = (call: string) =>
+      callbacksIn(
+        [
+          `
+        void on_flush(u32 w) {
+          u32 x <- w;
+        }
+        scope Panel {
+          void widget_set_flush_cb(u32 w, u32 unused) {
+            u32 x <- w + unused;
+          }
+          public void wire() {
+            ${call}
+          }
+        }
+      `,
+        ],
+        symbolTable,
+      ).has("on_flush");
+
+    // Inside `Panel` the bare name is the scope's own function (ADR-057),
+    // whose second parameter is no callback type.
+    expect(wiredFrom("widget_set_flush_cb(0, on_flush);")).toBe(false);
+    expect(wiredFrom("this.widget_set_flush_cb(0, on_flush);")).toBe(false);
+    // `global.` reaches the header's function past the member
+    expect(wiredFrom("global.widget_set_flush_cb(0, on_flush);")).toBe(true);
   });
 
   it("lets a later use of a function win the typedef an earlier one recorded", () => {

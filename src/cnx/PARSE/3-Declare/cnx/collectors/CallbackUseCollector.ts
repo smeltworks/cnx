@@ -5,9 +5,14 @@
  * Two shapes, both from #895: a variable declared with an initializer
  * (`PointCallback cb <- my_handler;`) and a call argument
  * (`global.widget_set_flush_cb(w, my_flush);`). Neither is a callback yet --
- * that needs the C header's typedef, and whether the name is a function at all
- * needs every file's declarations (#1544) -- so 1.4 decides
- * (`CallbackCompatibility`), and this records only what the file spells.
+ * that needs the C header's typedef, and what the name is needs every file's
+ * declarations (#1544) and the locals in view (ADR-057) -- so 1.4 decides
+ * (`CallbackCompatibility`), and this records only what the file writes.
+ *
+ * It once read the function from the spelling, and three spellings were read
+ * wrongly (#1601): `global.onUp` named nothing, a bare name in a scope named
+ * the global and not the scope's own member, and a local named the function
+ * it hides.
  *
  * ADR-071 adds two more, which only say a function is used as a callback at
  * all: an assignment whose value names one, and a declared type that names
@@ -19,9 +24,9 @@
  * for the map it filled as a side effect.
  */
 
+import type IWrittenName from "../../../../types/IWrittenName";
 import type TCallbackUse from "../../../../types/TCallbackUse";
 import type TMemberDeclaration from "../../../../types/syntax/TMemberDeclaration";
-import type IFunctionDeclarationSyntax from "../../../../types/syntax/IFunctionDeclarationSyntax";
 import type IProgramSyntax from "../../../../types/syntax/IProgramSyntax";
 import type TExpression from "../../../../types/syntax/TExpression";
 import type TStatement from "../../../../types/syntax/TStatement";
@@ -54,6 +59,10 @@ class CallbackUseCollector {
     return uses;
   }
 
+  /**
+   * @param scopePath the scope the declaration is a member of, which a
+   *        declared type written bare may name a member of; `""` at file scope
+   */
   private static scanDeclaration(
     uses: TCallbackUse[],
     declaration: TMemberDeclaration,
@@ -63,16 +72,20 @@ class CallbackUseCollector {
       for (const parameter of declaration.parameters ?? []) {
         CallbackUseCollector.recordType(uses, parameter.type.text, scopePath);
       }
-      CallbackUseCollector.scanFunction(uses, declaration, scopePath);
+      CallbackUseCollector.scanStatements(
+        uses,
+        declaration.body.statements,
+        scopePath,
+      );
     } else if (declaration.kind === "struct") {
       for (const field of declaration.fields) {
         CallbackUseCollector.recordType(uses, field.type.text, scopePath);
       }
     } else if (declaration.kind === "variableDeclaration") {
-      CallbackUseCollector.recordInitializer(uses, declaration, scopePath);
+      CallbackUseCollector.recordInitializer(uses, declaration);
       CallbackUseCollector.recordType(uses, declaration.type.text, scopePath);
     }
-    CallbackUseCollector.scanExpressions(uses, declaration, scopePath);
+    CallbackUseCollector.scanExpressions(uses, declaration);
   }
 
   /**
@@ -84,20 +97,16 @@ class CallbackUseCollector {
   private static scanExpressions(
     uses: TCallbackUse[],
     declaration: TMemberDeclaration,
-    scopePath: string,
   ): void {
     for (const part of DeclarationParts.of(declaration)) {
       for (const expr of ExpressionNodes.of(part)) {
         if (expr.kind !== "structInitializer") {
-          CallbackUseCollector.recordArguments(uses, expr, scopePath);
+          CallbackUseCollector.recordArguments(uses, expr);
           continue;
         }
         for (const field of expr.fields) {
-          const functionName = CallbackUseCollector.functionReference(
-            field.value,
-            scopePath,
-          );
-          if (functionName) uses.push({ kind: "assignment", functionName });
+          const written = CallbackUseCollector.nameWritten(field.value);
+          if (written) uses.push({ kind: "assignment", written });
         }
       }
     }
@@ -134,22 +143,6 @@ class CallbackUseCollector {
   }
 
   /**
-   * @param scopePath the scope the function is a member of, which `this.`
-   *        names; `""` for a standalone function
-   */
-  private static scanFunction(
-    uses: TCallbackUse[],
-    funcDecl: IFunctionDeclarationSyntax,
-    scopePath: string,
-  ): void {
-    CallbackUseCollector.scanStatements(
-      uses,
-      funcDecl.body.statements,
-      scopePath,
-    );
-  }
-
-  /**
    * Scan statements, recursing into every statement they hold (#2003).
    */
   private static scanStatements(
@@ -160,14 +153,11 @@ class CallbackUseCollector {
     for (const statement of statements) {
       if (statement.kind === "variableDeclaration") {
         // Check variable declarations for callback assignments
-        CallbackUseCollector.recordInitializer(uses, statement, scopePath);
+        CallbackUseCollector.recordInitializer(uses, statement);
         CallbackUseCollector.recordType(uses, statement.type.text, scopePath);
       } else if (statement.kind === "assignment") {
-        const functionName = CallbackUseCollector.functionReference(
-          statement.value,
-          scopePath,
-        );
-        if (functionName) uses.push({ kind: "assignment", functionName });
+        const written = CallbackUseCollector.nameWritten(statement.value);
+        if (written) uses.push({ kind: "assignment", written });
       } else {
         CallbackUseCollector.scanStatements(
           uses,
@@ -188,17 +178,13 @@ class CallbackUseCollector {
       readonly initializer: TExpression | null;
       readonly type: { readonly text: string };
     },
-    scopePath: string,
   ): void {
     if (!varDecl.initializer) return;
-    const functionName = CallbackUseCollector.functionReference(
-      varDecl.initializer,
-      scopePath,
-    );
-    if (!functionName) return;
+    const written = CallbackUseCollector.nameWritten(varDecl.initializer);
+    if (!written) return;
     uses.push({
       kind: "initializer",
-      functionName,
+      written,
       typeName: varDecl.type.text,
     });
   }
@@ -211,95 +197,50 @@ class CallbackUseCollector {
   private static recordArguments(
     uses: TCallbackUse[],
     expr: TExpression,
-    scopePath: string,
   ): void {
-    const callInfo = CallbackUseCollector.extractCallInfo(expr);
-    if (!callInfo) return;
-    for (const [argIndex, arg] of callInfo.args.entries()) {
-      const functionName = CallbackUseCollector.functionReference(
-        arg,
-        scopePath,
-      );
-      if (!functionName) continue;
+    const call = CallbackUseCollector.callWritten(expr);
+    if (!call) return;
+    for (const [argIndex, arg] of call.args.entries()) {
+      const written = CallbackUseCollector.nameWritten(arg);
+      if (!written) continue;
       uses.push({
         kind: "argument",
-        functionName,
-        callee: callInfo.funcName,
+        written,
+        callee: call.callee,
         argIndex,
       });
     }
   }
 
   /**
-   * The lookup key of a function reference -- the transpiled C name it spells
-   * -- or null if the expression is not one. Matches:
-   *   - Bare identifiers: "my_handler"
-   *   - Qualified scope names: "MyScope.handler"
-   *   - Self-scope reference: "this.handler", in the enclosing scope
-   *   - Global scope reference: "global.ScopeName.handler"
+   * The name an expression writes where it may name a function: `my_handler`,
+   * `MyScope.handler`, `this.handler`, `global.handler`,
+   * `global.MyScope.handler`. Null for an expression that can name none: a
+   * literal, a call, a subscript. Which function the name is, or that it is a
+   * local or a variable, is the binder's answer in 1.4 (#1601).
    */
-  private static functionReference(
-    expr: TExpression,
-    scopePath: string,
-  ): string | null {
-    const view = ExpressionShape.postfixView(expr);
-    if (!view) return null;
-    const members: string[] = [];
-    for (const op of view.ops) {
-      if (op.kind !== "member") return null;
-      members.push(op.name);
-    }
-    const { primary } = view;
-    if (primary.kind === "identifier") {
-      if (members.length > 1) return null;
-      return members.length === 0
-        ? primary.name
-        : ScopeUtils.qualifyPathInScope([primary.name, ...members], "");
-    }
-    if (primary.kind !== "root") return null;
-    // this.member -> CurrentScope.member (Issue #895), outside a scope nothing
-    if (primary.root === "this") {
-      return members.length === 1 && scopePath
-        ? ScopeUtils.qualifyInScope(members[0], scopePath)
-        : null;
-    }
-    // global.Scope.member -> Scope.member (Issue #895)
-    return members.length === 2
-      ? ScopeUtils.qualifyPathInScope(members, "")
-      : null;
+  private static nameWritten(expr: TExpression): IWrittenName | null {
+    const written = ExpressionShape.writtenName(expr);
+    return written?.ops.every((op) => op.kind === "member") ? written : null;
   }
 
   /**
-   * The function name and arguments of a call statement's expression, or
-   * null if it is not a call on a name or a `global.` path.
+   * What a call expression calls, as written before its arguments, and those
+   * arguments. Null when the expression has no call.
    */
-  private static extractCallInfo(
+  private static callWritten(
     expr: TExpression,
-  ): { funcName: string; args: readonly TExpression[] } | null {
+  ): { callee: IWrittenName; args: readonly TExpression[] } | null {
     if (expr.kind !== "postfix") return null;
-    const { primary } = expr;
-    // For 'global', the path starts empty and gets built from member access
-    let path: string[];
-    if (primary.kind === "identifier") {
-      path = [primary.name];
-    } else if (primary.kind === "root" && primary.root === "global") {
-      path = [];
-    } else {
-      return null;
-    }
-    for (const op of expr.ops) {
-      if (op.kind === "member") {
-        // Member access: one more component of the qualified name
-        path.push(op.name);
-      } else if (op.kind === "call") {
-        if (path.length === 0) return null;
-        return {
-          funcName: ScopeUtils.qualifyPathInScope(path, ""),
-          args: op.arguments,
-        };
-      }
-    }
-    return null;
+    const written = ExpressionShape.writtenName(expr);
+    if (written === null) return null;
+    const callAt = written.ops.findIndex((op) => op.kind === "call");
+    const call = written.ops[callAt];
+    if (call?.kind !== "call") return null;
+    return {
+      callee: { ...written, ops: written.ops.slice(0, callAt) },
+      args: call.arguments,
+    };
   }
 }
 

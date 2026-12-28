@@ -1,4 +1,5 @@
 import ProgramLowering from "../../2-Parse/ProgramLowering";
+import noForeign from "./noForeignSymbols";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ConstantFold from "../../../utils/ConstantFold";
 import parse from "../../3-Declare/cnx/__tests__/testHelpers";
@@ -52,24 +53,6 @@ function constantAt(
  * and a hand-written `IFileSymbols` would let the test agree with itself about
  * a shape Declare never emits.
  */
-/** A program with no headers behind it, for tests that vary one field. */
-const noForeign = {
-  c: [],
-  cpp: [],
-  opaqueTypedefs: new Set<string>(),
-  typedefToTag: new Map<string, string>(),
-  macros: new Map(),
-  macrosUnread: new Set<string>(),
-  visibleMacros: new Map(),
-  headerTexts: new Map(),
-  memberMacros: new Map(),
-  macroNames: new Set<string>(),
-  integerTypes: new Map<string, string>(),
-  disputedHeaders: new Set<string>(),
-  unreadDimensions: new Map(),
-  structTagsWithBodies: new Set<string>(),
-};
-
 let registry = new SymbolRegistry();
 
 beforeEach(() => {
