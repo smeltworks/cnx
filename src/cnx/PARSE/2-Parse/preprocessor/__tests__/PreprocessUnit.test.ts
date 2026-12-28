@@ -901,6 +901,18 @@ describe.skipIf(!available)(
       expect(text(next.read)).toContain("int found;");
     });
 
+    it("says its compiler fails on a file that is gone, and keeps nothing of it", async () => {
+      const first = await reading("one", "gone.c");
+      writeFileSync(join(dir, "gone.c"), "int back;\n");
+
+      const next = await reading("one", "gone.c");
+
+      expect(first.read).toBeNull();
+      expect(first.started).toBe(1);
+      expect(next.started).toBeGreaterThan(0);
+      expect(text(next.read)).toContain("int back;");
+    });
+
     it("says why a run that is to be kept failed", async () => {
       writeFileSync(join(dir, "main.c"), "#error stop\n");
       const runs = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
