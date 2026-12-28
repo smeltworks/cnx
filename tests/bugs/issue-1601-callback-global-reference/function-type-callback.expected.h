@@ -17,6 +17,7 @@ extern "C" {
 /* External variables */
 extern uint16_t global_functionTypeSeen;
 extern uint8_t global_functionTypeLetter;
+extern const BeaconValueFunctionRef global_functionTypeHeld;
 
 /* Function prototypes */
 void onFunctionPointer(BeaconFrame* frame);
@@ -24,6 +25,7 @@ void onFunctionAlias(BeaconFrame* frame);
 void onFunctionByValue(const BeaconFrame frame);
 void onFunctionText(char* text);
 void onFunctionGlobal(BeaconFrame* frame);
+void onFunctionHeld(const BeaconFrame frame);
 void countFunctionFrame(const BeaconFrame* frame);
 uint32_t runFunctionTypeCallback(void);
 

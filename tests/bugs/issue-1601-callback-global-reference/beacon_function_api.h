@@ -17,6 +17,9 @@ typedef void BeaconTextFunction(char *);
 /* Another name for the first. */
 typedef BeaconFunction BeaconFunctionAlias;
 
+/* A name for a pointer to a function type. */
+typedef BeaconValueFunction *BeaconValueFunctionRef;
+
 /* Inline so the fixture links without a separate C translation unit. */
 static inline void beacon_listen_function(BeaconFunction *handler) {
     BeaconFrame frame;

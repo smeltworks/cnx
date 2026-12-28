@@ -36,6 +36,13 @@ void onFunctionGlobal(mut BeaconFrame frame) {
     global_functionTypeSeen <- frame.value;
 }
 
+// Held in a variable whose type names a pointer to the function type
+void onFunctionHeld(BeaconFrame frame) {
+    global_functionTypeSeen <- frame.value;
+}
+
+BeaconValueFunctionRef global_functionTypeHeld <- onFunctionHeld;
+
 // Stays an ordinary function: it is passed nowhere
 void countFunctionFrame(BeaconFrame frame) {
     global_functionTypeSeen <- frame.value;
@@ -76,6 +83,12 @@ u32 runFunctionTypeCallback() {
     countFunctionFrame(own);
     if (global_functionTypeSeen != 9) {
         return 6;
+    }
+
+    global_functionTypeSeen <- 0;
+    onFunctionHeld(own);
+    if (global_functionTypeSeen != 9) {
+        return 7;
     }
 
     return 0;

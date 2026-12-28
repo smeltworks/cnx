@@ -49,6 +49,13 @@ void onFunctionGlobal(BeaconFrame* frame) {
     global_functionTypeSeen = frame->value;
 }
 
+// Held in a variable whose type names a pointer to the function type
+void onFunctionHeld(const BeaconFrame frame) {
+    global_functionTypeSeen = frame.value;
+}
+
+extern const BeaconValueFunctionRef global_functionTypeHeld = onFunctionHeld;
+
 // Stays an ordinary function: it is passed nowhere
 void countFunctionFrame(const BeaconFrame& frame) {
     global_functionTypeSeen = frame.value;
@@ -84,6 +91,11 @@ uint32_t runFunctionTypeCallback(void) {
     countFunctionFrame(own);
     if (global_functionTypeSeen != 9) {
         return 6U;
+    }
+    global_functionTypeSeen = 0U;
+    onFunctionHeld(own);
+    if (global_functionTypeSeen != 9) {
+        return 7U;
     }
     return 0U;
 }

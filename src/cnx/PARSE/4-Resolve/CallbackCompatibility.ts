@@ -148,7 +148,11 @@ class CallbackCompatibility {
     // Issue #895: an argument to a C function whose parameter at that
     // position is a function pointer typedef. A local, a scope member or a
     // global of the name hides the header's function (ADR-057), so the callee
-    // is the header's only where the binder says so.
+    // is the header's only where the binder says so. A name the binder leaves
+    // unbound is one that no header this file includes declares: a function is
+    // wired to a type its own file can see, and to no other file's. 2.1 takes
+    // an unbound name as a header's too (`CCallee`), to judge the call, and
+    // rejects a call to a header's function its file does not include (E0422).
     const callee = WrittenBinding.of(
       use.callee.root,
       use.callee.name,
@@ -173,9 +177,12 @@ class CallbackCompatibility {
    * `type` when it is a pointer to a function, by the reading `wiring` takes
    * the parameters from (`CPointerParameter.functionPointedTo`), so a type is
    * a callback's exactly where its parameters can be read. It follows a
-   * typedef of a function pointer, a pointer to a typedef of a function type
-   * (`typedef void log_fn(char *);` taken as `log_fn *`), a typedef of that
-   * pointer, and a pointer written with no typedef (#1601).
+   * typedef of a function pointer; a pointer to a typedef of a function type
+   * (`typedef void log_fn(char *);` taken as `log_fn *`), which a parameter
+   * spells; and a typedef of that pointer (`typedef log_fn *log_ref;`), which
+   * a parameter or a variable names (#1601). A pointer a parameter spells
+   * with no typedef, `void (*handler)(char *)`, is not read here: 1.3 records
+   * that parameter's type as the function's result, `void`.
    */
   private static functionPointerTypedef(
     type: string,

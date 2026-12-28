@@ -74,6 +74,20 @@ function addCTypedef(symbolTable: SymbolTable, name: string, type: string) {
   });
 }
 
+/** `typedef void log_fn(uint32_t);`: a function TYPE, with no `(*)` in it */
+function addLogFunctionType(symbolTable: SymbolTable): void {
+  symbolTable.addCSymbol({
+    name: "log_fn",
+    kind: "type",
+    sourceLanguage: ESourceLanguage.C,
+    sourceFile: "callback_types.h",
+    span: TestSourceSpan.at(1),
+    visibility: "public",
+    type: "void (uint32_t)",
+    isFunctionType: true,
+  });
+}
+
 /**
  * Issue #895: `widget_set_flush_cb`, whose second parameter is a function
  * pointer typedef.
@@ -517,16 +531,7 @@ describe("CallbackCompatibility", () => {
     // Recognition asked for the name of a function-pointer typedef, which
     // `log_fn*` is not, while the wiring beside it could read the type.
     const symbolTable = new SymbolTable();
-    symbolTable.addCSymbol({
-      name: "log_fn",
-      kind: "type",
-      sourceLanguage: ESourceLanguage.C,
-      sourceFile: "callback_types.h",
-      span: TestSourceSpan.at(1),
-      visibility: "public",
-      type: "void (uint32_t)",
-      isFunctionType: true,
-    });
+    addLogFunctionType(symbolTable);
     addCTypedef(symbolTable, "plain_t", "uint32_t");
     symbolTable.addCSymbol({
       name: "register_fn",
@@ -561,6 +566,39 @@ describe("CallbackCompatibility", () => {
     );
 
     expect(callbacks.get("on_log")?.name).toBe("log_fn*");
+    expect(callbacks.get("on_log")?.takes.map((taking) => taking?.by)).toEqual([
+      "value",
+    ]);
+    expect(callbacks.has("on_count")).toBe(false);
+  });
+
+  it("recognizes a function given to a variable whose type names a pointer to a function type, and to none of a plain pointer (#1601)", () => {
+    // `typedef log_fn *log_ref;` names the pointer. A variable of it holds a
+    // function, as a parameter of `log_fn *` takes one.
+    const symbolTable = new SymbolTable();
+    addLogFunctionType(symbolTable);
+    addCTypedef(symbolTable, "log_ref", "log_fn*");
+    addCTypedef(symbolTable, "plain_ref", "uint32_t*");
+
+    const callbacks = callbacksIn(
+      [
+        `
+        void on_log(u32 level) {
+          u32 x <- level;
+        }
+        void on_count(u32 level) {
+          u32 x <- level;
+        }
+        void main() {
+          log_ref held <- on_log;
+          plain_ref other <- on_count;
+        }
+      `,
+      ],
+      symbolTable,
+    );
+
+    expect(callbacks.get("on_log")?.name).toBe("log_ref");
     expect(callbacks.get("on_log")?.takes.map((taking) => taking?.by)).toEqual([
       "value",
     ]);
