@@ -93,22 +93,42 @@ class AskedHeaders {
       TOKEN.lastIndex = from;
       const token = TOKEN.exec(code);
       if (token === null) return asked;
-      from = TOKEN.lastIndex;
-      const name = token[2];
-      if (name === undefined && token[0].includes(OPERATOR)) return null;
-      if (name === undefined || !OPERATORS.has(name)) continue;
-      if (ABOUT_THE_OPERATOR.test(AskedHeaders.lineUpTo(code, token.index))) {
-        continue;
-      }
-      NAMED.lastIndex = from;
-      const named = NAMED.exec(code);
-      if (named === null) return null;
-      asked.push({
-        name: named[1] ?? named[2],
-        quoted: named[2] !== undefined,
-      });
-      from = NAMED.lastIndex;
+      const ask = AskedHeaders.askAt(code, token, TOKEN.lastIndex);
+      if (ask === null) return null;
+      if (ask.header !== null) asked.push(ask.header);
+      from = ask.end;
     }
+  }
+
+  /**
+   * What `token`, which ends at `end` in `code`, asks about, and where the
+   * next token is read from: past the header, when it asks about one. Null
+   * when what it asks about is not known.
+   */
+  private static askAt(
+    code: string,
+    token: RegExpExecArray,
+    end: number,
+  ): { readonly header: IAskedHeader | null; readonly end: number } | null {
+    const name = token[2];
+    if (name === undefined) {
+      // A literal that holds the operator's name may be made into code
+      return token[0].includes(OPERATOR) ? null : { header: null, end };
+    }
+    if (
+      !OPERATORS.has(name) ||
+      ABOUT_THE_OPERATOR.test(AskedHeaders.lineUpTo(code, token.index))
+    ) {
+      return { header: null, end };
+    }
+    NAMED.lastIndex = end;
+    const named = NAMED.exec(code);
+    return (
+      named && {
+        header: { name: named[1] ?? named[2], quoted: named[2] !== undefined },
+        end: NAMED.lastIndex,
+      }
+    );
   }
 
   /**

@@ -382,17 +382,10 @@ describe.skipIf(!available)(
     it("starts it once for a file whose headers it saw before: the file is known before the run", async () => {
       const runs = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
       const preprocessor = testPreprocessor(fs, undefined, runs, null);
-      const unit = (file: string): IUnitRun => ({
-        args: ["-I", "inc", file],
-        directory: dir,
-        file: join(dir, file),
-        key: [],
-        stop: new AbortController().signal,
-      });
-      await preprocessor.readUnit(unit("main.c"), printed);
+      await preprocessor.readUnit(unitOf("main.c"), printed);
       starts = 0;
 
-      const other = await preprocessor.readUnit(unit("other.c"), printed);
+      const other = await preprocessor.readUnit(unitOf("other.c"), printed);
 
       expect(starts).toBe(1);
       expect(text(callsOf(other))).toContain("int y;");
@@ -478,20 +471,45 @@ describe.skipIf(!available)(
       expect(text(next.read)).toContain("int elsewhere;");
     });
 
+    // `--no-cache`: with nowhere to keep a run, nothing says what keeps it true
+    it("starts the compiler once, and looks at no file, where nothing is kept", async () => {
+      writeFileSync(join(dir, "inc", "where.h"), ASKING);
+      const preprocessor = testPreprocessor(fs);
+      const readFile = vi.spyOn(fs, "readFile");
+      const stat = vi.spyOn(fs, "stat");
+      const exists = vi.spyOn(fs, "exists");
+
+      const read = await preprocessor.readUnit(unitOf("main.c"), printed);
+
+      expect(starts).toBe(1);
+      expect(text(callsOf(read))).toContain("int without;");
+      expect(readFile).not.toHaveBeenCalled();
+      expect(stat).not.toHaveBeenCalled();
+      expect(exists).not.toHaveBeenCalled();
+    });
+
+    it("says why a run failed where nothing is kept, from one start", async () => {
+      writeFileSync(join(dir, "main.c"), '#include "nowhere.h"\n');
+
+      const read = await testPreprocessor(fs).readUnit(
+        unitOf("main.c"),
+        printed,
+      );
+
+      expect(starts).toBe(1);
+      expect(read).toEqual({
+        kind: "unread",
+        why: expect.stringContaining("nowhere.h"),
+      });
+    });
+
     // The runs of one preprocessor overlap (`AT_ONCE` files of the build). What
     // a run that began later saw of a file is no word on what this one read.
     it("does not keep a start for what a run that began after it saw", async () => {
       writeFileSync(join(dir, "third.c"), '#include "where.h"\nint z;\n');
       const runs = new PreprocessCache(dir, fs, PreprocessCache.RUNS);
       const preprocessor = testPreprocessor(fs, undefined, runs, null);
-      const unit = (file: string): IUnitRun => ({
-        args: ["-I", "inc", file],
-        directory: dir,
-        file: join(dir, file),
-        key: [],
-        stop: new AbortController().signal,
-      });
-      await preprocessor.readUnit(unit("other.c"), printed);
+      await preprocessor.readUnit(unitOf("other.c"), printed);
       starts = 0;
       let release = (): void => {};
       const held = new Promise<void>((resolve) => {
@@ -507,10 +525,10 @@ describe.skipIf(!available)(
         await held;
       };
 
-      const earlier = preprocessor.readUnit(unit("main.c"), printed);
+      const earlier = preprocessor.readUnit(unitOf("main.c"), printed);
       await hasRun;
       rewrite(join(dir, "inc", "where.h"), "int saved;\n");
-      const between = await preprocessor.readUnit(unit("third.c"), printed);
+      const between = await preprocessor.readUnit(unitOf("third.c"), printed);
       release();
       const read = await earlier;
 

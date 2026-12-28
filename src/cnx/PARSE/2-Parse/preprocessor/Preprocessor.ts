@@ -263,16 +263,11 @@ class Preprocessor implements IHeaderPreprocessor {
    * nothing. `valid` is what keeps it true, null when it cannot be kept.
    *
    * It is the same for every program, so it is kept by the command alone, in
-   * the cache of runs. The run asks for its search list (`-v`), which changes
-   * only what it prints on standard error, to say where a file added would be
-   * found first.
+   * the cache of runs, by the rule a header's run is kept by
+   * (`startedUnchanged`). The file it compiles is known before the start.
    *
-   * The files are known only once the run is over, and one may have been
-   * saved after the run read it. So the run is kept as a header's is
-   * (`runRecorded`): when each file was seen, before the run began, with the
-   * mtime it has now. The file it compiles is known before, and is seen then.
-   * Else the run is started once more, its files now seen; a run whose files
-   * change under both starts is given what it printed and is not kept.
+   * Where nothing is kept, neither runs nor readings, it is one start and
+   * nothing is worked out about it.
    */
   private async unitRun(
     toolchain: IAnsweringToolchain,
@@ -280,6 +275,12 @@ class Preprocessor implements IHeaderPreprocessor {
   ): Promise<
     { readonly stdout: string; readonly valid: ICachedRun | null } | string
   > {
+    if (this.cache === null && this.unitCache === null) {
+      const run = await this.unitStart(toolchain, unit);
+      return typeof run === "string"
+        ? run
+        : { stdout: run.stdout, valid: null };
+    }
     // Only a run that is kept has a key made: it asks the compiler's version
     const place = this.cache && {
       cache: this.cache,
@@ -298,44 +299,37 @@ class Preprocessor implements IHeaderPreprocessor {
         valid: { deps: kept.deps, absent: kept.absent },
       };
     }
-    const first = await this.unitStart(toolchain, unit);
-    const last =
-      typeof first !== "string" && first.valid === "changed"
-        ? await this.unitStart(toolchain, unit)
-        : first;
-    if (typeof last === "string") return last;
-    if (last.valid === null || last.valid === "changed") {
-      return { stdout: last.run.stdout, valid: null };
-    }
-    place?.cache.record(place.key, {
-      ...last.run,
-      error: null,
-      ...last.valid,
-    });
-    return { stdout: last.run.stdout, valid: last.valid };
+    let failure = "";
+    const whole = await this.startedUnchanged(
+      [resolve(unit.directory, unit.file)],
+      async () => {
+        const run = await this.unitStart(toolchain, unit);
+        if (typeof run === "string") {
+          failure = run;
+          return null;
+        }
+        const valid = this.unitValidity(unit, run);
+        return {
+          started: { run, absent: valid?.absent ?? [] },
+          deps: valid?.deps ?? null,
+        };
+      },
+    );
+    if (whole === null) return failure;
+    const { run, absent } = whole.started;
+    if (whole.deps === null) return { stdout: run.stdout, valid: null };
+    const valid = { deps: whole.deps, absent };
+    place?.cache.record(place.key, { ...run, error: null, ...valid });
+    return { stdout: run.stdout, valid };
   }
 
-  /**
-   * One start of `unit`'s command, or why it failed. `valid` is what keeps
-   * the run true; "changed" when a file it read may have been saved since the
-   * run read it, and null when one cannot be stat'ed.
-   */
+  /** One start of `unit`'s command: what it printed, or why it failed */
   private async unitStart(
     toolchain: IAnsweringToolchain,
     unit: IUnitRun,
-  ): Promise<
-    | {
-        readonly run: { readonly stdout: string; readonly stderr: string };
-        readonly valid: ICachedRun | "changed" | null;
-      }
-    | string
-  > {
-    const own = this.modifiedTimes([resolve(unit.directory, unit.file)]);
-    if (own !== null) this.listed.remember(own);
-    const began = this.listed.begin();
-    let run: { stdout: string; stderr: string };
+  ): Promise<{ readonly stdout: string; readonly stderr: string } | string> {
     try {
-      run = await CompilerProcess.run(
+      return await CompilerProcess.run(
         toolchain.cpp,
         [...unit.args, "-E", "-v"],
         {
@@ -350,10 +344,42 @@ class Preprocessor implements IHeaderPreprocessor {
     } catch (error) {
       return UnitFailure.why(error);
     }
-    const valid = this.unitValidity(unit, run);
-    if (valid === null) return { run, valid };
-    const unchanged = this.listed.unchangedSince(valid.deps, began);
-    return { run, valid: unchanged ? valid : "changed" };
+  }
+
+  /**
+   * The rule every kept run goes by. The files a run read are known only
+   * once it is over, and one may have been saved after the run read it. So a
+   * start is kept when each file was seen, before it began, with the mtime it
+   * has now (`ListedFileTimes`): none changed meanwhile. `input`, the files
+   * known to be read before any start, are seen then. Else the files are seen
+   * now and it is started once more, kept by the same rule; a run whose files
+   * change under both starts is given what it printed and is not kept.
+   *
+   * `start` is one start: what it made, and the files it read with the mtime
+   * each has now, null when they cannot keep it. The answer is the start
+   * that counts, its `deps` null unless it is to be kept. Null when a start
+   * gives null, which the caller knows the meaning of.
+   */
+  private async startedUnchanged<S>(
+    input: readonly string[],
+    start: () => Promise<{
+      readonly started: S;
+      readonly deps: [string, number][] | null;
+    } | null>,
+    again = true,
+  ): Promise<{
+    readonly started: S;
+    readonly deps: [string, number][] | null;
+  } | null> {
+    const known = this.modifiedTimes(input);
+    if (known !== null) this.listed.remember(known);
+    const began = this.listed.begin();
+    const once = await start();
+    if (once === null || once.deps === null) return once;
+    if (this.listed.unchangedSince(once.deps, began)) return once;
+    return again
+      ? this.startedUnchanged(input, start, false)
+      : { started: once.started, deps: null };
   }
 
   /**
@@ -598,15 +624,14 @@ class Preprocessor implements IHeaderPreprocessor {
    * than its entry, so the next run misses.
    *
    * One start gives the outcome and the files (`runListed`), which are known
-   * only once it is over. It is kept when each of them was listed, before the
-   * start began, with the mtime it has now: none changed meanwhile
-   * (`ListedFileTimes`). Else a file may have been saved after the start read
-   * it, and the run is started once more, its files now listed. That start is
-   * kept by the same rule, so one that read another file -- an include added
-   * between the two -- is not: a run whose files change under it is given its
-   * outcome and is not recorded.
+   * only once it is over, so it is kept by the rule of `startedUnchanged`:
+   * a start that read another file than the one before it -- an include
+   * added between the two -- is not kept. A header that is a file is known
+   * before the start. A run that read no file, or one that is gone by now,
+   * has nothing to be recorded with.
    *
-   * A run that fails so is listed apart (`runListedApart`).
+   * A run whose start fails, or writes no list, is listed apart
+   * (`runListedApart`).
    */
   private async runRecorded(
     toolchain: IAnsweringToolchain,
@@ -633,44 +658,21 @@ class Preprocessor implements IHeaderPreprocessor {
         ],
       });
     };
-    const first = await this.runKept(toolchain, filePath, options, run, keep);
-    const last =
-      first?.changed === true
-        ? await this.runKept(toolchain, filePath, options, run, keep)
-        : first;
-    return (
-      last?.outcome ??
-      this.runListedApart(toolchain, filePath, options, run, keep)
+    const whole = await this.startedUnchanged(
+      run.text === null ? [resolve(filePath)] : [],
+      async () => {
+        const listed = await this.runListed(toolchain, filePath, options, run);
+        if (listed === null) return null;
+        const deps = this.modifiedTimes(listed.read);
+        return { started: listed, deps: deps?.length ? deps : null };
+      },
     );
-  }
-
-  /**
-   * One start that runs and lists (`runListed`), kept when no file it read
-   * changed since before it began. `changed` when one may have: the files are
-   * listed now, so a start after this one can be kept. A run that read no
-   * file, or one that is gone by now, has nothing to be recorded with. Null
-   * when the start fails or writes no list.
-   */
-  private async runKept(
-    toolchain: IAnsweringToolchain,
-    filePath: string,
-    options: IPreprocessOptions,
-    run: IRunInput,
-    keep: TKeepRun,
-  ): Promise<{
-    readonly outcome: IPreprocessOutcome;
-    readonly changed: boolean;
-  } | null> {
-    const began = this.listed.begin();
-    const whole = await this.runListed(toolchain, filePath, options, run);
-    if (whole === null) return null;
-    const deps = this.modifiedTimes(whole.read);
-    if (deps === null || deps.length === 0) {
-      return { outcome: whole.outcome, changed: false };
+    if (whole === null) {
+      return this.runListedApart(toolchain, filePath, options, run, keep);
     }
-    const changed = !this.listed.unchangedSince(deps, began);
-    if (!changed) keep(whole.outcome, whole.read, deps, []);
-    return { outcome: whole.outcome, changed };
+    const { outcome, read } = whole.started;
+    if (whole.deps !== null) keep(outcome, read, whole.deps, []);
+    return outcome;
   }
 
   /**
