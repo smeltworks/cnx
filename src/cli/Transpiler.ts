@@ -392,7 +392,7 @@ class Transpiler {
         headerFreeDirectory: Installation.headerFreeDirectory(this.fs),
         cache: this.preprocessCache,
         unitCache: this.unitCache,
-        writer: Write.standInWriter(this.fs),
+        writer: Write.compilerRunWriter(this.fs),
         // Each candidate's version, so E0516 can say which is which
         found: () =>
           unchosen.map((candidate) => ({
