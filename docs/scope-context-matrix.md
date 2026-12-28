@@ -2891,7 +2891,7 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | warn      | warn   | warn       | warn        | warn       |
+| global variable    | ok        | warn   | warn       | warn        | warn       |
 | top-level function | ok        | ok     | ok         | ok          | ok         |
 | scope member       | ok        | warn   | warn       | warn        | warn       |
 | scope method       | ok        | warn   | ok         | ok          | warn       |
