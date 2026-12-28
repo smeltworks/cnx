@@ -1,5 +1,5 @@
 // test-error
-// The function may stand in a file this one includes, or in one that includes
+// The function may stand in a file this one includes, or in a file that one includes
 
 #include "function-names.cnx"
 

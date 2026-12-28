@@ -1,0 +1,57 @@
+// test-execution
+// test-adr: 017
+// What E0981 leaves alone, with the enum in a file this one includes and in a
+// file that one includes: a variable of the enum is written, in a function and
+// in a scope, and so is a local that shares its name with a member, an enum or
+// a scope
+#include "enum-names.cnx"
+
+scope DialKept {
+    public mut NearShade near;
+    public mut FarShade far;
+
+    public void change() {
+        near <- NEAR_LIGHT;
+        this.far <- FarShade.FAR_LIGHT;
+        LampNames.glow <- LampNames.Glow.BRIGHT;
+    }
+}
+
+u32 hiddenShadeNames() {
+    mut u32 FAR_LIGHT <- 1;
+    FAR_LIGHT <- 2;
+    mut u32 NearShade <- 10;
+    NearShade +<- 10;
+    mut u32 LampNames <- 100;
+    LampNames[0] <- true;
+    return FAR_LIGHT + NearShade + LampNames;
+}
+
+u32 runEnumImportedWrites() {
+    mut NearShade nearShade <- NearShade.NEAR_DARK;
+    nearShade <- NEAR_LIGHT;
+    if (nearShade != NearShade.NEAR_LIGHT) {
+        return 1;
+    }
+    mut FarShade farShade <- FarShade.FAR_DARK;
+    farShade <- FarShade.FAR_LIGHT;
+    if (farShade != FarShade.FAR_LIGHT) {
+        return 2;
+    }
+    LampNames.glow <- LampNames.Glow.DIM;
+    DialKept.change();
+    if (LampNames.glow != LampNames.Glow.BRIGHT) {
+        return 3;
+    }
+    if (DialKept.near != NearShade.NEAR_LIGHT) {
+        return 4;
+    }
+    if (DialKept.far != FarShade.FAR_LIGHT) {
+        return 5;
+    }
+    u32 hidden <- hiddenShadeNames();
+    if (hidden != 123) {
+        return 6;
+    }
+    return 0;
+}

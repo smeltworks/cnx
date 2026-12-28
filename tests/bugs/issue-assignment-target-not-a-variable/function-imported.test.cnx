@@ -1,0 +1,37 @@
+// test-execution
+// What E0981 leaves alone, with the function in a file this one includes and
+// in a file that one includes: a variable of the function's scope is written,
+// from a function and from a scope, and so is a local that shares its name
+// with a function
+#include "function-names.cnx"
+
+scope DriveKept {
+    public void change() {
+        MotorNames.speed <- 3;
+    }
+}
+
+u32 hiddenFunctionNames() {
+    mut u32 settleBase <- 1;
+    settleBase <- 2;
+    mut u32 advanceNames <- 10;
+    advanceNames +<- 10;
+    return settleBase + advanceNames;
+}
+
+u32 runFunctionImportedWrites() {
+    MotorNames.speed <- 1;
+    if (MotorNames.speed != 1) {
+        return 1;
+    }
+    DriveKept.change();
+    if (MotorNames.speed != 3) {
+        return 2;
+    }
+    advanceNames();
+    u32 hidden <- hiddenFunctionNames();
+    if (hidden != 22) {
+        return 3;
+    }
+    return 0;
+}

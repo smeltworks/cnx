@@ -1,0 +1,5 @@
+// Two includes away from the fixture
+enum FarShade {
+    FAR_DARK,
+    FAR_LIGHT
+}

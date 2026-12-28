@@ -1,0 +1,63 @@
+// test-error
+// test-adr: 017
+// The enum may stand in this file, in a file this one includes, or in a file that one includes
+
+#include "enum-names.cnx"
+
+enum OwnShade {
+    OWN_DARK,
+    OWN_LIGHT
+}
+
+scope DialImp {
+    public void change() {
+        OwnShade.OWN_DARK <- OwnShade.OWN_LIGHT;
+        NearShade.NEAR_DARK <- NearShade.NEAR_LIGHT;
+        FarShade.FAR_DARK <- FarShade.FAR_LIGHT;
+        LampNames.Glow.DIM <- LampNames.Glow.BRIGHT;
+        NEAR_DARK <- NearShade.NEAR_LIGHT;
+        FAR_DARK <- FarShade.FAR_LIGHT;
+        NearShade <- 1;
+        FarShade.NOPE <- FarShade.FAR_LIGHT;
+    }
+}
+
+u32 entryShadeImp() {
+    OwnShade.OWN_DARK <- OwnShade.OWN_LIGHT;
+    NearShade.NEAR_DARK <- NearShade.NEAR_LIGHT;
+    FarShade.FAR_DARK <- FarShade.FAR_LIGHT;
+    NEAR_DARK <- NearShade.NEAR_LIGHT;
+    FAR_DARK <- FarShade.FAR_LIGHT;
+    NearShade <- 1;
+    FarShade <- 1;
+    NearShade.NOPE <- NearShade.NEAR_LIGHT;
+    FarShade.NOPE <- FarShade.FAR_LIGHT;
+    for (mut u32 own <- 0; own < 2; OwnShade.OWN_DARK <- OwnShade.OWN_LIGHT) {
+        own +<- 1;
+    }
+    for (mut u32 near <- 0; near < 2; NearShade.NEAR_DARK <- NearShade.NEAR_LIGHT) {
+        near +<- 1;
+    }
+    for (mut u32 far <- 0; far < 2; FarShade.FAR_DARK <- FarShade.FAR_LIGHT) {
+        far +<- 1;
+    }
+    mut u32 start <- 0;
+    for (FarShade.FAR_DARK <- FarShade.FAR_LIGHT; start < 2; start +<- 1) {}
+
+    // Stays silent: an included enum's member that is read, compared, or given
+    // to a variable of its enum, and a local that shares its name with a member
+    mut NearShade nearShade <- NearShade.NEAR_DARK;
+    nearShade <- NEAR_LIGHT;
+    mut FarShade farShade <- FarShade.FAR_DARK;
+    farShade <- FarShade.FAR_LIGHT;
+    LampNames.glow <- LampNames.Glow.BRIGHT;
+    bool nearIsLight <- (nearShade = NearShade.NEAR_LIGHT);
+    bool farIsLight <- (farShade = FarShade.FAR_LIGHT);
+    mut u32 FAR_LIGHT <- 1;
+    FAR_LIGHT <- 2;
+    DialImp.change();
+    if (nearIsLight = farIsLight) {
+        return FAR_LIGHT;
+    }
+    return 0;
+}
