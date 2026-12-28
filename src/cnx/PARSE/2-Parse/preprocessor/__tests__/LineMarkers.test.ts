@@ -130,22 +130,6 @@ describe("LineMarkers.readsOf", () => {
     ]);
   });
 
-  // `-g` has GCC say where it ran, in a marker after the first
-  it("does not count the directory a run says it ran in, nor take a file for entered from it", () => {
-    const withDirectory = [
-      '# 0 "main.c"',
-      '# 1 "/work//"',
-      '# 1 "inc/a.h" 1',
-      "int a;",
-      '# 2 "main.c" 2',
-    ].join("\n");
-
-    const read = LineMarkers.readsOf(withDirectory, "/work");
-
-    expect(read.files).toEqual(["/work/main.c", "/work/inc/a.h"]);
-    expect([...read.includerOf]).toEqual([["/work/inc/a.h", "/work/main.c"]]);
-  });
-
   it("names the file each was entered from, and none for a file no marker entered", () => {
     expect([...reads.includerOf]).toEqual([
       ["/work/inc/a.h", "/work/main.c"],

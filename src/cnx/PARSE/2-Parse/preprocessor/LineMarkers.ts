@@ -43,8 +43,6 @@ class LineMarkers {
     for (const match of output.matchAll(DIRECTIVE)) {
       const marker = LineMarkers.of(match[0]);
       if (marker === null) continue;
-      // Where the run ran is no file, and the lines after it are not its lines
-      if (LineMarkers._isWorkingDirectory(marker)) continue;
       const name = LineMarkers._nameOf(marker);
       const file = name.startsWith("<") ? null : resolve(directory, name);
       if (file !== null && !seen.has(file)) {
@@ -190,15 +188,6 @@ class LineMarkers {
       if (flags.includes("2")) depth--;
     }
     return kept.join("\n");
-  }
-
-  /**
-   * True for the marker GCC prints for the directory a run ran in, which is
-   * that directory and two slashes. `-g` turns that marker on, and a
-   * framework's build asks for debug information.
-   */
-  private static _isWorkingDirectory(marker: ILineMarker): boolean {
-    return marker.file.endsWith("//");
   }
 
   /** The compiler escapes a backslash or quote in the name it prints */

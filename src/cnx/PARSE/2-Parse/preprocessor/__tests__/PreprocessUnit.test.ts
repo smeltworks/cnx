@@ -373,18 +373,6 @@ describe.skipIf(!available)(
       expect(made).not.toHaveBeenCalled();
     });
 
-    // With `-g`, as a framework's build has it, GCC says where it ran in a
-    // marker of its own: a directory, and no file read
-    it("keeps the run of a command that asks for debug information", async () => {
-      const first = await reading("one", "main.c", ["-g"]);
-
-      const second = await reading("two", "main.c", ["-g"]);
-
-      expect(text(first.read)).toContain(`"${dir}//"`);
-      expect(second.started).toBe(0);
-      expect(second.read).toEqual(first.read);
-    });
-
     // The files are known once a start is over: those it sees for the first
     // time may have been saved after it read them
     it("starts the compiler twice for files it sees for the first time", async () => {
