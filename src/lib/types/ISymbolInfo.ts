@@ -1,5 +1,6 @@
 import TSymbolKind from "./TSymbolKind";
 import TLanguage from "./TLanguage";
+import type ISourceSpan from "../../cnx/types/ISourceSpan";
 
 /**
  * Symbol information for IDE features (autocomplete, hover)
@@ -14,7 +15,10 @@ interface ISymbolInfo {
   kind: TSymbolKind;
   /** Dot-path identifier matching cnx syntax (e.g., "LED.toggle", "Color.Red") */
   id: string;
-  /** Parent's dot-path identifier (e.g., "LED" for "LED.toggle"), absent for top-level */
+  /**
+   * Parent's dot-path identifier (e.g., "LED" for "LED.toggle"), absent for
+   * top-level. A parameter or local's parent is the function that declares it.
+   */
   parentId?: string;
   /** Type of the symbol (e.g., "void", "u32") */
   type?: string;
@@ -26,6 +30,18 @@ interface ISymbolInfo {
   accessModifier?: string;
   /** Line number in source (1-based) */
   line: number;
+  /** Column of the symbol's name in source (0-based), when reported */
+  column?: number;
+  /**
+   * A parameter or local's lexical frame: the source span in which it is
+   * visible. Sibling frames do not overlap and nested frames are contained.
+   */
+  visibleIn?: ISourceSpan;
+  /**
+   * A parameter or local's whole declaration, initializer included. It binds
+   * only after this span closes, so its own initializer does not see it.
+   */
+  declarationExtent?: ISourceSpan;
   /** Array size or bit width */
   size?: number;
   /** Source file path where this symbol is defined */

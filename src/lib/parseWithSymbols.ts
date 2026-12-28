@@ -14,9 +14,81 @@ import ISymbolInfo from "./types/ISymbolInfo";
 import IParseWithSymbolsResult from "./types/IParseWithSymbolsResult";
 import TSymbol from "../cnx/types/symbols/TSymbol";
 import SymbolPathUtils from "./utils/SymbolPathUtils";
+import type ILexicalFrame from "../cnx/types/ILexicalFrame";
+import type ISourceSpan from "../cnx/types/ISourceSpan";
 
 // Re-export helpers for use in this module
 const getParentId = SymbolPathUtils.getParentId;
+
+/** The key two symbols and frames of one file share when they cover the same span */
+function spanKey(span: ISourceSpan): string {
+  return `${span.line}:${span.column}:${span.endLine}:${span.endColumn}`;
+}
+
+/**
+ * The function symbol each function frame belongs to, by its frame's span.
+ * The span is unique in the file and both sides read the same 1.2 syntax.
+ */
+function functionIdsBySpan(tSymbols: readonly TSymbol[]): Map<string, string> {
+  const result = new Map<string, string>();
+  for (const symbol of tSymbols) {
+    if (symbol.kind === "function") {
+      result.set(spanKey(symbol.span), symbol.cnxScopedName);
+    }
+  }
+  return result;
+}
+
+/**
+ * Convert a file's lexical frames into parameter and local symbols (#2878).
+ * Each carries its declaring function and the frame it is visible in, so an
+ * editor can bind a use without rebuilding cnx's lexical resolution.
+ */
+function convertLocalsToISymbolInfo(
+  frames: ILexicalFrame,
+  tSymbols: readonly TSymbol[],
+): ISymbolInfo[] {
+  const functionIds = functionIdsBySpan(tSymbols);
+  const result: ISymbolInfo[] = [];
+
+  const visit = (
+    frame: ILexicalFrame,
+    enclosingFunctionId: string | undefined,
+  ): void => {
+    let functionId = enclosingFunctionId;
+    if (frame.kind === "function") {
+      functionId = functionIds.get(spanKey(frame.span));
+      invariant(
+        functionId !== undefined,
+        "every function frame has its function symbol",
+      );
+    }
+    if (functionId !== undefined) {
+      for (const declaration of frame.declarations) {
+        const fullName = declaration.emittedName;
+        invariant(fullName !== null, "1.4 settles a local's emitted name");
+        result.push({
+          name: declaration.name,
+          fullName,
+          kind: declaration.kind === "parameter" ? "parameter" : "local",
+          type: TypeResolver.getTypeName(declaration.type),
+          id: `${functionId}.${declaration.name}`,
+          parentId: functionId,
+          line: declaration.span.line,
+          column: declaration.span.column,
+          visibleIn: frame.span,
+          declarationExtent: declaration.extent,
+        });
+      }
+    }
+    for (const child of frame.children) {
+      visit(child, functionId);
+    }
+  };
+
+  visit(frames, undefined);
+  return result;
+}
 
 /**
  * ADR-055 Phase 7: Convert TSymbol directly to ISymbolInfo array.
@@ -318,12 +390,15 @@ function parseWithSymbols(source: string): IParseWithSymbolsResult {
     registry,
   );
   const errors = resolved.parseErrors;
-  const tSymbols = Program.settleFiles(
-    [resolved.symbols],
-    {},
-  ).symbolsByFile.get(resolved.symbols.sourceFile);
+  const settled = Program.settleFiles([resolved.symbols], {});
+  const tSymbols = settled.symbolsByFile.get(resolved.symbols.sourceFile);
   invariant(tSymbols, "1.4 settles every file it is given");
-  const symbols = convertTSymbolsToISymbolInfo(tSymbols);
+  const frames = settled.framesByFile.get(resolved.symbols.sourceFile);
+  invariant(frames, "1.4 settles every file's lexical frames");
+  const symbols = [
+    ...convertTSymbolsToISymbolInfo(tSymbols),
+    ...convertLocalsToISymbolInfo(frames, tSymbols),
+  ];
 
   return {
     success: errors.length === 0,

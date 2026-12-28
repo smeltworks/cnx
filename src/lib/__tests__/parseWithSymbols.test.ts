@@ -5,6 +5,68 @@
 
 import { describe, expect, it } from "vitest";
 import parseWithSymbols from "../parseWithSymbols";
+import type ISymbolInfo from "../types/ISymbolInfo";
+import type ISourceSpan from "../../cnx/types/ISourceSpan";
+
+/** The (1-based) line and 0-based column of the first `needle` in `source` */
+function positionOf(source: string, needle: string, occurrence = 1) {
+  let index = -1;
+  for (let i = 0; i < occurrence; i++) {
+    index = source.indexOf(needle, index + 1);
+  }
+  expect(index).toBeGreaterThanOrEqual(0);
+  const before = source.slice(0, index);
+  return {
+    line: before.split("\n").length,
+    column: index - before.lastIndexOf("\n") - 1,
+  };
+}
+
+function comparePosition(
+  a: { line: number; column: number },
+  b: { line: number; column: number },
+): number {
+  return a.line - b.line || a.column - b.column;
+}
+
+function contains(span: ISourceSpan, at: { line: number; column: number }) {
+  return (
+    comparePosition(span, at) <= 0 &&
+    comparePosition(at, { line: span.endLine, column: span.endColumn }) < 0
+  );
+}
+
+/**
+ * What an editor can learn from the symbol list alone: the innermost visible
+ * parameter or local of `name` whose declaration has closed by `at`.
+ */
+function localAt(
+  symbols: ISymbolInfo[],
+  name: string,
+  at: { line: number; column: number },
+): ISymbolInfo | undefined {
+  return symbols
+    .filter(
+      (symbol) =>
+        (symbol.kind === "parameter" || symbol.kind === "local") &&
+        symbol.name === name &&
+        symbol.visibleIn !== undefined &&
+        contains(symbol.visibleIn, at) &&
+        symbol.declarationExtent !== undefined &&
+        comparePosition(
+          {
+            line: symbol.declarationExtent.endLine,
+            column: symbol.declarationExtent.endColumn,
+          },
+          at,
+        ) <= 0,
+    )
+    .sort(
+      (a, b) =>
+        comparePosition(b.visibleIn!, a.visibleIn!) ||
+        comparePosition(b.declarationExtent!, a.declarationExtent!),
+    )[0];
+}
 
 describe("parseWithSymbols", () => {
   describe("successful parsing", () => {
@@ -566,5 +628,125 @@ GpioPort GPIO(0x40000000);
       expect(new Set(members.map((m) => m.line)).size).toBe(3);
       expect(members.map((m) => m.line)).not.toContain(parent.line);
     });
+  });
+});
+
+describe("function parameters and locals (#2878)", () => {
+  const SOURCE = `#pragma target host
+scope Display {
+  public mut u32 level <- 0;
+}
+
+u32 doubled(u32 level) {
+  u32 result <- level * 2;
+  return result;
+}
+`;
+
+  it("reports a parameter and a local with the function they belong to", () => {
+    const result = parseWithSymbols(SOURCE);
+
+    expect(result.success).toBe(true);
+    const parameter = result.symbols.find(
+      (symbol) => symbol.name === "level" && symbol.kind === "parameter",
+    );
+    const local = result.symbols.find(
+      (symbol) => symbol.name === "result" && symbol.kind === "local",
+    );
+    expect(parameter).toMatchObject({
+      name: "level",
+      kind: "parameter",
+      type: "u32",
+      line: 6,
+      column: 16,
+      parentId: "doubled",
+      id: "doubled.level",
+      fullName: "level",
+    });
+    expect(local).toMatchObject({
+      name: "result",
+      kind: "local",
+      type: "u32",
+      line: 7,
+      column: 6,
+      parentId: "doubled",
+      id: "doubled.result",
+      fullName: "result",
+    });
+  });
+
+  it("lets an editor map each use from the answer alone, past the scope member of the same name", () => {
+    const result = parseWithSymbols(SOURCE);
+    const member = result.symbols.find(
+      (symbol) => symbol.kind === "variable" && symbol.name === "level",
+    );
+    expect(member).toMatchObject({ line: 3, parentId: "Display" });
+
+    const parameterUse = localAt(
+      result.symbols,
+      "level",
+      positionOf(SOURCE, "level * 2"),
+    );
+    const localUse = localAt(
+      result.symbols,
+      "result",
+      positionOf(SOURCE, "return result"),
+    );
+    expect(parameterUse).toMatchObject({
+      kind: "parameter",
+      name: "level",
+      line: 6,
+    });
+    expect(localUse).toMatchObject({ kind: "local", name: "result", line: 7 });
+    expect(parameterUse).not.toBe(member);
+  });
+
+  it("distinguishes a parameter that shares its name with a global", () => {
+    const source = `u32 level <- 1;
+u32 doubled(u32 level) {
+  return level;
+}
+`;
+    const result = parseWithSymbols(source);
+    const parameter = localAt(
+      result.symbols,
+      "level",
+      positionOf(source, "level;"),
+    );
+    expect(parameter).toMatchObject({
+      kind: "parameter",
+      line: 2,
+      fullName: "doubled__level",
+      parentId: "doubled",
+    });
+    expect(
+      result.symbols.find(
+        (symbol) => symbol.kind === "variable" && symbol.name === "level",
+      ),
+    ).toMatchObject({ line: 1, fullName: "level" });
+  });
+
+  it("keeps sibling blocks disjoint and does not bind a declaration inside its own initializer", () => {
+    const source = `u32 outer <- 0;
+void f() {
+  { u32 x <- 1; outer <- x; }
+  { u32 x <- 2; outer <- x; }
+  u32 y <- y + 1;
+}
+`;
+    const result = parseWithSymbols(source);
+    const locals = result.symbols.filter(
+      (symbol) => symbol.kind === "local" && symbol.name === "x",
+    );
+    expect(locals.map((symbol) => symbol.line)).toEqual([3, 4]);
+    expect(
+      localAt(result.symbols, "x", positionOf(source, "x;", 1)),
+    ).toMatchObject({ line: 3 });
+    expect(
+      localAt(result.symbols, "x", positionOf(source, "x;", 2)),
+    ).toMatchObject({ line: 4 });
+    expect(
+      localAt(result.symbols, "y", positionOf(source, "y + 1")),
+    ).toBeUndefined();
   });
 });
