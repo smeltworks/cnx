@@ -1,26 +1,26 @@
-19:8 error[E0981]: 'this.Mode' names an enum, not a variable
+20:8 error[E0981]: 'this.Mode' names an enum, not a variable
        help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
-20:8 error[E0981]: 'global.MotorOr' names a scope, not a variable
+21:8 error[E0981]: 'global.MotorOr' names a scope, not a variable
        help: A scope holds variables and functions (ADR-016). Assign to one of its `mut` variables: `Motor.speed <- 1`.
-21:8 error[E0981]: 'this.Mode.NOPE' names a member its enum does not have, not a variable
+22:8 error[E0981]: 'this.Mode.NOPE' names a member its enum does not have, not a variable
        help: An enum's members are constants (ADR-017). Assign one it has to a `mut` variable of the enum.
-26:4 error[E0981]: 'ColorOr' names an enum, not a variable
-       help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
 27:4 error[E0981]: 'ColorOr' names an enum, not a variable
        help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
 28:4 error[E0981]: 'ColorOr' names an enum, not a variable
        help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
-29:4 error[E0981]: 'ColorOr.NOPE' names a member its enum does not have, not a variable
-       help: An enum's members are constants (ADR-017). Assign one it has to a `mut` variable of the enum.
+29:4 error[E0981]: 'ColorOr' names an enum, not a variable
+       help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
 30:4 error[E0981]: 'ColorOr.NOPE' names a member its enum does not have, not a variable
        help: An enum's members are constants (ADR-017). Assign one it has to a `mut` variable of the enum.
-31:4 error[E0981]: 'MotorOr' names a scope, not a variable
-       help: A scope holds variables and functions (ADR-016). Assign to one of its `mut` variables: `Motor.speed <- 1`.
+31:4 error[E0981]: 'ColorOr.NOPE' names a member its enum does not have, not a variable
+       help: An enum's members are constants (ADR-017). Assign one it has to a `mut` variable of the enum.
 32:4 error[E0981]: 'MotorOr' names a scope, not a variable
        help: A scope holds variables and functions (ADR-016). Assign to one of its `mut` variables: `Motor.speed <- 1`.
-33:4 error[E0981]: 'MotorOr.Mode' names an enum, not a variable
+33:4 error[E0981]: 'MotorOr' names a scope, not a variable
+       help: A scope holds variables and functions (ADR-016). Assign to one of its `mut` variables: `Motor.speed <- 1`.
+34:4 error[E0981]: 'MotorOr.Mode' names an enum, not a variable
        help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
-34:4 error[E0981]: 'MotorOr.Mode.NOPE' names a member its enum does not have, not a variable
+35:4 error[E0981]: 'MotorOr.Mode.NOPE' names a member its enum does not have, not a variable
        help: An enum's members are constants (ADR-017). Assign one it has to a `mut` variable of the enum.
-35:32 error[E0981]: 'MotorOr' names a scope, not a variable
+36:32 error[E0981]: 'MotorOr' names a scope, not a variable
        help: A scope holds variables and functions (ADR-016). Assign to one of its `mut` variables: `Motor.speed <- 1`.
