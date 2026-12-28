@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import CompileFlags from "../../../1-Discover/CompileFlags";
 import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
 import testPreprocessor from "./testPreprocessor";
 import CompilerProcess from "../CompilerProcess";
@@ -371,6 +372,29 @@ describe.skipIf(!available)(
 
       expect((await reading("one", "main.c", [], made)).started).toBe(0);
       expect(made).not.toHaveBeenCalled();
+    });
+
+    // With `-fworking-directory`, which a run keeps of a build's command,
+    // GCC says where it ran in a marker of its own: a directory, no file read
+    it("keeps the run of a command that asks where the compiler ran", async () => {
+      const flags = ["-fworking-directory"];
+      const ofBuild = CompileFlags.preprocessing({
+        file: join(dir, "main.c"),
+        directory: dir,
+        arguments: ["gcc", ...flags, "-c", "main.c"],
+        entry: 0,
+        line: 0,
+        column: 0,
+      });
+      expect(ofBuild).toEqual({ kind: "kept", args: [...flags, "main.c"] });
+
+      const first = await reading("one", "main.c", flags);
+
+      const second = await reading("two", "main.c", flags);
+
+      expect(text(first.read)).toContain(`"${dir}//"`);
+      expect(second.started).toBe(0);
+      expect(second.read).toEqual(first.read);
     });
 
     // The files are known once a start is over: those it sees for the first
