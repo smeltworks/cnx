@@ -44,8 +44,97 @@ describe("AskedHeaders.of", () => {
     expect(AskedHeaders.of("#if __has_include(BOARD_HEADER)\n")).toBeNull();
   });
 
-  it("does not take the word for an ask where no parenthesis follows", () => {
-    expect(AskedHeaders.of("#endif // __has_include\n")).toEqual([]);
+  it("does not read what a comment holds", () => {
+    const text =
+      "#endif // __has_include(BOARD_HEADER)\n/* uses\n __has_include(x) */\n";
+
+    expect(AskedHeaders.of(text)).toEqual([]);
+  });
+
+  it("does not take asking whether the compiler has the operator for an ask", () => {
+    const text =
+      "#ifdef __has_include\n#if defined(__has_include) && !defined __has_include_next\n#undef __has_include\n#elifndef __has_include\n#endif\n";
+
+    expect(AskedHeaders.of(text)).toEqual([]);
+  });
+
+  it("does not read the words of a message", () => {
+    const text =
+      "#warning File not defined because __has_include(FS.h)\n # error needs __has_include\n";
+
+    expect(AskedHeaders.of(text)).toEqual([]);
+  });
+
+  it("takes a comment between the tokens of an ask for a blank", () => {
+    const text =
+      "#if __has_include /* the */ ( /* optional SDK */ <sdk/opt.h>)\n";
+
+    expect(AskedHeaders.of(text)).toEqual([
+      { name: "sdk/opt.h", quoted: false },
+    ]);
+  });
+
+  it("reads lines joined by a backslash as one", () => {
+    const text =
+      '#if __has_include( \\\n  <sdk/opt.h>) && __has_\\\r\ninclude("b.h")\n#define __has_include(x) \\\n  0\n';
+
+    expect(AskedHeaders.of(text)).toEqual([
+      { name: "sdk/opt.h", quoted: false },
+      { name: "b.h", quoted: true },
+    ]);
+  });
+
+  it("reads the operator's name though a backslash breaks it over two lines", () => {
+    expect(AskedHeaders.of("#if __has_\\\ninclude(<a.h>)\n")).toEqual([
+      { name: "a.h", quoted: false },
+    ]);
+  });
+
+  it("takes a header's name whole, though it holds what begins a comment", () => {
+    const text =
+      '#if __has_include(<a//b.h>) && __has_include("c/*d.h") && __has_include(<e.h>)\n';
+
+    expect(AskedHeaders.of(text)).toEqual([
+      { name: "a//b.h", quoted: false },
+      { name: "c/*d.h", quoted: true },
+      { name: "e.h", quoted: false },
+    ]);
+  });
+
+  it("does not take what a string holds for the beginning of a comment", () => {
+    const text =
+      'const char *open = "/*", *link = "http://x"; int a = __has_include(<a.h>);\n/* later */\n';
+
+    expect(AskedHeaders.of(text)).toEqual([{ name: "a.h", quoted: false }]);
+  });
+
+  it("reads past a string that names nothing of the operator", () => {
+    const text = '#include "plain.h"\n#if __has_include(<a.h>)\n';
+
+    expect(AskedHeaders.of(text)).toEqual([{ name: "a.h", quoted: false }]);
+  });
+
+  it("does not know what a macro for the operator asks about", () => {
+    expect(
+      AskedHeaders.of("#define HAS __has_include\n#if HAS(<a.h>)\n"),
+    ).toBeNull();
+  });
+
+  it("does not know what the operator's name in a string is for", () => {
+    expect(
+      AskedHeaders.of('#define NAME "__has_include"\n#include "plain.h"\n'),
+    ).toBeNull();
+  });
+
+  it("reads a comment that never ends as what it holds", () => {
+    expect(AskedHeaders.of("/* __has_include(BOARD_HEADER)\n")).toBeNull();
+  });
+
+  it("takes the operator's name only as a whole word", () => {
+    const text =
+      "#if my__has_include(X) || __has_include_nextish(X) || __has_include2(X)\n";
+
+    expect(AskedHeaders.of(text)).toEqual([]);
   });
 });
 

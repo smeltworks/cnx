@@ -643,6 +643,40 @@ describe.skipIf(!available)(
       ]);
     });
 
+    // The compiler joins the lines and takes the comment for a blank
+    it("keeps the run of a file whose ask runs over two lines and a comment, until the header is added", async () => {
+      writeFileSync(
+        join(dir, "inc", "where.h"),
+        '#if __has_include( \\\n  /* optional */ "opt.h")\nint with_opt;\n#else\nint without;\n#endif\n',
+      );
+      const first = await reading("one");
+      const other = await reading("two");
+      writeFileSync(join(dir, "inc", "opt.h"), "\n");
+
+      const later = await reading("six");
+
+      expect(text(first.read)).toContain("int without;");
+      expect(other.started).toBe(0);
+      expect(later.started).toBeGreaterThan(0);
+      expect(text(later.read)).toContain("int with_opt;");
+    });
+
+    // GCC takes a macro that stands for the operator: nothing says what it asks about
+    it("keeps no run of a file that asks through a macro for the operator", async () => {
+      writeFileSync(
+        join(dir, "inc", "where.h"),
+        '#define HAS __has_include\n#if HAS("opt.h")\nint with_opt;\n#else\nint without;\n#endif\n',
+      );
+      const first = await reading("one");
+      writeFileSync(join(dir, "inc", "opt.h"), "\n");
+
+      const same = await reading("one");
+
+      expect(text(first.read)).toContain("int without;");
+      expect(same.started).toBeGreaterThan(0);
+      expect(text(same.read)).toContain("int with_opt;");
+    });
+
     it("keeps the run of a file that asks about a header", async () => {
       writeFileSync(join(dir, "inc", "where.h"), ASKING);
       await reading("one");
