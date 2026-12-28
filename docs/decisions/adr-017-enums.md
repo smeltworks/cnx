@@ -234,17 +234,20 @@ name with a member or an enum is written as any other variable is
 ([ADR-057](adr-057-implicit-scope-resolution.md)).
 
 ```cnx
-enum Color { RED, GREEN }
+enum Color {
+    RED,
+    GREEN
+}
 
 void paint() {
-    Color.RED <- Color.GREEN;       // ERROR E0981: 'Color.RED' names an enum member, not a variable
-    RED <- Color.GREEN;             // ERROR E0981: 'RED' names an enum member, not a variable
-    Color.RED[0] <- true;           // ERROR E0981: a bit of a member is no variable either
-    Color <- 1;                     // ERROR E0981: 'Color' names an enum, not a variable
-    Color.NOPE <- Color.RED;        // ERROR E0981: 'Color.NOPE' names a member its enum does not have
+    Color.RED <- Color.GREEN; // ERROR E0981: 'Color.RED' names an enum member, not a variable
+    RED <- Color.GREEN; // ERROR E0981: 'RED' names an enum member, not a variable
+    Color.RED[0] <- true; // ERROR E0981: a bit of a member is no variable either
+    Color <- 1; // ERROR E0981: 'Color' names an enum, not a variable
+    Color.NOPE <- Color.RED; // ERROR E0981: 'Color.NOPE' names a member its enum does not have
 
-    mut Color chosen <- Color.RED;  // ALLOWED: the member is read
-    chosen <- GREEN;                // ALLOWED: the variable is written
+    mut Color chosen <- Color.RED; // ALLOWED: the member is read
+    chosen <- GREEN; // ALLOWED: the variable is written
 }
 ```
 
@@ -708,7 +711,7 @@ off: E0911 fires at an enum member, and an enum is declared at file scope or in 
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | off      |
 
-off: E0981 fires at an assignment's target, and an assignment is a statement. A function's body holds one, and so do the start and the update of a `for` header, which are measured as their function's. A variable's declaration holds none, at file scope, in a scope or in a `for` header: its initializer is an expression, and an assignment written there is a parse error (`no viable alternative at input '(Color.RED<-'`). The enum the target names crosses an include, so the function and method cells are `error` in every file relationship.
+off: E0981 fires at an assignment's target, and an assignment is a statement. A function's body holds one, and so do the start and the update of a `for` header, which are measured as their function's. A variable's declaration holds none, at file scope, in a scope or in a `for` header: its initializer is an expression, and an assignment written there is a parse error. The enum the target names crosses an include, so the function and method cells are `error` in every file relationship.
 
 ## References
 

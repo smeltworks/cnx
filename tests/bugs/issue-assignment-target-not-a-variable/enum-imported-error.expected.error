@@ -6,33 +6,37 @@
        help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
 17:8 error[E0981]: 'LampNames.Glow.DIM' names an enum member, not a variable
        help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
-18:8 error[E0981]: 'NearShade' names an enum, not a variable
+18:8 error[E0981]: 'NEAR_DARK' names an enum member, not a variable
+       help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
+19:8 error[E0981]: 'FAR_DARK' names an enum member, not a variable
+       help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
+20:8 error[E0981]: 'NearShade' names an enum, not a variable
        help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
-19:8 error[E0981]: 'FarShade.NOPE' names a member its enum does not have, not a variable
+21:8 error[E0981]: 'FarShade.NOPE' names a member its enum does not have, not a variable
        help: An enum's members are constants (ADR-017). Assign one it has to a `mut` variable of the enum.
-24:4 error[E0981]: 'OwnShade.OWN_DARK' names an enum member, not a variable
+26:4 error[E0981]: 'OwnShade.OWN_DARK' names an enum member, not a variable
        help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
-25:4 error[E0981]: 'NearShade.NEAR_DARK' names an enum member, not a variable
+27:4 error[E0981]: 'NearShade.NEAR_DARK' names an enum member, not a variable
        help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
-26:4 error[E0981]: 'FarShade.FAR_DARK' names an enum member, not a variable
+28:4 error[E0981]: 'FarShade.FAR_DARK' names an enum member, not a variable
        help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
-27:4 error[E0981]: 'NEAR_DARK' names an enum member, not a variable
+29:4 error[E0981]: 'NEAR_DARK' names an enum member, not a variable
        help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
-28:4 error[E0981]: 'FAR_DARK' names an enum member, not a variable
+30:4 error[E0981]: 'FAR_DARK' names an enum member, not a variable
        help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
-29:4 error[E0981]: 'NearShade' names an enum, not a variable
+31:4 error[E0981]: 'NearShade' names an enum, not a variable
        help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
-30:4 error[E0981]: 'FarShade' names an enum, not a variable
+32:4 error[E0981]: 'FarShade' names an enum, not a variable
        help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
-31:4 error[E0981]: 'NearShade.NOPE' names a member its enum does not have, not a variable
+33:4 error[E0981]: 'NearShade.NOPE' names a member its enum does not have, not a variable
        help: An enum's members are constants (ADR-017). Assign one it has to a `mut` variable of the enum.
-32:4 error[E0981]: 'FarShade.NOPE' names a member its enum does not have, not a variable
+34:4 error[E0981]: 'FarShade.NOPE' names a member its enum does not have, not a variable
        help: An enum's members are constants (ADR-017). Assign one it has to a `mut` variable of the enum.
-33:36 error[E0981]: 'OwnShade.OWN_DARK' names an enum member, not a variable
+35:36 error[E0981]: 'OwnShade.OWN_DARK' names an enum member, not a variable
        help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
-36:38 error[E0981]: 'NearShade.NEAR_DARK' names an enum member, not a variable
+38:38 error[E0981]: 'NearShade.NEAR_DARK' names an enum member, not a variable
        help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
-39:36 error[E0981]: 'FarShade.FAR_DARK' names an enum member, not a variable
+41:36 error[E0981]: 'FarShade.FAR_DARK' names an enum member, not a variable
        help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
-43:9 error[E0981]: 'FarShade.FAR_DARK' names an enum member, not a variable
+45:9 error[E0981]: 'FarShade.FAR_DARK' names an enum member, not a variable
        help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.

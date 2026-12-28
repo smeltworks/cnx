@@ -805,6 +805,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1669-enum-member-values/value-self-later.test.cnx`
 - `bugs/issue-1669-enum-member-values/value-variable.test.cnx`
 - `bugs/issue-1971-enum-field-zero-enumerator/enum-field-defaults.test.cnx`
+- `bugs/issue-assignment-target-not-a-variable/enum-imported.test.cnx`
 - `bugs/issue-name-shared-with-enum-member/header-constant.test.cnx`
 - `enum/enum-error-negative.test.cnx`
 

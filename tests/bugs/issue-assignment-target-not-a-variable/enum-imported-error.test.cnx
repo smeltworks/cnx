@@ -1,6 +1,6 @@
 // test-error
 // test-adr: 017
-// The enum may stand in this file, in a file it includes, or in one that includes
+// The enum may stand in this file, in a file this one includes, or in a file that one includes
 
 #include "enum-names.cnx"
 
@@ -15,6 +15,8 @@ scope DialImp {
         NearShade.NEAR_DARK <- NearShade.NEAR_LIGHT;
         FarShade.FAR_DARK <- FarShade.FAR_LIGHT;
         LampNames.Glow.DIM <- LampNames.Glow.BRIGHT;
+        NEAR_DARK <- NearShade.NEAR_LIGHT;
+        FAR_DARK <- FarShade.FAR_LIGHT;
         NearShade <- 1;
         FarShade.NOPE <- FarShade.FAR_LIGHT;
     }
