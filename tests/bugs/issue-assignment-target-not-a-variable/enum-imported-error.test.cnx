@@ -54,7 +54,7 @@ u32 entryShadeImp() {
     mut u32 FAR_LIGHT <- 1;
     FAR_LIGHT <- 2;
     DialImp.change();
-    if (nearIsLight && farIsLight) {
+    if (nearIsLight = farIsLight) {
         return FAR_LIGHT;
     }
     return 0;
