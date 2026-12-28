@@ -67,8 +67,18 @@ describe("a plain number in an argument no parameter types", () => {
   it.each([
     ["17", "17"],
     ["-2147483648", "(int32_t)INT32_MIN"],
-    ["4000000000u32", "4000000000U"],
-    ["18446744073709551615u64", "18446744073709551615ULL"],
+    // #2768: C's type for the digits is the target's, so a cast names cnx's
+    ["4000000000u32", "(uint32_t)4000000000U"],
+    ["18446744073709551615u64", "(uint64_t)18446744073709551615ULL"],
+    ["5u8", "(uint8_t)5U"],
+    ["-5i16", "(int16_t)-5"],
+    // and C computes at `int` what operands narrower than it give
+    ["(flag = true) ? small : 1", "(uint8_t)((flag == true) ? small : 1U)"],
+    ["small & 0x0F", "(uint8_t)(small & 0x0FU)"],
+    ["~small", "(uint8_t)~small"],
+    ["small + 1", "cnx_clamp_add_u8(small, 1U)"],
+    ["count + 1", "cnx_clamp_add_u32(count, 1U)"],
+    ["small", "small"],
     ["(u32)4000000000", "(uint32_t)4000000000U"],
     [
       "(i64)((flag = true) ? 4000000000 : -1)",

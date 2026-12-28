@@ -194,6 +194,9 @@ import type TSymbol from "../../types/symbols/TSymbol";
 import type ICallbackTypeInfo from "../../types/ICallbackTypeInfo";
 import PlannedRequirements from "./PlannedRequirements";
 import PrivateConstSpelling from "./PrivateConstSpelling";
+import PassedTypeCast from "./PassedTypeCast";
+import type IWrittenArgumentForms from "./types/IWrittenArgumentForms";
+import WrittenBinding from "../../utils/WrittenBinding";
 import ConstantFold from "../../utils/ConstantFold";
 import type IConstSpelling from "./types/IConstSpelling";
 import FloatBitType from "./FloatBitType";
@@ -2091,14 +2094,6 @@ class FilePlanner {
     const isOwnTypedArgument = (argument: TExpression): boolean =>
       typing.sameTypeValues.has(ExpressionShape.unparenthesized(argument)) &&
       !bitmapClamps.has(argument);
-    const argumentPlans = this.planArguments(
-      typing,
-      stringCopies.arguments,
-      structInitializers,
-      wholeArrayArguments,
-      isOwnTypedArgument,
-      decidedCTypes,
-    );
     const wholeBitmap = this.planWholeBitmapOperations(
       program,
       unwritten,
@@ -2112,6 +2107,17 @@ class FilePlanner {
       wholeBitmap,
       decidedCTypes,
       requirements,
+    );
+    // After the clamps: an argument's cast asks whether its operation is
+    // written as a call of an overflow helper (#2768)
+    const argumentPlans = this.planArguments(
+      typing,
+      stringCopies.arguments,
+      structInitializers,
+      wholeArrayArguments,
+      isOwnTypedArgument,
+      this.writtenArgumentForms(clamps, complementCasts),
+      decidedCTypes,
     );
     const entryLocals = EntryLocals.of(
       program.members.flatMap(({ declaration }) =>
@@ -2461,8 +2467,10 @@ class FilePlanner {
     >,
     wholeArrayArguments: ReadonlyMap<TExpression, IPlannedWholeArrayWrite>,
     isOwnTypedArgument: (argument: TExpression) => boolean,
+    writtenForms: IWrittenArgumentForms,
     cTypes: Set<string>,
   ): ReadonlyMap<TExpression, IPlannedArgument> {
+    const typingContext = this.state.typingContext();
     const planned = new Map<TExpression, IPlannedArgument>();
     for (const [expression, site] of ArgumentSites.of(
       typing.valuePositions.sites,
@@ -2497,11 +2505,77 @@ class FilePlanner {
             ? this.cArgumentForm(expression, passing.param, site, typing)
             : "as-written";
       }
-      planned.set(expression, { passing, form, cForm, enumCast });
+      // ADR-024: where C or C++ takes the parameter's type from the
+      // argument, it is handed the type 2.1 evaluated the argument at (#2768)
+      const passedType = Evaluated.passedType(expression, typingContext);
+      const passedTypeCast =
+        passedType === undefined
+          ? null
+          : PassedTypeCast.of(expression, passedType, writtenForms);
+      planned.set(expression, {
+        passing,
+        form,
+        cForm,
+        enumCast,
+        passedTypeCast,
+      });
       const cType = form === null ? enumCast : ArgumentForm.cTypeOf(form);
       if (cType !== null) cTypes.add(cType);
+      if (passedTypeCast !== null) cTypes.add(passedTypeCast);
     }
     return planned;
+  }
+
+  /**
+   * How 2.3 writes a value, from what 2.2 has decided of it: the facts
+   * `PassedTypeCast` asks of an argument (#2768)
+   */
+  private writtenArgumentForms(
+    clamps: Pick<
+      ReturnType<FilePlanner["planClamps"]>,
+      "chains" | "negations" | "boundedNegations"
+    >,
+    complementCasts: ReadonlyMap<TExpressionOf<"unary">, string>,
+  ): IWrittenArgumentForms {
+    const typingContext = this.state.typingContext();
+    const constants = this.transpileState.typingContext().program;
+    return {
+      isInlinedConst: (expression) => {
+        const reached = WrittenBinding.ofExpression(expression, typingContext);
+        return (
+          reached?.binding?.kind === "variable" &&
+          reached.ops.length === 0 &&
+          PrivateConstSpelling.inlines(
+            constants,
+            reached.binding.symbol.fullyQualifiedCName,
+          )
+        );
+      },
+      // 2.3 writes an arithmetic chain with no helper as 2.1's fold of it
+      // (`planBinaryExpr`). A chain computed at a bitmap's width is not
+      // folded there and is counted here: its cast is spare, never missing
+      isFolded: (expression) =>
+        expression.kind === "binary" &&
+        (expression.level === "additive" ||
+          expression.level === "multiplicative") &&
+        clamps.chains.get(expression) == null &&
+        Evaluated.operation(expression, typingContext).constant?.kind ===
+          "value",
+      isWrittenAtItsType: (expression) => {
+        if (expression.kind === "unary") {
+          return (
+            clamps.negations.has(expression) ||
+            clamps.boundedNegations.has(expression) ||
+            complementCasts.has(expression)
+          );
+        }
+        const chain = clamps.chains.get(expression);
+        return (
+          chain != null &&
+          (chain.reductions !== null || chain.operations.at(-1) != null)
+        );
+      },
+    };
   }
   /**
    * A by-reference argument's form. A list or a string for an array

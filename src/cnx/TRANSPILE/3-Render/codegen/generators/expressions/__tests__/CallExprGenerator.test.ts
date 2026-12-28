@@ -94,6 +94,7 @@ function planArguments(
                 base,
                 orchestrator,
               ),
+        passedTypeCast: null,
       },
       base,
     );

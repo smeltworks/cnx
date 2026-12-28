@@ -51,7 +51,9 @@ interface IEvaluations {
    * ADR-024 "Positions without a destination": the integer type each argument
    * no parameter types is evaluated at, by the argument: the widest of its
    * typed operands, or `i32` where it has none (ADR-044). An argument that is
-   * no integer has no entry. One of a function-like macro is judged the same
+   * no integer has no entry. One of a C++ overload set has an entry where its
+   * operands name a type; a number that names none there is written for the
+   * overload that takes it. One of a function-like macro is judged the same
    * way, but C puts its plain number where the macro stands, so with no typed
    * operand it has the sign of that place (MISRA C:2012 Rule 10.4). Null for
    * one that takes no type from outside, and is written as it stands: a
@@ -59,6 +61,16 @@ interface IEvaluations {
    * the macro takes as text (`TMacroArgumentUse`).
    */
   readonly untypedArguments: ReadonlyMap<TExpression, string | null>;
+  /**
+   * ADR-024 "Positions without a destination": the integer type C or C++ is
+   * handed each argument at, by the argument, where the parameter's type
+   * comes from the argument itself: a variadic one, one of C's `f()`, and one
+   * of a C++ overload set. It is the widest type the argument's operands
+   * name. An argument whose operands name no integer type has no entry: its
+   * numbers are C's own `int`s. One of a function-like macro has none
+   * either, since the macro's text takes it, not a parameter.
+   */
+  readonly passedTypes: ReadonlyMap<TExpression, string>;
 }
 
 export default IEvaluations;

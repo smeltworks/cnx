@@ -245,6 +245,23 @@ class CallParameter {
   }
 
   /**
+   * Whether a call of `funcName` with `argumentCount` arguments reaches more
+   * than one declaration: an overload set, whose parameter C++ picks from the
+   * argument (ADR-024 "Positions without a destination")
+   */
+  static reachesOverloadSet(
+    funcName: string,
+    symbolTable: IResolvedSymbols,
+    argumentCount: number,
+    cppMode: boolean,
+  ): boolean {
+    return (
+      CallParameter.reached(funcName, symbolTable, argumentCount, cppMode)
+        .length > 1
+    );
+  }
+
+  /**
    * The parameter list of each declaration of `funcName` a call with
    * `argumentCount` arguments reaches; a cnx function's every declaration,
    * and a C function's overloads (`CallReach.cOverloads`, #2780)

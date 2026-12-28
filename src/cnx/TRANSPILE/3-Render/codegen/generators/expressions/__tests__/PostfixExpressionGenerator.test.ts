@@ -340,6 +340,7 @@ function createMockPostfixOp(options?: {
           form: null,
           cForm: "as-written" as const,
           enumCast: null,
+          passedTypeCast: null,
         },
       })) ?? null,
     safeDivisionHelper: null,
@@ -1775,6 +1776,7 @@ describe("PostfixExpressionGenerator", () => {
               form: mode === "c" ? null : { kind: "identifier", address: true },
               cForm: mode === "c" ? "as-written" : null,
               enumCast: null,
+              passedTypeCast: null,
             },
           }),
         ]);

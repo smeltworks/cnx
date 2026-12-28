@@ -1,0 +1,72 @@
+// test-execution
+// test-no-warnings
+// #2768: a variadic argument has no parameter to take a type from, so it is
+// evaluated on its own (ADR-024) and C is handed that value. `top + 1` at
+// `wrap u8` is 0 for 255; uncast, C passed the `unsigned int` sum, 256.
+#pragma target host
+
+#include "variadic.h"
+
+scope TypedCount {
+    u8 STEP <- 0x15;
+    u64 SPAN <- 0x100000000;
+
+    u32 constants() {
+        u32 step <- passedNarrow(1, STEP);
+        if (step != 21) {
+            return 1;
+        }
+        u64 span <- passedWide(1, SPAN);
+        if (span != 0x100000000) {
+            return 2;
+        }
+        return 0;
+    }
+}
+
+u32 variadicOperations(wrap u8 top, u8 low) {
+    mut u32 got <- passedNarrow(1, top + 1);
+    if (got != 0) {
+        return 3;
+    }
+    got <- passedNarrow(1, ~top);
+    if (got != 0) {
+        return 4;
+    }
+    got <- passedNarrow(1, low & 0x0F);
+    if (got != 3) {
+        return 5;
+    }
+    got <- passedNarrow(1, 5u8);
+    if (got != 5) {
+        return 6;
+    }
+    u64 wide <- passedWide(1, 5u64);
+    if (wide != 5) {
+        return 7;
+    }
+
+    // CONTROLS: a number that names no type is C's own `int`, and an object
+    // and an overflow helper's call are passed as they are
+    got <- passedNarrow(1, 9);
+    if (got != 9) {
+        return 8;
+    }
+    got <- passedNarrow(1, low);
+    if (got != 3) {
+        return 9;
+    }
+    got <- passedNarrow(1, low + 1);
+    if (got != 4) {
+        return 10;
+    }
+    return 0;
+}
+
+u32 runVariadicArgument() {
+    u32 constants <- TypedCount.constants();
+    if (constants != 0) {
+        return constants;
+    }
+    return variadicOperations(255, 3);
+}

@@ -15,7 +15,7 @@ const cFunction = (
   table: SymbolTable,
   name: string,
   parameterList: string,
-  parameter: ICParameterInfo,
+  ...parameters: ICParameterInfo[]
 ): void => {
   table.addCSymbol({
     name,
@@ -25,7 +25,7 @@ const cFunction = (
     span: TestSourceSpan.at(1),
     visibility: "public",
     type: "uint32_t",
-    parameters: [parameter],
+    parameters,
     parameterList,
   });
 };
@@ -193,6 +193,61 @@ describe("CallParameter.takesPlainLiteral", () => {
 
   it("is false in C, which overloads nothing", () => {
     expect(takes(["uint8_t", "int"], false)).toBe(false);
+  });
+});
+
+// #2768: C++ picks the parameter of an overload set from the argument, so
+// the argument is evaluated on its own (ADR-024)
+describe("CallParameter.reachesOverloadSet", () => {
+  const reaches = (
+    parameterLists: ReadonlyArray<readonly string[]>,
+    argumentCount: number,
+    cppMode: boolean,
+  ): boolean => {
+    const table = new SymbolTable();
+    for (const types of parameterLists) {
+      cFunction(
+        table,
+        "begin",
+        types.map((type, at) => `${type} v${at}`).join(", "),
+        ...types.map((type, at) => ({
+          name: `v${at}`,
+          type,
+          isConst: false,
+          isArray: false,
+        })),
+      );
+    }
+    return CallParameter.reachesOverloadSet(
+      "begin",
+      table,
+      argumentCount,
+      cppMode,
+    );
+  };
+
+  it.each([
+    [[["uint8_t"], ["int"]], 1, true],
+    [[["uint8_t"], ["uint16_t"], ["int"]], 1, true],
+    // One function is no overload set
+    [[["uint8_t"]], 1, false],
+    // The call's argument count reaches one of the two
+    [[["uint8_t"], ["uint8_t", "int"]], 1, false],
+    [[["uint8_t"], ["uint8_t", "int"]], 2, false],
+    // and none
+    [[["uint8_t"], ["int"]], 3, false],
+  ])("%j called with %i: %s", (parameterLists, argumentCount, reached) => {
+    expect(reaches(parameterLists, argumentCount, true)).toBe(reached);
+  });
+
+  it("is false in C, which overloads nothing", () => {
+    expect(reaches([["uint8_t"], ["int"]], 1, false)).toBe(false);
+  });
+
+  it("is false of a name nothing declares", () => {
+    expect(
+      CallParameter.reachesOverloadSet("begin", new SymbolTable(), 1, true),
+    ).toBe(false);
   });
 });
 

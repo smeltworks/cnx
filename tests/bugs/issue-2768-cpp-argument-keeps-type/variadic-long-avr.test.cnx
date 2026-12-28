@@ -1,0 +1,28 @@
+// test-c-only
+// test-no-warnings
+// #2768: `5u32` is a `u32`, and an `unsigned int` has 16 bits on this target.
+// Written as `5U`, printf's `%lu` read four bytes where two were passed
+// (-Wformat). It is handed the `uint32_t` it is evaluated at (ADR-024).
+#pragma target atmega328p
+
+#include <stdio.h>
+
+scope TypedPeriod {
+    u32 PERIOD <- 5;
+
+    public i32 showConst() {
+        i32 wrote <- printf("%lu\n", PERIOD);
+        return wrote;
+    }
+}
+
+i32 showLiteral() {
+    i32 wrote <- printf("%lu\n", 5u32);
+    return wrote;
+}
+
+// CONTROL: a number that names no type is C's own `int`, which `%d` reads
+i32 showPlain() {
+    i32 wrote <- printf("%d\n", 5);
+    return wrote;
+}

@@ -159,35 +159,56 @@ class Evaluations {
       stores: Evaluations.boundedStoresOf(nodes, positions, typing),
       arguments: Evaluations.boundedArgumentsOf(positions, typing),
       quotients: Evaluations.storedQuotientsOf(divisions, typing),
-      untypedArguments: Evaluations.untypedArgumentsOf(
-        nodes,
-        positions,
-        typing,
-      ),
+      ...Evaluations.untypedArgumentsOf(nodes, positions, typing),
     };
   }
 
   /**
    * ADR-024 "Positions without a destination": the type each argument no
-   * parameter types is evaluated at (`IEvaluations.untypedArguments`)
+   * parameter types is evaluated at (`IEvaluations.untypedArguments`), and
+   * the type C or C++ is handed it at (`IEvaluations.passedTypes`)
    */
   private static untypedArgumentsOf(
     nodes: readonly TExpression[],
     positions: IValuePositions,
     typing: ITypingContext,
-  ): ReadonlyMap<TExpression, string | null> {
+  ): Pick<IEvaluations, "untypedArguments" | "passedTypes"> {
     const surroundings = {
       sites: positions.sites,
       beside: Evaluations.typesBesideCalls(nodes, typing),
       choosing: Evaluations.choosing(nodes, positions.sites),
     };
-    const found = new Map<TExpression, string | null>();
+    const untypedArguments = new Map<TExpression, string | null>();
+    const passedTypes = new Map<TExpression, string>();
     for (const [value, at] of positions.sites) {
       if (value !== Evaluations.argumentAt(at)) continue;
       const type = Evaluations.untypedArgumentAt(at, surroundings, typing);
-      if (type !== undefined) found.set(value, type);
+      if (type !== undefined) untypedArguments.set(value, type);
+      const passed = Evaluations.passedTypeAt(at, typing);
+      if (passed !== null) passedTypes.set(value, passed);
     }
-    return found;
+    return { untypedArguments, passedTypes };
+  }
+
+  /**
+   * What `IEvaluations.passedTypes` holds for `at`'s argument: the widest
+   * integer type its operands name, where C or C++ takes the parameter's type
+   * from the argument. Null for any other argument, and for one whose
+   * operands name no integer type.
+   */
+  private static passedTypeAt(
+    at: IValueSite,
+    typing: ITypingContext,
+  ): string | null {
+    const value = Evaluations.argumentAt(at);
+    if (value === null || at.site.kind !== "argument") return null;
+    if (!at.site.hasNoParameter && !at.site.reachesOverloadSet) return null;
+    const leaves = OperandTyper.valueLeaves(value, typing);
+    // A whole array is passed as C passes it, a pointer to its first element
+    const isWholeArray = leaves.some(
+      (leaf) => leaf !== null && leaf.dimensions.length > 0,
+    );
+    return isWholeArray ? null : CompositeType.integerOf(leaves);
   }
 
   /** What `IEvaluations.untypedArguments` holds for `at`'s argument, if it does */
@@ -200,6 +221,12 @@ class Evaluations {
     if (value === null || at.site.kind !== "argument") return undefined;
     const onItsOwn = Evaluations.typeOnItsOwn(value, typing) ?? undefined;
     if (at.site.hasNoParameter) return onItsOwn;
+    // An overload set's is evaluated on its own where its operands name a
+    // type; a number that names none is written for the overload that takes
+    // it (#1609)
+    if (at.site.reachesOverloadSet) {
+      return Evaluations.passedTypeAt(at, typing) ?? undefined;
+    }
     const use = Evaluations.macroUseOf(at.site, typing);
     if (use === "text") return null;
     if (use === null || onItsOwn === undefined) return undefined;
@@ -639,6 +666,7 @@ class Evaluations {
       arguments: new Map(),
       quotients: new Map(),
       untypedArguments: new Map(),
+      passedTypes: new Map(),
     };
   }
 

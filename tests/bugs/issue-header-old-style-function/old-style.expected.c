@@ -60,11 +60,11 @@ uint32_t runOld(void) {
     if (word != 4294967295) {
         return 5U;
     }
-    const uint64_t typed = word_after(1U, 4294967295U);
+    const uint64_t typed = word_after(1U, (uint32_t)4294967295U);
     if (typed != 4294967295) {
         return 6U;
     }
-    note_word(1U, 4000000000U);
+    note_word(1U, (uint32_t)4000000000U);
     if (noted_word != 4000000000) {
         return 7U;
     }
@@ -84,7 +84,7 @@ uint32_t runOld(void) {
     if (grouped != 18446744069709551616ULL) {
         return 12U;
     }
-    const uint64_t most = double_word_after(1U, 18446744073709551615ULL);
+    const uint64_t most = double_word_after(1U, (uint64_t)18446744073709551615ULL);
     if (most != 18446744073709551615ULL) {
         return 11U;
     }

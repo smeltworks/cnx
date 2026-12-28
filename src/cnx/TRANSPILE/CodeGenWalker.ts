@@ -3073,7 +3073,15 @@ class CodeGenWalker {
     return {
       planned,
       renderBoundName: () => this.boundNameOf(expression),
-      render: () => this.renderExpression(expression),
+      // ADR-024 (#2768): at the type 2.2 planned C or C++ handed it at
+      render: () =>
+        planned.passedTypeCast === null
+          ? this.renderExpression(expression)
+          : CppModeHelper.cast(
+              planned.passedTypeCast,
+              this.renderExpression(expression),
+              this.host.state,
+            ),
       renderByReference: () => this.generateFunctionArg(expression, planned),
     };
   }

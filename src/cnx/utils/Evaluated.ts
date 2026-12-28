@@ -119,6 +119,18 @@ class Evaluated {
     return Evaluated.store(ctx).untypedArguments.get(argument);
   }
 
+  /**
+   * The integer type C or C++ is handed an argument at, where the
+   * parameter's type comes from the argument; undefined for any other
+   * (`IEvaluations.passedTypes`)
+   */
+  static passedType(
+    argument: TExpression,
+    ctx: ITypingContext,
+  ): string | undefined {
+    return Evaluated.store(ctx).passedTypes.get(argument);
+  }
+
   /** Every `safe_div` and `safe_mod` 2.1 evaluated, by its call (`IEvaluations.divisions`) */
   static divisions(ctx: ITypingContext): ReadonlyMap<TExpression, IEvaluation> {
     return Evaluated.store(ctx).divisions;

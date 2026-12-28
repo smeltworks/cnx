@@ -75,7 +75,7 @@ uint32_t runExecution(void) {
     if (masked != 10240) {
         return 5U;
     }
-    const uint32_t written = read_word(1, 4000000000U);
+    const uint32_t written = read_word(1, static_cast<uint32_t>(4000000000U));
     if (written != 4000000000) {
         return 6U;
     }
