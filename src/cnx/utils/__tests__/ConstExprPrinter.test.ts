@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import ConstExprPrinter from "../ConstExprPrinter";
+import ELEMENT_STEP from "../../types/ELEMENT_STEP";
 import type TConstExpr from "../../types/TConstExpr";
 import type IConstantEnvironment from "../types/IConstantEnvironment";
 import CNX_TO_C_TYPE_MAP from "../constants/TypeMappings";
@@ -111,5 +112,60 @@ describe("ConstExprPrinter (#1175)", () => {
     expect(() => ConstExprPrinter.toC(call, ENV)).toThrow(
       "only an expression C can evaluate is printed",
     );
+  });
+});
+
+describe("ConstExprPrinter.toSource (#2878)", () => {
+  it.each<[string, TConstExpr, string]>([
+    ["a literal keeps its written notation", lit("0xAB"), "0xAB"],
+    ["a name keeps its spelling", name("NDIM"), "NDIM"],
+    [
+      "a rooted name keeps its root",
+      { kind: "name", root: "global", path: ["SIZE"], at: AT },
+      "global.SIZE",
+    ],
+    [
+      "a length chain keeps its element step",
+      {
+        kind: "name",
+        root: null,
+        path: ["arr", ELEMENT_STEP, "type_element_count"],
+        at: AT,
+      },
+      "arr[].type_element_count",
+    ],
+    [
+      "a cast keeps its written type",
+      { kind: "cast", typeName: "u32", operand: name("NDIM"), at: AT },
+      "(u32)NDIM",
+    ],
+    [
+      "a unary keeps its operator",
+      { kind: "unary", op: "-", operand: name("NDIM") },
+      "-NDIM",
+    ],
+    ["a binary keeps cnx's operators", bin("=", name("A"), lit("2")), "A = 2"],
+    [
+      "a nested binary parenthesizes its operand",
+      bin("*", bin("+", name("NDIM"), lit("1")), lit("2")),
+      "(NDIM + 1) * 2",
+    ],
+    [
+      "a ternary keeps its branches",
+      {
+        kind: "ternary",
+        condition: bin("=", name("NDIM"), lit("1")),
+        whenTrue: lit("2"),
+        whenFalse: bin("+", name("NDIM"), lit("3")),
+      },
+      "(NDIM = 1) ? 2 : (NDIM + 3)",
+    ],
+    [
+      "an unsupported expression keeps its spelling",
+      { kind: "other", what: "call", spelling: "getSize()", at: AT },
+      "getSize()",
+    ],
+  ])("%s", (_label, expr, expected) => {
+    expect(ConstExprPrinter.toSource(expr)).toBe(expected);
   });
 });

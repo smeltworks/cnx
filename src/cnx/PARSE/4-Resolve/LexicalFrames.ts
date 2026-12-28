@@ -11,7 +11,9 @@
  * parse, so a node's position is the same in every pass.
  */
 import ConstantFold from "../../utils/ConstantFold";
+import ConstExprPrinter from "../../utils/ConstExprPrinter";
 import DefinitionPoint from "../../utils/DefinitionPoint";
+import UNRESOLVED_DIMENSION from "../../types/UNRESOLVED_DIMENSION";
 import type THeaderTypeReader from "../../types/THeaderTypeReader";
 import DeferredTypes from "./DeferredTypes";
 import type IConstantEnvironment from "../../utils/types/IConstantEnvironment";
@@ -271,6 +273,40 @@ class LexicalFrames {
    * #1175: each name in a dimension or an initializer carries its own
    * position, and binds there -- which is that rule, with nothing to pick.
    */
+  /**
+   * Fold each array dimension, keeping the written text of any expression
+   * that stayed unresolved so an editor response can report it (#2878).
+   */
+  private static settleArrayDimensions(
+    declaration: ILocalDeclaration,
+    env: IConstantEnvironment,
+  ): Pick<ILocalDeclaration, "arrayDimensions" | "arrayDimensionTexts"> {
+    const dimensions: (number | string)[] = [];
+    const texts: (string | null)[] = [];
+    let hasUnresolved = false;
+    declaration.arrayDimensions.forEach((dimension, i) => {
+      const expr = declaration.arrayDimensionExprs[i];
+      if (!expr) {
+        dimensions.push(dimension);
+        texts.push(null);
+        return;
+      }
+      const settled = ConstantFold.settled(expr, env);
+      if (settled === null) {
+        dimensions.push(UNRESOLVED_DIMENSION);
+        texts.push(ConstExprPrinter.toSource(expr));
+        hasUnresolved = true;
+      } else {
+        dimensions.push(settled);
+        texts.push(null);
+      }
+    });
+    return {
+      arrayDimensions: Object.freeze(dimensions),
+      ...(hasUnresolved ? { arrayDimensionTexts: Object.freeze(texts) } : {}),
+    };
+  }
+
   private static settleDeclaration(
     declaration: ILocalDeclaration,
     functionCName: string | null,
@@ -284,10 +320,11 @@ class LexicalFrames {
     /** The settled local its own name binds to inside it, if any */
     shadowed: ILocalDeclaration | undefined,
   ): ILocalDeclaration {
-    const arrayDimensions = declaration.arrayDimensions.map((dimension, i) => {
-      const expr = declaration.arrayDimensionExprs[i];
-      return expr ? ConstantFold.dimension(expr, env) : dimension;
-    });
+    const dimensionFacts = LexicalFrames.settleArrayDimensions(
+      declaration,
+      env,
+    );
+    const arrayDimensions = dimensionFacts.arrayDimensions;
     const type = DeferredTypes.settleType(
       declaration.type,
       scopeTypeCName,
@@ -303,7 +340,7 @@ class LexicalFrames {
     return Object.freeze({
       ...declaration,
       type,
-      arrayDimensions: Object.freeze(arrayDimensions),
+      ...dimensionFacts,
       // ADR-044: a bound is fixed at compile time, so it settles as a dimension does
       overflowBounds:
         declaration.overflowBounds === null

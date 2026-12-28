@@ -15,6 +15,7 @@ import IParseWithSymbolsResult from "./types/IParseWithSymbolsResult";
 import TSymbol from "../cnx/types/symbols/TSymbol";
 import SymbolPathUtils from "./utils/SymbolPathUtils";
 import type ILexicalFrame from "../cnx/types/ILexicalFrame";
+import type ILocalDeclaration from "../cnx/types/ILocalDeclaration";
 import type ISourceSpan from "../cnx/types/ISourceSpan";
 
 // Re-export helpers for use in this module
@@ -37,6 +38,19 @@ function functionIdsBySpan(tSymbols: readonly TSymbol[]): Map<string, string> {
     }
   }
   return result;
+}
+
+/**
+ * Array dimensions for an editor: folded dimensions stay numbers, while a
+ * dimension 1.4 could not fold (an include-sized bound here) reports the
+ * written source text instead of the compiler's internal zero marker.
+ */
+function projectArrayDimensions(
+  declaration: ILocalDeclaration,
+): ReadonlyArray<number | string> {
+  return declaration.arrayDimensions.map(
+    (dimension, i) => declaration.arrayDimensionTexts?.[i] ?? dimension,
+  );
 }
 
 /**
@@ -67,14 +81,13 @@ function convertLocalsToISymbolInfo(
       for (const declaration of frame.declarations) {
         const fullName = declaration.emittedName;
         invariant(fullName !== null, "1.4 settles a local's emitted name");
+        const arrayDimensions = projectArrayDimensions(declaration);
         result.push({
           name: declaration.name,
           fullName,
           kind: declaration.kind === "parameter" ? "parameter" : "local",
           type: TypeResolver.getTypeName(declaration.type),
-          ...(declaration.arrayDimensions.length > 0
-            ? { arrayDimensions: declaration.arrayDimensions }
-            : {}),
+          ...(arrayDimensions.length > 0 ? { arrayDimensions } : {}),
           id: `${functionId}.${declaration.name}@${declaration.span.line}:${declaration.span.column}`,
           parentId: functionId,
           line: declaration.span.line,

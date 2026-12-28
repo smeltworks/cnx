@@ -35,6 +35,13 @@ interface ILocalDeclaration {
   readonly arrayDimensions: ReadonlyArray<number | string>;
   /** #1175: each dimension as written, index-aligned; null where 1.3 already knew the size */
   readonly arrayDimensionExprs: ReadonlyArray<TConstExpr | null>;
+  /**
+   * #2878: source text for each dimension 1.4 could not fold, index-aligned
+   * with arrayDimensions; null where it folded. Present only when a dimension
+   * stayed unresolved, so editor symbol responses can keep the compiler's
+   * UNRESOLVED_DIMENSION marker internal.
+   */
+  readonly arrayDimensionTexts?: ReadonlyArray<string | null>;
   readonly isConst: boolean;
   readonly isAtomic: boolean;
   /** `volatile`, written or implied by `atomic` (ADR-049), as 1.2 lowered it */

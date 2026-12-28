@@ -753,6 +753,35 @@ u32 sum(mut u8[8] arr) {
     });
   });
 
+  it("reports written text for include-sized array dimensions and numbers for folded ones", () => {
+    const source = `#pragma target host
+#include "board.h"
+u32 sum(mut u8[NDIM] arr, mut u8[NDIM + 1] grid) {
+  const u8 N <- 4;
+  mut u8[NDIM] buffer;
+  mut u8[NDIM * 2] table;
+  mut u8[N] sized;
+  mut u8[getSize()] called;
+  return 0;
+}
+`;
+    const result = parseWithSymbols(source);
+
+    expect(result.success).toBe(true);
+    const byName = (name: string) =>
+      result.symbols.find(
+        (symbol) =>
+          (symbol.kind === "parameter" || symbol.kind === "local") &&
+          symbol.name === name,
+      );
+    expect(byName("arr")).toMatchObject({ arrayDimensions: ["NDIM"] });
+    expect(byName("grid")).toMatchObject({ arrayDimensions: ["NDIM + 1"] });
+    expect(byName("buffer")).toMatchObject({ arrayDimensions: ["NDIM"] });
+    expect(byName("table")).toMatchObject({ arrayDimensions: ["NDIM * 2"] });
+    expect(byName("sized")).toMatchObject({ arrayDimensions: [4] });
+    expect(byName("called")).toMatchObject({ arrayDimensions: ["getSize()"] });
+  });
+
   it("keeps sibling blocks disjoint and does not bind a declaration inside its own initializer", () => {
     const source = `u32 outer <- 0;
 void f() {
