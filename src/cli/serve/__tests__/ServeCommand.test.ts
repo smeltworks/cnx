@@ -456,6 +456,57 @@ describe("ServeCommand", () => {
       }
     });
 
+    it("sends a function's parameters and locals with their visibility (#2878)", async () => {
+      const source = `scope Display {
+  public mut u32 level <- 0;
+}
+
+u32 doubled(u32 level) {
+  u32 result <- level * 2;
+  return result;
+}
+`;
+      const response = await sendRequest({
+        id: 64,
+        method: "parseSymbols",
+        params: { source, filePath: "/tmp/locals.cnx" },
+      });
+
+      const result = response as {
+        id: number;
+        result: {
+          symbols: Array<{
+            name: string;
+            kind: string;
+            line: number;
+            parentId?: string;
+            visibleIn?: { line: number; endLine: number };
+            declarationExtent?: { line: number; endLine: number };
+          }>;
+        };
+      };
+      expect(result.result.symbols).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            name: "level",
+            kind: "parameter",
+            line: 5,
+            parentId: "doubled",
+            visibleIn: expect.objectContaining({ line: 5, endLine: 8 }),
+            declarationExtent: expect.any(Object),
+          }),
+          expect.objectContaining({
+            name: "result",
+            kind: "local",
+            line: 6,
+            parentId: "doubled",
+            visibleIn: expect.objectContaining({ line: 5, endLine: 8 }),
+            declarationExtent: expect.any(Object),
+          }),
+        ]),
+      );
+    });
+
     it("returns error for missing source param", async () => {
       const response = await sendRequest({
         id: 7,

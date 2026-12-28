@@ -40,7 +40,11 @@ describe("DimensionResolver", () => {
       ["a subtraction of a negation", "1 - -1", 2],
       ["three operands", "1 + 2 + 3", 6],
     ])("folds %s", (_label, source, expected) => {
-      expect(resolve(source)).toEqual({ size: expected, expr: null });
+      expect(resolve(source)).toEqual({
+        size: expected,
+        expr: null,
+        written: null,
+      });
     });
 
     // #1664 box 7: a const is folded by 1.4, where the declaration is
@@ -54,7 +58,15 @@ describe("DimensionResolver", () => {
       const resolved = resolve(source);
       expect(resolved.size).toBe(UNRESOLVED_DIMENSION);
       expect(resolved.expr?.kind).toBe(kind);
+      expect(resolved.written).toBe(source);
     });
+
+    it.each(["table[0].type_element_count", "(wrap u16)NDIM"])(
+      "keeps the exact spelling of %s beside the lowered expression",
+      (source) => {
+        expect(resolve(source).written).toBe(source);
+      },
+    );
 
     it("keeps a type's length as written, which 1.4 settles", () => {
       // #1975: `u32.type_byte_length` is a name chain, as `EColor.COUNT` is
@@ -80,10 +92,11 @@ describe("DimensionResolver", () => {
       });
     });
 
-    it("never drops a dimension, and never keeps source text", () => {
+    it("never drops a dimension, and never sizes it from source text", () => {
       // Dropping a dimension loses the field's array-ness and shifts every
-      // dimension after it -- the failure behind #1157 and #1158. Keeping
-      // its text is how cnx names reached the header (#1175).
+      // dimension after it -- the failure behind #1157 and #1158. Its source
+      // spelling rides beside the lowered expression for editor responses
+      // (#2878), never substituted into the size (#1175).
       const cases = [
         "10",
         "SIZE",

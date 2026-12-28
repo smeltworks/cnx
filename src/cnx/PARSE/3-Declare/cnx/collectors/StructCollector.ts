@@ -96,7 +96,7 @@ function processStringField(
     parseArrayDimensions(arrayDims, dimensions);
   }
   // String capacity becomes final dimension (+1 for null terminator)
-  dimensions.push({ size: capacity + 1, expr: null });
+  dimensions.push({ size: capacity + 1, expr: null, written: null });
   return true;
 }
 

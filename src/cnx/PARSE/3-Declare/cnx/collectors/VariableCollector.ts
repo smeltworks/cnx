@@ -77,7 +77,11 @@ class VariableCollector {
   ): IDeclaredDimension {
     if (size) return DimensionResolver.resolve(size);
     // Issue #636: Empty dimension [] - infer size from array initializer
-    return { size: VariableCollector.omittedSize(countedFrom), expr: null };
+    return {
+      size: VariableCollector.omittedSize(countedFrom),
+      expr: null,
+      written: null,
+    };
   }
 
   /**
@@ -145,6 +149,7 @@ class VariableCollector {
     isArray: boolean;
     arrayDimensions: (number | string)[];
     arrayDimensionExprs: (TConstExpr | null)[];
+    arrayDimensionTexts: (string | null)[];
     initialValue: string | undefined;
     initialValueExpr: TConstExpr | null;
     initializerCallee: string | null;
@@ -200,6 +205,7 @@ class VariableCollector {
       isArray: sizes.length > 0,
       arrayDimensions: declaredDimensions.map((dim) => dim.size),
       arrayDimensionExprs: declaredDimensions.map((dim) => dim.expr),
+      arrayDimensionTexts: declaredDimensions.map((dim) => dim.written),
       // Issue #282: Capture initial value for const inlining
       initialValue: initializer?.written,
       // #1175: a const's value folds from this, in 1.4, never from the text

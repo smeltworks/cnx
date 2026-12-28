@@ -12,6 +12,12 @@ interface IDeclaredDimension {
   readonly size: number | string;
   /** The dimension as written, for 1.4 to settle; null when `size` is final */
   readonly expr: TConstExpr | null;
+  /**
+   * #2878: the dimension's source spelling (`TExpression.written`) when
+   * `expr` is kept, never rebuilt from the lowered expression; null when
+   * `size` is final. Editor symbol responses read this for unresolved bounds.
+   */
+  readonly written: string | null;
 }
 
 export default IDeclaredDimension;

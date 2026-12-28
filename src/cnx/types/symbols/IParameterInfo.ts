@@ -59,6 +59,13 @@ interface IParameterInfo {
    * source text.
    */
   readonly arrayDimensionExprs?: ReadonlyArray<TConstExpr | null>;
+  /**
+   * #2878: each dimension's source spelling (`TExpression.written`),
+   * index-aligned with the dimensions and copied onto lexical declarations;
+   * null where 1.3 already knew the size. Never rebuilt from the lowered
+   * expression, so indices and cast modifiers survive.
+   */
+  readonly arrayDimensionTexts?: ReadonlyArray<string | null>;
 
   /**
    * ADR-030 / #1722: the parameter's type is an opaque (incomplete) C type, so
