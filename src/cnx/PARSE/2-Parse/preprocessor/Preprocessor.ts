@@ -44,6 +44,9 @@ type IPreprocessOutcome = Omit<IPreprocessCacheEntry, "deps" | "absent">;
 /** The `-MT` target the dependency list is printed for */
 const DEPS_TARGET = "cnx";
 
+/** What the directory a run writes its dependency list in is named from */
+const LISTED_RUN_PREFIX = "cnx-run-list-";
+
 /**
  * How many times a run's missing includes are listed again with stand-ins:
  * an empty file can turn a `__has_include` true and reach another one
@@ -122,6 +125,11 @@ class Preprocessor implements IHeaderPreprocessor {
   /** ADR-015: what each file the build compiles calls, so a warm run starts none */
   private readonly unitCache: PreprocessCache<IUnitCacheEntry> | null;
   private readonly writer: IStandInWriter;
+  /**
+   * The mtime each file had when a run of this preprocessor last listed it. A
+   * file a later run lists with that mtime did not change while the run read it.
+   */
+  private readonly listedAt = new Map<string, number>();
 
   /** Each compiler a bare name was found as, when none was chosen */
   private readonly found: () => readonly ICompilerCandidate[];
@@ -405,11 +413,19 @@ class Preprocessor implements IHeaderPreprocessor {
   }
 
   /**
-   * Ask the compiler which files a run reads (`-M`) and stat them at once,
-   * then run, and record the outcome under `key` with every one of them: a
-   * file saved after the stat is newer than its entry, so the next run misses.
-   * An include found nowhere is read as an empty file (`ignoringMissing`), and
-   * where adding it would be found is recorded as absent. A run with one that
+   * Run, and record the outcome under `key` with every file the run read and
+   * the mtime each had before it was read: a file saved after that is newer
+   * than its entry, so the next run misses.
+   *
+   * One start gives the outcome and the files (`runListed`), which are known
+   * only once it is over. Its outcome is kept when an earlier run of this
+   * preprocessor listed every one of them with the mtime each has now: none
+   * changed meanwhile. Else the files are stat'ed and the run is started
+   * again, since a file may have been saved after the first start read it.
+   *
+   * A run that fails so is listed apart (`-M -MG`) and then run. An include
+   * found nowhere is read as an empty file (`ignoringMissing`), and where
+   * adding it would be found is recorded as absent. A run with one that
    * cannot be is not recorded: where it would be found is not known. Nor is one
    * whose listing may hold a file such a name climbed to: the key does not say
    * so, and a run after it would be given that file's text.
@@ -423,6 +439,44 @@ class Preprocessor implements IHeaderPreprocessor {
     run: IRunInput,
   ): Promise<IPreprocessOutcome> {
     const own = run.text === null ? dirname(filePath) : null;
+    const rerun = (): Promise<IPreprocessOutcome> =>
+      this.exec(
+        toolchain,
+        [...Preprocessor.argsFor(toolchain, own, options), ...run.input],
+        filePath,
+        run.text,
+      );
+    const keep = (
+      outcome: IPreprocessOutcome,
+      read: readonly string[],
+      deps: [string, number][],
+      names: readonly string[],
+    ): void => {
+      const search = Preprocessor.searchPath(toolchain, own, options);
+      cache.record(key, {
+        ...outcome,
+        deps,
+        absent: [
+          ...this.shadowing(
+            read,
+            search,
+            LineMarkers.readsOf(outcome.stdout, this.cwdFor(run.text) ?? ".")
+              .includerOf,
+          ),
+          ...this.wouldBeFound(names, read, search),
+        ],
+      });
+    };
+    const whole = await this.runListed(toolchain, filePath, options, run);
+    if (whole !== null) {
+      const deps = this.modifiedTimes(whole.read);
+      if (deps === null || deps.length === 0) return whole.outcome;
+      const outcome = this.unchangedSinceListed(deps)
+        ? whole.outcome
+        : await rerun();
+      keep(outcome, whole.read, deps, []);
+      return outcome;
+    }
     const first = await this.listing(toolchain, filePath, options, run);
     const ignored =
       first.missing.length === 0
@@ -431,36 +485,76 @@ class Preprocessor implements IHeaderPreprocessor {
     const listed = ignored?.listing ?? first;
     // An `#error` fails the run after the list is printed (measured on gcc)
     const deps = this.modifiedTimes(listed.read);
-    const outcome =
-      ignored?.outcome ??
-      this.reported(
-        await this.exec(
-          toolchain,
-          [...Preprocessor.argsFor(toolchain, own, options), ...run.input],
-          filePath,
-          run.text,
-        ),
-        first,
-      );
+    const outcome = ignored?.outcome ?? this.reported(await rerun(), first);
     const known =
       first.missing.length === 0 || ignored?.listing.openedPathsKnown === true;
     if (known && listed.read.length > 0 && deps !== null) {
-      const search = Preprocessor.searchPath(toolchain, own, options);
-      cache.record(key, {
-        ...outcome,
-        deps,
-        absent: [
-          ...this.shadowing(
-            listed.read,
-            search,
-            LineMarkers.readsOf(outcome.stdout, this.cwdFor(run.text) ?? ".")
-              .includerOf,
-          ),
-          ...this.wouldBeFound(ignored?.names ?? [], listed.read, search),
-        ],
-      });
+      this.unchangedSinceListed(deps);
+      keep(outcome, listed.read, deps, ignored?.names ?? []);
     }
     return outcome;
+  }
+
+  /**
+   * One start that runs and lists the files it read (`-MD -MF`): the list is
+   * written to a file of the run's own, removed once it is read. Null when
+   * the run fails or writes no list: a failed run's list stops where it
+   * failed, and only `-M` lists an include found nowhere (`-MG`).
+   *
+   * The input is named as the run names it, so the outcome is the run's own.
+   * No include is missing from a run that passed, so a relative name in its
+   * list is a file found from the directory cpp ran in.
+   */
+  private async runListed(
+    toolchain: IAnsweringToolchain,
+    filePath: string,
+    options: IPreprocessOptions,
+    run: IRunInput,
+  ): Promise<{
+    readonly outcome: IPreprocessOutcome;
+    readonly read: readonly string[];
+  } | null> {
+    const own = run.text === null ? dirname(filePath) : null;
+    const cwd = this.cwdFor(run.text);
+    const made = this.writer.temporaryDirectory(LISTED_RUN_PREFIX);
+    try {
+      const list = join(made, "list.d");
+      const outcome = await this.exec(
+        toolchain,
+        [
+          ...Preprocessor.argsFor(toolchain, own, options),
+          "-MD",
+          "-MF",
+          list,
+          "-MT",
+          DEPS_TARGET,
+          ...run.input,
+        ],
+        filePath,
+        run.text,
+      );
+      if (outcome.error !== null || !this.fs.exists(list)) return null;
+      const read = DependencyList.namesOf(
+        this.fs.readFile(list),
+        DEPS_TARGET,
+      ).map((name) => (cwd === null ? resolve(name) : resolve(cwd, name)));
+      return { outcome, read };
+    } finally {
+      this.writer.deleteDirectory(made);
+    }
+  }
+
+  /**
+   * True when a run of this preprocessor listed every one of `deps` before,
+   * each with the mtime it has now. What each has now is remembered either way.
+   */
+  private unchangedSinceListed(deps: readonly [string, number][]): boolean {
+    let unchanged = true;
+    for (const [path, mtimeMs] of deps) {
+      if (this.listedAt.get(path) !== mtimeMs) unchanged = false;
+      this.listedAt.set(path, mtimeMs);
+    }
+    return unchanged;
   }
 
   /**
