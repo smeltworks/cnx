@@ -6,6 +6,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -18,115 +19,113 @@ import PreprocessCache from "../PreprocessCache";
 import Write from "../../../../WRITE/1-Write/Write";
 import ICacheWriter from "../types/ICacheWriter";
 
-describe("PreprocessCache keeps only recent configurations (#1844)", () => {
-  let root: string;
-  let read: string;
-  const fs = NodeFileSystem.instance;
-  /** 3.1's writer, as the host passes it */
-  const writer: ICacheWriter = {
-    file: (path, content) => Write.file(fs, path, content),
-    remove: (path) => Write.remove(fs, path),
-  };
-  const entry = (stdout = "int x;") => ({
-    stdout,
-    stderr: "",
-    error: null,
-    deps: [[read, fs.stat(read).mtimeMs] as const],
-    absent: [],
-  });
-  /** One run: what it looks up, then what it records */
-  const run = (lookups: string[], records: string[]): (string | null)[] => {
-    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    const found = lookups.map((key) => (cache.lookup(key) ? key : null));
-    for (const key of records) cache.record(key, entry());
-    cache.flush(writer);
-    return found;
-  };
-  const index = (): string =>
-    readFileSync(join(root, ".cnx/cache/preprocess.json"), "utf-8");
-  const stored = (): string[] => Object.keys(JSON.parse(index()).entries);
-  const entryFiles = (): string[] =>
-    readdirSync(join(root, ".cnx/cache/preprocess")).sort();
+const fs = NodeFileSystem.instance;
+/** 3.1's writer, as the host passes it */
+const writer = Write.cacheWriter(fs);
+const DAY = 24 * 60 * 60 * 1000;
 
-  beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "cnx-preprocess-cache-"));
-    read = join(root, "a.h");
-    writeFileSync(read, "int x;\n");
-  });
+let root: string;
+let read: string;
 
-  afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
-  });
+const cachePath = (...parts: string[]): string =>
+  join(root, ".cnx/cache", ...parts);
+const entryFiles = (): string[] => readdirSync(cachePath("preprocess")).sort();
+const entry = (stdout = "int x;") => ({
+  stdout,
+  stderr: "",
+  error: null,
+  deps: [[read, fs.stat(read).mtimeMs] as const],
+  absent: [join(root, "earlier", "a.h")],
+});
+/** One run: what it looks up, then what it records */
+const run = (lookups: string[], records: string[]): (string | null)[] => {
+  const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+  const found = lookups.map((key) => (cache.lookup(key) ? key : null));
+  for (const key of records) cache.record(key, entry());
+  cache.flush(writer);
+  return found;
+};
+/** Make the file at `path` one written `days` ago */
+const aged = (path: string, days: number): void => {
+  const then = new Date(Date.now() - days * DAY);
+  utimesSync(path, then, then);
+};
+/** Each file of the cache with when it was written, which a run that writes nothing leaves as it is */
+const filesAndTimes = (): string[] =>
+  readdirSync(cachePath(), { recursive: true, encoding: "utf-8" })
+    .sort()
+    .map((name) => `${name} ${statSync(cachePath(name)).mtimeMs}`);
 
-  it("drops an entry no run used in the last 4 that wrote the cache", () => {
-    for (let level = 1; level <= 6; level++) run([], [`LEVEL=${level}`]);
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "cnx-preprocess-cache-"));
+  read = join(root, "a.h");
+  writeFileSync(read, "int x;\n");
+});
 
-    expect(stored()).toEqual(["LEVEL=3", "LEVEL=4", "LEVEL=5", "LEVEL=6"]);
-    // A dropped entry's file goes with it
-    expect(entryFiles()).toEqual([
-      "LEVEL=3.json",
-      "LEVEL=4.json",
-      "LEVEL=5.json",
-      "LEVEL=6.json",
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe("PreprocessCache keeps an entry by its age, not by how many runs wrote the cache", () => {
+  // The tests start cnx more than a thousand times on one cache. When each
+  // run that wrote it aged every entry, the first starts' entries were gone
+  // before the last start, and a second run of the tests found none of them.
+  it("keeps an entry that many later runs neither read nor wrote", () => {
+    run([], ["A"]);
+    for (let level = 1; level <= 40; level++) run([], [`LEVEL=${level}`]);
+
+    expect(run(["A", "LEVEL=1", "LEVEL=40"], [])).toEqual([
+      "A",
+      "LEVEL=1",
+      "LEVEL=40",
     ]);
+    expect(entryFiles()).toHaveLength(41);
   });
 
-  it("keeps an entry a run between them read", () => {
-    run([], ["A"]);
-    for (let level = 1; level <= 6; level++) {
-      run([], [`LEVEL=${level}`]);
-      expect(run(["A"], [])).toEqual(["A"]);
-    }
+  it("deletes an entry written more than 30 days ago, when a run writes one", () => {
+    run([], ["OLD", "RECENT"]);
+    aged(cachePath("preprocess", "OLD.json"), 31);
+    aged(cachePath("preprocess", "RECENT.json"), 29);
 
-    expect(stored()).toContain("A");
+    run([], ["NEW"]);
+
+    expect(entryFiles()).toEqual(["NEW.json", "RECENT.json"]);
+    expect(run(["OLD", "RECENT"], [])).toEqual([null, "RECENT"]);
   });
 
-  it("control: a run that only reads fresh entries writes nothing", () => {
+  it("deletes a part a stopped run left, once it is that old", () => {
     run([], ["A"]);
-    const before = index();
+    const stopped = cachePath("preprocess", "B.json.1234.part");
+    const running = cachePath("preprocess", "C.json.5678.part");
+    writeFileSync(stopped, '{"version":');
+    writeFileSync(running, '{"version":');
+    aged(stopped, 31);
 
-    expect(run(["A"], [])).toEqual(["A"]);
-    expect(index()).toBe(before);
+    run([], ["D"]);
+
+    expect(entryFiles()).toEqual(["A.json", "C.json.5678.part", "D.json"]);
+  });
+
+  it("control: a run that only reads entries changes no file, old ones included", () => {
+    run([], ["A", "OLD"]);
+    aged(cachePath("preprocess", "OLD.json"), 31);
+    const before = filesAndTimes();
+
+    expect(run(["A", "OLD", "NEVER_WRITTEN"], [])).toEqual(["A", "OLD", null]);
+    expect(filesAndTimes()).toEqual(before);
   });
 });
 
 describe("PreprocessCache keeps each run's outcome in its own file", () => {
-  let root: string;
-  let read: string;
-  const fs = NodeFileSystem.instance;
-  const writer: ICacheWriter = {
-    file: (path, content) => Write.file(fs, path, content),
-    remove: (path) => Write.remove(fs, path),
-  };
-  const entry = (stdout: string) => ({
-    stdout,
-    stderr: "",
-    error: null,
-    deps: [[read, fs.stat(read).mtimeMs] as const],
-    absent: [join(root, "earlier", "a.h")],
-  });
-  const cachePath = (...parts: string[]) => join(root, ".cnx/cache", ...parts);
-
-  beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "cnx-preprocess-files-"));
-    read = join(root, "a.h");
-    writeFileSync(read, "int x;\n");
-  });
-
-  afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
-  });
-
-  it("writes no file that holds more than one run's output", () => {
+  it("writes no file that holds more than one run's output, and no index", () => {
     const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     cache.record("A", entry("int from_a;"));
     cache.record("B", entry("int from_b;"));
     cache.flush(writer);
 
     // One string holding every output passed V8's longest on ESP32 Arduino
-    const indexText = readFileSync(cachePath("preprocess.json"), "utf-8");
-    expect(indexText).not.toContain("from_a");
-    expect(indexText).not.toContain("from_b");
+    expect(readdirSync(cachePath())).toEqual(["preprocess"]);
+    expect(entryFiles()).toEqual(["A.json", "B.json"]);
     const a = readFileSync(cachePath("preprocess", "A.json"), "utf-8");
     const b = readFileSync(cachePath("preprocess", "B.json"), "utf-8");
     expect(a).toContain("from_a");
@@ -139,212 +138,252 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
     expect(warm.lookup("B")?.stdout).toBe("int from_b;");
   });
 
+  it("deletes the index a version before this one wrote", () => {
+    Write.file(fs, cachePath("preprocess.json"), '{"version":"0.5.0:4"}');
+    Write.file(fs, cachePath("symbols.json"), "{}");
+
+    run([], ["A"]);
+
+    expect(readdirSync(cachePath()).sort()).toEqual([
+      "preprocess",
+      "symbols.json",
+    ]);
+  });
+
   // A long-lived run (an editor's) holds one cache across its runs
   it("misses, in a later run of the same cache, once a file is added ahead", () => {
     const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     cache.record("A", entry("int a;"));
     cache.flush(writer);
+    const written = filesAndTimes();
     expect(cache.lookup("A")?.stdout).toBe("int a;");
     cache.flush(writer);
+    // Its second run wrote nothing again
+    expect(filesAndTimes()).toEqual(written);
     mkdirSync(join(root, "earlier"));
     writeFileSync(join(root, "earlier", "a.h"), "int earlier;\n");
 
     expect(cache.lookup("A")).toBeNull();
   });
 
-  it("misses an entry whose file is gone, and forgets it", () => {
-    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    first.record("A", entry("int a;"));
-    first.record("B", entry("int b;"));
-    first.flush(writer);
+  it("reads back, before it is written, what this run recorded", () => {
+    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+    cache.record("A", entry("int a;"));
+
+    expect(cache.lookup("A")?.stdout).toBe("int a;");
+    expect(existsSync(cachePath("preprocess"))).toBe(false);
+  });
+
+  it("asks to delete nothing for an entry no run wrote", () => {
+    const removed: string[] = [];
+    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+    expect(cache.lookup("A")).toBeNull();
+    cache.record("B", entry("int b;"));
+    cache.flush({ ...writer, remove: (path) => removed.push(path) });
+
+    expect(removed).toEqual([]);
+  });
+
+  it("misses an entry whose file is gone, and keeps the others", () => {
+    run([], ["A", "B"]);
     unlinkSync(cachePath("preprocess", "A.json"));
 
-    const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    expect(second.lookup("A")).toBeNull();
-    expect(second.lookup("B")?.stdout).toBe("int b;");
-    second.flush(writer);
-
-    expect(
-      Object.keys(
-        JSON.parse(readFileSync(cachePath("preprocess.json"), "utf-8")).entries,
-      ),
-    ).toEqual(["B"]);
+    expect(run(["A", "B"], [])).toEqual([null, "B"]);
+    expect(entryFiles()).toEqual(["B.json"]);
   });
 
-  it("misses an entry whose file does not parse, and deletes it", () => {
-    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    first.record("A", entry("int a;"));
-    first.flush(writer);
+  it.each([
+    ["does not parse", () => "{ not json"],
+    [
+      "is not an entry's shape",
+      // Nothing it read has changed, and it holds no output
+      () =>
+        JSON.stringify({
+          version: JSON.parse(
+            readFileSync(cachePath("preprocess", "A.json"), "utf-8"),
+          ).version,
+          run: { deps: [], absent: [] },
+        }),
+    ],
+    [
+      "another version wrote",
+      () => JSON.stringify({ version: "0.0.0:2", run: entry("int old;") }),
+    ],
+    [
+      "holds a run and no version",
+      () => JSON.stringify({ run: entry("int old;") }),
+    ],
+    ["holds no object", () => "null"],
+  ])("misses an entry whose file %s, and deletes it", (_what, content) => {
+    run([], ["A", "B"]);
+    writeFileSync(cachePath("preprocess", "A.json"), content());
+
+    expect(run(["A", "B"], [])).toEqual([null, "B"]);
+    expect(entryFiles()).toEqual(["B.json"]);
+  });
+
+  it("writes again, in place of it, an entry it missed and recorded", () => {
+    run([], ["A"]);
     writeFileSync(cachePath("preprocess", "A.json"), "{ not json");
 
-    const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    expect(second.lookup("A")).toBeNull();
-    second.flush(writer);
+    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+    expect(cache.lookup("A")).toBeNull();
+    cache.record("A", entry("int again;"));
+    cache.flush(writer);
 
-    expect(existsSync(cachePath("preprocess", "A.json"))).toBe(false);
-  });
-
-  it("misses an entry whose file is not an entry's shape", () => {
-    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    first.record("A", entry("int a;"));
-    first.flush(writer);
-    // Nothing it read has changed, and it holds no output
-    writeFileSync(
-      cachePath("preprocess", "A.json"),
-      JSON.stringify({ deps: [], absent: [] }),
-    );
-
+    expect(entryFiles()).toEqual(["A.json"]);
     expect(
-      new PreprocessCache(root, fs, PreprocessCache.RUNS).lookup("A"),
-    ).toBeNull();
+      new PreprocessCache(root, fs, PreprocessCache.RUNS).lookup("A")?.stdout,
+    ).toBe("int again;");
   });
 
-  it("deletes a file no kept entry names", () => {
+  it("deletes an entry this run found changed", () => {
+    run([], ["A", "B"]);
+    writeFileSync(read, "int changed;\n");
+    utimesSync(read, new Date(), new Date(Date.now() + 5000));
+
+    expect(run(["A"], [])).toEqual([null]);
+    // B's run read the same file, and no run looked it up: it stays until one does
+    expect(entryFiles()).toEqual(["B.json"]);
+  });
+
+  // A long-lived run (an editor's) holds one cache across its runs
+  it("deletes an entry it found changed once, not what a later run wrote there", () => {
+    run([], ["A"]);
+    writeFileSync(read, "int changed;\n");
+    utimesSync(read, new Date(), new Date(Date.now() + 5000));
+    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+    expect(cache.lookup("A")).toBeNull();
+    cache.flush(writer);
+    expect(entryFiles()).toEqual([]);
+    run([], ["A"]);
+
+    cache.flush(writer);
+
+    expect(entryFiles()).toEqual(["A.json"]);
+  });
+
+  it("forgets what this run recorded, once it finds it changed", () => {
+    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+    cache.record("A", entry("int a;"));
+    writeFileSync(read, "int changed;\n");
+    utimesSync(read, new Date(), new Date(Date.now() + 5000));
+
+    expect(cache.lookup("A")).toBeNull();
+    cache.flush(writer);
+    expect(existsSync(cachePath("preprocess"))).toBe(false);
+  });
+});
+
+describe("PreprocessCache is shared by runs at once", () => {
+  it("keeps what each of two runs wrote while the other ran", () => {
     const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+    const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+    expect(first.lookup("A")).toBeNull();
+    expect(second.lookup("A")).toBeNull();
+    expect(second.lookup("B")).toBeNull();
     first.record("A", entry("int a;"));
     first.flush(writer);
-    // Left by a run that wrote entries and stopped before its index
-    writeFileSync(cachePath("preprocess", "orphan.json"), "{}");
-
-    const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     second.record("B", entry("int b;"));
     second.flush(writer);
 
-    expect(readdirSync(cachePath("preprocess")).sort()).toEqual([
-      "A.json",
-      "B.json",
-    ]);
-  });
-
-  it("keeps what a run that shares the cache wrote while this one ran", () => {
-    // Both start from the same index, as two fixtures of one project do
-    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    first.record("A", entry("int a;"));
-    first.flush(writer);
-    second.record("B", entry("int b;"));
-    second.flush(writer);
-
-    expect(readdirSync(cachePath("preprocess")).sort()).toEqual([
-      "A.json",
-      "B.json",
-    ]);
+    expect(entryFiles()).toEqual(["A.json", "B.json"]);
     const third = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     expect(third.lookup("A")?.stdout).toBe("int a;");
     expect(third.lookup("B")?.stdout).toBe("int b;");
   });
 
-  it("writes a later generation than any run that flushed while it ran", () => {
-    const slow = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    for (const key of ["A", "B", "C"]) {
-      const quick = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-      quick.record(key, entry(`int ${key};`));
-      quick.flush(writer);
-    }
-    const generationOf = () =>
-      JSON.parse(readFileSync(cachePath("preprocess.json"), "utf-8"))
-        .generation;
-    const before = generationOf();
-    slow.record("D", entry("int d;"));
-    slow.flush(writer);
+  it("finds, in a run that started first, what another wrote since", () => {
+    const early = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+    run([], ["A"]);
 
-    expect(generationOf()).toBeGreaterThan(before);
+    expect(early.lookup("A")?.stdout).toBe("int x;");
   });
 
-  it("counts a long run's use in the generation it writes", () => {
-    const slow = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    slow.record("D", entry("int d;"));
-    for (const key of ["A", "B", "C", "E"]) {
-      const quick = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-      quick.record(key, entry(`int ${key};`));
-      quick.flush(writer);
-    }
-    slow.flush(writer);
-    // One more run that does not use D: D was used one generation ago
-    const next = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    next.record("F", entry("int f;"));
-    next.flush(writer);
+  it("writes an entry under its own name only once it is whole", () => {
+    const seen: string[] = [];
+    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+    cache.record("A", entry("int a;"));
+    cache.flush({
+      ...writer,
+      file: (path, content) => {
+        writer.file(path, content);
+        // What a run reading the cache now would find
+        seen.push(...entryFiles());
+      },
+    });
 
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatch(/^A\.json\.[0-9a-f-]{36}\.part$/);
+    expect(entryFiles()).toEqual(["A.json"]);
+  });
+
+  it("writes each of two runs' copies of one entry to a file of its own", () => {
+    const parts: string[] = [];
+    const noting: ICacheWriter = {
+      ...writer,
+      file: (path, content) => {
+        parts.push(path);
+        writer.file(path, content);
+      },
+    };
+    for (const stdout of ["int first;", "int second;"]) {
+      const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+      cache.record("A", entry(stdout));
+      cache.flush(noting);
+    }
+
+    expect(new Set(parts).size).toBe(2);
+    expect(entryFiles()).toEqual(["A.json"]);
     expect(
-      new PreprocessCache(root, fs, PreprocessCache.RUNS).lookup("D")?.stdout,
-    ).toBe("int d;");
+      new PreprocessCache(root, fs, PreprocessCache.RUNS).lookup("A")?.stdout,
+    ).toBe("int second;");
   });
 
-  it("keeps the later use of an entry another run used meanwhile", () => {
-    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    first.record("K", entry("int k;"));
-    first.flush(writer);
-    const slow = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    for (const key of ["A", "B", "C"]) {
-      const quick = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-      expect(quick.lookup("K")?.stdout).toBe("int k;");
-      quick.record(key, entry(`int ${key};`));
-      quick.flush(writer);
-    }
-    const index = () =>
-      JSON.parse(readFileSync(cachePath("preprocess.json"), "utf-8"));
-    const latest = index().entries.K;
-    slow.record("D", entry("int d;"));
-    slow.flush(writer);
+  describe("an entry that cannot be moved to its name", () => {
+    const refusing: ICacheWriter = {
+      ...writer,
+      move: () => {
+        throw new Error("EPERM: operation not permitted, rename");
+      },
+    };
 
-    expect(index().entries.K).toBe(latest);
+    it("leaves the entry another run wrote there, and no part", () => {
+      run([], ["A"]);
+      const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+      cache.record("A", entry("int mine;"));
+      cache.flush(refusing);
+
+      expect(entryFiles()).toEqual(["A.json"]);
+      expect(
+        new PreprocessCache(root, fs, PreprocessCache.RUNS).lookup("A")?.stdout,
+      ).toBe("int x;");
+    });
+
+    it("control: fails the run when no entry is there", () => {
+      const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+      cache.record("A", entry("int mine;"));
+
+      expect(() => cache.flush(refusing)).toThrow("EPERM");
+      expect(entryFiles()).toEqual([]);
+    });
   });
 
-  it("writes its own use as the latest, whatever others wrote", () => {
-    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    first.record("K", entry("int k;"));
-    first.flush(writer);
-    const slow = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    expect(slow.lookup("K")?.stdout).toBe("int k;");
-    for (const key of ["A", "B", "C"]) {
-      const quick = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-      expect(quick.lookup("K")?.stdout).toBe("int k;");
-      quick.record(key, entry(`int ${key};`));
-      quick.flush(writer);
-    }
-    slow.record("D", entry("int d;"));
-    slow.flush(writer);
-
-    const index = JSON.parse(
-      readFileSync(cachePath("preprocess.json"), "utf-8"),
-    );
-    expect(index.entries.K).toBe(index.generation);
-  });
-
-  it("does not bring back an entry this run found changed", () => {
-    const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    first.record("A", entry("int a;"));
-    first.flush(writer);
-    writeFileSync(read, "int changed;\n");
-    utimesSync(read, new Date(), new Date(Date.now() + 5000));
-
-    const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    expect(second.lookup("A")).toBeNull();
-    second.flush(writer);
-
-    expect(readdirSync(cachePath("preprocess"))).toEqual([]);
-    expect(
-      JSON.parse(readFileSync(cachePath("preprocess.json"), "utf-8")).entries,
-    ).toEqual({});
-  });
-
-  // Runs that share a cache sweep it concurrently: the test harness runs
-  // many fixtures in one project, and each deleted the others' files
+  // Runs that share a cache sweep it at once
   describe("a file another run deleted first", () => {
-    const withOrphan = () => {
-      const first = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-      first.record("A", entry("int a;"));
-      first.flush(writer);
-      writeFileSync(cachePath("preprocess", "orphan.json"), "{}");
+    const withOldFile = () => {
+      run([], ["A"]);
+      const old = cachePath("preprocess", "OLD.json");
+      writeFileSync(old, "{}");
+      aged(old, 31);
       const second = new PreprocessCache(root, fs, PreprocessCache.RUNS);
       second.record("B", entry("int b;"));
       return second;
     };
 
     it("is gone, which is what deleting it was for", () => {
-      const second = withOrphan();
-      second.flush({
-        file: writer.file,
+      withOldFile().flush({
+        ...writer,
         remove: (path) => {
           // The other run's unlink lands between this run's listing and its own
           rmSync(path);
@@ -354,42 +393,49 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
         },
       });
 
-      expect(readdirSync(cachePath("preprocess")).sort()).toEqual([
-        "A.json",
-        "B.json",
-      ]);
+      expect(entryFiles()).toEqual(["A.json", "B.json"]);
+    });
+
+    it("is passed over when it goes before this run asks its age", () => {
+      withOldFile();
+      const vanishing = Object.create(fs, {
+        readdir: {
+          value: (path: string): string[] => {
+            const names = fs.readdir(path);
+            rmSync(cachePath("preprocess", "OLD.json"));
+            return names;
+          },
+        },
+      });
+      const cache = new PreprocessCache(root, vanishing, PreprocessCache.RUNS);
+      cache.record("B", entry("int b;"));
+      cache.flush(writer);
+
+      expect(entryFiles()).toEqual(["A.json", "B.json"]);
+    });
+
+    it("is left alone with the rest when it is the entry this run just wrote", () => {
+      withOldFile().flush({
+        ...writer,
+        move: (from, to) => {
+          writer.move(from, to);
+          // Another run found the entry changed and deleted it
+          rmSync(to);
+        },
+      });
+
+      expect(entryFiles()).toEqual(["A.json", "OLD.json"]);
     });
 
     it("control: a file that could not be deleted and is still there fails the run", () => {
-      const second = withOrphan();
       expect(() =>
-        second.flush({
-          file: writer.file,
+        withOldFile().flush({
+          ...writer,
           remove: () => {
             throw new Error("EACCES: permission denied");
           },
         }),
       ).toThrow("EACCES");
     });
-  });
-
-  it("replaces an index another version wrote, with every entry in it", () => {
-    Write.file(
-      fs,
-      cachePath("preprocess.json"),
-      JSON.stringify({
-        version: "0.0.0:2",
-        generation: 1,
-        entries: { A: { ...entry("int old;"), used: 1 } },
-      }),
-    );
-
-    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
-    expect(cache.lookup("A")).toBeNull();
-    cache.flush(writer);
-
-    const indexText = readFileSync(cachePath("preprocess.json"), "utf-8");
-    expect(indexText).not.toContain("int old;");
-    expect(JSON.parse(indexText).entries).toEqual({});
   });
 });

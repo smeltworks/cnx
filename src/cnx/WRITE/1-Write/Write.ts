@@ -1,6 +1,7 @@
 import { dirname } from "node:path";
 
 import IFileSystem from "../../types/IFileSystem";
+import type ICacheWriter from "../../PARSE/2-Parse/preprocessor/types/ICacheWriter";
 import type IStandInWriter from "../../PARSE/2-Parse/preprocessor/types/IStandInWriter";
 import type IRenderedOutput from "../../TRANSPILE/3-Render/types/IRenderedOutput";
 
@@ -63,6 +64,15 @@ class Write {
       directory: (path) => Write.directory(fs, path),
       file: (path, content) => Write.file(fs, path, content),
       deleteDirectory: (path) => Write.removeDirectory(fs, path),
+    };
+  }
+
+  /** How 1.2's cache of compiler runs changes its files (#1443) */
+  static cacheWriter(fs: IFileSystem): ICacheWriter {
+    return {
+      file: (path, content) => Write.file(fs, path, content),
+      remove: (path) => Write.remove(fs, path),
+      move: (from, to) => Write.move(fs, from, to),
     };
   }
 

@@ -17,7 +17,6 @@ import TestToolchain from "./testToolchain";
 import FrameworkCallsShape from "../../FrameworkCallsShape";
 import type ICachedRun from "../types/ICachedRun";
 import type ICacheKind from "../types/ICacheKind";
-import type ICacheWriter from "../types/ICacheWriter";
 import type IPreprocessCacheEntry from "../types/IPreprocessCacheEntry";
 import type IToolchain from "../types/IToolchain";
 import type IUnitCacheEntry from "../types/IUnitCacheEntry";
@@ -25,10 +24,7 @@ import Write from "../../../../WRITE/1-Write/Write";
 
 const available = testPreprocessor().isAvailable();
 
-const writer: ICacheWriter = {
-  file: (path, content) => Write.file(NodeFileSystem.instance, path, content),
-  remove: (path) => Write.remove(NodeFileSystem.instance, path),
-};
+const writer = Write.cacheWriter(NodeFileSystem.instance);
 
 /** #1991 review: the files a cached run read are recorded as cpp listed them */
 describe.skipIf(!available)("Preprocessor records what a run read", () => {

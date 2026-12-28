@@ -12,20 +12,26 @@
  * search path; none of those may exist yet.
  *
  * Each run's outcome is its own file, `.cnx/cache/preprocess/<key>.json`, read
- * only when a lookup names it; `.cnx/cache/preprocess.json`, beside
- * `symbols.json`, is the index of which generation last used each. One file
- * holding every outcome passed V8's longest string on an ESP32 Arduino
- * project, and the run failed with "Invalid string length": a single header's
- * output is up to 2 MB there, and its `absent` list up to a megabyte.
+ * only when a lookup names it. One file holding every outcome passed V8's
+ * longest string on an ESP32 Arduino project, and the run failed with
+ * "Invalid string length": a single header's output is up to 2 MB there, and
+ * its `absent` list up to a megabyte.
  *
- * Each run that writes the index is one generation; an entry no run read or
- * wrote in the last `KEEP` of them is dropped, so a configuration given up
- * (old defines, an old include path) does not stay forever. Dropping one
- * deletes its file: the directory holds the kept entries' files and nothing
- * else after every write.
+ * Those files are all the cache is: no index lists them. Runs share the cache
+ * (the tests start cnx more than a thousand times, many at once; an editor
+ * and a build), and with no file that all of them write, none undoes what
+ * another wrote, and how many runs there are ages no entry. A run writes an
+ * entry whole, under its own name only once it is complete, and reads the
+ * others' as it finds them.
+ *
+ * An entry is kept for `KEEP_MILLISECONDS` from when it was written, so a
+ * configuration given up (old defines, an old include path) does not stay
+ * forever, and one in use is run again once in that time. A run that writes
+ * an entry deletes each file in the directory older than that, a part a
+ * stopped run left included.
  */
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import IFileSystem from "../../../types/IFileSystem";
 import type ICachedRun from "./types/ICachedRun";
@@ -37,12 +43,15 @@ import packageJson from "../../../../../package.json" with { type: "json" };
 /** Bump when an entry's shape or meaning changes */
 const FORMAT = 4;
 
-/** How many generations an entry nothing used survives */
-const KEEP = 4;
+/** How long an entry is kept from when it was written: 30 days */
+const KEEP_MILLISECONDS = 30 * 24 * 60 * 60 * 1000;
 
 const VERSION = `${packageJson.version}:${FORMAT}`;
 
 const ENTRY_EXTENSION = ".json";
+
+/** What a file being written is named with, until it is whole */
+const PART_EXTENSION = ".part";
 
 class PreprocessCache<E extends ICachedRun> {
   /** A header's or a string's run: what the compiler printed */
@@ -57,20 +66,15 @@ class PreprocessCache<E extends ICachedRun> {
       (entry.error === null || typeof entry.error === "string"),
   };
 
-  /** The index */
-  private readonly path: string;
+  /** The index a version before this one wrote, which nothing reads */
+  private readonly formerIndex: string;
   /** Where each entry's file is */
   private readonly directory: string;
   private readonly fs: IFileSystem;
-  /** The generation that last read or wrote each entry */
-  private readonly used: Map<string, number>;
-  /** The generation on disk; this run, if it writes, is the next one */
-  private readonly written: number;
   /** The entries this run recorded, written at `flush` */
   private readonly recorded = new Map<string, E>();
-  /** The entries this run found changed, which no merge brings back */
+  /** The entries this run found changed or unreadable, deleted at `flush` */
   private readonly forgotten = new Set<string>();
-  private dirty: boolean;
   /**
    * Whether each `absent` path exists, asked once a run: `flush` ends the
    * run, and a long-lived host's next run asks again
@@ -83,13 +87,8 @@ class PreprocessCache<E extends ICachedRun> {
     private readonly kind: ICacheKind<E>,
   ) {
     this.fs = fs;
-    this.path = join(projectRoot, ".cnx", "cache", `${kind.name}.json`);
+    this.formerIndex = join(projectRoot, ".cnx", "cache", `${kind.name}.json`);
     this.directory = join(projectRoot, ".cnx", "cache", kind.name);
-    const stored = PreprocessCache.read(this.path, fs);
-    this.used = stored.used;
-    this.written = stored.generation;
-    // An index another version wrote is replaced, with whatever it names
-    this.dirty = stored.stale;
   }
 
   /** The key of a run described by `parts`, which must be JSON */
@@ -99,39 +98,24 @@ class PreprocessCache<E extends ICachedRun> {
 
   /** The run `key` names, if no file it read has changed since */
   lookup(key: string): E | null {
-    const used = this.used.get(key);
-    if (used === undefined) return null;
     const entry = this.recorded.get(key) ?? this.stored(key);
-    if (entry !== null && this.unchanged(entry)) {
-      // Kept fresh on disk only when it would otherwise start to age
-      if (used < this.written) this.dirty = true;
-      this.used.set(key, this.written + 1);
-      return entry;
-    }
-    // Changed, or its file is gone or unreadable: either way a miss
-    this.used.delete(key);
+    if (entry === undefined) return null;
+    if (entry !== null && this.unchanged(entry)) return entry;
+    // Changed, or its file is unreadable: a miss, and the file goes
     this.recorded.delete(key);
     this.forgotten.add(key);
-    this.dirty = true;
     return null;
   }
 
   /** `key` must be a `keyOf` digest: it names the entry's file */
   record(key: string, entry: E): void {
-    this.forgotten.delete(key);
     this.recorded.set(key, entry);
-    this.used.set(key, this.written + 1);
-    this.dirty = true;
   }
 
   /**
-   * Write the entries this run recorded, delete every other file no kept
-   * entry names, and write the index, if this run changed any of them.
-   *
-   * The index is merged with the one on disk now, not the one this run
-   * read: runs that share the cache (the fixtures of one project, an editor
-   * and a build) each flush, and without the merge each deleted the entries
-   * the others had written since it started.
+   * Delete the entries this run found changed, write the ones it recorded,
+   * and, if it wrote one, delete each file older than an entry is kept. A
+   * run that only read entries changes no file.
    *
    * #1443: changed by the caller, not here. 3.1 Write owns the filesystem's
    * side effects, and 1.2 may not import a later pass; the host, which owns
@@ -139,46 +123,64 @@ class PreprocessCache<E extends ICachedRun> {
    */
   flush(writer: ICacheWriter): void {
     this.exists.clear();
-    if (!this.dirty) return;
-    const generation = this.mergeIndexOnDisk() + 1;
-    const kept: Record<string, number> = {};
-    for (const [key, used] of this.used) {
-      // This run's uses are of the generation it writes
-      const last = used === this.written + 1 ? generation : used;
-      if (last > generation - KEEP) kept[key] = last;
-    }
+    for (const key of this.forgotten) this.remove(writer, this.fileOf(key));
+    this.forgotten.clear();
+    let written: string | null = null;
     for (const [key, entry] of this.recorded) {
-      if (key in kept) writer.file(this.fileOf(key), JSON.stringify(entry));
+      written = this.write(writer, key, entry);
     }
-    for (const name of this.filesOnDisk()) {
-      if (!(PreprocessCache.keyOfFile(name) in kept)) {
-        this.remove(writer, join(this.directory, name));
-      }
-    }
-    writer.file(
-      this.path,
-      JSON.stringify({ version: VERSION, generation, entries: kept }),
-    );
     this.recorded.clear();
-    this.dirty = false;
+    if (written !== null) this.sweep(writer, written);
   }
 
   /**
-   * Take in what runs sharing the cache recorded since this one read the
-   * index, except what this run found changed; the latest generation
+   * Write `key`'s entry under a name of this run's own, then move it to the
+   * entry's: a run reading the cache meanwhile finds the entry whole or not
+   * at all, and two runs writing one entry never write one file. A move that
+   * fails leaves the run to fail only when no entry is there: where a system
+   * refuses to replace a file another run holds open, that run's entry stays.
    */
-  private mergeIndexOnDisk(): number {
-    const now = PreprocessCache.read(this.path, this.fs);
-    const usedHere = this.written + 1;
-    for (const [key, used] of now.used) {
-      if (this.forgotten.has(key)) continue;
-      const mine = this.used.get(key);
-      // A use by this run is the latest; else the later of the two
-      if (mine === undefined || (mine !== usedHere && used > mine)) {
-        this.used.set(key, used);
+  private write(writer: ICacheWriter, key: string, entry: E): string {
+    const path = this.fileOf(key);
+    const part = `${path}.${randomUUID()}${PART_EXTENSION}`;
+    writer.file(part, JSON.stringify({ version: VERSION, run: entry }));
+    try {
+      writer.move(part, path);
+    } catch (error) {
+      this.remove(writer, part);
+      if (!this.fs.exists(path)) throw error;
+    }
+    return path;
+  }
+
+  /**
+   * Delete each file older than an entry is kept, and the index a version
+   * before this one wrote. Age is counted from `written`, a file this run
+   * wrote just now: both times are the filesystem's own, whatever this
+   * machine's clock says.
+   */
+  private sweep(writer: ICacheWriter, written: string): void {
+    const now = this.modified(written);
+    if (now === null) return;
+    for (const name of this.fs.readdir(this.directory)) {
+      const path = join(this.directory, name);
+      const modified = this.modified(path);
+      if (modified !== null && now - modified > KEEP_MILLISECONDS) {
+        this.remove(writer, path);
       }
     }
-    return Math.max(this.written, now.generation);
+    if (this.fs.exists(this.formerIndex)) {
+      this.remove(writer, this.formerIndex);
+    }
+  }
+
+  /** When `path` was last written, or null when another run deleted it */
+  private modified(path: string): number | null {
+    try {
+      return this.fs.stat(path).mtimeMs;
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -198,24 +200,25 @@ class PreprocessCache<E extends ICachedRun> {
     return join(this.directory, `${key}${ENTRY_EXTENSION}`);
   }
 
-  /** The entry a file names, or "" for a file that is not an entry's */
-  private static keyOfFile(name: string): string {
-    return name.endsWith(ENTRY_EXTENSION)
-      ? name.slice(0, -ENTRY_EXTENSION.length)
-      : "";
-  }
-
-  private filesOnDisk(): string[] {
-    return this.fs.isDirectory(this.directory)
-      ? this.fs.readdir(this.directory)
-      : [];
-  }
-
-  /** The entry `key`'s file holds, or null when it is gone or unreadable */
-  private stored(key: string): E | null {
+  /**
+   * The entry `key`'s file holds: undefined when there is no file, null when
+   * it is unreadable, not an entry's shape or another version's
+   */
+  private stored(key: string): E | null | undefined {
+    const path = this.fileOf(key);
+    if (!this.fs.exists(path)) return undefined;
     try {
-      const entry: unknown = JSON.parse(this.fs.readFile(this.fileOf(key)));
-      return this.isEntry(entry) ? entry : null;
+      const stored: unknown = JSON.parse(this.fs.readFile(path));
+      if (
+        typeof stored !== "object" ||
+        stored === null ||
+        !("version" in stored) ||
+        stored.version !== VERSION ||
+        !("run" in stored)
+      ) {
+        return null;
+      }
+      return this.isEntry(stored.run) ? stored.run : null;
     } catch {
       return null;
     }
@@ -240,47 +243,6 @@ class PreprocessCache<E extends ICachedRun> {
       this.exists.set(path, found);
     }
     return found;
-  }
-
-  /**
-   * The generation that last used each entry, or none: an index written by
-   * another version, or one that does not parse, is re-derived, never
-   * trusted, and `stale` says it is there to replace.
-   */
-  private static read(
-    path: string,
-    fs: IFileSystem,
-  ): {
-    used: Map<string, number>;
-    generation: number;
-    stale: boolean;
-  } {
-    const used = new Map<string, number>();
-    if (!fs.exists(path)) return { used, generation: 0, stale: false };
-    const none = { used, generation: 0, stale: true };
-    let stored: unknown;
-    try {
-      stored = JSON.parse(fs.readFile(path));
-    } catch {
-      return none;
-    }
-    if (
-      typeof stored !== "object" ||
-      stored === null ||
-      !("version" in stored) ||
-      stored.version !== VERSION ||
-      !("generation" in stored) ||
-      typeof stored.generation !== "number" ||
-      !("entries" in stored) ||
-      typeof stored.entries !== "object" ||
-      stored.entries === null
-    ) {
-      return none;
-    }
-    for (const [key, generation] of Object.entries(stored.entries)) {
-      if (typeof generation === "number") used.set(key, generation);
-    }
-    return { used, generation: stored.generation, stale: false };
   }
 
   private isEntry(value: unknown): value is E {

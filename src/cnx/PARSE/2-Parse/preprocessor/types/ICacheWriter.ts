@@ -7,6 +7,8 @@ interface ICacheWriter {
   readonly file: (path: string, content: string) => void;
   /** Delete the file at `path` */
   readonly remove: (path: string) => void;
+  /** Move the file at `from` to `to`, in place of any file there */
+  readonly move: (from: string, to: string) => void;
 }
 
 export default ICacheWriter;
