@@ -298,6 +298,7 @@ class Program {
       })),
       symbolTableFor,
       { bindValue, memberOf },
+      callbackTypesByFile,
     );
     // ADR-030: visibility is per file for a cnx symbol as for a header's. The
     // first is seen through the file's include closure, the second only

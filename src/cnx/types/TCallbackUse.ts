@@ -10,6 +10,9 @@ import type IWrittenName from "./IWrittenName";
  * written (#1601): 1.3 does not say which function it is. The uses are kept in
  * source order, because a later use of a function wins the typedef it is
  * recorded against.
+ *
+ * A declared type that names a function (`onTick handler;`) is no use here.
+ * 1.4 settles every declared type and keeps the ones it settled as a callback.
  */
 type TCallbackUse =
   /** `PointCallback cb <- my_handler;` */
@@ -31,11 +34,6 @@ type TCallbackUse =
   | {
       readonly kind: "assignment";
       readonly written: IWrittenName;
-    }
-  /** `onTick handler;` -- a declared type that may name a function (ADR-071) */
-  | {
-      readonly kind: "type";
-      readonly functionName: string;
     };
 
 export default TCallbackUse;

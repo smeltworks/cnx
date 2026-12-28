@@ -1,0 +1,42 @@
+// test-error
+// test-adr: 029
+// #1601: inside a scope, a bare type name is the scope's own function before
+// a global of that name (ADR-057). Both were taken as named, so the global
+// was a callback type nothing had made it, and its unwritten `mut` was not
+// reported. The scope's own function is the type: its `mut` stays silent.
+
+mut u32 global_sharedTypeSeen <- 0;
+
+struct SharedTypeReading {
+    u16 value;
+}
+
+// Shares its name with the scope's function type, and is no type itself
+void sharedShape(mut SharedTypeReading reading) {
+    global_sharedTypeSeen <- reading.value;
+}
+
+scope SharedTypeClock {
+    // The type named below. Its `mut` parameter is part of the type.
+    void sharedShape(mut SharedTypeReading reading) {
+        global_sharedTypeSeen <- reading.value;
+    }
+
+    void onSharedShape(mut SharedTypeReading reading) {
+        global_sharedTypeSeen <- reading.value + 1;
+        reading.value <- 0;
+    }
+
+    void run(sharedShape handler) {
+        mut SharedTypeReading own <- { value: 4 };
+        handler(own);
+    }
+
+    public void start() {
+        run(onSharedShape);
+    }
+}
+
+void runSharedFunctionType() {
+    SharedTypeClock.start();
+}

@@ -476,6 +476,41 @@ describe("CallbackCompatibility", () => {
     expect(wiredFrom("global.widget_set_flush_cb(0, on_flush);")).toBe(true);
   });
 
+  it("takes a declared type's function from the settled type, not from its spelling (#1601)", () => {
+    const typedBy = (parameterType: string) =>
+      programOf(
+        [
+          `
+        void tickShape(u32 count) {
+          u32 x <- count;
+        }
+        void otherShape(u32 count) {
+          u32 x <- count;
+        }
+        scope Clock {
+          void tickShape(u32 count) {
+            u32 x <- count;
+          }
+          void run(${parameterType} handler) {
+            handler(1);
+          }
+        }
+      `,
+        ],
+        new SymbolTable(),
+      ).callbackFunctions();
+
+    // Bare inside `Clock`, the name is the scope's own function (ADR-057).
+    // Both spellings were recorded, so the global of the name was a callback
+    // nothing had made it.
+    expect([...typedBy("tickShape")]).toEqual(["Clock__tickShape"]);
+    // `this.` was recorded as a name no function has, and named nothing
+    expect([...typedBy("this.tickShape")]).toEqual(["Clock__tickShape"]);
+    expect([...typedBy("global.tickShape")]).toEqual(["tickShape"]);
+    expect([...typedBy("otherShape")]).toEqual(["otherShape"]);
+    expect([...typedBy("u32")]).toEqual([]);
+  });
+
   it("recognizes a function passed for a pointer to a typedef of a function type, and for none of a plain type (#1601)", () => {
     // `typedef void log_fn(uint32_t);` names a function TYPE, and
     // `register_fn(log_fn *handler, plain_t *count)` takes a pointer to it.

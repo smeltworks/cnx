@@ -55,6 +55,9 @@ class CallbackCompatibility {
    * @param symbolTableFor the C and C++ header symbols as a file reads them,
    *   for the typedefs (#2474)
    * @param binder 1.4's two lookups, which say what a written name is
+   * @param typedAsCallback per file, the functions its declared types were
+   *   settled as (ADR-029's function-as-type): the answer the settle stored,
+   *   so a type's name is read here by no second rule (#1601)
    * @returns the functions used as callbacks, and for each one wired to a C
    *   callback typedef, how that takes each of its parameters -- by the
    *   declarations the using file sees, so its definition and every call agree
@@ -63,24 +66,19 @@ class CallbackCompatibility {
     files: ReadonlyArray<IFileSymbols>,
     symbolTableFor: (sourceFile: string) => IResolvedSymbols,
     binder: IBinderContext["program"],
+    typedAsCallback: ReadonlyMap<string, ReadonlySet<string>>,
   ): IProgramCallbacks {
-    const programFunctions = CallbackCompatibility.programFunctions(files);
-
     // In declaration order and source order: a later use of a function wins
     // the typedef an earlier one recorded.
     const wirings = new Map<string, ICallbackWiring>();
-    const used = new Set<string>();
+    // ADR-071: a function a declared type names is used as a callback
+    const used = new Set<string>(
+      [...typedAsCallback.values()].flatMap((inFile) => [...inFile]),
+    );
     for (const file of files) {
       const symbolTable = symbolTableFor(file.sourceFile);
       const context = { sourceFile: file.sourceFile, program: binder };
       for (const use of file.callbackUses) {
-        if (use.kind === "type") {
-          // ADR-071: a declared type that names a function
-          if (programFunctions.has(use.functionName)) {
-            used.add(use.functionName);
-          }
-          continue;
-        }
         const declared = WrittenBinding.functionNamed(use.written, context);
         if (declared === null) continue;
         used.add(declared.fullyQualifiedCName);
@@ -130,30 +128,11 @@ class CallbackCompatibility {
   }
 
   /**
-   * The C name of every function the PROGRAM declares: what a declared type
-   * may name (ADR-071). Read from the symbols, which carry the one encoding
-   * of a function's name.
-   */
-  private static programFunctions(
-    files: ReadonlyArray<IFileSymbols>,
-  ): ReadonlySet<string> {
-    const programFunctions = new Set<string>();
-    for (const file of files) {
-      for (const symbol of file.symbols) {
-        if (symbol.kind === "function") {
-          programFunctions.add(symbol.fullyQualifiedCName);
-        }
-      }
-    }
-    return programFunctions;
-  }
-
-  /**
    * The name of the C function-pointer typedef a use assigns its function to,
    * or null when the use is not a callback position.
    */
   private static callbackTypedefOf(
-    use: Exclude<TCallbackUse, { kind: "type" }>,
+    use: TCallbackUse,
     symbolTable: IResolvedSymbols,
     context: IBinderContext,
   ): string | null {

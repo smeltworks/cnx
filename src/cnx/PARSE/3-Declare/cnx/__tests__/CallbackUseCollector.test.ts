@@ -14,7 +14,6 @@ import type IWrittenName from "../../../../types/IWrittenName";
 function usesIn(code: string) {
   return CallbackUseCollector.collect(
     ProgramLowering.program(parse(code), null),
-    (scopeName) => scopeName,
   );
 }
 
@@ -27,11 +26,9 @@ function spelled(written: IWrittenName): string {
   return `${root}${written.name}${rest.join("")}`;
 }
 
-/** Each recorded value use's name as written, in source order. */
+/** Each recorded use's name as written, in source order. */
 function namesIn(code: string): string[] {
-  return usesIn(code).flatMap((use) =>
-    use.kind === "type" ? [] : [spelled(use.written)],
-  );
+  return usesIn(code).map((use) => spelled(use.written));
 }
 
 describe("CallbackUseCollector", () => {
@@ -45,7 +42,7 @@ describe("CallbackUseCollector", () => {
     ).toEqual(["my_handler"]);
   });
 
-  it("records an assignment and every declared type that may name a function (ADR-071)", () => {
+  it("records an assignment's value, and no declared type: which function a type names is 1.4's settled answer (ADR-071, #1601)", () => {
     const uses = usesIn(`
         struct Timer {
           onTick handler;
@@ -60,18 +57,8 @@ describe("CallbackUseCollector", () => {
           }
         }
       `);
-    expect(
-      uses.map(
-        (use) =>
-          `${use.kind}:${use.kind === "type" ? use.functionName : spelled(use.written)}`,
-      ),
-    ).toEqual([
-      "type:onTick",
-      "type:onTick",
-      "type:Timer",
+    expect(uses.map((use) => `${use.kind}:${spelled(use.written)}`)).toEqual([
       "assignment:my_tick",
-      "type:tickSource",
-      "type:S__tickSource",
     ]);
   });
 

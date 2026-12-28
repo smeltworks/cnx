@@ -14,10 +14,12 @@
  * the global and not the scope's own member, and a local named the function
  * it hides.
  *
- * ADR-071 adds two more, which only say a function is used as a callback at
- * all: an assignment whose value names one, and a declared type that names
- * one (ADR-029's function-as-type). A callback's `mut` parameters are part of
- * the type its implementations match, so E0899 does not ask them to be written.
+ * ADR-071 adds one more, which only says a function is used as a callback at
+ * all: an assignment whose value names one. A callback's `mut` parameters are
+ * part of the type its implementations match, so E0899 does not ask them to
+ * be written. A declared type that names a function (ADR-029's
+ * function-as-type) is not recorded here: 1.4 settles every declared type,
+ * and keeps the ones it settled as a callback (#1601).
  *
  * This walk sat in 2.1 Analyze inside `FunctionCallAnalyzer`, and the
  * orchestrator ran the whole analyzer over every tree, diagnostics discarded,
@@ -31,59 +33,32 @@ import type IProgramSyntax from "../../../../types/syntax/IProgramSyntax";
 import type TExpression from "../../../../types/syntax/TExpression";
 import type TStatement from "../../../../types/syntax/TStatement";
 import ExpressionShape from "../../../../utils/ExpressionShape";
-import ScopeUtils from "../../../../utils/ScopeUtils";
 import StatementChildren from "../../../../utils/StatementChildren";
 import DeclarationParts from "../../../../utils/DeclarationParts";
 import ExpressionNodes from "../../../../utils/ExpressionNodes";
-import TypeText from "../../../../utils/TypeText";
 
 class CallbackUseCollector {
   /**
-   * @param scopePathOf the path of a scope this file declares, by name
    * @returns every candidate use, in source order
    */
-  static collect(
-    program: IProgramSyntax,
-    scopePathOf: (scopeName: string) => string,
-  ): TCallbackUse[] {
+  static collect(program: IProgramSyntax): TCallbackUse[] {
     const uses: TCallbackUse[] = [];
     // Issue #895: every member function of a scope, which may name its
     // siblings as `this.member`.
-    for (const { declaration, scope } of program.members) {
-      CallbackUseCollector.scanDeclaration(
-        uses,
-        declaration,
-        scope === null ? "" : scopePathOf(scope),
-      );
+    for (const { declaration } of program.members) {
+      CallbackUseCollector.scanDeclaration(uses, declaration);
     }
     return uses;
   }
 
-  /**
-   * @param scopePath the scope the declaration is a member of, which a
-   *        declared type written bare may name a member of; `""` at file scope
-   */
   private static scanDeclaration(
     uses: TCallbackUse[],
     declaration: TMemberDeclaration,
-    scopePath: string,
   ): void {
     if (declaration.kind === "function") {
-      for (const parameter of declaration.parameters ?? []) {
-        CallbackUseCollector.recordType(uses, parameter.type.text, scopePath);
-      }
-      CallbackUseCollector.scanStatements(
-        uses,
-        declaration.body.statements,
-        scopePath,
-      );
-    } else if (declaration.kind === "struct") {
-      for (const field of declaration.fields) {
-        CallbackUseCollector.recordType(uses, field.type.text, scopePath);
-      }
+      CallbackUseCollector.scanStatements(uses, declaration.body.statements);
     } else if (declaration.kind === "variableDeclaration") {
       CallbackUseCollector.recordInitializer(uses, declaration);
-      CallbackUseCollector.recordType(uses, declaration.type.text, scopePath);
     }
     CallbackUseCollector.scanExpressions(uses, declaration);
   }
@@ -113,48 +88,16 @@ class CallbackUseCollector {
   }
 
   /**
-   * ADR-029: a declared type that may name a function. A bare name inside a
-   * scope may be the scope's own function or a global one (ADR-057), so both
-   * are recorded; 1.4 keeps only names a function has.
-   */
-  private static recordType(
-    uses: TCallbackUse[],
-    typeText: string,
-    scopePath: string,
-  ): void {
-    // `onTick[2] handlers` names `onTick` (#2103 review)
-    const named = TypeText.withoutDimensions(typeText);
-    const path = named.split(".");
-    if (path.some((part) => !/^[A-Za-z_]\w*$/.test(part))) return;
-    if (path.length > 1) {
-      uses.push({
-        kind: "type",
-        functionName: ScopeUtils.qualifyPathInScope(path, ""),
-      });
-      return;
-    }
-    uses.push({ kind: "type", functionName: named });
-    if (scopePath) {
-      uses.push({
-        kind: "type",
-        functionName: ScopeUtils.qualifyInScope(named, scopePath),
-      });
-    }
-  }
-
-  /**
    * Scan statements, recursing into every statement they hold (#2003).
    */
   private static scanStatements(
     uses: TCallbackUse[],
     statements: readonly TStatement[],
-    scopePath: string,
   ): void {
     for (const statement of statements) {
       if (statement.kind === "variableDeclaration") {
         // Check variable declarations for callback assignments
         CallbackUseCollector.recordInitializer(uses, statement);
-        CallbackUseCollector.recordType(uses, statement.type.text, scopePath);
       } else if (statement.kind === "assignment") {
         const written = CallbackUseCollector.nameWritten(statement.value);
         if (written) uses.push({ kind: "assignment", written });
@@ -162,7 +105,6 @@ class CallbackUseCollector {
         CallbackUseCollector.scanStatements(
           uses,
           StatementChildren.of(statement),
-          scopePath,
         );
       }
     }

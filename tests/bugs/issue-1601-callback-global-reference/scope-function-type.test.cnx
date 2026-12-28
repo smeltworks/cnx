@@ -1,0 +1,78 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// #1601: a declared type may name a function (ADR-029), and inside a scope it
+// names the scope's own function before a global one (ADR-057). Written with
+// `this.`, the type named no function at all: the function was not seen as a
+// callback type, and E0899 asked for the `mut` of its parameter to go.
+
+mut u32 global_scopeTypeSeen <- 0;
+
+struct ScopeTypeReading {
+    u16 value;
+}
+
+scope ScopeTypeClock {
+    // Named as a type through `this.`. Nothing writes its `mut` parameter,
+    // which is part of the type an implementation matches.
+    void thisShape(mut ScopeTypeReading reading) {
+        global_scopeTypeSeen <- reading.value;
+    }
+
+    // Named as a type by its bare name
+    void bareShape(mut ScopeTypeReading reading) {
+        global_scopeTypeSeen <- reading.value;
+    }
+
+    void onThisShape(mut ScopeTypeReading reading) {
+        global_scopeTypeSeen <- reading.value + 1;
+        reading.value <- 0;
+    }
+
+    void onBareShape(mut ScopeTypeReading reading) {
+        global_scopeTypeSeen <- reading.value + 2;
+        reading.value <- 0;
+    }
+
+    u16 runThis(this.thisShape handler) {
+        mut ScopeTypeReading own <- { value: 4 };
+        handler(own);
+        return own.value;
+    }
+
+    u16 runBare(bareShape handler) {
+        mut ScopeTypeReading own <- { value: 4 };
+        handler(own);
+        return own.value;
+    }
+
+    public u16 startThis() {
+        return runThis(onThisShape);
+    }
+
+    public u16 startBare() {
+        return runBare(onBareShape);
+    }
+}
+
+u32 runScopeFunctionType() {
+    global_scopeTypeSeen <- 0;
+    u16 leftByThis <- ScopeTypeClock.startThis();
+    if (global_scopeTypeSeen != 5) {
+        return 1;
+    }
+    if (leftByThis != 0) {
+        return 2;
+    }
+
+    global_scopeTypeSeen <- 0;
+    u16 leftByBare <- ScopeTypeClock.startBare();
+    if (global_scopeTypeSeen != 6) {
+        return 3;
+    }
+    if (leftByBare != 0) {
+        return 4;
+    }
+
+    return 0;
+}
