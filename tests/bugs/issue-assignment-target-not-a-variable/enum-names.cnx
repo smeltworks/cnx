@@ -1,0 +1,15 @@
+#include "enum-names-base.cnx"
+
+enum NearShade {
+    NEAR_DARK,
+    NEAR_LIGHT
+}
+
+scope LampNames {
+    public enum Glow {
+        DIM,
+        BRIGHT
+    }
+
+    public mut Glow glow;
+}

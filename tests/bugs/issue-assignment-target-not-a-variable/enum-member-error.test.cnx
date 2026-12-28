@@ -1,4 +1,5 @@
 // test-error
+// test-adr: 017
 // An enum's member is a constant
 
 enum ColorEnumMember {
