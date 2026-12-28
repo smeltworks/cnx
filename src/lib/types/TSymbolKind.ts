@@ -8,6 +8,8 @@ type TSymbolKind =
   | "register"
   | "function"
   | "variable"
+  | "parameter"
+  | "local"
   | "registerMember"
   | "enum"
   | "enumMember"

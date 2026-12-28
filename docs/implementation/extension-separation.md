@@ -76,14 +76,14 @@ Simple JSON-RPC over stdin/stdout. One JSON object per line.
 
 **Methods (v1.0):**
 
-| Method         | Purpose                                |
-| -------------- | -------------------------------------- |
-| `getVersion`   | Return server and protocol version     |
-| `initialize`   | Initialize server with workspace path  |
-| `transpile`    | Transpile source, return C code        |
-| `parseSymbols` | Extract symbols from .cnx file         |
-| `parseCHeader` | Extract symbols from C/C++ header file |
-| `shutdown`     | Graceful exit                          |
+| Method         | Purpose                                               |
+| -------------- | ----------------------------------------------------- |
+| `getVersion`   | Return server and protocol version                    |
+| `initialize`   | Initialize server with workspace path                 |
+| `transpile`    | Transpile source, return C code                       |
+| `parseSymbols` | Extract symbols, parameters and locals from .cnx file |
+| `parseCHeader` | Extract symbols from C/C++ header file                |
+| `shutdown`     | Graceful exit                                         |
 
 **Note:** `parseCHeader` was originally planned for v2 but was added in Phase 3 prep to enable complete separation (no antlr4ng in extension).
 

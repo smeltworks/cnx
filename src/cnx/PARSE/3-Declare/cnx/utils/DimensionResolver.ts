@@ -11,6 +11,9 @@
  * It used to be recorded as its `getText()`, which joins tokens with no
  * separator, so the text that reached the header could be different tokens
  * (`1 - -1` became `1--1`) or name what C cannot see (`(LOCAL)`, `u32`).
+ * #2878 keeps `TExpression.written` beside that expression only so editor
+ * symbol responses can spell an unresolved bound exactly as written; the
+ * compiler still settles from the lowered expression.
  */
 
 import ConstExprLowering from "../../../../utils/ConstExprLowering";
@@ -54,8 +57,8 @@ class DimensionResolver {
         ? ConstantEvaluator.toNumber(result.value)
         : undefined;
     return size === undefined
-      ? { size: UNRESOLVED_DIMENSION, expr }
-      : { size, expr: null };
+      ? { size: UNRESOLVED_DIMENSION, expr, written: sizeExpr.written }
+      : { size, expr: null, written: null };
   }
 }
 

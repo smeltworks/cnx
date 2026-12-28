@@ -164,10 +164,11 @@ class FunctionCollector {
       ].map((sizeExpr) =>
         sizeExpr
           ? DimensionResolver.resolve(sizeExpr)
-          : { size: "", expr: null },
+          : { size: "", expr: null, written: null },
       );
       const arrayDimensions = declared.map((dim) => dim.size);
       const arrayDimensionExprs = declared.map((dim) => dim.expr);
+      const arrayDimensionTexts = declared.map((dim) => dim.written);
 
       return {
         name,
@@ -182,6 +183,8 @@ class FunctionCollector {
           arrayDimensions.length > 0 ? arrayDimensions : undefined,
         arrayDimensionExprs:
           arrayDimensions.length > 0 ? arrayDimensionExprs : undefined,
+        arrayDimensionTexts:
+          arrayDimensions.length > 0 ? arrayDimensionTexts : undefined,
       };
     });
   }
@@ -215,7 +218,7 @@ class FunctionCollector {
     if (written.kind !== "array") return [];
     return written.dimensions.map((size) =>
       size === null
-        ? { size: "", expr: null }
+        ? { size: "", expr: null, written: null }
         : DimensionResolver.resolve(size),
     );
   }
