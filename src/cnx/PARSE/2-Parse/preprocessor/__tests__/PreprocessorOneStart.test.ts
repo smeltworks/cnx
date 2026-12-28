@@ -312,10 +312,10 @@ describe.skipIf(!available)("a cached run of the preprocessor", () => {
 
     beforeEach(() => {
       const path = join(dir, "gcc");
-      // The machine's gcc, with the list's file left out of what it is asked
+      // The machine's gcc, with the list left out of a run that is asked for one
       writeFileSync(
         path,
-        '#!/bin/sh\nfor arg do\n  shift\n  case "$arg" in\n    -MD) ;;\n    -MF) skip=1 ;;\n    *) if [ -n "$skip" ]; then skip=; else set -- "$@" "$arg"; fi ;;\n  esac\ndone\nexec gcc "$@"\n',
+        '#!/bin/sh\ncase " $* " in *" -MD "*) ;; *) exec gcc "$@" ;; esac\nfor arg do\n  shift\n  case "$arg" in\n    -MD) ;;\n    -MF|-MT) skip=1 ;;\n    *) if [ -n "$skip" ]; then skip=; else set -- "$@" "$arg"; fi ;;\n  esac\ndone\nexec gcc "$@"\n',
       );
       chmodSync(path, 0o755);
       compiler = TestToolchain.find(path, fs).toolchain;
