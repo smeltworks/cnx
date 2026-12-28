@@ -34,7 +34,7 @@ import CCallee from "./helpers/CCallee";
 import CFunctionPointerParameter from "./helpers/CFunctionPointerParameter";
 import FunctionReference from "./helpers/FunctionReference";
 import CArgumentWrite from "./helpers/CArgumentWrite";
-import WrittenBinding from "./helpers/WrittenBinding";
+import WrittenBinding from "../../utils/WrittenBinding";
 import BoundDeclaration from "./helpers/BoundDeclaration";
 import BindingSite from "../../utils/BindingSite";
 import invariant from "../../utils/invariant";

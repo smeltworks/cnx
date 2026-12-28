@@ -262,36 +262,6 @@ class ScopeJoinSites {
       why: "the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol",
     },
     {
-      file: "src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts",
-      element: "qualifyInScope(members[0], scopePath)",
-      kind: "encoder",
-      why: "the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol",
-    },
-    {
-      file: "src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts",
-      element: "qualifyInScope(named, scopePath)",
-      kind: "encoder",
-      why: "the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol",
-    },
-    {
-      file: "src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts",
-      element: 'qualifyPathInScope([primary.name, ...members], "")',
-      kind: "encoder",
-      why: "the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol",
-    },
-    {
-      file: "src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts",
-      element: 'qualifyPathInScope(members, "")',
-      kind: "encoder",
-      why: "the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol",
-    },
-    {
-      file: "src/cnx/PARSE/3-Declare/cnx/collectors/CallbackUseCollector.ts",
-      element: 'qualifyPathInScope(path, "")',
-      kind: "encoder",
-      why: "the owning code: an encoder defined in terms of another, or 3-Declare materializing the name it stores on the symbol",
-    },
-    {
       file: "src/cnx/PARSE/3-Declare/cnx/collectors/EnumCollector.ts",
       element: "identityOf({ name, scopePath })",
       kind: "encoder",

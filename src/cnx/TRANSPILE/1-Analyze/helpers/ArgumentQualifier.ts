@@ -7,7 +7,7 @@
 import OperandTyper from "../../../utils/OperandTyper";
 import ExpressionShape from "../../../utils/ExpressionShape";
 import BoundDeclaration from "./BoundDeclaration";
-import WrittenBinding from "./WrittenBinding";
+import WrittenBinding from "../../../utils/WrittenBinding";
 import type TExpression from "../../../types/syntax/TExpression";
 import type IAnalysisContext from "../types/IAnalysisContext";
 

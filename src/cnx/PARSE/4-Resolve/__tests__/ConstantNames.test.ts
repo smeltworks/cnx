@@ -1,4 +1,5 @@
 import ProgramLowering from "../../2-Parse/ProgramLowering";
+import noForeignSymbols from "./noForeignSymbols";
 import { beforeEach, describe, expect, it } from "vitest";
 import parse from "../../3-Declare/cnx/__tests__/testHelpers";
 import CnxResolver from "../../3-Declare/cnx/index";
@@ -50,22 +51,7 @@ function build(
       ),
       // Scope bindings are the registry's, as in a real run
       registry,
-      foreign: {
-        c: header,
-        cpp: [],
-        opaqueTypedefs: new Set(),
-        typedefToTag: new Map(),
-        macros: new Map(),
-        macrosUnread: new Set<string>(),
-        visibleMacros: new Map(),
-        headerTexts: new Map(),
-        memberMacros: new Map(),
-        macroNames: new Set<string>(),
-        integerTypes: new Map<string, string>(),
-        disputedHeaders: new Set<string>(),
-        unreadDimensions: new Map(),
-        structTagsWithBodies: new Set(),
-      },
+      foreign: { ...noForeignSymbols, c: header },
     },
   );
 }

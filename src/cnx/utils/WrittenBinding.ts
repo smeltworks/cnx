@@ -6,20 +6,22 @@
  * the scope is one to `S__x`, not to nothing.
  */
 
-import ExpressionShape from "../../../utils/ExpressionShape";
-import type TChainRoot from "../../../types/TChainRoot";
-import type TExpression from "../../../types/syntax/TExpression";
-import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
-import type TSymbol from "../../../types/symbols/TSymbol";
-import type TValueBinding from "../../../types/TValueBinding";
-import type ITypingContext from "../../../types/ITypingContext";
+import ExpressionShape from "./ExpressionShape";
+import type TChainRoot from "../types/TChainRoot";
+import type TExpression from "../types/syntax/TExpression";
+import type TPostfixOpSyntax from "../types/syntax/TPostfixOpSyntax";
+import type TSymbol from "../types/symbols/TSymbol";
+import type TValueBinding from "../types/TValueBinding";
+import type IBinderContext from "../types/IBinderContext";
+import type IFunctionSymbol from "../types/symbols/IFunctionSymbol";
+import type IWrittenName from "../types/IWrittenName";
 import type IWrittenBinding from "../types/IWrittenBinding";
 
 class WrittenBinding {
   /** `K`, `(K)`, `(cfg).x`, `table[0]`, `this.K`, `S.x`, `global.cfg.x`; null for anything else */
   static ofExpression(
     expr: TExpression,
-    context: ITypingContext,
+    context: IBinderContext,
   ): IWrittenBinding | null {
     const view = WrittenBinding.nameChain(expr);
     if (view === null) return null;
@@ -67,7 +69,7 @@ class WrittenBinding {
     name: string,
     ops: readonly TPostfixOpSyntax[],
     at: { line: number; column: number },
-    context: ITypingContext,
+    context: IBinderContext,
   ): IWrittenBinding {
     const program = context.program;
     let binding = program.bindValue(context.sourceFile, root, name, at);
@@ -81,6 +83,30 @@ class WrittenBinding {
       );
     }
     return { binding, name: memberName, ops: rest };
+  }
+
+  /**
+   * The cnx function a written name is, with nothing after it: `onUp`,
+   * `this.handler`, `global.onUp`, `S.handler`. Null for anything else: a
+   * variable, one of callback type included, or a name with more written
+   * after it. The one rule for it. 1.4 asks it of each name 1.3 recorded, for
+   * the callbacks of the program, and 2.1 of each expression it analyzes
+   * (#1601).
+   */
+  static functionNamed(
+    written: IWrittenName,
+    context: IBinderContext,
+  ): IFunctionSymbol | null {
+    const reached = WrittenBinding.of(
+      written.root,
+      written.name,
+      written.ops,
+      written.at,
+      context,
+    );
+    return reached.binding?.kind === "function" && reached.ops.length === 0
+      ? reached.binding.symbol
+      : null;
   }
 
   /**
