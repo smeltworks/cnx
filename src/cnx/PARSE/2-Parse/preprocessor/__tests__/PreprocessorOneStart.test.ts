@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
@@ -199,6 +199,64 @@ describe.skipIf(!available)("a cached run of the preprocessor", () => {
     await read("int b;");
 
     expect(starts.map(lists)).toEqual([true]);
+  });
+
+  it("lists a run that fails apart, though it wrote a list", async () => {
+    writeFileSync(
+      join(dir, "stops.h"),
+      '#include "shared.h"\n#error stops here\n',
+    );
+    const record = vi.spyOn(cache, "record");
+
+    const result = await preprocessor.preprocessString(
+      '#include "stops.h"\n',
+      "cnx-include.h",
+      { includePaths: [dir] },
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("stops here");
+    expect(starts.map((args) => args.includes("-MG"))).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    // Recorded with the files the listing read, as a failed run was before
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record.mock.calls[0][1].deps.map((dep) => dep[0])).toContain(
+      join(dir, "stops.h"),
+    );
+  });
+
+  it("names a file by the directory cpp ran in, when it was found from there", async () => {
+    // A string's quoted include is searched first where cpp runs
+    const here = testPreprocessor(fs, undefined, cache, null, dir);
+    const record = vi.spyOn(cache, "record");
+
+    const result = await here.preprocessString(text("int a;"), "cnx-include.h");
+
+    expect(result.content).toContain("int shared_first;");
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record.mock.calls[0][1].deps.map((dep) => dep[0])).toContain(shared);
+  });
+
+  it("reads a file named from this process's directory as the run names it", async () => {
+    const named = relative(process.cwd(), shared);
+    const record = vi.spyOn(cache, "record");
+
+    const first = await preprocessor.preprocess(named);
+    const kept = await preprocessor.preprocess(named, { dumpDefines: true });
+    const plain = await testPreprocessor(fs).preprocess(named, {
+      dumpDefines: true,
+    });
+
+    // The second way reads what the first listed: one start, the run's own output
+    expect(starts.filter(lists)).toHaveLength(2);
+    expect(starts).toHaveLength(4);
+    expect(first.content).toContain("int shared_first;");
+    expect(kept).toEqual(plain);
+    expect(record).toHaveBeenCalledTimes(2);
+    expect(record.mock.calls[1][1].deps.map((dep) => dep[0])).toContain(shared);
   });
 
   it("removes the directory each run wrote its list in", async () => {
