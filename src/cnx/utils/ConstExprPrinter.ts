@@ -11,7 +11,6 @@
  */
 import ConstantEvaluator from "./ConstantEvaluator";
 import invariant from "./invariant";
-import ELEMENT_STEP from "../types/ELEMENT_STEP";
 import type IConstantEnvironment from "./types/IConstantEnvironment";
 import type TConstExpr from "../types/TConstExpr";
 
@@ -42,44 +41,6 @@ class ConstExprPrinter {
           `only an expression C can evaluate is printed, not a '${expr.kind}' -- 2.1 rejects one with no value first`,
         );
     }
-  }
-
-  /**
-   * The expression as written in cnx, without evaluating it. Used where an
-   * unresolved dimension is projected back to an editor symbol response.
-   */
-  static toSource(expr: TConstExpr): string {
-    switch (expr.kind) {
-      case "literal":
-        return expr.text;
-      case "name":
-        return ConstExprPrinter.sourceName(expr);
-      case "cast":
-        return `(${expr.typeName})${ConstExprPrinter.sourceOperand(expr.operand)}`;
-      case "unary":
-        return `${expr.op}${ConstExprPrinter.sourceOperand(expr.operand)}`;
-      case "binary":
-        return `${ConstExprPrinter.sourceOperand(expr.left)} ${expr.op} ${ConstExprPrinter.sourceOperand(expr.right)}`;
-      case "ternary":
-        return `(${ConstExprPrinter.toSource(expr.condition)}) ? ${ConstExprPrinter.sourceOperand(expr.whenTrue)} : ${ConstExprPrinter.sourceOperand(expr.whenFalse)}`;
-      case "other":
-        return expr.spelling;
-    }
-  }
-
-  private static sourceName(
-    expr: Extract<TConstExpr, { kind: "name" }>,
-  ): string {
-    const dotted = expr.path
-      .join(".")
-      .replaceAll(`.${ELEMENT_STEP}`, ELEMENT_STEP);
-    return expr.root === null ? dotted : `${expr.root}.${dotted}`;
-  }
-
-  /** A source operand, parenthesized unless it is one token */
-  private static sourceOperand(expr: TConstExpr): string {
-    const text = ConstExprPrinter.toSource(expr);
-    return /^\w+$/.test(text) ? text : `(${text})`;
   }
 
   /** An operand, parenthesized unless it is one token that cannot join another */

@@ -11,7 +11,6 @@
  * parse, so a node's position is the same in every pass.
  */
 import ConstantFold from "../../utils/ConstantFold";
-import ConstExprPrinter from "../../utils/ConstExprPrinter";
 import DefinitionPoint from "../../utils/DefinitionPoint";
 import UNRESOLVED_DIMENSION from "../../types/UNRESOLVED_DIMENSION";
 import type THeaderTypeReader from "../../types/THeaderTypeReader";
@@ -265,17 +264,10 @@ class LexicalFrames {
   }
 
   /**
-   * #1760 review: a declaration's own dimensions come before its name, so
-   * they see the enclosing binding (`u8[N] N`). #1643: its initializer comes
-   * before the declaration closes, so it does not see the new one either --
-   * `const u16 N <- N + 1` names the enclosing `N`, or nothing (E0427).
-   *
-   * #1175: each name in a dimension or an initializer carries its own
-   * position, and binds there -- which is that rule, with nothing to pick.
-   */
-  /**
-   * Fold each array dimension, keeping the written text of any expression
+   * Fold each array dimension, keeping the source spelling of any expression
    * that stayed unresolved so an editor response can report it (#2878).
+   * The spelling was captured from `TExpression.written` by 1.3, never
+   * rebuilt from the lowered expression.
    */
   private static settleArrayDimensions(
     declaration: ILocalDeclaration,
@@ -283,7 +275,6 @@ class LexicalFrames {
   ): Pick<ILocalDeclaration, "arrayDimensions" | "arrayDimensionTexts"> {
     const dimensions: (number | string)[] = [];
     const texts: (string | null)[] = [];
-    let hasUnresolved = false;
     declaration.arrayDimensions.forEach((dimension, i) => {
       const expr = declaration.arrayDimensionExprs[i];
       if (!expr) {
@@ -294,8 +285,7 @@ class LexicalFrames {
       const settled = ConstantFold.settled(expr, env);
       if (settled === null) {
         dimensions.push(UNRESOLVED_DIMENSION);
-        texts.push(ConstExprPrinter.toSource(expr));
-        hasUnresolved = true;
+        texts.push(declaration.arrayDimensionTexts[i]);
       } else {
         dimensions.push(settled);
         texts.push(null);
@@ -303,10 +293,19 @@ class LexicalFrames {
     });
     return {
       arrayDimensions: Object.freeze(dimensions),
-      ...(hasUnresolved ? { arrayDimensionTexts: Object.freeze(texts) } : {}),
+      arrayDimensionTexts: Object.freeze(texts),
     };
   }
 
+  /**
+   * #1760 review: a declaration's own dimensions come before its name, so
+   * they see the enclosing binding (`u8[N] N`). #1643: its initializer comes
+   * before the declaration closes, so it does not see the new one either --
+   * `const u16 N <- N + 1` names the enclosing `N`, or nothing (E0427).
+   *
+   * #1175: each name in a dimension or an initializer carries its own
+   * position, and binds there -- which is that rule, with nothing to pick.
+   */
   private static settleDeclaration(
     declaration: ILocalDeclaration,
     functionCName: string | null,

@@ -43,13 +43,13 @@ function functionIdsBySpan(tSymbols: readonly TSymbol[]): Map<string, string> {
 /**
  * Array dimensions for an editor: folded dimensions stay numbers, while a
  * dimension 1.4 could not fold (an include-sized bound here) reports the
- * written source text instead of the compiler's internal zero marker.
+ * source spelling 1.3 captured instead of the compiler's internal zero marker.
  */
 function projectArrayDimensions(
   declaration: ILocalDeclaration,
 ): ReadonlyArray<number | string> {
   return declaration.arrayDimensions.map(
-    (dimension, i) => declaration.arrayDimensionTexts?.[i] ?? dimension,
+    (dimension, i) => declaration.arrayDimensionTexts[i] ?? dimension,
   );
 }
 

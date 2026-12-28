@@ -782,6 +782,35 @@ u32 sum(mut u8[NDIM] arr, mut u8[NDIM + 1] grid) {
     expect(byName("called")).toMatchObject({ arrayDimensions: ["getSize()"] });
   });
 
+  it("keeps the source spelling of indexed length bounds and overflow casts", () => {
+    const source = `#include "board.h"
+u32 sum(mut u8[2][NDIM] table, mut u8[(wrap u16)NDIM] casted) {
+  mut u8[table[0].type_element_count] row;
+  mut u8[(wrap u16)NDIM] local;
+  return 0;
+}
+`;
+    const result = parseWithSymbols(source);
+
+    expect(result.success).toBe(true);
+    const byName = (name: string) =>
+      result.symbols.find(
+        (symbol) =>
+          (symbol.kind === "parameter" || symbol.kind === "local") &&
+          symbol.name === name,
+      );
+    expect(byName("table")).toMatchObject({ arrayDimensions: [2, "NDIM"] });
+    expect(byName("casted")).toMatchObject({
+      arrayDimensions: ["(wrap u16)NDIM"],
+    });
+    expect(byName("row")).toMatchObject({
+      arrayDimensions: ["table[0].type_element_count"],
+    });
+    expect(byName("local")).toMatchObject({
+      arrayDimensions: ["(wrap u16)NDIM"],
+    });
+  });
+
   it("keeps sibling blocks disjoint and does not bind a declaration inside its own initializer", () => {
     const source = `u32 outer <- 0;
 void f() {
