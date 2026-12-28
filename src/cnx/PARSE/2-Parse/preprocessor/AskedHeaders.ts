@@ -54,7 +54,8 @@ class AskedHeaders {
    * Every place where a header that one of `files` asks about would be found:
    * its name under each directory of `search`, and beside the asking file when
    * it is asked for in quotes. Whether each exists is what the asks answered
-   * with, whichever of them the compiler looked in.
+   * with, whichever of them the compiler looked in; so the places are given
+   * as those that are `there` now and those that are `missing`.
    *
    * Null when a file asks about a header that is not known (`of`), or cannot
    * be read. Each file is read once for each mtime it has.
@@ -62,7 +63,7 @@ class AskedHeaders {
   places(
     files: readonly (readonly [string, number])[],
     search: readonly string[],
-  ): string[] | null {
+  ): { readonly there: string[]; readonly missing: string[] } | null {
     const places = new Set<string>();
     for (const [file, mtimeMs] of files) {
       const asked = this.askedBy(file, mtimeMs);
@@ -74,7 +75,12 @@ class AskedHeaders {
         }
       }
     }
-    return [...places];
+    const there: string[] = [];
+    const missing: string[] = [];
+    for (const place of places) {
+      (this.fs.exists(place) ? there : missing).push(place);
+    }
+    return { there, missing };
   }
 
   private askedBy(

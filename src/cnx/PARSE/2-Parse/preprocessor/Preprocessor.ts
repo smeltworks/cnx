@@ -378,11 +378,11 @@ class Preprocessor implements IHeaderPreprocessor {
     const search = [...list.quoted, ...list.angled].map((directory) =>
       resolve(unit.directory, directory),
     );
-    const places = this.asked.places(read, search);
-    if (places === null) return null;
-    const missing = places.filter((place) => !this.fs.exists(place));
+    const asked = this.asked.places(read, search);
+    if (asked === null) return null;
+    // One that is asked about and then included is among the files read
     const there = this.modifiedTimes(
-      places.filter((place) => !files.has(place) && !missing.includes(place)),
+      asked.there.filter((place) => !files.has(place)),
     );
     if (there === null) return null;
     return {
@@ -392,7 +392,7 @@ class Preprocessor implements IHeaderPreprocessor {
         ...list.nonexistent.map((directory) =>
           resolve(unit.directory, directory),
         ),
-        ...missing,
+        ...asked.missing,
       ],
     };
   }

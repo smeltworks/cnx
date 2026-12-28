@@ -1,6 +1,8 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
+  readFileSync,
   rmSync,
   utimesSync,
   writeFileSync,
@@ -602,6 +604,43 @@ describe.skipIf(!available)(
       expect(text(first.read)).toContain("int with_opt;");
       expect(other.started).toBeGreaterThan(0);
       expect(text(other.read)).toContain("int without;");
+    });
+
+    // Between the look for it and the read of its mtime
+    it("keeps neither the run nor its reading when a header asked about is gone as it is looked at", async () => {
+      writeFileSync(join(dir, "inc", "where.h"), ASKING);
+      const exists = fs.exists.bind(fs);
+      const seen = vi
+        .spyOn(fs, "exists")
+        .mockImplementation(
+          (path) => path === join(dir, "inc", "opt.h") || exists(path),
+        );
+      await reading("one");
+      seen.mockRestore();
+
+      // A kept run would have its own program read it again with no start
+      expect((await reading("one")).started).toBeGreaterThan(0);
+    });
+
+    it("keeps a header that is asked about and then included as one file", async () => {
+      writeFileSync(
+        join(dir, "inc", "where.h"),
+        '#if __has_include("opt.h")\n#include "opt.h"\n#endif\n',
+      );
+      writeFileSync(join(dir, "inc", "opt.h"), "int opt;\n");
+      await reading("one");
+
+      const kept = join(dir, ".cnx", "cache", PreprocessCache.RUNS.name);
+      const [entry] = readdirSync(kept);
+      const files = (
+        JSON.parse(readFileSync(join(kept, entry), "utf8")) as {
+          run: { deps: [string, number][] };
+        }
+      ).run.deps.map(([path]) => path);
+      expect(readdirSync(kept)).toHaveLength(1);
+      expect(files.filter((path) => path.endsWith("opt.h"))).toEqual([
+        join(dir, "inc", "opt.h"),
+      ]);
     });
 
     it("keeps the run of a file that asks about a header", async () => {

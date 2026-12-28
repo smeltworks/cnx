@@ -3,8 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import AskedHeaders from "../AskedHeaders";
 import type IFileSystem from "../../../../types/IFileSystem";
 
-/** A file system that holds `texts` by path, and counts each read */
-function holding(texts: Record<string, string>): {
+/** A file system that holds `texts` by path and the `others` besides, and counts each read */
+function holding(
+  texts: Record<string, string>,
+  others: readonly string[] = [],
+): {
   fs: IFileSystem;
   readFile: ReturnType<typeof vi.fn>;
 } {
@@ -12,7 +15,9 @@ function holding(texts: Record<string, string>): {
     if (!(path in texts)) throw new Error(`ENOENT: ${path}`);
     return texts[path];
   });
-  return { fs: { readFile } as unknown as IFileSystem, readFile };
+  const exists = (path: string): boolean =>
+    path in texts || others.includes(path);
+  return { fs: { readFile, exists } as unknown as IFileSystem, readFile };
 }
 
 describe("AskedHeaders.of", () => {
@@ -68,16 +73,26 @@ describe("AskedHeaders.places", () => {
 
     expect(
       new AskedHeaders(fs).places([["/src/a.h", 1]], ["/one", "/two"]),
-    ).toEqual(["/one/sdk/opt.h", "/two/sdk/opt.h"]);
+    ).toEqual({ there: [], missing: ["/one/sdk/opt.h", "/two/sdk/opt.h"] });
   });
 
   it("looks beside the asking file first for one asked about in quotes", () => {
     const { fs } = holding({ "/src/a.h": '#if __has_include("opt.h")\n' });
 
-    expect(new AskedHeaders(fs).places([["/src/a.h", 1]], ["/one"])).toEqual([
-      "/src/opt.h",
-      "/one/opt.h",
+    expect(new AskedHeaders(fs).places([["/src/a.h", 1]], ["/one"])).toEqual({
+      there: [],
+      missing: ["/src/opt.h", "/one/opt.h"],
+    });
+  });
+
+  it("tells the places that are there from those that are missing", () => {
+    const { fs } = holding({ "/src/a.h": "#if __has_include(<opt.h>)\n" }, [
+      "/two/opt.h",
     ]);
+
+    expect(
+      new AskedHeaders(fs).places([["/src/a.h", 1]], ["/one", "/two", "/six"]),
+    ).toEqual({ there: ["/two/opt.h"], missing: ["/one/opt.h", "/six/opt.h"] });
   });
 
   it("names a place once though two files ask about it", () => {
@@ -94,15 +109,16 @@ describe("AskedHeaders.places", () => {
         ],
         ["/one"],
       ),
-    ).toEqual(["/one/opt.h"]);
+    ).toEqual({ there: [], missing: ["/one/opt.h"] });
   });
 
   it("names no place for files that ask about nothing", () => {
     const { fs } = holding({ "/src/a.h": "int x;\n" });
 
-    expect(new AskedHeaders(fs).places([["/src/a.h", 1]], ["/one"])).toEqual(
-      [],
-    );
+    expect(new AskedHeaders(fs).places([["/src/a.h", 1]], ["/one"])).toEqual({
+      there: [],
+      missing: [],
+    });
   });
 
   it("is null when a file asks about a header that is not known", () => {
@@ -137,7 +153,10 @@ describe("AskedHeaders.places", () => {
     expect(readFile).toHaveBeenCalledTimes(1);
     texts["/src/a.h"] = "#if __has_include(<opt.h>)\n";
 
-    expect(asked.places([["/src/a.h", 2]], ["/one"])).toEqual(["/one/opt.h"]);
+    expect(asked.places([["/src/a.h", 2]], ["/one"])).toEqual({
+      there: [],
+      missing: ["/one/opt.h"],
+    });
     expect(readFile).toHaveBeenCalledTimes(2);
   });
 
