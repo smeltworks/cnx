@@ -1,0 +1,72 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// #1601: a scope's own function hides a C header's function of its name
+// (ADR-057). A function passed to the scope's one was read as passed to the
+// header's, and was held to the header's callback type, which its call never
+// used. `global.` reaches the header's function past the member.
+#include "beacon_api.h"
+
+mut u16 global_hiddenListenerSeen <- 0;
+
+// ADR-029: the type of a handler the scope's own listener takes
+void hiddenListenerShape(BeaconFrame frame) {
+    global_hiddenListenerSeen <- frame.value;
+}
+
+// Passed to the scope's listener by its bare name
+void onHiddenListenerBare(BeaconFrame frame) {
+    global_hiddenListenerSeen <- frame.value;
+}
+
+// Passed to the scope's listener through `this.`
+void onHiddenListenerThis(BeaconFrame frame) {
+    global_hiddenListenerSeen <- frame.value;
+}
+
+// Passed to the header's listener, from inside the scope that hides it
+void onHiddenListenerHeader(mut BeaconFrame frame) {
+    global_hiddenListenerSeen <- frame.value;
+}
+
+scope HiddenListener {
+    // Has the name of the header's function
+    void beacon_listen(hiddenListenerShape handler) {
+        BeaconFrame own <- { value: 3 };
+        handler(own);
+    }
+
+    public void wireBare() {
+        beacon_listen(onHiddenListenerBare);
+    }
+
+    public void wireThis() {
+        this.beacon_listen(onHiddenListenerThis);
+    }
+
+    public void wireHeader() {
+        global.beacon_listen(onHiddenListenerHeader);
+    }
+}
+
+u32 runHiddenListenerCallback() {
+    global_hiddenListenerSeen <- 0;
+    HiddenListener.wireBare();
+    if (global_hiddenListenerSeen != 3) {
+        return 1;
+    }
+
+    global_hiddenListenerSeen <- 0;
+    HiddenListener.wireThis();
+    if (global_hiddenListenerSeen != 3) {
+        return 2;
+    }
+
+    global_hiddenListenerSeen <- 0;
+    HiddenListener.wireHeader();
+    if (global_hiddenListenerSeen != 5) {
+        return 3;
+    }
+
+    return 0;
+}
