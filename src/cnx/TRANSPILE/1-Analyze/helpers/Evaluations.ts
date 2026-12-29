@@ -182,10 +182,15 @@ class Evaluations {
     const passedTypes = new Map<TExpression, string>();
     for (const [value, at] of positions.sites) {
       if (value !== Evaluations.argumentAt(at)) continue;
-      const type = Evaluations.untypedArgumentAt(at, surroundings, typing);
-      if (type !== undefined) untypedArguments.set(value, type);
       const passed = Evaluations.passedTypeAt(at, typing);
       if (passed !== null) passedTypes.set(value, passed);
+      const type = Evaluations.untypedArgumentAt(
+        at,
+        passed,
+        surroundings,
+        typing,
+      );
+      if (type !== undefined) untypedArguments.set(value, type);
     }
     return { untypedArguments, passedTypes };
   }
@@ -203,17 +208,20 @@ class Evaluations {
     const value = Evaluations.argumentAt(at);
     if (value === null || at.site.kind !== "argument") return null;
     if (!at.site.hasNoParameter && !at.site.reachesOverloadSet) return null;
-    const leaves = OperandTyper.valueLeaves(value, typing);
     // A whole array is passed as C passes it, a pointer to its first element
-    const isWholeArray = leaves.some(
+    const isWholeArray = OperandTyper.valueLeaves(value, typing).some(
       (leaf) => leaf !== null && leaf.dimensions.length > 0,
     );
-    return isWholeArray ? null : CompositeType.integerOf(leaves);
+    return isWholeArray ? null : Evaluations.widestOf(value, typing);
   }
 
-  /** What `IEvaluations.untypedArguments` holds for `at`'s argument, if it does */
+  /**
+   * What `IEvaluations.untypedArguments` holds for `at`'s argument, if it
+   * does; `passed` is the type it is passed at (`passedTypeAt`)
+   */
   private static untypedArgumentAt(
     at: IValueSite,
+    passed: string | null,
     surroundings: ISurroundings,
     typing: ITypingContext,
   ): string | null | undefined {
@@ -224,9 +232,7 @@ class Evaluations {
     // An overload set's is evaluated on its own where its operands name a
     // type; a number that names none is written for the overload that takes
     // it (#1609)
-    if (at.site.reachesOverloadSet) {
-      return Evaluations.passedTypeAt(at, typing) ?? undefined;
-    }
+    if (at.site.reachesOverloadSet) return passed ?? undefined;
     const use = Evaluations.macroUseOf(at.site, typing);
     if (use === "text") return null;
     if (use === null || onItsOwn === undefined) return undefined;

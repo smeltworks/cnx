@@ -64,6 +64,7 @@ import headerCType from "../../utils/headerCType";
 import HeaderTypeNames from "./HeaderTypeNames";
 import PlanTyping from "./PlanTyping";
 import CompositeType from "../../utils/CompositeType";
+import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import Evaluated from "../../utils/Evaluated";
 import type IOperandType from "../../types/IOperandType";
 import type TValueBinding from "../../types/TValueBinding";
@@ -2226,6 +2227,7 @@ class FilePlanner {
       ),
       safeDivisions,
       overflowChains: clamps.chains,
+      foldedChains: clamps.folded,
       overflowNegations: clamps.negations,
       boundedNegations: clamps.boundedNegations,
       compoundOverflows: clamps.compound,
@@ -2554,7 +2556,7 @@ class FilePlanner {
   private writtenArgumentForms(
     clamps: Pick<
       ReturnType<FilePlanner["planClamps"]>,
-      "chains" | "negations" | "boundedNegations"
+      "chains" | "folded" | "negations" | "boundedNegations"
     >,
     complementCasts: ReadonlyMap<TExpressionOf<"unary">, string>,
   ): IWrittenArgumentForms {
@@ -2572,16 +2574,8 @@ class FilePlanner {
           )
         );
       },
-      // 2.3 writes an arithmetic chain with no helper as 2.1's fold of it
-      // (`planBinaryExpr`). A chain computed at a bitmap's width is not
-      // folded there and is counted here: its cast is spare, never missing
-      isFolded: (expression) =>
-        expression.kind === "binary" &&
-        (expression.level === "additive" ||
-          expression.level === "multiplicative") &&
-        clamps.chains.get(expression) == null &&
-        Evaluated.operation(expression, typingContext).constant?.kind ===
-          "value",
+      // The chains 2.3 writes as their value (`IFilePlan.foldedChains`)
+      isFolded: (expression) => clamps.folded.has(expression),
       isWrittenAtItsType: (expression) => {
         if (expression.kind === "unary") {
           return (
@@ -3275,6 +3269,7 @@ class FilePlanner {
     requirements: PlannedRequirements,
   ): {
     readonly chains: ReadonlyMap<TExpression, IPlannedOverflowChain | null>;
+    readonly folded: ReadonlyMap<TExpression, string>;
     readonly negations: ReadonlyMap<
       TExpressionOf<"unary">,
       IPlannedOverflowHelper
@@ -3293,6 +3288,7 @@ class FilePlanner {
       FilePlanner.useOverflowHelper(helper, cTypes, requirements);
 
     const chains = new Map<TExpression, IPlannedOverflowChain | null>();
+    const folded = new Map<TExpression, string>();
     const negations = new Map<TExpressionOf<"unary">, IPlannedOverflowHelper>();
     const boundedNegations = new Map<
       TExpressionOf<"unary">,
@@ -3326,6 +3322,13 @@ class FilePlanner {
           ? this.overflowChain(expr)
           : this.bitmapOverflowChain(expr, atBitmap);
       chains.set(expr, chain);
+      // #2419: a chain with a helper is not folded, though its operands
+      // render as integers -- a private const is written as its value
+      const value =
+        chain === null && atBitmap === undefined
+          ? this.foldedChain(expr)
+          : null;
+      if (value !== null) folded.set(expr, value);
       chain?.operations.forEach((helper) => {
         if (helper !== null) use(helper);
       });
@@ -3379,7 +3382,24 @@ class FilePlanner {
       use(clamp);
       compound.set(site, clamp);
     }
-    return { chains, negations, boundedNegations, compound, bounded };
+    return { chains, folded, negations, boundedNegations, compound, bounded };
+  }
+
+  /**
+   * #1175: an arithmetic chain's value when it is a constant expression:
+   * 2.1's fold of it (#1754), at the widest signed type, so `i64 big <-
+   * 2147483647 + 1` is 2147483648 (#1863 review). Null for any other chain
+   */
+  private foldedChain(expr: TExpression): string | null {
+    const constant = Evaluated.operation(
+      expr,
+      this.state.typingContext(),
+    ).constant;
+    const value =
+      constant?.kind === "value"
+        ? ConstantEvaluator.toNumber(constant.value)
+        : undefined;
+    return value === undefined ? null : String(value);
   }
 
   /**

@@ -168,7 +168,6 @@ import generateCast from "./3-Render/codegen/generators/expressions/CastExprGene
 import type IPlannedCast from "./2-Plan/types/IPlannedCast";
 import ConstExprLowering from "../utils/ConstExprLowering";
 import ElementCount from "../utils/ElementCount";
-import ConstantEvaluator from "../utils/ConstantEvaluator";
 import ConstantFold from "../utils/ConstantFold";
 import dimensionEvalOptions from "./2-Plan/dimensionEvalOptions";
 import MemberChainAnalyzer from "./3-Render/codegen/analysis/MemberChainAnalyzer";
@@ -208,7 +207,6 @@ import BitRangeHelper from "./3-Render/codegen/helpers/BitRangeHelper";
 import type IPlannedType from "./2-Plan/types/IPlannedType";
 import CTypeIncludes from "./2-Plan/CTypeIncludes";
 import WrittenCTypes from "./3-Render/codegen/helpers/WrittenCTypes";
-import Evaluated from "../utils/Evaluated";
 import invariant from "../utils/invariant";
 import type IPlannedAtomicLoad from "../types/IPlannedAtomicLoad";
 import StringUtils from "../utils/StringUtils";
@@ -1209,14 +1207,10 @@ class CodeGenWalker {
           this.rendering.overflowChains,
           "overflow chain",
         );
-        // #2419: a chain with a helper is not folded, though its operands
-        // render as integers -- a private const is written as its value
         return {
           kind: "arithmetic",
-          constantValue:
-            overflow === null && atWidth === null
-              ? this.constantValue(expr)
-              : null,
+          // 2.2's fold of a chain it writes as its value (#2419)
+          constantValue: this.filePlan.foldedChains.get(expr) ?? null,
           operators,
           overflow,
           atWidth,
@@ -1275,24 +1269,6 @@ class CodeGenWalker {
       this.host.getState(),
       this.host,
     );
-  }
-
-  /**
-   * #1175: an arithmetic chain's value when it is a constant expression:
-   * 2.1's fold of it (#1754), at the widest signed type, so `i64 big <-
-   * 2147483647 + 1` is 2147483648 (#1863 review). Render used to fold the
-   * generated C operand text with `parseInt`.
-   */
-  private constantValue(expr: TExpression): string | null {
-    const constant = Evaluated.operation(
-      expr,
-      this.host.state.typingContext(),
-    ).constant;
-    const value =
-      constant?.kind === "value"
-        ? ConstantEvaluator.toNumber(constant.value)
-        : undefined;
-    return value === undefined ? null : String(value);
   }
 
   private renderBinary(expr: TExpression): string {
