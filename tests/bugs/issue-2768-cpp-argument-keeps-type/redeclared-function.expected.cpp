@@ -51,6 +51,26 @@ uint32_t redeclaredOnce(const uint8_t raw) {
     if (got != cnx_clamp_add_i32(once, once)) {
         return 3U;
     }
+    got = redeclaredVolatile(raw + 1U);
+    if (got != once) {
+        return 7U;
+    }
+    return 0U;
+}
+
+// An array parameter's bound and spelling are no part of the function's
+// type, so each is one function, which takes the array as its declaration
+// writes it
+uint32_t redeclaredArrays(void) {
+    uint16_t values[4] = {258U, 0U, 0U, 0U};
+    int32_t got = redeclaredBound(values);
+    if (got != 258) {
+        return 8U;
+    }
+    got = redeclaredPointer(values);
+    if (got != 258) {
+        return 9U;
+    }
     return 0U;
 }
 
@@ -64,18 +84,23 @@ uint32_t redeclaredTwice(const uint8_t raw) {
     return 0U;
 }
 
-// CONTROL: `T&` and `T&&` declare two functions, an overload set still, so
-// the second argument is evaluated on its own: 255 + 1 wraps to 0 at u8,
-// where the `uint16_t` parameter of one function would be passed 256
+// CONTROL: `T&` and `T&&` declare two functions, an overload set that C++
+// picks from the first argument. An object reaches the first, which writes
+// it, and a value evaluated on its own the second: 255 + 1 wraps to 0 at u8.
+// Both take a `uint16_t` second, which types its argument: 256
 uint32_t redeclaredByReference(const uint8_t raw) {
     uint8_t held = 1U;
-    const int32_t got = redeclaredOrTemporary(held, static_cast<uint8_t>(raw + 1U));
-    if (got != 0) {
+    int32_t got = redeclaredOrTemporary(held, raw + 1U);
+    if (got != 256) {
         return 5U;
     }
     held = cnx_clamp_add_u8(held, 1U);
     if (held != 10) {
         return 6U;
+    }
+    got = redeclaredOrTemporary(static_cast<uint8_t>(raw + 1U), raw + 1U);
+    if (got != 30256) {
+        return 10U;
     }
     return 0U;
 }
@@ -88,6 +113,10 @@ uint32_t runRedeclaredFunction(void) {
     const uint32_t twice = redeclaredTwice(255U);
     if (twice != 0) {
         return twice;
+    }
+    const uint32_t arrays = redeclaredArrays();
+    if (arrays != 0) {
+        return arrays;
     }
     return redeclaredByReference(255U);
 }

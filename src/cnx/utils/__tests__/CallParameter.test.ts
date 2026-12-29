@@ -204,6 +204,7 @@ describe("CallParameter.reachesOverloadSet", () => {
     parameterLists: ReadonlyArray<readonly string[]>,
     argumentCount: number,
     cppMode: boolean,
+    index = 0,
   ): boolean => {
     const table = new SymbolTable();
     for (const types of parameterLists) {
@@ -221,6 +222,7 @@ describe("CallParameter.reachesOverloadSet", () => {
     }
     return CallParameter.reachesOverloadSet(
       "begin",
+      index,
       table,
       argumentCount,
       cppMode,
@@ -247,8 +249,58 @@ describe("CallParameter.reachesOverloadSet", () => {
 
   it("is false of a name nothing declares", () => {
     expect(
-      CallParameter.reachesOverloadSet("begin", new SymbolTable(), 1, true),
+      CallParameter.reachesOverloadSet("begin", 0, new SymbolTable(), 1, true),
     ).toBe(false);
+  });
+
+  // #2768 review: C++ picks between these two by the second argument, so
+  // the first has a parameter type to take
+  it.each([
+    [0, false],
+    [1, true],
+  ])(
+    "of two functions that differ in the second parameter, argument %i: %s",
+    (index, reached) => {
+      const lists = [
+        ["uint16_t", "uint8_t"],
+        ["uint16_t", "uint16_t"],
+      ];
+      expect(reaches(lists, 2, true, index)).toBe(reached);
+    },
+  );
+
+  it("is true of an argument only some of the functions declare a parameter for", () => {
+    // `begin(uint8_t, int)` beside a variadic `begin(uint8_t, ...)`
+    const byte = {
+      name: "v0",
+      type: "uint8_t",
+      isConst: false,
+      isArray: false,
+    };
+    const table = new SymbolTable();
+    cFunction(table, "begin", "uint8_t v0, int v1", byte, {
+      ...byte,
+      name: "v1",
+      type: "int",
+    });
+    table.addCSymbol({
+      name: "begin",
+      kind: "function",
+      sourceLanguage: ESourceLanguage.C,
+      sourceFile: "c.h",
+      span: TestSourceSpan.at(2),
+      visibility: "public",
+      type: "uint32_t",
+      parameters: [byte],
+      parameterList: "uint8_t v0, ...",
+      isVariadic: true,
+    });
+    expect(CallParameter.reachesOverloadSet("begin", 0, table, 2, true)).toBe(
+      false,
+    );
+    expect(CallParameter.reachesOverloadSet("begin", 1, table, 2, true)).toBe(
+      true,
+    );
   });
 });
 
@@ -281,12 +333,51 @@ describe("CallParameter of a C++ function declared twice", () => {
       declared("uint16_t", true),
       declared("uint16_t", false),
     );
-    expect(CallParameter.reachesOverloadSet("begin", table, 1, true)).toBe(
+    expect(CallParameter.reachesOverloadSet("begin", 0, table, 1, true)).toBe(
       false,
     );
     expect(CallParameter.ofOne("begin", 0, table, 1, true)?.type).toBe(
       "uint16_t",
     );
+  });
+
+  // #2768 review: C++ picks between `at(uint16_t)` and `at(uint16_t) const`
+  // by the object, so the argument takes the parameter both declare
+  it("gives a const and a non-const member's shared parameter", () => {
+    const table = tableOf(
+      { ...declared("uint16_t", false), isConstMember: true },
+      declared("uint16_t", false),
+    );
+    expect(CallParameter.reachesOverloadSet("begin", 0, table, 1, true)).toBe(
+      false,
+    );
+    expect(CallParameter.ofOne("begin", 0, table, 1, true)?.type).toBe(
+      "uint16_t",
+    );
+  });
+
+  // #2768 review: a by-value parameter's `volatile` is its own copy's, and
+  // an array parameter's first bound is not part of its pointer
+  it.each([
+    ["a by-value volatile", { isVolatile: true }, {}],
+    [
+      "an array's bound",
+      { type: "uint8_t", isArray: true, arrayDimensions: [4] },
+      { type: "uint8_t", isArray: true, arrayDimensions: [8] },
+    ],
+  ])("is one function redeclared with %s", (_, first, again) => {
+    const withFacts = (facts: object): ICppFunctionSymbol => {
+      const symbol = declared("uint16_t", true);
+      return {
+        ...symbol,
+        parameters: [{ ...symbol.parameters?.[0], ...facts }],
+      } as ICppFunctionSymbol;
+    };
+    const table = tableOf(withFacts(first), withFacts(again));
+    expect(CallParameter.reachesOverloadSet("begin", 0, table, 1, true)).toBe(
+      false,
+    );
+    expect(CallParameter.ofOne("begin", 0, table, 1, true)).toBeDefined();
   });
 
   it("reads a member function that records no parameters as taking none", () => {
@@ -302,14 +393,15 @@ describe("CallParameter of a C++ function declared twice", () => {
       isConstMember,
     });
     const once = tableOf(reads(false), reads(false));
-    expect(CallParameter.reachesOverloadSet("Bus::read", once, 0, true)).toBe(
-      false,
-    );
-    // CONTROL: `read() const` and `read()` are two functions
+    expect(
+      CallParameter.reachesOverloadSet("Bus::read", 0, once, 0, true),
+    ).toBe(false);
+    // CONTROL: `read() const` and `read()` are two functions, which declare
+    // no parameter to agree on
     const both = tableOf(reads(true), reads(false));
-    expect(CallParameter.reachesOverloadSet("Bus::read", both, 0, true)).toBe(
-      true,
-    );
+    expect(
+      CallParameter.reachesOverloadSet("Bus::read", 0, both, 0, true),
+    ).toBe(true);
   });
 
   it("CONTROL: two parameter lists are an overload set, with no one parameter", () => {
@@ -317,7 +409,7 @@ describe("CallParameter of a C++ function declared twice", () => {
       declared("uint8_t", true),
       declared("uint16_t", true),
     );
-    expect(CallParameter.reachesOverloadSet("begin", table, 1, true)).toBe(
+    expect(CallParameter.reachesOverloadSet("begin", 0, table, 1, true)).toBe(
       true,
     );
     expect(CallParameter.ofOne("begin", 0, table, 1, true)).toBeUndefined();

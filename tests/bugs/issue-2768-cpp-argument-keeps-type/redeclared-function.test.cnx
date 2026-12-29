@@ -24,6 +24,27 @@ u32 redeclaredOnce(wrap u8 raw) {
     if (got != once + once) {
         return 3;
     }
+    // A by-value parameter's `volatile` is its own copy's too
+    got <- redeclaredVolatile(raw + 1);
+    if (got != once) {
+        return 7;
+    }
+    return 0;
+}
+
+// An array parameter's bound and spelling are no part of the function's
+// type, so each is one function, which takes the array as its declaration
+// writes it
+u32 redeclaredArrays() {
+    mut u16[4] values <- [258, 0, 0, 0];
+    mut i32 got <- redeclaredBound(values);
+    if (got != 258) {
+        return 8;
+    }
+    got <- redeclaredPointer(values);
+    if (got != 258) {
+        return 9;
+    }
     return 0;
 }
 
@@ -37,18 +58,23 @@ u32 redeclaredTwice(wrap u8 raw) {
     return 0;
 }
 
-// CONTROL: `T&` and `T&&` declare two functions, an overload set still, so
-// the second argument is evaluated on its own: 255 + 1 wraps to 0 at u8,
-// where the `uint16_t` parameter of one function would be passed 256
+// CONTROL: `T&` and `T&&` declare two functions, an overload set that C++
+// picks from the first argument. An object reaches the first, which writes
+// it, and a value evaluated on its own the second: 255 + 1 wraps to 0 at u8.
+// Both take a `uint16_t` second, which types its argument: 256
 u32 redeclaredByReference(wrap u8 raw) {
     mut u8 held <- 1;
-    i32 got <- redeclaredOrTemporary(held, raw + 1);
-    if (got != 0) {
+    mut i32 got <- redeclaredOrTemporary(held, raw + 1);
+    if (got != 256) {
         return 5;
     }
     held +<- 1;
     if (held != 10) {
         return 6;
+    }
+    got <- redeclaredOrTemporary(raw + 1, raw + 1);
+    if (got != 30256) {
+        return 10;
     }
     return 0;
 }
@@ -61,6 +87,10 @@ u32 runRedeclaredFunction() {
     u32 twice <- redeclaredTwice(255);
     if (twice != 0) {
         return twice;
+    }
+    u32 arrays <- redeclaredArrays();
+    if (arrays != 0) {
+        return arrays;
     }
     return redeclaredByReference(255);
 }

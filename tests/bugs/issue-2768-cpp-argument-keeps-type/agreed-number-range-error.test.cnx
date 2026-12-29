@@ -1,0 +1,21 @@
+// test-cpp-only
+// test-error
+// #2768 review: an argument every function of an overload set declares the
+// same parameter for has that parameter's type to take, and it judges a
+// number passed to it, as one function's does. Read as an argument with no
+// parameter, 70000 was passed to a `uint16_t` unchecked.
+#include "agreed-parameter.hpp"
+
+i32 agreedNumbers(u8 value) {
+    mut AgreedStore store;
+    // A member that is not const may write the object, so it is set
+    i32 once <- store.once(60000);
+    // CONTROL: a number that fits the parameter
+    i32 fits <- store.at(60000);
+    i32 tooBig <- store.at(70000);
+    i32 first <- agreedWrite(70000, value);
+    // CONTROL: the second parameter differs, so its number names no type
+    // and is written for the function that takes it
+    i32 picked <- agreedWrite(5, 300);
+    return once + fits + tooBig + first + picked;
+}

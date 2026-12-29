@@ -114,6 +114,105 @@ describe("CallReach.headerOverloads", () => {
     );
   });
 
+  // #2768 review: C++17 [dcl.fct]p5 leaves these out of the function's type
+  it.each([
+    [
+      "a by-value parameter's own volatile",
+      value("uint16_t"),
+      value("uint16_t", { isVolatile: true }),
+    ],
+    [
+      "an array parameter's bound",
+      value("uint8_t", { isArray: true, arrayDimensions: [4] }),
+      value("uint8_t", { isArray: true, arrayDimensions: [8] }),
+    ],
+    [
+      "an array parameter with no bound",
+      value("uint8_t", { isArray: true, arrayDimensions: [""] }),
+      value("uint8_t", { isArray: true, arrayDimensions: [8] }),
+    ],
+    [
+      "the first bound of an array of arrays",
+      value("uint8_t", { isArray: true, arrayDimensions: [2, 3] }),
+      value("uint8_t", { isArray: true, arrayDimensions: [4, 3] }),
+    ],
+    [
+      "an array and the pointer to its element it is passed as",
+      value("uint8_t", { isArray: true, arrayDimensions: [4], isConst: true }),
+      value("uint8_t*", { isConst: true }),
+    ],
+    [
+      "an array of arrays and the pointer to an array it is passed as",
+      value("uint8_t", { isArray: true, arrayDimensions: [2, 3] }),
+      value("uint8_t", {
+        isArray: true,
+        isNestedDeclarator: true,
+        arrayDimensions: ["", 3],
+      }),
+    ],
+  ])("reads one function where %s differs", (_case, first, again) => {
+    const declarations = [taking(first), taking(again)];
+    expect(CallReach.headerOverloads([], declarations, true)).toEqual([
+      declarations[0],
+    ]);
+  });
+
+  // CONTROL: each of these is part of the type, and declares an overload
+  it.each([
+    [
+      "a pointer's object's volatile",
+      value("uint16_t*"),
+      value("uint16_t*", { isVolatile: true }),
+    ],
+    [
+      "a reference's object's volatile",
+      value("uint16_t", { isReference: true }),
+      value("uint16_t", { isReference: true, isVolatile: true }),
+    ],
+    [
+      "an array's element's volatile",
+      value("uint8_t", { isArray: true, arrayDimensions: [4] }),
+      value("uint8_t", {
+        isArray: true,
+        arrayDimensions: [4],
+        isVolatile: true,
+      }),
+    ],
+    [
+      "an array's element and a pointer to another type",
+      value("uint8_t", { isArray: true, arrayDimensions: [4] }),
+      value("uint16_t*"),
+    ],
+    [
+      "an array a typedef names and one written out",
+      value("row_t", { isArray: true, arrayDimensions: [4], arrayTypedef: {} }),
+      value("row_t", { isArray: true, arrayDimensions: [8], arrayTypedef: {} }),
+    ],
+    [
+      "the second bound of an array of arrays",
+      value("uint8_t", { isArray: true, arrayDimensions: [2, 3] }),
+      value("uint8_t", { isArray: true, arrayDimensions: [2, 4] }),
+    ],
+    [
+      "the bound of an array a pointer points to",
+      value("uint8_t", {
+        isArray: true,
+        isNestedDeclarator: true,
+        arrayDimensions: ["", 4],
+      }),
+      value("uint8_t", {
+        isArray: true,
+        isNestedDeclarator: true,
+        arrayDimensions: ["", 8],
+      }),
+    ],
+  ])("tells %s apart", (_case, first, other) => {
+    const declarations = [taking(first), taking(other)];
+    expect(CallReach.headerOverloads([], declarations, true)).toEqual(
+      declarations,
+    );
+  });
+
   it("tells a `T&&` from a `T&`", () => {
     const object = taking(value("uint8_t", { isReference: true }));
     const temporary = taking(
@@ -170,6 +269,57 @@ describe("CallReach.headerOverloads", () => {
 });
 
 // E0982: how many arguments a function takes, and whether a call can pass that
+// #2768 review: the parameter an argument has to take, where every function
+// the call reaches declares the same one for it
+describe("CallReach.agreedAt", () => {
+  const value = (type: string, more: object = {}) => ({
+    name: "value",
+    type,
+    isConst: false,
+    isArray: false,
+    ...more,
+  });
+
+  it("is the one function's parameter", () => {
+    const only = value("uint16_t");
+    expect(CallReach.agreedAt([[only]], 0)).toBe(only);
+    expect(CallReach.agreedAt([[only]], 1)).toBeUndefined();
+    expect(CallReach.agreedAt([], 0)).toBeUndefined();
+  });
+
+  it("is the parameter two functions share, names and own const aside", () => {
+    const first = value("uint16_t");
+    const reached = [
+      [first, value("uint8_t")],
+      [{ ...value("uint16_t", { isConst: true }), name: "reg" }, value("int")],
+    ];
+    expect(CallReach.agreedAt(reached, 0)).toBe(first);
+    // CONTROL: the second parameter differs, and the argument picks it
+    expect(CallReach.agreedAt(reached, 1)).toBeUndefined();
+  });
+
+  it("is none where one of the functions declares no parameter there", () => {
+    const first = value("uint8_t");
+    expect(
+      CallReach.agreedAt([[first, value("int")], [first]], 1),
+    ).toBeUndefined();
+    expect(
+      CallReach.agreedAt([[first], [first, value("int")]], 1),
+    ).toBeUndefined();
+  });
+
+  it("compares a cnx parameter, whose type is no spelling, as it stands", () => {
+    const cnxType = { kind: "primitive", primitive: "u8" };
+    const first = { name: "value", type: cnxType, isConst: true };
+    expect(
+      CallReach.agreedAt([[first], [{ ...first, name: "other" }]], 0),
+    ).toBe(first);
+    expect(
+      CallReach.agreedAt([[first], [{ ...first, isConst: false }]], 0),
+    ).toBeUndefined();
+  });
+});
+
 describe("CallReach.range", () => {
   const required = { name: "a", type: "int" };
   const optional = { name: "b", type: "int", hasDefault: true };

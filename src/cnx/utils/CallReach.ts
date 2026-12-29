@@ -7,11 +7,16 @@
  */
 import type IArgumentRange from "./types/IArgumentRange";
 
-/** What tells two declared parameters' types apart */
+/**
+ * What tells two declared parameters' types apart. A header's parameter
+ * spells its type; a cnx one's is no string, and is compared as it stands
+ */
 interface IDeclaredParameter {
-  readonly type: string;
+  readonly type: unknown;
   readonly isConst?: boolean;
+  readonly isVolatile?: boolean;
   readonly isArray?: boolean;
+  readonly arrayDimensions?: ReadonlyArray<number | string>;
   readonly isReference?: boolean;
   readonly isNestedDeclarator?: boolean;
   readonly spelledPointer?: object;
@@ -123,38 +128,105 @@ class CallReach {
    * default arguments, and a member function's `const`
    */
   private static parameterList(declared: IDeclaredFunction): string {
+    return JSON.stringify([
+      declared.isVariadic === true,
+      declared.isConstMember === true,
+      (declared.parameters ?? []).map((parameter) =>
+        CallReach.typeOf(parameter),
+      ),
+    ]);
+  }
+
+  /**
+   * A parameter's type as its function's type has it, with no name and no
+   * default argument: what two declarations of one parameter share
+   */
+  private static typeOf(parameter: IDeclaredParameter): string {
     return JSON.stringify(
-      [
-        declared.isVariadic === true,
-        declared.isConstMember === true,
-        (declared.parameters ?? []).map((parameter) =>
-          CallReach.inFunctionType(parameter),
-        ),
-      ],
-      (key, value: unknown) =>
-        key === "name" || key === "hasDefault" ? undefined : value,
+      CallReach.inFunctionType(parameter),
+      (key, value: unknown) => {
+        if (key === "name" || key === "hasDefault") return undefined;
+        // In one order, whichever order a declaration's facts were recorded in
+        return typeof value === "object" &&
+          value !== null &&
+          !Array.isArray(value)
+          ? Object.fromEntries(
+              Object.entries(value).sort(([one], [other]) =>
+                one.localeCompare(other),
+              ),
+            )
+          : value;
+      },
     );
   }
 
   /**
-   * A parameter as its function's type has it. The `const` of a parameter
-   * passed by value is its own copy's and no part of that type: `f(int)` and
-   * `f(const int)` declare one function (C++17 [dcl.fct]p5). A pointer's or a
-   * reference's is its object's, and is part of it
+   * A parameter as its function's type has it (C++17 [dcl.fct]p5). The
+   * `const` and the `volatile` of a parameter passed by value are its own
+   * copy's and no part of that type: `f(int)`, `f(const int)` and
+   * `f(volatile int)` declare one function. A pointer's or a reference's are
+   * its object's, and are part of it. An array parameter is the pointer to
+   * its element that it is passed as (`decayed`)
    */
   private static inFunctionType(
     parameter: IDeclaredParameter,
   ): IDeclaredParameter {
+    const type = parameter.type;
+    if (typeof type !== "string") return parameter;
+    if (parameter.isArray === true) return CallReach.decayed(parameter, type);
     const isByValue =
-      !CallReach.passesPointer(parameter.type) &&
-      parameter.isArray !== true &&
+      !CallReach.passesPointer(type) &&
       parameter.isReference !== true &&
       parameter.isNestedDeclarator !== true &&
       parameter.spelledPointer === undefined &&
       parameter.arrayTypedef === undefined;
-    return isByValue && parameter.isConst === true
-      ? { ...parameter, isConst: false }
+    return isByValue
+      ? { ...parameter, isConst: false, isVolatile: undefined }
       : parameter;
+  }
+
+  /**
+   * An array parameter as its function's type has it: a pointer to its
+   * element, so the first bound written is no part of it. `f(int v[4])`,
+   * `f(int v[])` and `f(int* v)` declare one function, as `g[2][3]` and
+   * `(*g)[3]` do, and `g[2][4]` another. One whose declarator nests, or
+   * whose array a typedef names, already is what it declares
+   */
+  private static decayed(
+    parameter: IDeclaredParameter,
+    type: string,
+  ): IDeclaredParameter {
+    const sizes = parameter.arrayDimensions;
+    if (
+      sizes === undefined ||
+      parameter.isNestedDeclarator === true ||
+      parameter.arrayTypedef !== undefined
+    ) {
+      return parameter;
+    }
+    return sizes.length > 1
+      ? {
+          ...parameter,
+          isNestedDeclarator: true,
+          arrayDimensions: ["", ...sizes.slice(1)],
+        }
+      : CallReach.elementPointer(parameter, type);
+  }
+
+  /**
+   * An array parameter as C passes it: a pointer to its element (C11
+   * 6.7.6.3p7)
+   */
+  static elementPointer<TParameter extends { readonly type: unknown }>(
+    parameter: TParameter,
+    type: string,
+  ): TParameter {
+    return {
+      ...parameter,
+      type: `${type}*`,
+      isArray: false,
+      arrayDimensions: undefined,
+    };
   }
 
   /**
@@ -210,6 +282,28 @@ class CallReach {
       if (parameter !== undefined) return parameter;
     }
     return undefined;
+  }
+
+  /**
+   * The parameter argument `index` has to take: the one every reached
+   * function declares for it, where they all declare the same. C++ picks
+   * between `at(uint16_t)` and `at(uint16_t) const` by the object, and
+   * between two functions that differ in another parameter by that one's
+   * argument, so this argument is typed as one function's is. None where the
+   * functions differ there, which C++ picks between by this argument
+   */
+  static agreedAt<TParameter extends IDeclaredParameter>(
+    reached: readonly (readonly TParameter[])[],
+    index: number,
+  ): TParameter | undefined {
+    const [first, ...others] = reached.map((parameters) => parameters[index]);
+    if (first === undefined) return undefined;
+    const type = CallReach.typeOf(first);
+    return others.every(
+      (other) => other !== undefined && CallReach.typeOf(other) === type,
+    )
+      ? first
+      : undefined;
   }
 
   /** A pointer parameter, which an argument written for it is passed to as a pointer */

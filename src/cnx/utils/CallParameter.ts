@@ -225,9 +225,10 @@ class CallParameter {
   }
 
   /**
-   * Parameter `index` of the one declaration of `funcName` a call reaches.
-   * None when the call reaches an overload set, whose parameter C++ picks
-   * from the argument
+   * The parameter argument `index` of a call of `funcName` has to take: the
+   * one function's the call reaches, or the one every function it reaches
+   * declares alike (`CallReach.agreedAt`). None where they differ, an
+   * overload set's parameter that C++ picks from the argument
    */
   static ofOne(
     funcName: string,
@@ -242,23 +243,31 @@ class CallParameter {
       argumentCount,
       cppMode,
     );
-    return reached.length === 1 ? reached[0][index] : undefined;
+    return CallReach.agreedAt(reached, index);
   }
 
   /**
-   * Whether a call of `funcName` with `argumentCount` arguments reaches more
-   * than one declaration: an overload set, whose parameter C++ picks from the
-   * argument (ADR-024 "Positions without a destination")
+   * Whether argument `index` of a call of `funcName` with `argumentCount`
+   * arguments has no parameter type to take (ADR-024 "Positions without a
+   * destination"): the call reaches more than one function, an overload set,
+   * and they differ in that parameter, so C++ picks it from the argument.
+   * The one answer `ofOne` gives
    */
   static reachesOverloadSet(
     funcName: string,
+    index: number,
     symbolTable: IResolvedSymbols,
     argumentCount: number,
     cppMode: boolean,
   ): boolean {
+    const reached = CallParameter.reached(
+      funcName,
+      symbolTable,
+      argumentCount,
+      cppMode,
+    );
     return (
-      CallParameter.reached(funcName, symbolTable, argumentCount, cppMode)
-        .length > 1
+      reached.length > 1 && CallReach.agreedAt(reached, index) === undefined
     );
   }
 
@@ -320,7 +329,7 @@ class CallParameter {
   ): TParameter {
     const type = p.type;
     return p.isArray && typeof type === "string"
-      ? { ...p, type: `${type}*`, isArray: false, arrayDimensions: undefined }
+      ? CallReach.elementPointer(p, type)
       : p;
   }
 

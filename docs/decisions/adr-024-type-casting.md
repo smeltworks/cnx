@@ -1486,12 +1486,16 @@ and an array is declared in an included file as readily as in this one.
 
 `passed-type` is an argument whose operands name a type, where C or C++ takes
 the parameter's type from the argument itself: behind `...`, in a call of a C
-function declared without parameters, or in a call of a C++ overload set
+function declared without parameters, or where the functions of a C++ overload
+set declare different parameters for it
 ([Positions without a destination](#positions-without-a-destination)). The
 function is passed a value of the type the argument is evaluated at. With a
 `wrap u8 a` holding 255, `f(a + 1)` passes a `u8` 0, a `u8` constant reaches
 the overload that takes a `u8`, and `5u32` is passed as 32 bits where the
-target's `unsigned int` has 16.
+target's `unsigned int` has 16. An argument that every function of the set
+declares the same parameter for has that parameter's type to take, as one
+function's argument does: C++ picks between `at(uint16_t)` and
+`at(uint16_t) const` by the object, so `store.at(a + 1)` passes 256.
 
 <!-- MATRIX-SEVERITY rule: passed-type -->
 

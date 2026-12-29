@@ -1,0 +1,19 @@
+// test-cpp-only
+// test-error
+// #2768 review: an array parameter's bound and spelling are no part of a
+// C++ function's type, so a function redeclared with another bound, or as a
+// pointer, is one function, and its first declaration's parameter takes a
+// whole array of its shape (ADR-035). Counted as an overload set, no
+// parameter judged the array: one of two elements was passed for four
+// unchecked, where a function declared once rejects it.
+#include "redeclared.hpp"
+
+i32 redeclaredShapes() {
+    mut u16[4] four <- [258, 0, 0, 0];
+    mut u16[2] two <- [258, 0];
+    // CONTROL: an array of the parameter's shape
+    i32 fits <- redeclaredBound(four);
+    i32 bound <- redeclaredBound(two);
+    i32 pointer <- redeclaredPointer(two);
+    return fits + bound + pointer;
+}

@@ -28,6 +28,21 @@ inline int redeclaredStep(const uint16_t value, const uint16_t step) {
 inline int redeclaredLater(uint8_t value, uint8_t step) { return value + step; }
 int redeclaredLater(uint8_t value, uint8_t step = 1);
 
+/* A by-value parameter's `volatile` is its own copy's, as its `const` is */
+int redeclaredVolatile(volatile uint16_t value);
+inline int redeclaredVolatile(uint16_t value) { return static_cast<int>(value); }
+
+/* An array parameter is a pointer to its element, whatever bound is written
+ * and whichever way it is spelled */
+int redeclaredBound(uint16_t values[4]);
+inline int redeclaredBound(uint16_t values[8]) {
+    return static_cast<int>(values[0]);
+}
+int redeclaredPointer(uint16_t values[4]);
+inline int redeclaredPointer(uint16_t* values) {
+    return static_cast<int>(values[0]);
+}
+
 /* CONTROL: two functions, which an argument's type picks between */
 int redeclaredOrByte(uint8_t value);
 int redeclaredOrByte(uint16_t value);
