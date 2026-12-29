@@ -10,6 +10,7 @@ import RunTarget from "../../../../cnx/PARSE/2-Parse/RunTarget";
 import BuildMachine from "../../../../cnx/utils/BuildMachine";
 import CodeGenWalker from "../../../../cnx/TRANSPILE/CodeGenWalker";
 import CodeGenerator from "../../../../cnx/TRANSPILE/3-Render/codegen/CodeGenerator";
+import SourceRenderer from "../../../../cnx/TRANSPILE/3-Render/codegen/SourceRenderer";
 import CnxSourceParser from "../../../../cnx/PARSE/2-Parse/CnxSourceParser";
 import SymbolTable from "../../../../cnx/PARSE/3-Declare/SymbolTable";
 import TSymbolInfoAdapter from "../../../../cnx/PARSE/3-Declare/cnx/adapters/TSymbolInfoAdapter";
@@ -79,9 +80,21 @@ class ProgramGeneration {
     options: ITestGenerateOptions,
     registry: SymbolRegistry,
   ): string {
-    return generator.render(
+    const rendered = generator.render(
       ProgramGeneration.plan(generator, tree, program, options, registry),
-    ).code;
+    );
+    // #2275: the file's text is written by the step that writes every
+    // source of a run. A test has one file, so its run is that file.
+    const written = SourceRenderer.render(
+      new Map([[rendered.source.sourcePath, rendered.source]]),
+    );
+    const failure = written.errorsBySourcePath.get(rendered.source.sourcePath);
+    if (failure !== undefined) throw failure;
+    const source = written.sourcesBySourcePath.get(rendered.source.sourcePath);
+    if (source === undefined) {
+      throw new Error("the one file of the run was not written");
+    }
+    return source.code;
   }
 
   /** 2.2's decisions for the file, as `generate` hands them to 2.3 */

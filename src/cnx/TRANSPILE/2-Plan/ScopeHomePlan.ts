@@ -1,0 +1,137 @@
+/**
+ * ADR-016 (#2275): the scope blocks of a file whose C another file holds,
+ * and what that file includes for them.
+ *
+ * The blocks are written where the file's names resolve and placed in the
+ * scope's home, so the home needs what the file's own C included: each of its
+ * `#include`s, and its own header for the declarations the blocks name that
+ * stay in the file. A line spelled relative to the file that wrote it is
+ * spelled again from where the home's C is written (#2272).
+ */
+import { dirname } from "node:path";
+import AnalyzedFiles from "../1-Analyze/AnalyzedFiles";
+import type IAnalysis from "../1-Analyze/types/IAnalysis";
+import type IFileIncludes from "../../PARSE/1-Discover/types/IFileIncludes";
+import FileFacts from "../../utils/FileFacts";
+import IncludeDirectiveText from "../../utils/IncludeDirectiveText";
+import IncludePath from "../../utils/IncludePath";
+import type IScopeHomeFacts from "../types/IScopeHomeFacts";
+import type IScopeHomePlan from "./types/IScopeHomePlan";
+
+class ScopeHomePlan {
+  /**
+   * The homes of the scopes `sourcePath` declares a later part of, where the
+   * run writes the home, and where the files involved are written.
+   *
+   * @param writesHeader whether the file has a public interface, so a header
+   */
+  static factsOf(
+    sourcePath: string,
+    analysis: IAnalysis,
+    writesHeader: boolean,
+  ): IScopeHomeFacts {
+    const own = FileFacts.outputsOf(analysis.discovery, sourcePath);
+    const homes = ScopeHomePlan.homesOf(sourcePath, analysis);
+    const sourceDirectories = new Map<string, string>();
+    for (const home of homes.values()) {
+      sourceDirectories.set(
+        home,
+        dirname(FileFacts.outputsOf(analysis.discovery, home).source),
+      );
+    }
+    const reachOrder = analysis.discovery.reachOrder;
+    const reached = reachOrder.indexOf(sourcePath);
+    return {
+      homes,
+      sourceDirectories,
+      ownSourceDirectory: dirname(own.source),
+      ownHeader: writesHeader ? own.header : null,
+      reachPosition: reached === -1 ? reachOrder.length : reached,
+    };
+  }
+
+  /**
+   * By scope name, the home of each scope the file declares a later part of.
+   * A home the run does not write holds nothing, so the part stays in its
+   * own file: a run of one source writes that source alone.
+   */
+  private static homesOf(
+    sourcePath: string,
+    analysis: IAnalysis,
+  ): ReadonlyMap<string, string> {
+    const homes = new Map<string, string>();
+    const file = AnalyzedFiles.fileOf(analysis, sourcePath);
+    for (const { declaration } of file.program.declarations) {
+      if (declaration.kind !== "scope") continue;
+      const home = analysis.program.partsOfScope(declaration.name)?.home;
+      if (
+        home !== undefined &&
+        home !== sourcePath &&
+        analysis.files.has(home)
+      ) {
+        homes.set(declaration.name, home);
+      }
+    }
+    return homes;
+  }
+
+  /**
+   * @param written the file's `#include`s as the author wrote them
+   * @param lines the same includes as the file's own C writes them
+   */
+  static of(
+    facts: IScopeHomeFacts,
+    includes: IFileIncludes,
+    written: readonly string[],
+    lines: readonly string[],
+  ): IScopeHomePlan {
+    const byHome = new Map<string, readonly string[]>();
+    for (const [home, directory] of facts.sourceDirectories) {
+      const spelled = written.map((text, index) =>
+        ScopeHomePlan.spelledFrom(
+          directory,
+          facts,
+          includes,
+          text,
+          lines[index],
+        ),
+      );
+      if (facts.ownHeader !== null) {
+        spelled.push(
+          `#include "${IncludePath.relative(directory, facts.ownHeader)}"`,
+        );
+      }
+      byHome.set(home, spelled);
+    }
+    return {
+      homes: facts.homes,
+      includes: byHome,
+      reachPosition: facts.reachPosition,
+    };
+  }
+
+  /**
+   * One of the file's includes as the home's C writes it. A line that is
+   * valid from anywhere is the file's own; one 1.1 spelled relative to the
+   * file's generated C names its target again from the home's directory.
+   */
+  private static spelledFrom(
+    directory: string,
+    facts: IScopeHomeFacts,
+    includes: IFileIncludes,
+    written: string,
+    line: string,
+  ): string {
+    if (directory === facts.ownSourceDirectory) return line;
+    const spec = IncludeDirectiveText.split(written);
+    if (spec === null) return line;
+    const target = includes.resolutions.get(IncludeDirectiveText.join(spec));
+    if (target === null || target === undefined) return line;
+    const named = includes.writerRelativeIncludes.get(target);
+    return named === undefined
+      ? line
+      : `#include "${IncludePath.relative(directory, named)}"`;
+  }
+}
+
+export default ScopeHomePlan;

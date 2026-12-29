@@ -4,6 +4,7 @@ import RegisterInstance from "../../utils/RegisterInstance";
 import RegisterAddress from "../../utils/RegisterAddress";
 import BindingSite from "../../utils/BindingSite";
 import SubscriptDepthValidator from "./SubscriptDepthValidator";
+import ScopeHomePlan from "./ScopeHomePlan";
 import UnwrittenIncludes from "./UnwrittenIncludes";
 import type TTypeInfo from "../../types/TTypeInfo";
 import type TType from "../../types/TType";
@@ -2174,6 +2175,12 @@ class FilePlanner {
       arguments: argumentPlans,
       selfInclude,
       includeDirectives,
+      scopeHomes: ScopeHomePlan.of(
+        options.scopeHomes,
+        options.header.ownIncludes,
+        program.includes.map((include) => include.written),
+        includeDirectives,
+      ),
       inlinedConsts,
       foldedWidths,
       localLabels,

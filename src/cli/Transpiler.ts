@@ -15,10 +15,8 @@ import IFileSystem from "../cnx/types/IFileSystem";
 
 import CodeGenWalker from "../cnx/TRANSPILE/CodeGenWalker";
 import invariant from "../cnx/utils/invariant";
-import AdoptedParts from "../cnx/TRANSPILE/2-Plan/AdoptedParts";
-import type IFilePlan from "../cnx/TRANSPILE/2-Plan/types/IFilePlan";
-import type IAdoptedParts from "../cnx/types/IAdoptedParts";
-import type IMovedScopePart from "../cnx/types/IMovedScopePart";
+import SourceRenderer from "../cnx/TRANSPILE/3-Render/codegen/SourceRenderer";
+import type ISourceParts from "../cnx/TRANSPILE/3-Render/codegen/types/ISourceParts";
 import FileFacts from "../cnx/utils/FileFacts";
 import AdrProvenance from "../cnx/instrumentation/AdrProvenance";
 import HeaderRenderer from "../cnx/TRANSPILE/3-Render/headers/HeaderRenderer";
@@ -86,21 +84,6 @@ type TRunConfig = Required<
 /**
  * Unified transpiler
  */
-/** A file after 2.2 Plan: planned, or already holding its result */
-type TPlannedFile =
-  | {
-      readonly kind: "planned";
-      readonly sourcePath: string;
-      readonly walker: CodeGenWalker;
-      readonly plan: IFilePlan;
-      readonly declarationCount: number;
-    }
-  | {
-      readonly kind: "result";
-      readonly sourcePath: string;
-      readonly result: IFileResult;
-    };
-
 class Transpiler {
   private readonly config: TRunConfig;
   private readonly warnings: string[];
@@ -336,12 +319,17 @@ class Transpiler {
     const rejected = diagnostics.hasErrors();
     Transpiler._reportWarnings(input.cnxFiles, diagnostics, result);
     const pendingWrites: IRenderedOutput[] = [];
+    const sourcesByPath = new Map<string, ISourceParts>();
     const emitted = input.cnxFiles.filter((file) =>
       Transpiler._producesOutput(file),
     );
-    const fileResults = rejected
-      ? emitted.map((file) => this._rejectedFileResult(file, analysis))
-      : this._transpileFiles(emitted, analysis, headerFactsByPath);
+    const transpiled = emitted.map((file) =>
+      rejected
+        ? this._rejectedFileResult(file, analysis)
+        : this._transpileFile(file, analysis, headerFactsByPath, sourcesByPath),
+    );
+    // Stage 5.4: every file's C, written once all of them are rendered
+    const fileResults = this._renderSources(transpiled, sourcesByPath);
     for (const [index, file] of emitted.entries()) {
       this._recordFileResult(
         file.discoveredFile,
@@ -704,85 +692,12 @@ class Transpiler {
    * analysis to Stage 4d, so by here the question "is this program legal?" has
    * been answered for EVERY file, not just the ones walked so far.
    */
-  private _transpileFiles(
-    files: readonly IPipelineFile[],
+  private _transpileFile(
+    file: IPipelineFile,
     analysis: IAnalysis,
     headerFactsByPath: Map<string, IHeaderEmissionFacts>,
-  ): IFileResult[] {
-    // 2.2 Plan, every file: the home of a scope takes the head of each later
-    // part's file, so every plan exists before any file is written (ADR-016,
-    // #2275)
-    const planned = files.map((file) => this._planFile(file, analysis));
-    const plans = new Map<string, IFilePlan>();
-    for (const each of planned) {
-      if (each.kind === "planned") plans.set(each.sourcePath, each.plan);
-    }
-    const adopted = AdoptedParts.byHome(
-      plans,
-      analysis.program,
-      analysis.discovery,
-    );
-
-    // 2.3 Render, every file
-    const results = new Map<string, IFileResult>();
-    const moved = new Map<string, readonly IMovedScopePart[]>();
-    for (const each of planned) {
-      if (each.kind === "result") {
-        results.set(each.sourcePath, each.result);
-        continue;
-      }
-      const rendered = this._renderFile(
-        each,
-        adopted.get(each.sourcePath),
-        headerFactsByPath,
-      );
-      results.set(each.sourcePath, rendered.result);
-      moved.set(each.sourcePath, rendered.movedParts);
-    }
-
-    Transpiler._placeMovedParts(analysis.discovery, results, moved);
-    return files.map((file) => {
-      const result = results.get(file.path);
-      invariant(result !== undefined, `every file has a result (${file.path})`);
-      return result;
-    });
-  }
-
-  /**
-   * Write each later part of a scope below its home's own C, in the order 1.1
-   * reached the files (ADR-016, #2275). A part whose home this run does not
-   * write stays in its own file.
-   */
-  private static _placeMovedParts(
-    discovery: TRunFacts,
-    results: Map<string, IFileResult>,
-    moved: ReadonlyMap<string, readonly IMovedScopePart[]>,
-  ): void {
-    const reached = discovery.reachOrder.filter((file) => moved.has(file));
-    const listed = new Set(reached);
-    const order = [
-      ...reached,
-      ...[...moved.keys()].filter((file) => !listed.has(file)),
-    ];
-    for (const sourcePath of order) {
-      for (const part of moved.get(sourcePath) ?? []) {
-        const home = results.get(part.home);
-        const holder =
-          home !== undefined && home.success && home.code !== ""
-            ? part.home
-            : sourcePath;
-        const held = results.get(holder);
-        invariant(held !== undefined, `every file has a result (${holder})`);
-        results.set(holder, {
-          ...held,
-          code: `${held.code}\n${part.code}\n`,
-        });
-      }
-    }
-  }
-
-  /** 2.2 Plan for one file, or the result of a file that is not planned */
-  private _planFile(file: IPipelineFile, analysis: IAnalysis): TPlannedFile {
+    sourcesByPath: Map<string, ISourceParts>,
+  ): IFileResult {
     const sourcePath = file.path;
 
     // #1241: attribute ADR provenance from here, not from codegen. A rule firing
@@ -800,11 +715,7 @@ class Transpiler {
 
       // Parse only mode
       if (analysis.discovery.run.parseOnly) {
-        return {
-          kind: "result",
-          sourcePath,
-          result: this.buildParseOnlyResult(sourcePath, declarationCount),
-        };
+        return this.buildParseOnlyResult(sourcePath, declarationCount);
       }
 
       // #1320: 2.1 Analyze already ran, whole-program, in Stage 4d. What is left
@@ -814,45 +725,57 @@ class Transpiler {
       // the file -- the instance holds no walker between files or runs.
       const walker = new CodeGenWalker();
       const plan = walker.plan(sourcePath, analysis);
-      return { kind: "planned", sourcePath, walker, plan, declarationCount };
-    } catch (err) {
-      return {
-        kind: "result",
-        sourcePath,
-        result: this.buildCatchResult(sourcePath, err),
-      };
-    }
-  }
-
-  /** 2.3 Render for one planned file */
-  private _renderFile(
-    planned: Extract<TPlannedFile, { kind: "planned" }>,
-    adopted: IAdoptedParts | undefined,
-    headerFactsByPath: Map<string, IHeaderEmissionFacts>,
-  ): { result: IFileResult; movedParts: readonly IMovedScopePart[] } {
-    const sourcePath = planned.sourcePath;
-    // #1241: a rule firing while this file is written is this file's
-    AdrProvenance.beginFile(sourcePath);
-    try {
       // #1323: 2.3 returns the header's input; HeaderRenderer renders every
       // file's header in one step, after this per-file loop finishes.
-      const rendered = planned.walker.render(planned.plan, adopted);
+      // #2275: and the C in parts, which SourceRenderer writes the same way,
+      // since a scope's home holds the blocks other files rendered.
+      const rendered = walker.render(plan);
       if (rendered.headerFacts) {
         headerFactsByPath.set(sourcePath, rendered.headerFacts);
       }
+      sourcesByPath.set(sourcePath, rendered.source);
 
-      return {
-        result: this.buildSuccessResult(
-          sourcePath,
-          rendered.code,
-          planned.declarationCount,
-          rendered.requirements,
-        ),
-        movedParts: rendered.movedParts,
-      };
+      // Stage 5.4 fills in `code` and `requirements`
+      return this.buildSuccessResult(sourcePath, "", declarationCount);
     } catch (err) {
-      return { result: this.buildCatchResult(sourcePath, err), movedParts: [] };
+      return this.buildCatchResult(sourcePath, err);
     }
+  }
+
+  /**
+   * Stage 5.4: write every file's C, in one batch, from what each file's
+   * render returned (#2275).
+   *
+   * A scope's home holds the blocks of every later part, which other files
+   * rendered (ADR-016), so no file's text is complete until all are rendered.
+   * `SourceRenderer.render()` takes only those records, as
+   * `HeaderRenderer.render()` reads the headers' (#1323).
+   *
+   * A file whose text fails here is failed as `_transpileFile` fails one:
+   * through `buildCatchResult`. A file that never rendered has no record and
+   * keeps its result.
+   */
+  private _renderSources(
+    results: readonly IFileResult[],
+    sourcesByPath: ReadonlyMap<string, ISourceParts>,
+  ): IFileResult[] {
+    const rendered = SourceRenderer.render(sourcesByPath);
+    return results.map((result) => {
+      const source = rendered.sourcesBySourcePath.get(result.sourcePath);
+      if (source !== undefined) {
+        return {
+          ...result,
+          code: source.code,
+          requirements: source.requirements,
+        };
+      }
+      return rendered.errorsBySourcePath.has(result.sourcePath)
+        ? this.buildCatchResult(
+            result.sourcePath,
+            rendered.errorsBySourcePath.get(result.sourcePath),
+          )
+        : result;
+    });
   }
 
   // ===========================================================================

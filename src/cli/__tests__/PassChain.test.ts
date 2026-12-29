@@ -12,6 +12,7 @@ import Resolve from "../../cnx/PARSE/4-Resolve/Resolve";
 import Analyze from "../../cnx/TRANSPILE/1-Analyze/Analyze";
 import CodeGenWalker from "../../cnx/TRANSPILE/CodeGenWalker";
 import HeaderRenderer from "../../cnx/TRANSPILE/3-Render/headers/HeaderRenderer";
+import SourceRenderer from "../../cnx/TRANSPILE/3-Render/codegen/SourceRenderer";
 import Write from "../../cnx/WRITE/1-Write/Write";
 
 /**
@@ -20,9 +21,15 @@ import Write from "../../cnx/WRITE/1-Write/Write";
  * argument it receives must be the previous entry's return value or reachable
  * from it. A host that hands a pass anything it rebuilt or kept for itself --
  * a copy, a field, a skipped pass's result -- fails here. Identity alone can't
- * catch a value kept in a static or on the host, so 2.2, 2.3 and the header
- * step must also give one run's answers again, on fresh objects, after a
- * second run whose included file changes what the first file's C must be.
+ * catch a value kept in a static or on the host, so 2.2, 2.3, the source
+ * step and the header step must also give one run's answers again, on fresh
+ * objects, after a second run whose included file changes what the first
+ * file's C must be.
+ *
+ * #2275: 2.3 renders each file in parts, and one step after it writes every
+ * file's C from them, as one step writes every header (#1323): a scope's
+ * home holds the blocks other files rendered. That step is watched as
+ * "2.3 sources", and the C 3.1 writes is what it returned.
  *
  * Arguments that are not artifacts are named per entry: the filesystem port,
  * 1.1's run inputs, and 2.2's file key. The symbol table and
@@ -98,6 +105,7 @@ describe("#1991: each pass takes only what the pass before it returned", () => {
     watch(Analyze, "run", "2.1");
     watch(CodeGenWalker.prototype, "plan", "2.2");
     watch(CodeGenWalker.prototype, "render", "2.3");
+    watch(SourceRenderer, "render", "2.3 sources");
     watch(HeaderRenderer, "render", "2.3 headers");
     watch(Write, "outputs", "3.1");
   });
@@ -140,11 +148,22 @@ describe("#1991: each pass takes only what the pass before it returned", () => {
     expect(result.success).toBe(true);
   }
 
+  /** The C of every file, as 2.3's source step wrote it */
+  function sourceCodes(): string[] {
+    return of("2.3 sources").flatMap((call) =>
+      [
+        ...(
+          call.returned as {
+            sourcesBySourcePath: Map<string, { code: string }>;
+          }
+        ).sourcesBySourcePath.values(),
+      ].map((source) => source.code),
+    );
+  }
+
   /** The C 2.3 rendered for app.cnx */
   function appCode(): string {
-    const codes = of("2.3").map(
-      (call) => (call.returned as { code: string }).code,
-    );
+    const codes = sourceCodes();
     const app = codes.find((code) => code.includes("total"));
     expect(app).toBeDefined();
     return app as string;
@@ -186,6 +205,7 @@ describe("#1991: each pass takes only what the pass before it returned", () => {
       "2.1",
       "2.2",
       "2.3",
+      "2.3 sources",
       "2.3 headers",
       "3.1",
     ]);
@@ -195,6 +215,10 @@ describe("#1991: each pass takes only what the pass before it returned", () => {
       calls.flatMap((call, i) => (call.pass === pass ? [i] : []));
     expect(Math.max(...index("2.1"))).toBeLessThan(Math.min(...index("2.2")));
     expect(Math.max(...index("2.3"))).toBeLessThan(Math.min(...index("3.1")));
+    // #2275: every file is rendered before any file's C is written from them
+    expect(Math.max(...index("2.3"))).toBeLessThan(
+      Math.min(...index("2.3 sources")),
+    );
   });
 
   it("1.2 Parse takes 1.1's graph", async () => {
@@ -241,7 +265,7 @@ describe("#1991: each pass takes only what the pass before it returned", () => {
     expect(new Set(plans.map((plan) => plan.args[0])).size).toBe(plans.length);
   });
 
-  it("1.3, 1.4, 2.3 and the header step take one argument each, and 1.2 1.1's graph and the compiler port", async () => {
+  it("1.3, 1.4, 2.3, the source step and the header step take one argument each, and 1.2 1.1's graph and the compiler port", async () => {
     await run();
     // #1713: 1.2 reads the headers with the target's compiler, which the host
     // runs for it, as 3.1 writes through the host's filesystem port
@@ -250,7 +274,7 @@ describe("#1991: each pass takes only what the pass before it returned", () => {
       expect(call.args, "1.2's arguments").toHaveLength(2);
       expect(call.args[0]).toBe(graph);
     }
-    for (const pass of ["1.3", "1.4", "2.3", "2.3 headers"]) {
+    for (const pass of ["1.3", "1.4", "2.3", "2.3 sources", "2.3 headers"]) {
       expect(of(pass).length, `${pass} ran`).toBeGreaterThan(0);
       for (const call of of(pass)) {
         expect(call.args, `${pass}'s arguments`).toHaveLength(1);
@@ -267,7 +291,7 @@ describe("#1991: each pass takes only what the pass before it returned", () => {
     expect(appCode()).toContain("Lib__echo(&n)");
   });
 
-  it("2.2, 2.3 and the header step give a run's answers after another run", async () => {
+  it("2.2, 2.3, the source step and the header step give a run's answers after another run", async () => {
     await run(ECHO_READS);
     const first = calls;
     calls = [];
@@ -281,6 +305,11 @@ describe("#1991: each pass takes only what the pass before it returned", () => {
     for (const render of first.filter((call) => call.pass === "2.3")) {
       expect(new CodeGenWalker().render(render.args[0] as never)).toEqual(
         render.returned,
+      );
+    }
+    for (const sources of first.filter((call) => call.pass === "2.3 sources")) {
+      expect(SourceRenderer.render(sources.args[0] as never)).toEqual(
+        sources.returned,
       );
     }
     for (const headers of first.filter((call) => call.pass === "2.3 headers")) {
@@ -354,7 +383,7 @@ describe("#1991: each pass takes only what the pass before it returned", () => {
   it("3.1 Write writes exactly what 2.3 rendered", async () => {
     await run();
     const rendered = [
-      ...of("2.3").map((call) => (call.returned as { code: string }).code),
+      ...sourceCodes(),
       ...of("2.3 headers").flatMap((call) => [
         ...(
           call.returned as { headersBySourcePath: Map<string, string> }
@@ -365,6 +394,18 @@ describe("#1991: each pass takes only what the pass before it returned", () => {
     expect(outputs.map((output) => output.content).sort()).toEqual(
       [...rendered].sort(),
     );
+  });
+
+  it("2.3's source step takes the source parts 2.3 returned, themselves", async () => {
+    await run();
+    const returned = of("2.3").map(
+      (call) => (call.returned as { source: unknown }).source,
+    );
+    const taken = only("2.3 sources").args[0] as ReadonlyMap<string, unknown>;
+    expect(taken.size).toBe(returned.length);
+    for (const source of taken.values()) {
+      expect(returned).toContain(source);
+    }
   });
 
   it("2.3's header step takes the header input 2.3 returned, itself", async () => {

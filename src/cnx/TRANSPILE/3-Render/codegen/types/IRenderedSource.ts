@@ -1,14 +1,14 @@
-import type IRecordedRequirement from "../../../../types/IRecordedRequirement";
 import type IHeaderEmissionFacts from "../../headers/types/IHeaderEmissionFacts";
-import type IMovedScopePart from "../../../../types/IMovedScopePart";
+import type ISourceParts from "./ISourceParts";
 
-/** 2.3 Render's artifact for one file: its C, its header's input and its requirements (#1991) */
+/**
+ * 2.3 Render's artifact for one file: its C in parts and its header's input
+ * (#1991). `SourceRenderer` and `HeaderRenderer` write the run's text from
+ * every file's, in one step each.
+ */
 interface IRenderedSource {
-  readonly code: string;
+  readonly source: ISourceParts;
   readonly headerFacts: IHeaderEmissionFacts | null;
-  readonly requirements: readonly IRecordedRequirement[];
-  /** The blocks of scopes whose home is another file, by that home (#2275) */
-  readonly movedParts: readonly IMovedScopePart[];
 }
 
 export default IRenderedSource;

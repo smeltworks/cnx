@@ -14,6 +14,7 @@ import type ICodeGeneratorOptions from "../types/ICodeGeneratorOptions";
 import HeaderIncludes from "./HeaderIncludes";
 import HeaderUserIncludes from "./HeaderUserIncludes";
 import PublicInterface from "./PublicInterface";
+import ScopeHomePlan from "./ScopeHomePlan";
 
 class PlanOptions {
   static of(sourcePath: string, analysis: IAnalysis): ICodeGeneratorOptions {
@@ -45,6 +46,11 @@ class PlanOptions {
       selfInclude: outputs.selfInclude,
       includeRewrites: includes.includeRewrites,
       includeKinds: includes.kinds,
+      scopeHomes: ScopeHomePlan.factsOf(
+        sourcePath,
+        analysis,
+        publicInterface.exists,
+      ),
       header: {
         anchor: discovery.anchor,
         includes: discovery.includes,
