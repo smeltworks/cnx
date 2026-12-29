@@ -1,0 +1,21 @@
+// test-error
+// test-cpp-only
+// #2768: an argument of a C++ overload set is evaluated on its own (ADR-024),
+// as one behind `...` is: a number in it takes the type of the operand beside
+// it and must fit that type (E0868). The call was read as having no argument
+// to judge, so `raw + 300` was accepted and added as a `u8`.
+#include "typed-bus.hpp"
+
+// CONTROL: 200 fits the u8 beside it
+i32 overloadNumberFits(u8 raw) {
+    return byteOrInt(raw + 200);
+}
+
+// CONTROL: 300 fits the u16 beside it
+i32 overloadNumberFitsWider(u16 raw) {
+    return wordOrLong(raw + 300);
+}
+
+i32 overloadNumberExceeds(u8 raw) {
+    return byteOrInt(raw + 300);
+}
