@@ -2596,6 +2596,12 @@ class FilePlanner {
           (chain.reductions !== null || chain.operations.at(-1) != null)
         );
       },
+      fixedType: (expression) => {
+        const operand = OperandTyper.typeOf(expression, typingContext);
+        return operand?.cType === null && operand.dimensions.length === 0
+          ? operand.typeName
+          : null;
+      },
     };
   }
   /**

@@ -966,7 +966,6 @@ Linked fixtures with no derivable context:
 - `adr-024/cpp-namespace-alias-arithmetic.test.cnx`
 - `adr-024/cpp-typedef-arithmetic.test.cnx`
 - `adr-024/macro-argument-error.test.cnx`
-- `adr-024/macro-argument-execution.test.cnx`
 - `adr-024/struct-array-copy-error.test.cnx`
 - `adr-024/struct-conversion-class.test.cnx`
 - `adr-024/untyped-argument-error.test.cnx`

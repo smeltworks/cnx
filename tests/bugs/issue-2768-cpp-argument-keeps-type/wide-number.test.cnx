@@ -1,0 +1,84 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// test-adr: 024
+// #2768 review: C's `1ULL` is an `unsigned long long`, which is no `uint64_t`
+// where that is an `unsigned long`, and its `5U` is no `uint32_t` where that
+// is an `unsigned long`. An operation or a ternary that C types from such a
+// number was passed at the number's type: an ambiguous call. It is cast to
+// the type it is evaluated at unless an object of that type gives it one.
+#include "typed-bus.hpp"
+#include "model-typed.hpp"
+
+u32 wideNumbers(wrap u64 count, wrap i64 signedCount, bool flag) {
+    mut i32 got <- longOrWide(count + 1);
+    if (got != 10008) {
+        return 1;
+    }
+    got <- longOrWide((flag = true) ? count : 1);
+    if (got != 10007) {
+        return 2;
+    }
+    got <- signedLongOrWide(signedCount - 1);
+    if (got != 12006) {
+        return 3;
+    }
+    got <- longOrWide(~count & 0xFF);
+    if (got != 10048) {
+        return 4;
+    }
+    // A header's `unsigned long long` types the operation as a number does
+    got <- longOrWide(modelWide() | count);
+    if (got != 10007) {
+        return 5;
+    }
+    return 0;
+}
+
+// No operand is an object of the type: the numbers alone would type it
+u32 longNumbers(wrap u8 small, bool flag) {
+    mut i32 got <- longOrWide(small + 5u32);
+    if (got != 9008) {
+        return 6;
+    }
+    got <- longOrWide((flag = true) ? 5u32 : 6u32);
+    if (got != 9005) {
+        return 7;
+    }
+    return 0;
+}
+
+// CONTROLS: an object of the type gives the operation its type in C, so it
+// is written as it is: a 32-bit number ranks no higher than a `uint32_t`,
+// and two 64-bit objects name no other type
+u32 wideControls(wrap u32 word, wrap u64 count, u64 other, bool flag) {
+    mut i32 got <- longOrWide(word + 1);
+    if (got != 9004) {
+        return 8;
+    }
+    got <- longOrWide((flag = true) ? word : 9);
+    if (got != 9003) {
+        return 9;
+    }
+    got <- longOrWide(count + other);
+    if (got != 10009) {
+        return 10;
+    }
+    got <- longOrWide((flag = true) ? count : other);
+    if (got != 10007) {
+        return 11;
+    }
+    return 0;
+}
+
+u32 runWideNumber() {
+    u32 wide <- wideNumbers(7, 7, true);
+    if (wide != 0) {
+        return wide;
+    }
+    u32 narrow <- longNumbers(3, true);
+    if (narrow != 0) {
+        return narrow;
+    }
+    return wideControls(3, 7, 2, true);
+}

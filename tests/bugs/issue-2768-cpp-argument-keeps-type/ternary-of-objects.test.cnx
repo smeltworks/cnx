@@ -1,0 +1,82 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// test-adr: 024
+// #2768 review: a ternary whose arms are both objects of the type it is
+// passed at has that type in C++, and is the object it chose. A cast made it
+// a temporary: `nudgedOrRead` then reached its read-only overload and the
+// object was left unwritten. It is written as it is.
+#include "typed-bus.hpp"
+#include "reference-pick.hpp"
+
+u32 chosenObjectIsWritten(bool flag) {
+    mut u8 first <- 1;
+    mut u8 second <- 5;
+    i32 which <- nudgedOrRead((flag = true) ? first : second);
+    if (which != 1) {
+        return 1;
+    }
+    first +<- 10;
+    second +<- 10;
+    if (flag = true) {
+        if (first != 12) {
+            return 2;
+        }
+        if (second != 15) {
+            return 3;
+        }
+    } else {
+        if (first != 11) {
+            return 4;
+        }
+        if (second != 16) {
+            return 5;
+        }
+    }
+    return 0;
+}
+
+// Two objects of the type pick its overload with no cast, read-only or not
+u32 chosenObjectKeepsType(bool flag, u8 low, u8 high) {
+    mut u8 local <- 9;
+    local +<- 1;
+    mut i32 got <- byteOrInt((flag = true) ? low : high);
+    if (got != 1003) {
+        return 6;
+    }
+    got <- byteOrInt((flag = true) ? local : high);
+    if (got != 1010) {
+        return 7;
+    }
+    return 0;
+}
+
+// CONTROLS: an arm that is no object of the type is cast, as before: a
+// number, and an operation, which C computes at `int`
+u32 chosenValueIsCast(bool flag, wrap u8 top, u8 low) {
+    mut i32 got <- byteOrInt((flag = true) ? low : 7);
+    if (got != 1003) {
+        return 8;
+    }
+    got <- byteOrInt((flag = true) ? top + 1 : low);
+    if (got != 1000) {
+        return 9;
+    }
+    return 0;
+}
+
+u32 runTernaryOfObjects() {
+    u32 written <- chosenObjectIsWritten(true);
+    if (written != 0) {
+        return written;
+    }
+    u32 other <- chosenObjectIsWritten(false);
+    if (other != 0) {
+        return other;
+    }
+    u32 kept <- chosenObjectKeepsType(true, 3, 4);
+    if (kept != 0) {
+        return kept;
+    }
+    return chosenValueIsCast(true, 255, 3);
+}

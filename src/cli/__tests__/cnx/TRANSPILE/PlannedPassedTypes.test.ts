@@ -22,6 +22,11 @@ const HEADER = [
   "int wide(uint32_t value);",
   "int wide(uint64_t value);",
   "int lone(uint8_t value);",
+  // #2768 review: C++ syntax, so the header's declarations are read as C++,
+  // and a function declared and then defined, which is one function
+  "namespace bus { int unused(); }",
+  "int again(uint16_t value);",
+  "inline int again(uint16_t value) { return value; }",
   "",
 ].join("\n");
 
@@ -41,13 +46,25 @@ const ARGUMENTS: ReadonlyArray<readonly [string, string, string]> = [
   ["narrow", "raw & 0x0F", "static_cast<uint8_t>(raw & 0x0FU)"],
   [
     "narrow",
-    "(raw > 3) ? raw : held",
-    "static_cast<uint8_t>((raw > 3) ? raw : held)",
+    "(raw > 3) ? raw : 7",
+    "static_cast<uint8_t>((raw > 3) ? raw : 7U)",
   ],
+  // but two objects of the type are the object chosen, with its type
+  ["narrow", "(raw > 3) ? raw : held", "(raw > 3) ? raw : held"],
   // and what is already written at its type takes no second cast
   ["narrow", "~raw", "static_cast<uint8_t>(~raw)"],
   ["narrow", "held + 1", "cnx_clamp_add_u8(held, 1U)"],
   ["wide", "total + 1", "total + 1U"],
+  // #2768 review: a 64-bit number is an `unsigned long long`, and a 32-bit
+  // one an `unsigned int`, which C types the operation as on some target
+  ["wide", "big + 1", "static_cast<uint64_t>(big + 1ULL)"],
+  [
+    "wide",
+    "(raw > 3) ? big : 1",
+    "static_cast<uint64_t>((raw > 3) ? big : 1ULL)",
+  ],
+  ["wide", "raw + 5u32", "static_cast<uint32_t>(raw + 5U)"],
+  ["wide", "big + big", "big + big"],
   // An object has its own type
   ["narrow", "held", "held"],
   // A number that names no type is C's own `int` (#1609)
@@ -55,6 +72,8 @@ const ARGUMENTS: ReadonlyArray<readonly [string, string, string]> = [
   // One declaration is a parameter, which is where the argument lands
   ["lone", "5u8", "5U"],
   ["lone", "ADDRESS", "0x15U"],
+  // and so is a function declared twice (#2768 review)
+  ["again", "raw + 1", "raw + 1U"],
 ];
 
 const MAIN = [
@@ -63,7 +82,7 @@ const MAIN = [
   "    private u8 ADDRESS <- 0x15;",
   "    private u16 PERIOD <- 300;",
   "    private u64 LIMIT <- 7;",
-  "    public i32 read(wrap u8 raw, u8 held, wrap u32 total) {",
+  "    public i32 read(wrap u8 raw, u8 held, wrap u32 total, wrap u64 big) {",
   "        mut i32 got <- 0;",
   ...ARGUMENTS.map(
     ([callee, argument]) => `        got <- ${callee}(${argument});`,

@@ -43,7 +43,7 @@ uint32_t pickLarge(const bool flag, const uint32_t other) {
 }
 
 int64_t pickWide(const bool flag) {
-    return read_double_word(1, (flag == true) ? 4000000000 : wideExecution);
+    return read_double_word(1, (int64_t)((flag == true) ? 4000000000 : wideExecution));
 }
 
 int64_t pickCast(const bool flag) {

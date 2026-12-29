@@ -15,6 +15,13 @@ interface IWrittenArgumentForms {
    * or a `~` cast back to its operand's type (MISRA C:2012 Rule 10.1)
    */
   readonly isWrittenAtItsType: (expression: TExpression) => boolean;
+  /**
+   * The type 2.1 gives the value, where C names that type the same way on
+   * every target: a cnx value's, or a header's fixed-width one. Null for a
+   * type a header spelled otherwise, an `unsigned long` whatever its width on
+   * this target, and for a value that is no scalar of one type
+   */
+  readonly fixedType: (expression: TExpression) => string | null;
 }
 
 export default IWrittenArgumentForms;
