@@ -7,6 +7,7 @@ import DatabaseEntryError from "../../utils/DatabaseEntryError";
 import CompilerIdentity from "./CompilerIdentity";
 import CppEntryPointScanner from "./CppEntryPointScanner";
 import DependencyGraph from "./DependencyGraph";
+import ReachOrder from "./ReachOrder";
 import FileDiscovery from "./FileDiscovery";
 import IncludeDiscovery from "./IncludeDiscovery";
 import IncludeResolver from "./IncludeResolver";
@@ -499,6 +500,7 @@ class Discover {
     const crossCompiler = CrossCompilerVariable.compiler(process.env);
     return Discover._frozen({
       cnxFiles: files.cnxFiles,
+      reachOrder: files.reachOrder,
       headerFiles: files.headerFiles,
       // #1713: the text the walk read, which 1.2 hands the target's compiler
       headerTexts: files.headerTexts,
@@ -822,6 +824,7 @@ class Discover {
   private static _noCnxFiles(): TDiscoveredFiles {
     return {
       cnxFiles: [],
+      reachOrder: [],
       headerFiles: [],
       headerSearchPaths: new Map(),
       headerIncludes: [],
@@ -898,6 +901,9 @@ class Discover {
     inMemory?: IInMemorySource,
     callerIncludeDirs: readonly string[] = [],
   ): TDiscoveredFiles {
+    // The files the run starts from. `cnxFiles` grows below, so they are
+    // taken before it does.
+    const roots = cnxFiles.map((file) => resolve(file.path));
     const headerRoots = new Map<string, IHeaderRoot>();
     const headerIncludes: IHeaderInclude[] = [];
     const depGraph = new DependencyGraph();
@@ -1030,8 +1036,28 @@ class Discover {
       };
     });
 
+    // ADR-016: the order the run reaches each file's text, under the paths
+    // the files are declared under (#1435)
+    const reachOrder = ReachOrder.of(
+      roots,
+      new Map(
+        [...includesByPath].map(([path, includes]) => [
+          path,
+          includes.map((file) => resolve(file.path)),
+        ]),
+      ),
+    ).map((path) => {
+      const file = fileByPath.get(path);
+      invariant(
+        file !== undefined,
+        `discovery lists every file it reaches (missing ${path})`,
+      );
+      return file.path;
+    });
+
     return {
       cnxFiles: pipelineFiles,
+      reachOrder,
       headerFiles: allHeaders.headers,
       headerSearchPaths: allHeaders.searchPaths,
       headerIncludes,

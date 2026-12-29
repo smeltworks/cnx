@@ -192,6 +192,7 @@ class ProgramGeneration {
       program,
       discovery: {
         cppMode: options.cppMode,
+        reachOrder: [],
         anchor: {
           directory: "/p",
           projectRoot: undefined,

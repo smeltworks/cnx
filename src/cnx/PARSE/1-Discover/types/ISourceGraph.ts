@@ -36,6 +36,14 @@ interface ISourceGraph {
   readonly cnxFiles: readonly IPipelineFile[];
 
   /**
+   * The paths of the cnx files in the order the run reaches their text: each
+   * after the files it includes, a file's includes in the order it names
+   * them, each file once. ADR-016: the first part of a scope in this order is
+   * the scope's home.
+   */
+  readonly reachOrder: readonly string[];
+
+  /**
    * The C and C++ headers the files reach, transitively. 1.2 reads the ones
    * a C compile opens (#1844), with the compiler of the run's target (#1713).
    */

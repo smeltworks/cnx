@@ -43,6 +43,7 @@ function programOf(sources: ReadonlyArray<string>, symbolTable: SymbolTable) {
     headerPathsByFile: new Map(names.map((name) => [name, headers])),
     filesIncludingForeignHeaders: new Set(names),
     visibility: {
+      reachOrder: [],
       cnxIncludesByFile: new Map(
         names.map((name, index) => [
           name,

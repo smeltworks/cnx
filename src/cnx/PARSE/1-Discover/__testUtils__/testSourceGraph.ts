@@ -14,6 +14,7 @@ function testSourceGraph(
 ): Pick<
   ISourceGraph,
   | "cnxFiles"
+  | "reachOrder"
   | "anchor"
   | "includes"
   | "outputs"
@@ -33,6 +34,8 @@ function testSourceGraph(
   const includes = new Map(files.map((file) => [file.path, noIncludes()]));
   return {
     cnxFiles: files,
+    // The files are given with each after the files it includes
+    reachOrder: files.map((file) => file.path),
     anchor: {
       directory: "/p",
       projectRoot: undefined,

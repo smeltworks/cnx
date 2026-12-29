@@ -11,7 +11,10 @@ import type IFrameworkDefinition from "./IFrameworkDefinition";
  * compiler (#1713) -- the run's mode, that mode's include spellings and output
  * paths, and each cnx file's header macro dump.
  */
-type TRunFacts = Pick<ISourceGraph, "anchor" | "run" | "headerTexts"> & {
+type TRunFacts = Pick<
+  ISourceGraph,
+  "anchor" | "run" | "headerTexts" | "reachOrder"
+> & {
   readonly cppMode: boolean;
   readonly includes: ReadonlyMap<string, IFileIncludes>;
   readonly outputs: ReadonlyMap<string, IOutputPaths>;

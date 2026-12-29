@@ -84,6 +84,7 @@ describe("Program", () => {
   const including = (graph: Record<string, string[]>) => ({
     cppMode: false,
     visibility: {
+      reachOrder: [],
       cnxIncludesByFile: new Map(
         Object.entries(graph).map(([file, includes]) => [
           file,

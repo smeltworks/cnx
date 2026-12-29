@@ -1,6 +1,7 @@
 import type TSymbol from "../../../types/symbols/TSymbol";
 import type ILexicalFrame from "../../../types/ILexicalFrame";
 import type IDeclaredForeignValue from "./IDeclaredForeignValue";
+import type IScopeParts from "../../../types/IScopeParts";
 
 /**
  * What `Program.bindValue` reads to decide what a spelling means.
@@ -39,6 +40,11 @@ interface IBindingFacts {
    * visible global).
    */
   readonly visibleFiles: ReadonlyMap<string, ReadonlySet<string>>;
+  /**
+   * ADR-016: each scope's parts, by the scope's path. A file that declares a
+   * part sees every member of the scope, with no include between the parts.
+   */
+  readonly scopeParts: ReadonlyMap<string, IScopeParts>;
 }
 
 export default IBindingFacts;
