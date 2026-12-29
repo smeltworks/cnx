@@ -5,6 +5,8 @@
 
 #include "own-names.h"
 
+#include "own-names-provider.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -20,31 +22,49 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-// Includes nothing. provider.cnx's part of `DevCalls` declares these names too,
-// but this file does not see it, so each is the file's own global.
+// Includes nothing, and holds the first part of `DevOwn`. own-names-provider.cnx's
+// part of the scope declares these names too, and is reached after this one. A
+// part does not see a part after it, so each is the file's own global.
 const uint8_t LIMITOwn = 70U;
 
 uint8_t helperOwn(void) {
     return 30U;
 }
 
-// Reads its argument, where `DevCalls.liftOwn` writes it
+// Reads its argument, where `DevOwn.liftOwn` writes it
 uint8_t liftOwn(const uint8_t value) {
     return cnx_clamp_add_u8(value, 5U);
 }
 
-/* Scope: DevCalls */
+/* Scope: DevOwn */
 
-uint8_t DevCalls__ownSum(void) {
+uint8_t DevOwn__ownSum(void) {
     const uint8_t called = helperOwn();
     return cnx_clamp_add_u8(called, LIMITOwn);
 }
 
-uint8_t DevCalls__ownLift(const uint8_t given) {
+uint8_t DevOwn__ownLift(const uint8_t given) {
     const uint8_t lifted = liftOwn(given);
     return lifted;
 }
 
-uint32_t DevCalls__ownRegister(void) {
+uint32_t DevOwn__ownRegister(void) {
     return CTRLOwn__WORD;
 }
+
+/* Scope: DevOwn */
+uint8_t DevOwn__level = 1U;
+const uint8_t DevOwn__LIMITOwn = 2U;
+
+
+
+uint8_t DevOwn__helperOwn(void) {
+    DevOwn__level = 3U;
+    return DevOwn__level;
+}
+
+uint8_t DevOwn__liftOwn(uint8_t* value) {
+    (*value) = cnx_clamp_add_u8((*value), 1U);
+    return (*value);
+}
+

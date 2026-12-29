@@ -1,0 +1,12 @@
+// A later part of `SMemb`. It includes the global `NN` and not scope-member.cnx,
+// which holds the earlier part and its `SMemb.NN`. The parts of one scope see the
+// parts before them without an include, so the bare `NN` is the member, as it is
+// when both blocks are in one file (ADR-057): `held` has 2 elements.
+#include "global-n.cnx"
+
+scope SMemb {
+    public u32 sized() {
+        u8[NN] held <- [0*];
+        return held.type_element_count;
+    }
+}

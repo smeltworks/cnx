@@ -7,6 +7,7 @@
  */
 
 #include <stdint.h>
+#include "first-part.hpp"
 
 #ifdef __cplusplus
 extern "C" {

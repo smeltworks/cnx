@@ -1,9 +1,10 @@
-// Helper for frames-see-own-closure-error. Reopens scope Motor and types a
-// parameter by a bare `Config`: the C typedef from ext_config.h is the only
-// `Config` this file can see (it does not include motor-config.cnx).
+// Helper for frames-see-own-closure-error. The first part of `MotorSum`: it
+// types a parameter by a bare `Config`, and the C typedef from ext_config.h is
+// the only `Config` it sees. `MotorSum.Config` is in motor-sum-config.cnx, a
+// part reached after this one.
 #include "ext_config.h"
 
-scope MotorConfig {
+scope MotorSum {
     // Control: `c.a + 1` mixes nothing and stays silent
     public i32 plusOne(Config c) {
         return c.a + 1;

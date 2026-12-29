@@ -1,0 +1,14 @@
+// The first part of `SEarly`, and so its home. The member `SEarly.NN` is in a
+// part reached after this one, and a part does not see a part after it. The bare
+// `NN` is the global this file includes: `loc` has 8 elements. A binder that
+// found the member in the whole run sized `loc` 2, and `loc[7]` was a false
+// E0854 (#1760 second review).
+#include "global-n.cnx"
+
+scope SEarly {
+    public u32 sized() {
+        mut u8[NN] loc <- [0*];
+        loc[7] <- 7;
+        return loc[7];
+    }
+}

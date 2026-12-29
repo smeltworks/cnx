@@ -1,5 +1,5 @@
-tests/bugs/issue-2275-names-of-an-un-included-file/beside-header.cnx:8:16 error[E0427]: 'BOARD_LEVEL' is not defined
-tests/bugs/issue-2275-names-of-an-un-included-file/beside-header.cnx:11:20 error[E0427]: 'level' is not defined
-tests/bugs/issue-2275-names-of-an-un-included-file/beside-header.cnx:15:13 error[E0427]: 'level' is not defined
-tests/bugs/issue-2275-names-of-an-un-included-file/beside-header.cnx:19:20 error[E0427]: 'nothing' is not defined
-tests/bugs/issue-2275-names-of-an-un-included-file/beside-header.cnx:24:22 error[E0427]: 'LIMITOwn' is not defined
+tests/bugs/issue-2275-names-of-an-un-included-file/beside-header.cnx:9:16 error[E0427]: 'BOARD_LEVEL' is not defined
+tests/bugs/issue-2275-names-of-an-un-included-file/beside-header.cnx:12:20 error[E0427]: 'level' is not defined
+tests/bugs/issue-2275-names-of-an-un-included-file/beside-header.cnx:16:13 error[E0427]: 'level' is not defined
+tests/bugs/issue-2275-names-of-an-un-included-file/beside-header.cnx:20:20 error[E0427]: 'nothing' is not defined
+tests/bugs/issue-2275-names-of-an-un-included-file/beside-header.cnx:25:22 error[E0427]: 'LIMITOwn' is not defined

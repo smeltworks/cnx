@@ -1,5 +1,5 @@
-// Helper for #1724 (the issue's a.cnx). Declares `Config` inside scope Motor.
-// It is a SIBLING of motor-uses-ext.cnx: neither file includes the other.
+// The first part of `MotorConfig`, and so its home. Declares `Config` inside the
+// scope. motor-later-part.cnx reopens the scope and never includes this file.
 scope MotorConfig {
     public struct Config {
         u8 x;

@@ -23,14 +23,6 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-/* Scope: DevCalls */
-
-uint8_t DevCalls__throughSum(void) {
-    const uint8_t called = DevCalls__helperOwn();
-    const uint8_t bare = DevCalls__helperOwn();
-    return cnx_clamp_add_u8(cnx_clamp_add_u8(cnx_clamp_add_u8(called, bare), DevCalls__level), DevCalls__LIMITOwn);
-}
-
 uint8_t throughOutsideThrough(void) {
     const uint8_t shared = sharedReadingProvider();
     return cnx_clamp_add_u8(shared, GaugeProvider__dial);

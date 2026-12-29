@@ -1,4 +1,5 @@
-// The scope member `SMemb.NN`, declared in a file `sees-global.cnx` never includes.
+// The first part of `SMemb`: the scope member `SMemb.NN`. later-part.cnx reopens
+// the scope and never includes this file.
 // Public so this file has a header: a file with nothing public has none while
 // its includers still include it (#1810).
 scope SMemb {

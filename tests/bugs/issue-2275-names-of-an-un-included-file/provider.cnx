@@ -1,4 +1,7 @@
-// What the files that include this one may name, and no other file may.
+// What the files that include this one may name. The members of `DevCalls` are
+// also seen by each part of the scope that is reached after this one (#2275);
+// the register, the function and `GaugeProvider` are seen through an include
+// alone.
 register PortProvider {
     0x00 rw u32 DATA,
 }

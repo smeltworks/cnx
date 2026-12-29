@@ -1,0 +1,7 @@
+// Helper for frames-see-own-closure-error. The later part of `MotorSum`:
+// declares `MotorSum.Config`, which the first part, motor-sum.cnx, does not see.
+scope MotorSum {
+    public struct Config {
+        u8 x;
+    }
+}

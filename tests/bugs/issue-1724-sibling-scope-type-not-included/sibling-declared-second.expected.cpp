@@ -9,24 +9,28 @@
 
 // test-execution
 // test-adr: 057
-// Issue #1724, the same program as sibling-declared-first.test.cnx with the
-// include order flipped: the reopening file comes BEFORE the file that declares
-// `MotorConfig.Config`. Which scope types a file can see is a fact about its own
-// include closure, so the order its siblings arrive in must not move it.
+// The other order of sibling-declared-first.test.cnx: the part that names
+// `Config` bare is reached BEFORE the part that declares `MotorLater.Config`.
+// A part does not see a part after it, as a block does not see a block below
+// it in one file, so the first part's `Config` is the C typedef (#2275).
+//
+// #1724 is this shape. Settled against every file in the run, the first part's
+// header and C said `MotorLater__Config`, gcc rejected the C (`invalid use of
+// incomplete typedef`) and the transpiler exited 0.
 #include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
-#include "motor-uses-ext.hpp"
-#include "motor-config.hpp"
+#include "motor-typedef-first.hpp"
+#include "motor-config-later.hpp"
 
 #include <stdint.h>
 
 uint32_t runSecond(void) {
     const Config theirs = { .a = 7, .b = 9 };
-    const int32_t fromTheirs = MotorConfig__useTheirs(theirs);
+    const int32_t fromTheirs = MotorLater__useTheirs(theirs);
     if (fromTheirs != 7) {
         return 1U;
     }
-    const MotorConfig__Config mine = { .x = 5U };
-    const uint8_t fromMine = MotorConfig__useMine(mine);
+    const MotorLater__Config mine = { .x = 5U };
+    const uint8_t fromMine = MotorLater__useMine(mine);
     if (fromMine != 5) {
         return 2U;
     }

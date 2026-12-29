@@ -11,8 +11,8 @@
 // it includes, directly or through another file, and that holds when an
 // earlier part of the scope is in the run and not in its include closure.
 //
-// own-names.cnx is the other half: a part of `DevCalls` it does not include
-// declares `helper`, `LIMIT` and `CTRL`, and hid the file's own globals.
+// hides-no-global.test.cnx is the other half: a later part of a scope declares
+// names that the first part declares at file level, and hid those globals.
 #include "first-part.hpp"
 #include "sees-direct.hpp"
 #include "sees-through.hpp"

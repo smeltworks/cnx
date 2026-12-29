@@ -8,6 +8,9 @@
 
 #include <stdint.h>
 #include "middle.hpp"
+#include "first-part.hpp"
+#include "provider.hpp"
+#include "sees-direct.hpp"
 
 #ifdef __cplusplus
 extern "C" {

@@ -1,0 +1,12 @@
+// The later part of `MotorLater`: it declares `MotorLater.Config`, which the
+// first part, motor-typedef-first.cnx, does not see. Inside this part the bare
+// `Config` is the scope's own struct.
+scope MotorLater {
+    public struct Config {
+        u8 x;
+    }
+
+    public u8 useMine(Config c) {
+        return c.x;
+    }
+}

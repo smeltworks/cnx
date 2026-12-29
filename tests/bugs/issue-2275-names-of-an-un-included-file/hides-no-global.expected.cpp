@@ -8,26 +8,28 @@
 // test-execution
 // test-adr: 057
 // #2275: ADR-057 looks a bare name up in the enclosing scope first, and the
-// scope's members are those the file sees. provider.cnx's part of `DevCalls`
-// declares `helperOwn`, `lift`, `LIMIT` and `CTRL`, and own-names.cnx does not
-// include it, so there each is the file's own global. The run bound them to the
-// scope's: E0437 for the register, E0900 for `lift`, whose argument the
-// scope's writes, and C naming `Dev__helper` with no declaration for the rest.
-#include "provider.hpp"
+// scope's members are those the part sees: its own, those of the files it
+// includes and those of the parts before it. own-names.cnx holds the first part
+// of `DevOwn` and includes nothing. A later part declares `helperOwn`,
+// `liftOwn`, `LIMITOwn` and `CTRLOwn` in the scope, so in own-names.cnx each is
+// the file's own global. The run bound them to the scope's: E0437 for the
+// register, E0900 for `liftOwn`, whose argument the scope's writes, and C naming
+// `DevOwn__helperOwn` with no declaration for the rest.
 #include "own-names.hpp"
+#include "own-names-provider.hpp"
 
 #include <stdint.h>
 
 uint32_t runHidesNo(void) {
-    const uint8_t own = DevCalls__ownSum();
+    const uint8_t own = DevOwn__ownSum();
     if (own != 100) {
         return 1U;
     }
-    const uint8_t scoped = DevCalls__helperOwn();
+    const uint8_t scoped = DevOwn__helperOwn();
     if (scoped != 3) {
         return 2U;
     }
-    const uint8_t lifted = DevCalls__ownLift(10U);
+    const uint8_t lifted = DevOwn__ownLift(10U);
     if (lifted != 15) {
         return 3U;
     }

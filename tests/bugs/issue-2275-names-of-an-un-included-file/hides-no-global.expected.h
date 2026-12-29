@@ -7,8 +7,8 @@
  */
 
 #include <stdint.h>
-#include "provider.h"
 #include "own-names.h"
+#include "own-names-provider.h"
 
 #ifdef __cplusplus
 extern "C" {

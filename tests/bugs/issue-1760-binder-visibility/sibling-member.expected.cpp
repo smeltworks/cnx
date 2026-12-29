@@ -6,24 +6,39 @@
 #include "sibling-member.test.hpp"
 
 // test-execution
-// #1760 second review: the binder found a scope member by its C name in the
-// whole run, so a member declared in a file this one never includes beat the
-// global it does see. `u8[N]` was sized 2 by the sibling's `SMemb.N`, and
-// `loc[7]` was a false E0854. A member binds only where its file is visible.
+// A bare name in one part of a scope binds a member that a part BEFORE it
+// declares, with no include between the two files, and never a member that a
+// part after it declares. Both are what the same blocks mean in one file
+// (ADR-057, #2275).
+//
+// `SMemb`: scope-member.cnx declares `NN`, and later-part.cnx is reached after
+// it, so its `u8[NN]` has the member's 2 elements. `SEarly`: earlier-part.cnx is
+// reached before later-member.cnx declares `NN`, so its `u8[NN]` has the
+// global's 8 (#1760 second review: sized 2 there, `loc[7]` was a false E0854).
+// sees-member.cnx is the control that includes the declaring file.
 #include "scope-member.hpp"
-#include "sees-global.hpp"
+#include "later-part.hpp"
 #include "sees-member.hpp"
+#include "earlier-part.hpp"
+#include "later-member.hpp"
 
 #include <stdint.h>
 
 uint32_t runSiblingMember(void) {
-    const uint32_t fromGlobal = SMemb__sized();
-    if (fromGlobal != 7) {
+    const uint32_t fromEarlierPart = SMemb__sized();
+    if (fromEarlierPart != 2) {
         return 1U;
     }
     const uint32_t fromMember = SMemb__count();
     if (fromMember != 2) {
         return 2U;
+    }
+    const uint32_t fromGlobal = SEarly__sized();
+    if (fromGlobal != 7) {
+        return 3U;
+    }
+    if (SEarly__NN != 2) {
+        return 4U;
     }
     return 0U;
 }

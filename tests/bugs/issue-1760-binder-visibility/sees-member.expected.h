@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include "scope-member.h"
 #include "global-n.h"
+#include "later-part.h"
 
 #ifdef __cplusplus
 extern "C" {

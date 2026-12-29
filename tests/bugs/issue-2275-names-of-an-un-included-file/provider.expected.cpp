@@ -20,25 +20,12 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-// What the files that include this one may name, and no other file may.
+// What the files that include this one may name. The members of `DevCalls` are
+// also seen by each part of the scope that is reached after this one (#2275);
+// the register, the function and `GaugeProvider` are seen through an include
+// alone.
 uint8_t sharedReadingProvider(void) {
     return 4U;
-}
-
-/* Scope: DevCalls */
-uint8_t DevCalls__level = 1U;
-const uint8_t DevCalls__LIMITOwn = 2U;
-
-
-
-uint8_t DevCalls__helperOwn(void) {
-    DevCalls__level = 3U;
-    return DevCalls__level;
-}
-
-uint8_t DevCalls__liftOwn(uint8_t& value) {
-    value = cnx_clamp_add_u8(value, 1U);
-    return value;
 }
 
 /* Scope: GaugeProvider */

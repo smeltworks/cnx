@@ -1,6 +1,7 @@
-// Helper for typer-sees-own-closure-error. Reopens scope Motor and declares
-// locals of a bare `ModeModes`: the global enum from modes.cnx is the only `ModeModes`
-// this file can see.
+// Helper for typer-sees-own-closure-error. The first part of `MotorBad`: it
+// declares locals of a bare `ModeModes`, and the global enum from modes.cnx is
+// the only `ModeModes` it sees. `MotorBad.ModeModes` is in motor-mode-decl.cnx,
+// a part reached after this one.
 #include "modes.cnx"
 
 scope MotorBad {

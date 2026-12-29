@@ -5,12 +5,22 @@
 
 #include "motor-config.h"
 
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
+#include "motor-later-part.h"
+
 #include <stdint.h>
 
-// Helper for #1724 (the issue's a.cnx). Declares `Config` inside scope Motor.
-// It is a SIBLING of motor-uses-ext.cnx: neither file includes the other.
+// The first part of `MotorConfig`, and so its home. Declares `Config` inside the
+// scope. motor-later-part.cnx reopens the scope and never includes this file.
 /* Scope: MotorConfig */
 
 uint8_t MotorConfig__useMine(const MotorConfig__Config* c) {
     return c->x;
 }
+
+/* Scope: MotorConfig */
+
+uint8_t MotorConfig__useScoped(const MotorConfig__Config* c) {
+    return c->x;
+}
+

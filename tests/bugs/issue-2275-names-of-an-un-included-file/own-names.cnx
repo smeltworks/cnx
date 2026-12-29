@@ -1,5 +1,6 @@
-// Includes nothing. provider.cnx's part of `DevCalls` declares these names too,
-// but this file does not see it, so each is the file's own global.
+// Includes nothing, and holds the first part of `DevOwn`. own-names-provider.cnx's
+// part of the scope declares these names too, and is reached after this one. A
+// part does not see a part after it, so each is the file's own global.
 register BankOwn {
     0x00 rw u32 WORD,
 }
@@ -11,12 +12,12 @@ u8 helperOwn() {
     return 30;
 }
 
-// Reads its argument, where `DevCalls.liftOwn` writes it
+// Reads its argument, where `DevOwn.liftOwn` writes it
 u8 liftOwn(u8 value) {
     return value + 5;
 }
 
-scope DevCalls {
+scope DevOwn {
     public u8 ownSum() {
         u8 called <- helperOwn();
         return called + LIMITOwn;

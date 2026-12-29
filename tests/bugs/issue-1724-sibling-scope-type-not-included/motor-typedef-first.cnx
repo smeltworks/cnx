@@ -1,0 +1,11 @@
+// The first part of `MotorLater`, and so its home. It names `Config` bare and
+// includes the C header that declares a `Config` typedef. `MotorLater.Config` is
+// in a part reached after this one, and a part does not see a part after it:
+// the bare `Config` is the C typedef, and `c.a` is a field only it has.
+#include "ext_config.h"
+
+scope MotorLater {
+    public i32 useTheirs(Config c) {
+        return c.a;
+    }
+}
