@@ -12,6 +12,10 @@
 extern "C" {
 #endif
 
+/* External variables */
+extern const uint32_t OPERATOR_RESULT_STEP;
+extern const uint32_t OPERATOR_RESULT_PART;
+
 /* Function prototypes */
 uint32_t TypedMath__folded(void);
 uint32_t typedOperations(const uint8_t top, const uint8_t low, const uint32_t word);

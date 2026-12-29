@@ -78,8 +78,14 @@ uint32_t typedOperations(const uint8_t top, const uint8_t low, const uint32_t wo
     return 0U;
 }
 
+extern const uint32_t OPERATOR_RESULT_STEP = 6U;
+
+extern const uint32_t OPERATOR_RESULT_PART = 2U;
+
 // CONTROLS: an overflow helper's call returns its type, and an operation at
-// `int`'s width or more keeps its type in C; neither is cast
+// `int`'s width or more keeps its type in C; neither is cast. An operation of
+// constants that is written out is one of them: its value is known, and it is
+// still C's `/` of two `uint32_t` objects
 uint32_t typedControls(const uint8_t low, const int16_t trim, const uint32_t count) {
     int32_t got = byteOrInt(cnx_clamp_add_u8(low, 1U));
     if (got != 1004) {
@@ -92,6 +98,10 @@ uint32_t typedControls(const uint8_t low, const int16_t trim, const uint32_t cou
     got = longOrWide(count + 1U);
     if (got != 9008) {
         return 11U;
+    }
+    got = longOrWide(OPERATOR_RESULT_STEP / OPERATOR_RESULT_PART);
+    if (got != 9003) {
+        return 12U;
     }
     return 0U;
 }

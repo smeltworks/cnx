@@ -114,15 +114,17 @@ class PassedTypeCast {
       : "unknown";
   }
 
-  /** An operation's: a number's, its helper's or cast's, or its operands' */
+  /**
+   * An operation's: a number's, its helper's or cast's, or its operands'. One
+   * 2.3 writes as its value has only numbers for operands, so its operands'
+   * is a number's
+   */
   private static ofOperation(
     written: TExpressionOf<"unary"> | TExpressionOf<"binary">,
     passedType: string,
     forms: IWrittenArgumentForms,
   ): TWrittenType {
-    if (PassedTypeCast.isNumber(written) || forms.isFolded(written)) {
-      return "number";
-    }
+    if (PassedTypeCast.isNumber(written)) return "number";
     if (forms.isWrittenAtItsType(written)) {
       return PassedTypeCast.ofTyped(written, passedType, forms);
     }

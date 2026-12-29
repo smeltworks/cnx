@@ -2556,7 +2556,7 @@ class FilePlanner {
   private writtenArgumentForms(
     clamps: Pick<
       ReturnType<FilePlanner["planClamps"]>,
-      "chains" | "folded" | "negations" | "boundedNegations"
+      "chains" | "negations" | "boundedNegations"
     >,
     complementCasts: ReadonlyMap<TExpressionOf<"unary">, string>,
   ): IWrittenArgumentForms {
@@ -2574,8 +2574,6 @@ class FilePlanner {
           )
         );
       },
-      // The chains 2.3 writes as their value (`IFilePlan.foldedChains`)
-      isFolded: (expression) => clamps.folded.has(expression),
       isWrittenAtItsType: (expression) => {
         if (expression.kind === "unary") {
           return (

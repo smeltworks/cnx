@@ -74,10 +74,9 @@ const not = (operand: TExpression): TExpression => ({
   operand,
 });
 
-/** Nothing is a const's value, a folded number, written at its type or typed */
+/** Nothing is a const's value, written at its type or typed */
 const PLAIN: IWrittenArgumentForms = {
   isInlinedConst: () => false,
-  isFolded: () => false,
   isWrittenAtItsType: () => false,
   fixedType: () => null,
 };
@@ -276,13 +275,21 @@ describe("PassedTypeCast.of (#2768)", () => {
     expect(PassedTypeCast.of(argument, "u8", PLAIN)).toBeNull();
   });
 
-  it("casts a folded operation at every width, since it is written as a number", () => {
-    const forms = { ...objectsOf("u32"), isFolded: () => true };
-    const folded = sum(name("a"), literal("1"));
-    expect(PassedTypeCast.of(folded, "u8", forms)).toBe("uint8_t");
-    expect(PassedTypeCast.of(folded, "u32", forms)).toBe("uint32_t");
-    // CONTROL: the same sum left as C's `+` has its object's type
-    expect(PassedTypeCast.of(folded, "u32", objectsOf("u32"))).toBeNull();
+  it("casts an operation of numbers at every width, written as its value or not", () => {
+    // `ADDRESS + 1` of a const written as its value is `7`, or `6U + 1U`
+    const ofNumbers = sum(name("ADDRESS"), literal("1"));
+    for (const [type, cast] of [
+      ["u8", "uint8_t"],
+      ["u32", "uint32_t"],
+      ["u64", "uint64_t"],
+    ]) {
+      expect(PassedTypeCast.of(ofNumbers, type, objectsOf(type))).toBe(cast);
+    }
+    // CONTROL: a constant sum of an object is written out, and has the
+    // object's type whatever its value is known to be
+    expect(
+      PassedTypeCast.of(sum(name("a"), name("b")), "u32", objectsOf("u32")),
+    ).toBeNull();
   });
 
   it("does not cast an operation 2.3 already writes at the passed type", () => {
@@ -301,17 +308,5 @@ describe("PassedTypeCast.of (#2768)", () => {
     // at another type than it is passed at
     expect(PassedTypeCast.of(clamped, "u8", objectsOf("u8"))).toBe("uint8_t");
     expect(PassedTypeCast.of(clamped, "u16", helped("u8"))).toBe("uint16_t");
-  });
-
-  it("asks whether an operation is folded first", () => {
-    const forms = {
-      ...PLAIN,
-      isFolded: () => true,
-      isWrittenAtItsType: () => true,
-      fixedType: () => "u8",
-    };
-    expect(PassedTypeCast.of(sum(name("A"), name("B")), "u8", forms)).toBe(
-      "uint8_t",
-    );
   });
 });

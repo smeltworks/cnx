@@ -7,8 +7,6 @@ import type TExpression from "../../../types/syntax/TExpression";
 interface IWrittenArgumentForms {
   /** A name written as its value: a private scope const (ADR-016) */
   readonly isInlinedConst: (expression: TExpression) => boolean;
-  /** An operation whose value 2.1 folded, written as a number */
-  readonly isFolded: (expression: TExpression) => boolean;
   /**
    * An operation 2.3 already writes at its type: one whose outermost operator
    * calls an overflow helper (ADR-044), which returns the operation's type,
