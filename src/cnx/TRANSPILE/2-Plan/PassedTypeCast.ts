@@ -178,7 +178,14 @@ class PassedTypeCast {
    * an operand has it and none outranks it. A type a header spelled may, and
    * a 64-bit number does: `1ULL` is an `unsigned long long`, which outranks
    * a `uint64_t` that is an `unsigned long`. With no operand of the passed
-   * type, a number's type is the result's, and an `int` otherwise
+   * type, a number's type is the result's, and an `int` otherwise.
+   *
+   * #1754: the cast that follows goes around the operation, which C has
+   * already computed at its operands' type. Where the target's `int` has 16
+   * bits and the passed type 32, `(uint32_t)(small + 5U)` is the 16-bit sum,
+   * as `uint32_t stored = small + 5U` is in every other position. ADR-024's
+   * _Generated C_ converts each operand where it is read instead; that is
+   * #1754's, for every position alike, and this cast is spare once it lands
    */
   private static fromOperands(
     operands: readonly TExpression[],

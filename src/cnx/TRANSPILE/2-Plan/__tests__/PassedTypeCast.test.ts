@@ -143,7 +143,11 @@ describe("PassedTypeCast.of (#2768)", () => {
       "u64",
       null,
     ],
-    // No operand is an object of the type
+    // No operand is an object of the type. The cast goes around an operation
+    // C computed at its operands' type, 16 bits where `int` has them: a
+    // composite cast that ADR-024's _Generated C_ rules out. Converting each
+    // operand where it is read is #1754's, for every position alike, and
+    // these two cases change with it
     [
       "a u32 sum of a u8 and a number",
       sum(name("small"), literal("5u32")),
