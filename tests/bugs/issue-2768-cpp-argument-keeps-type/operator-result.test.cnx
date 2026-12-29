@@ -1,6 +1,7 @@
 // test-cpp-only
 // test-execution
 // test-no-warnings
+// test-adr: 024
 // #2768: C computes an operation on operands narrower than an `int` at `int`,
 // so `byteOrInt(a + 1U)` handed C++ an `unsigned int` where the argument is
 // evaluated at `u8` (ADR-024): an ambiguous call. The result is cast back to

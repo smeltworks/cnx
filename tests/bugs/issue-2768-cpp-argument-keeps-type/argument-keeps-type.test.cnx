@@ -1,6 +1,7 @@
 // test-cpp-only
 // test-execution
 // test-no-warnings
+// test-adr: 024
 // #2768: an argument of a call that reaches a C++ overload set is evaluated on
 // its own (ADR-024), and C++ picks the overload from the type of what is
 // written. A private scope const is written as its value (ADR-016) and a
@@ -116,6 +117,16 @@ u32 typedLiterals() {
     return 0;
 }
 
+// A `for` header's declaration holds an argument too: the `uint8_t` overload
+// answers 1005, so the loop turns once, and the `int` one 2005, so never
+u32 typedInHeader() {
+    mut u32 turns <- 0;
+    for (mut i32 at <- byteOrInt(5u8); at < 1006; at +<- 1) {
+        turns +<- 1;
+    }
+    return turns;
+}
+
 u32 runArgumentKeepsType() {
     u32 constants <- TypedSensor.constants();
     if (constants != 0) {
@@ -124,6 +135,10 @@ u32 runArgumentKeepsType() {
     u32 literals <- typedLiterals();
     if (literals != 0) {
         return literals;
+    }
+    u32 turns <- typedInHeader();
+    if (turns != 1) {
+        return 24;
     }
 
     // CONTROLS: a literal that names no type is the `int` it is (#1609), and

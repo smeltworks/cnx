@@ -8,6 +8,7 @@
 // test-cpp-only
 // test-execution
 // test-no-warnings
+// test-adr: 024
 // #2768: an argument of a call that reaches a C++ overload set is evaluated on
 // its own (ADR-024), and C++ picks the overload from the type of what is
 // written. A private scope const is written as its value (ADR-016) and a
@@ -18,6 +19,26 @@
 #include "../../../../../../tests/bugs/issue-2768-cpp-argument-keeps-type/typed-bus.hpp"
 
 #include <stdint.h>
+
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
+    int64_t result = (int64_t)a + b;
+    if (result > INT32_MAX) return INT32_MAX;
+    if (result < INT32_MIN) return INT32_MIN;
+    return (int32_t)result;
+}
+
+static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
+    return (uint32_t)(a + (uint32_t)b);
+}
 
 extern const uint8_t typedSensorFileAddress = 0x16U;
 
@@ -114,6 +135,16 @@ uint32_t typedLiterals(void) {
     return 0U;
 }
 
+// A `for` header's declaration holds an argument too: the `uint8_t` overload
+// answers 1005, so the loop turns once, and the `int` one 2005, so never
+uint32_t typedInHeader(void) {
+    uint32_t turns = 0U;
+    for (int32_t at = byteOrInt(static_cast<uint8_t>(5U)); at < 1006; at = cnx_clamp_add_i32(at, 1)) {
+        turns = cnx_clamp_add_u32(turns, 1U);
+    }
+    return turns;
+}
+
 uint32_t runArgumentKeepsType(void) {
     const uint32_t constants = TypedSensor__constants();
     if (constants != 0) {
@@ -122,6 +153,10 @@ uint32_t runArgumentKeepsType(void) {
     const uint32_t literals = typedLiterals();
     if (literals != 0) {
         return literals;
+    }
+    const uint32_t turns = typedInHeader();
+    if (turns != 1) {
+        return 24U;
     }
     int32_t got = byteOrInt(5);
     if (got != 2005) {

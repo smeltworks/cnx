@@ -9,6 +9,7 @@
 
 // test-execution
 // test-no-warnings
+// test-adr: 024
 // #2768: a variadic argument has no parameter to take a type from, so it is
 // evaluated on its own (ADR-024) and C is handed that value. `top + 1` at
 // `wrap u8` is 0 for 255; uncast, C passed the `unsigned int` sum, 256.

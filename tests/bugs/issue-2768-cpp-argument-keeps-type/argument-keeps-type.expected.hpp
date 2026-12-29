@@ -18,6 +18,7 @@ extern const uint8_t typedSensorFileAddress;
 /* Function prototypes */
 uint32_t TypedSensor__constants(void);
 uint32_t typedLiterals(void);
+uint32_t typedInHeader(void);
 uint32_t runArgumentKeepsType(void);
 
 #ifdef __cplusplus

@@ -119,6 +119,7 @@ import ExclusiveAccess from "./ExclusiveAccess";
 import type TAtomicForm from "../types/TAtomicForm";
 import type IPlannedAtomic from "../types/IPlannedAtomic";
 import type ITargetDescription from "../../types/ITargetDescription";
+import type ISourceSite from "../../types/ISourceSite";
 import includeGenerators from "./IncludeGenerator";
 import DeclaredTypeInfo from "../../PARSE/3-Declare/DeclaredTypeInfo";
 import type IChainBase from "../../types/IChainBase";
@@ -218,6 +219,9 @@ interface FunctionSignature {
 
 /** ADR-034's matrix rule for a value written whole to a bitmap parameter */
 const ARGUMENT_WRITTEN_WHOLE = "argument-written-whole";
+
+/** ADR-024's matrix rule for an argument handed the type it is evaluated at */
+const PASSED_TYPE = "passed-type";
 
 const NO_EXPECTED_TYPE: IPlannedExpectedType = {
   type: null,
@@ -2353,6 +2357,14 @@ class FilePlanner {
     return CallParameter.stepAt(site.call, site.op, this.state.typingContext());
   }
 
+  /** Where the function the call at `site` names is declared */
+  private calleeDeclarationAt(
+    site: Extract<TValueSite, { kind: "argument" }>,
+  ): ISourceSite | undefined {
+    const name = this.callStepAt(site)?.callee;
+    return name == null ? undefined : this.state.declarationOf(name);
+  }
+
   /** #2117: the argument at `site` is one a scanf-family call's literal format fills */
   private filledByFormat(
     site: Extract<TValueSite, { kind: "argument" }>,
@@ -2521,7 +2533,16 @@ class FilePlanner {
       });
       const cType = form === null ? enumCast : ArgumentForm.cTypeOf(form);
       if (cType !== null) cTypes.add(cType);
-      if (passedTypeCast !== null) cTypes.add(passedTypeCast);
+      if (passedTypeCast !== null) {
+        cTypes.add(passedTypeCast);
+        // ADR-024: handed its own type, wherever the function is declared
+        AdrProvenance.record(
+          "024",
+          expression.span,
+          PASSED_TYPE,
+          this.calleeDeclarationAt(site),
+        );
+      }
     }
     return planned;
   }

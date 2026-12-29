@@ -970,7 +970,6 @@ Linked fixtures with no derivable context:
 - `adr-024/struct-array-copy-error.test.cnx`
 - `adr-024/struct-conversion-class.test.cnx`
 - `adr-024/untyped-argument-error.test.cnx`
-- `adr-024/untyped-argument-execution.test.cnx`
 - `adr-024/untyped-argument-macro-error.test.cnx`
 - `adr-024/untyped-argument-template-execution.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-bit-width.test.cnx`
@@ -1218,6 +1217,16 @@ Linked fixtures with no derivable context:
 | scope member       | ok        | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-024 passed-type
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | ok     | ok         | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | ok     | ok         | warn        | warn       |
+| for header         | -         | ok     | ok         | warn        | warn       |
 
 ## ADR-025
 
