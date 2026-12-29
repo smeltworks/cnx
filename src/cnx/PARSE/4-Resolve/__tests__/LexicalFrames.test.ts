@@ -37,7 +37,10 @@ function constantAt(
 }
 
 /** Build a program from path -> source, in dependency order */
-function build(files: Record<string, string>) {
+function build(
+  files: Record<string, string>,
+  reachOrder: readonly string[] = [],
+) {
   const registry = new SymbolRegistry();
   const declared = Object.entries(files).map(([path, source]) =>
     CnxResolver.resolve(
@@ -61,7 +64,7 @@ function build(files: Record<string, string>) {
   return Program.build(declared, {
     cppMode: false,
     registry,
-    visibility: { cnxIncludesByFile, reachOrder: [] },
+    visibility: { cnxIncludesByFile, reachOrder },
   });
 }
 
@@ -551,8 +554,10 @@ describe("binding against the include closure", () => {
     ].join("\n"),
   };
 
-  it("binds the visible global where the member's file is not included", () => {
-    const program = build(files);
+  // #2275: b.cnx is reached before a.cnx, so it is the scope's home and
+  // a.cnx's member is in a later part, below it
+  it("binds the visible global where the member is in a later part of the scope", () => {
+    const program = build(files, ["c.cnx", "b.cnx", "a.cnx", "d.cnx"]);
     const use = at(files["b.cnx"], "N;");
     expect(program.bindValue("b.cnx", null, "N", use)).toMatchObject({
       kind: "variable",
@@ -562,6 +567,22 @@ describe("binding against the include closure", () => {
     // A declaration folds against what its own file sees, too
     expect(program.symbolByCName("S__buf")).toMatchObject({
       arrayDimensions: [8],
+    });
+  });
+
+  // #2275: the files of the test above, with a.cnx reached first: its member
+  // is in the scope's home, above b.cnx's part, and b.cnx includes nothing
+  // of it
+  it("binds the member an earlier part of the scope declares, with no include", () => {
+    const program = build(files, ["a.cnx", "c.cnx", "b.cnx", "d.cnx"]);
+    const use = at(files["b.cnx"], "N;");
+    expect(program.bindValue("b.cnx", null, "N", use)).toMatchObject({
+      kind: "variable",
+      symbol: { fullyQualifiedCName: "S__N" },
+    });
+    expect(constantAt(program, "b.cnx", "N", use)?.value).toBe(2);
+    expect(program.symbolByCName("S__buf")).toMatchObject({
+      arrayDimensions: [2],
     });
   });
 

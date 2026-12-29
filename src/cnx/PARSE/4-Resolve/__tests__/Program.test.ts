@@ -81,10 +81,13 @@ describe("Program", () => {
    * graph, so a test about one file reading another's must say that it
    * includes it, as the program it models would.
    */
-  const including = (graph: Record<string, string[]>) => ({
+  const including = (
+    graph: Record<string, string[]>,
+    reachOrder: readonly string[] = [],
+  ) => ({
     cppMode: false,
     visibility: {
-      reachOrder: [],
+      reachOrder,
       cnxIncludesByFile: new Map(
         Object.entries(graph).map(([file, includes]) => [
           file,
@@ -604,12 +607,13 @@ describe("Program", () => {
       }
     });
 
-    it("does not settle a bare name to a scope type from a file it does not include (#1724)", () => {
-      // The same two files as the positive case, both in the program, and the
-      // ONLY difference is the missing include. `Lib.Point` exists in the run
-      // but not where `use.cnx` can see it, so the bare `Point` binds the
-      // global type -- a C typedef, in #1724 -- and not `Lib__Point`, which
-      // `use.cnx`'s generated C has no declaration of.
+    it("does not settle a bare name to a scope type a later part declares (#1724, #2275)", () => {
+      // The same two files as the positive case, both in the program, with no
+      // include between them, and `use.cnx` the first the run reaches: it is
+      // the scope's home, and `lib.cnx`'s part is written below it. `Lib.Point`
+      // exists in the run but not where `use.cnx` can see it, so the bare
+      // `Point` binds the global type -- a C typedef, in #1724 -- and not
+      // `Lib__Point`, which is declared below `use.cnx`'s part.
       const lib = declare(
         `scope Lib { public struct Point { u32 x; u32 y; } }`,
         "lib.cnx",
@@ -619,7 +623,10 @@ describe("Program", () => {
         "use.cnx",
       );
 
-      const program = Program.build([lib, use], { cppMode: false });
+      const program = Program.build(
+        [lib, use],
+        including({}, ["use.cnx", "lib.cnx"]),
+      );
 
       expect(program.isScopeTypeVisibleFrom("use.cnx", "Lib__Point")).toBe(
         false,
@@ -638,6 +645,38 @@ describe("Program", () => {
       expect(SymbolGuards.isFunction(origin)).toBe(true);
       if (SymbolGuards.isFunction(origin)) {
         expect(TypeResolver.getTypeName(origin.returnType)).toBe("Point");
+      }
+    });
+
+    it("settles a bare name to a scope type an earlier part declares, with no include (#2275)", () => {
+      // The files of the test above, and the ONLY difference is the order the
+      // run reaches them in: `lib.cnx`'s part is the home, so its types are
+      // above `use.cnx`'s part in the one C file that holds the scope.
+      const lib = declare(
+        `scope Lib { public struct Point { u32 x; u32 y; } }`,
+        "lib.cnx",
+      );
+      const use = declare(
+        `scope Lib { public Point origin() { return this.stored; } }`,
+        "use.cnx",
+      );
+
+      const program = Program.build(
+        [lib, use],
+        including({}, ["lib.cnx", "use.cnx"]),
+      );
+
+      expect(program.isScopeTypeVisibleFrom("use.cnx", "Lib__Point")).toBe(
+        true,
+      );
+      expect(
+        program.scopeTypeOf("use.cnx", "Lib", "Point")?.fullyQualifiedCName,
+      ).toBe("Lib__Point");
+
+      const origin = find(program.symbolsInFile("use.cnx"), "origin");
+      expect(SymbolGuards.isFunction(origin)).toBe(true);
+      if (SymbolGuards.isFunction(origin)) {
+        expect(TypeResolver.getTypeName(origin.returnType)).toBe("Lib__Point");
       }
     });
 
@@ -1472,7 +1511,7 @@ scope Gauge {
     });
   });
 
-  // #2275: an unseen part of a scope hides no global from the file's own part
+  // #2275: a later part of a scope hides no global from the scope's home
   it("resolves a call among the functions the calling file sees", () => {
     const program = Program.build(
       [
@@ -1481,7 +1520,11 @@ scope Gauge {
         declare("u8 other() { return 3; }", "includer.cnx"),
       ],
       {
-        ...including({ "includer.cnx": ["part.cnx"] }),
+        ...including({ "includer.cnx": ["part.cnx"] }, [
+          "user.cnx",
+          "part.cnx",
+          "includer.cnx",
+        ]),
         symbolTable: new SymbolTable(),
         registry,
       },
@@ -1494,6 +1537,27 @@ scope Gauge {
       program.resolveFunction("includer.cnx", "get", "Dev")?.scopePath,
     ).toBe("Dev");
     expect(program.resolveFunction("includer.cnx", "get", "")).toBeNull();
+  });
+
+  // #2275: the parts of a scope see the parts before them with no include
+  it("resolves a call to a function an earlier part of the scope declares", () => {
+    const program = Program.build(
+      [
+        declare("scope Dev { public u8 get() { return 1; } }", "part.cnx"),
+        declare("u8 get() { return 2; }\nscope Dev { }", "user.cnx"),
+      ],
+      {
+        ...including({}, ["part.cnx", "user.cnx"]),
+        symbolTable: new SymbolTable(),
+        registry,
+      },
+    );
+
+    expect(program.resolveFunction("user.cnx", "get", "Dev")?.scopePath).toBe(
+      "Dev",
+    );
+    // The home does not see itself through a later part
+    expect(program.resolveFunction("part.cnx", "get", "")).toBeNull();
   });
 
   describe("ADR-006 and ADR-029 facts (#1825)", () => {
@@ -1693,6 +1757,7 @@ scope Gauge {
         "nominalCallbackTypes",
         "opaqueTypes",
         "overflowBoundsAt",
+        "partsOfScope",
         "passByValueParams",
         "qualifiedTypeName",
         "resolveFunction",
