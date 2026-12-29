@@ -278,7 +278,7 @@ class CallParameter {
     const declared = symbolTable.getOverloadsReadByCName(funcName);
     const ofCnx = declared.flatMap((sym) =>
       sym.kind === "function" && sym.sourceLanguage === ESourceLanguage.Cnx
-        ? [sym.parameters ?? []]
+        ? [sym.parameters]
         : [],
     );
     const ofHeaders = CallReach.headerOverloads(

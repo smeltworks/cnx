@@ -52,7 +52,7 @@ class PassedTypeCast {
     forms: IWrittenArgumentForms,
   ): string | null {
     const written = ExpressionShape.unparenthesized(argument);
-    const cType = TYPE_MAP[passedType] ?? passedType;
+    const cType = TYPE_MAP[passedType];
     switch (written.kind) {
       case "literal":
         return cType;

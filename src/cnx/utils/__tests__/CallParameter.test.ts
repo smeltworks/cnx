@@ -289,6 +289,29 @@ describe("CallParameter of a C++ function declared twice", () => {
     );
   });
 
+  it("reads a member function that records no parameters as taking none", () => {
+    const reads = (isConstMember: boolean): ICppFunctionSymbol => ({
+      name: "Bus::read",
+      unqualifiedName: "read",
+      kind: "function",
+      sourceLanguage: ESourceLanguage.Cpp,
+      sourceFile: "bus.hpp",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      type: "int",
+      isConstMember,
+    });
+    const once = tableOf(reads(false), reads(false));
+    expect(CallParameter.reachesOverloadSet("Bus::read", once, 0, true)).toBe(
+      false,
+    );
+    // CONTROL: `read() const` and `read()` are two functions
+    const both = tableOf(reads(true), reads(false));
+    expect(CallParameter.reachesOverloadSet("Bus::read", both, 0, true)).toBe(
+      true,
+    );
+  });
+
   it("CONTROL: two parameter lists are an overload set, with no one parameter", () => {
     const table = tableOf(
       declared("uint8_t", true),
