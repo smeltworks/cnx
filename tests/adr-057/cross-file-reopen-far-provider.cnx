@@ -1,0 +1,22 @@
+// Provider for cross-file-reopen-transitive. Not a test itself.
+//
+// The home of `SensorReopenedFar`, reached through cross-file-reopen-far-middle.cnx.
+// The fixture's part is written into this file's C, so this file has one chain
+// of includers: see cross-file-reopen-provider.cnx.
+
+scope SensorReopenedFar {
+    mut u32 reading <- 0;
+    u32 offset <- 3;
+
+    u32 raw() {
+        return 7;
+    }
+
+    public void refresh() {
+        reading <- raw() + offset;
+    }
+
+    public u32 value() {
+        return reading;
+    }
+}

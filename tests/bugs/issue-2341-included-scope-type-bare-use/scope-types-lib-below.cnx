@@ -1,0 +1,5 @@
+scope STypes {
+    public struct TGlobalAbove {
+        u32 x;
+    }
+}

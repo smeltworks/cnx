@@ -5,6 +5,8 @@
 
 #include "scope-lib.hpp"
 
+#include "included-member-from-reopened-scope.test.hpp"
+
 #include <stdint.h>
 
 // Helper for the #1866 cross-file fixtures: `go` exists only as `LibScope.go`.
@@ -13,3 +15,10 @@
 void LibScope__go(void) {
     const uint32_t x = 1U;
 }
+
+/* Scope: LibScope */
+
+void LibScope__run(void) {
+    LibScope__go();
+}
+

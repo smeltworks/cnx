@@ -5,6 +5,61 @@
 
 #include "span-lib.h"
 
+#include "cross-file-span.test.h"
+
+#include <stdint.h>
+#include <stdbool.h>
+
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
+    return (uint32_t)(a + (uint32_t)b);
+}
+
 // Helper for cross-file-span.test.cnx (#1333). Declares the first half of
 // scope Lib; the fixture reopens it and uses both types bare.
 /* Scope: LibSpan */
+
+/* Scope: LibSpan */
+
+uint32_t LibSpan__useBoth(void) {
+    const LibSpan__Mode m = LibSpan__Mode__BETA;
+    const LibSpan__Point p = { .x = 3U, .y = 4U };
+    return cnx_clamp_add_u32(cnx_clamp_add_u32(p.x, p.y), (uint32_t)m);
+}
+
+uint32_t LibSpan__sumThrough(const LibSpan__Point* p) {
+    return cnx_clamp_add_u32(p->x, p->y);
+}
+
+LibSpan__Point LibSpan__makeOrigin(void) {
+    const LibSpan__Point o = { .x = 10U, .y = 20U };
+    return o;
+}
+
+uint8_t LibSpan__useFlags(void) {
+    LibSpan__Flags f = 0;
+    f = (uint8_t)((f & ~(1U << 0)) | (1U << 0));
+    return (uint8_t)((f >> 1) & 0x7U);
+}
+
+uint32_t LibSpan__runAll(void) {
+    uint32_t total = LibSpan__useBoth();
+    const LibSpan__Point p = { .x = 1U, .y = 2U };
+    total = cnx_clamp_add_u32(total, LibSpan__sumThrough(&p));
+    const LibSpan__Point origin = LibSpan__makeOrigin();
+    total = cnx_clamp_add_u32(total, origin.x);
+    const LibSpan__Line l = { .start = { .x = 100U, .y = 0U }, .end = { .x = 0U, .y = 0U } };
+    total = cnx_clamp_add_u32(total, l.start.x);
+    const uint8_t flags = LibSpan__useFlags();
+    total = cnx_clamp_add_u32(total, flags);
+    return total;
+}
+

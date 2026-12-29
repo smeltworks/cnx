@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "scope-types-lib.h"
+#include "scope-types-lib-below.h"
 
 #ifdef __cplusplus
 extern "C" {

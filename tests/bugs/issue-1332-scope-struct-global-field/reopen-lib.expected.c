@@ -5,6 +5,13 @@
 
 #include "reopen-lib.h"
 
+#include "reopen-cross-file.test.h"
+
+#include <stdint.h>
+
 // Helper for reopen-cross-file.test.cnx (#1332): the first block of scope S,
 // which the including file reopens.
 /* Scope: SReopen */
+
+/* Scope: SReopen */
+

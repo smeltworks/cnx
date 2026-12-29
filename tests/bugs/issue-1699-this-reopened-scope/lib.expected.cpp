@@ -5,7 +5,22 @@
 
 #include "lib.hpp"
 
+#include "member-not-global.test.hpp"
+
 #include <stdint.h>
+
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
+    return (uint32_t)(a + (uint32_t)b);
+}
 
 // #1699's helper: the scope, reopened by each fixture beside it, and a
 // file-scope `f32 xLi` that a `this.xLi` must not read
@@ -14,3 +29,11 @@ extern const float xLi = 1.5;
 /* Scope: LibLi */
 const uint32_t LibLi__xLi = 300U;
 const uint8_t LibLi__arr[4] = {};
+
+/* Scope: LibLi */
+
+uint32_t LibLi__bump(void) {
+    const uint32_t k = cnx_clamp_add_u32(LibLi__xLi, 1U);
+    return k;
+}
+

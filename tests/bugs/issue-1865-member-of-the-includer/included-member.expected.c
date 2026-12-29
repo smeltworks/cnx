@@ -13,18 +13,6 @@
 
 #include <stdint.h>
 
-/* Scope: MeterSilent */
-
-uint32_t MeterSilent__useBare(void) {
-    const uint32_t sum = MeterSilent__add(2U);
-    return sum;
-}
-
-uint32_t MeterSilent__useThis(void) {
-    const uint32_t sum = MeterSilent__add(3U);
-    return sum;
-}
-
 uint32_t runIncludedMember(void) {
     const uint32_t first = MeterSilent__useBare();
     if (first != 2) {

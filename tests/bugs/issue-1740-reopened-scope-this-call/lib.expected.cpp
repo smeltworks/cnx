@@ -5,6 +5,8 @@
 
 #include "lib.hpp"
 
+#include "this-call-across-files.test.hpp"
+
 #include <stdint.h>
 
 // Helper for the #1740 fixtures: the first half of `scope Lib1740Lib`.
@@ -13,3 +15,10 @@
 uint32_t Lib1740Lib__getU(void) {
     return 300U;
 }
+
+/* Scope: Lib1740Lib */
+
+uint32_t Lib1740Lib__run(void) {
+    return Lib1740Lib__getU();
+}
+

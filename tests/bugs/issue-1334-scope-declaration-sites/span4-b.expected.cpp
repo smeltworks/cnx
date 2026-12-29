@@ -7,5 +7,3 @@
 
 // Block 2 of scope Span.
 #include "span4-a.hpp"
-
-/* Scope: Span */

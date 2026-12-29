@@ -5,9 +5,26 @@
 
 #include "bitmaps.hpp"
 
+#include "mid.hpp"
+#include "periph.hpp"
+#include "../cross-file-bitmap-register.test.hpp"
+
 #include <stdint.h>
+#include <stdbool.h>
 
 // Bitmaps declared in their own file, for the register members of
 // cross-file-bitmap-register to be typed by (#1514). `EModeBitmaps` is the
 // negative control: an included NON-bitmap stays what it is.
 /* Scope: ChipCrossBitmap */
+
+/* Scope: ChipCrossBitmap */
+
+/* Register: ChipCrossBitmap__R @ 0x40003000U */
+#define ChipCrossBitmap__R__DR (*(volatile ChipCrossBitmap__Flags*)(0x40003000U))
+
+
+void ChipCrossBitmap__set(void) {
+    ChipCrossBitmap__R__DR = (uint8_t)((ChipCrossBitmap__R__DR & ~(1U << 0)) | (1U << 0));
+    ChipCrossBitmap__R__DR = (uint8_t)((ChipCrossBitmap__R__DR & ~(0x7FU << 1)) | (5U << 1));
+}
+

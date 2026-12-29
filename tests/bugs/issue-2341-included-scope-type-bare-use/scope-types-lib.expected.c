@@ -5,4 +5,16 @@
 
 #include "scope-types-lib.h"
 
+#include "global-above.test.h"
+
+#include <stdint.h>
+
 /* Scope: STypes */
+
+/* Scope: STypes */
+
+uint32_t STypes__go(void) {
+    const STypes__H h = { .t = { .x = 4U } };
+    return h.t.x;
+}
+

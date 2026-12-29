@@ -12,16 +12,9 @@
 // included `STypes.TGlobalAbove` (ADR-057), which is defined above everything in this file. A
 // global `TGlobalAbove` declared below the use is a different type, so it is not a
 // define-before-use error (was a false E0426).
-#include "scope-types-lib.hpp"
+#include "scope-types-lib-below.hpp"
 
 #include <stdint.h>
-
-/* Scope: STypes */
-
-uint32_t STypes__go(void) {
-    const STypes__H h = { .t = { .x = 4U } };
-    return h.t.x;
-}
 
 int main(void) {
     const uint32_t got = STypes__go();
