@@ -1,0 +1,46 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// #2768 review: a C++ function declared and then defined is one function,
+// whose parameter types its argument as a function declared once does. Its
+// two declarations were counted as an overload set, so the argument was
+// evaluated on its own (ADR-024) and cast: `raw + 1` reached the `uint16_t`
+// parameter as a `uint8_t`, 0 where the function declared once is passed 256.
+#include "redeclared.hpp"
+
+u32 redeclaredOnce(wrap u8 raw) {
+    i32 once <- declaredOnce(raw + 1);
+    mut i32 got <- redeclaredWord(raw + 1);
+    if (got != once) {
+        return 1;
+    }
+    // The default argument is the declaration's, and the const copies the
+    // definition's: one function still
+    got <- redeclaredStep(raw + 1);
+    if (got != once + 1) {
+        return 2;
+    }
+    got <- redeclaredStep(raw + 1, raw + 1);
+    if (got != once + once) {
+        return 3;
+    }
+    return 0;
+}
+
+// CONTROL: two functions are an overload set, and the argument's own type
+// picks: 255 + 1 wraps to 0 at u8
+u32 redeclaredTwice(wrap u8 raw) {
+    i32 got <- redeclaredOrByte(raw + 1);
+    if (got != 100) {
+        return 4;
+    }
+    return 0;
+}
+
+u32 runRedeclaredFunction() {
+    u32 once <- redeclaredOnce(255);
+    if (once != 0) {
+        return once;
+    }
+    return redeclaredTwice(255);
+}

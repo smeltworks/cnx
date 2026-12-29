@@ -1,0 +1,20 @@
+// test-cpp-only
+// test-error
+// #2768 review: a C++ function declared and then defined is one function,
+// and its parameter judges a number passed to it. Counted as an overload
+// set, no parameter judged the number: 300 was passed to a `uint8_t`
+// unchecked, where a function declared once rejects it.
+#include "redeclared.hpp"
+
+i32 redeclaredNumbers() {
+    // CONTROL: a number that fits the parameter
+    i32 fits <- redeclaredByte(200);
+    i32 tooBig <- redeclaredByte(300);
+    // A default argument a later declaration adds is the function's: the
+    // call reaches it, and its parameter judges the number
+    i32 later <- redeclaredLater(300);
+    // CONTROL: an overload set's number names no type, and is written for
+    // the overload that takes it
+    i32 picked <- redeclaredOrByte(300);
+    return fits + tooBig + later + picked;
+}

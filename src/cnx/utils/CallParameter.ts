@@ -16,6 +16,7 @@ import type IResolvedSymbols from "../types/IResolvedSymbols";
 import type ITypingContext from "../types/ITypingContext";
 import type IParameterInfo from "../types/symbols/IParameterInfo";
 import type ICFunctionSymbol from "../types/symbols/c/ICFunctionSymbol";
+import type ICppFunctionSymbol from "../types/symbols/cpp/ICppFunctionSymbol";
 import type ICParameterInfo from "../types/symbols/c/ICParameterInfo";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
 import type TExpression from "../types/syntax/TExpression";
@@ -262,10 +263,11 @@ class CallParameter {
   }
 
   /**
-   * The parameter list of each declaration of `funcName` a call with
+   * The parameter list of each function `funcName` names that a call with
    * `argumentCount` arguments reaches; a cnx function's every declaration,
-   * and a C function's overloads (`CallReach.cOverloads`, #2780), of the
-   * declarations the asking file's own headers make (#2768)
+   * and the functions the asking file's own headers declare (#2768), a
+   * function declared more than once counted once
+   * (`CallReach.headerOverloads`, #2780)
    */
   private static reached(
     funcName: string,
@@ -274,30 +276,28 @@ class CallParameter {
     cppMode: boolean,
   ): ReadonlyArray<ReadonlyArray<TDeclaredParameter>> {
     const declared = symbolTable.getOverloadsReadByCName(funcName);
-    const cFunctions: ReadonlySet<object> = new Set(
-      CallReach.cOverloads(
-        declared.filter(
-          (sym): sym is ICFunctionSymbol =>
-            sym.kind === "function" && sym.sourceLanguage === ESourceLanguage.C,
-        ),
-        cppMode,
-      ),
+    const ofCnx = declared.flatMap((sym) =>
+      sym.kind === "function" && sym.sourceLanguage === ESourceLanguage.Cnx
+        ? [sym.parameters ?? []]
+        : [],
     );
-    return declared.flatMap((sym) => {
-      if (sym.kind !== "function") return [];
-      if (sym.sourceLanguage === ESourceLanguage.C && !cFunctions.has(sym)) {
-        return [];
-      }
+    const ofHeaders = CallReach.headerOverloads(
+      declared.filter(
+        (sym): sym is ICFunctionSymbol =>
+          sym.kind === "function" && sym.sourceLanguage === ESourceLanguage.C,
+      ),
+      declared.filter(
+        (sym): sym is ICppFunctionSymbol =>
+          sym.kind === "function" && sym.sourceLanguage === ESourceLanguage.Cpp,
+      ),
+      cppMode,
+    ).flatMap((sym) => {
       const parameters = sym.parameters ?? [];
-      return sym.sourceLanguage === ESourceLanguage.Cnx ||
-        CallReach.takes(
-          parameters,
-          "isVariadic" in sym && sym.isVariadic === true,
-          argumentCount,
-        )
+      return CallReach.takes(parameters, sym.isVariadic === true, argumentCount)
         ? [parameters]
         : [];
     });
+    return [...ofCnx, ...ofHeaders];
   }
 
   /** An array parameter's sizes, for its signature */

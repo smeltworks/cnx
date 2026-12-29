@@ -1212,6 +1212,7 @@ describe("CallExprGenerator", () => {
         getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
+            sourceLanguage: "cnx",
             parameters: [
               { name: "val", type: "u32", isConst: false, isArray: false },
             ],
@@ -1251,6 +1252,7 @@ describe("CallExprGenerator", () => {
         getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
+            sourceLanguage: "cnx",
             parameters: [
               { name: "f", type: "u8", isConst: false, isArray: false },
             ],

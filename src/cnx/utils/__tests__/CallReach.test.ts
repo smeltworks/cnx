@@ -45,6 +45,119 @@ describe("CallReach.cOverloads", () => {
   });
 });
 
+// #2768 review: a C++ function declared more than once is one function
+describe("CallReach.headerOverloads", () => {
+  const value = (type: string, more: object = {}) => ({
+    name: "value",
+    type,
+    isConst: false,
+    isArray: false,
+    ...more,
+  });
+  const taking = (...parameters: ReturnType<typeof value>[]) => ({
+    parameters,
+  });
+
+  it("reads a prototype and its definition as one function", () => {
+    const prototype = taking(value("uint16_t"));
+    const definition = taking({ ...value("uint16_t"), name: "word" });
+    expect(
+      CallReach.headerOverloads([], [prototype, definition], true),
+    ).toEqual([prototype]);
+    // CONTROL: another parameter type declares an overload
+    const other = taking(value("uint8_t"));
+    expect(CallReach.headerOverloads([], [prototype, other], true)).toEqual([
+      prototype,
+      other,
+    ]);
+  });
+
+  it("leaves a by-value parameter's own const out of the function's type", () => {
+    const plain = taking(value("int"));
+    const constCopy = taking(value("int", { isConst: true }));
+    expect(CallReach.headerOverloads([], [plain, constCopy], true)).toEqual([
+      plain,
+    ]);
+  });
+
+  it.each([
+    ["a pointer's object", value("char*"), value("char*", { isConst: true })],
+    [
+      "a reference's object",
+      value("uint8_t", { isReference: true }),
+      value("uint8_t", { isReference: true, isConst: true }),
+    ],
+    [
+      "an array's element",
+      value("int", { isArray: true }),
+      value("int", { isArray: true, isConst: true }),
+    ],
+    [
+      "a nested declarator's object",
+      value("int", { isNestedDeclarator: true }),
+      value("int", { isNestedDeclarator: true, isConst: true }),
+    ],
+    [
+      "a typedef's pointer",
+      value("bytes_t", { spelledPointer: {} }),
+      value("bytes_t", { spelledPointer: {}, isConst: true }),
+    ],
+    [
+      "a typedef's array",
+      value("row_t", { arrayTypedef: {} }),
+      value("row_t", { arrayTypedef: {}, isConst: true }),
+    ],
+  ])("tells the const of %s apart", (_case, writable, readOnly) => {
+    const declarations = [taking(writable), taking(readOnly)];
+    expect(CallReach.headerOverloads([], declarations, true)).toEqual(
+      declarations,
+    );
+  });
+
+  it("tells a const member function from the other", () => {
+    const reads = { parameters: [], isConstMember: true };
+    const writes = { parameters: [] };
+    expect(CallReach.headerOverloads([], [reads, writes], true)).toEqual([
+      reads,
+      writes,
+    ]);
+  });
+
+  it("gives the function a default argument any declaration of it gives", () => {
+    const definition = taking(value("int"), value("int"));
+    const later = taking(value("int"), value("int", { hasDefault: true }));
+    const [merged] = CallReach.headerOverloads([], [definition, later], true);
+    expect(merged.parameters).toEqual(later.parameters);
+    expect(CallReach.takes(merged.parameters, false, 1)).toBe(true);
+    // CONTROLS: the first declaration is the function where it already says
+    // so, and where no declaration gives a default
+    expect(CallReach.headerOverloads([], [later, definition], true)[0]).toBe(
+      later,
+    );
+    expect(
+      CallReach.headerOverloads([], [definition, definition], true)[0],
+    ).toBe(definition);
+  });
+
+  it("reads one function from a C declaration and a C++ one, in a C++ run", () => {
+    const readAsC = taking(value("uint16_t"));
+    const readAsCpp = taking(value("uint16_t"));
+    expect(CallReach.headerOverloads([readAsC], [readAsCpp], true)).toEqual([
+      readAsC,
+    ]);
+  });
+
+  it("reads a C run's C declarations as their one prototype", () => {
+    const byte = taking(value("uint8_t"));
+    const word = taking(value("uint16_t"));
+    const cpp = taking(value("int"));
+    expect(CallReach.headerOverloads([byte, word], [cpp, cpp], false)).toEqual([
+      byte,
+      cpp,
+    ]);
+  });
+});
+
 // E0982: how many arguments a function takes, and whether a call can pass that
 describe("CallReach.range", () => {
   const required = { name: "a", type: "int" };

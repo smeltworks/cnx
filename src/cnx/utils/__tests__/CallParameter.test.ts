@@ -8,6 +8,7 @@ import TestCTypeContext from "../__testUtils__/testCTypeContext";
 import TestSymbolUtils from "../../PARSE/3-Declare/cnx/__tests__/testSymbolUtils";
 import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
+import type ICppFunctionSymbol from "../../types/symbols/cpp/ICppFunctionSymbol";
 import type ICParameterInfo from "../../types/symbols/c/ICParameterInfo";
 
 /** A C function `name` taking the one parameter `parameter`, as written */
@@ -248,6 +249,55 @@ describe("CallParameter.reachesOverloadSet", () => {
     expect(
       CallParameter.reachesOverloadSet("begin", new SymbolTable(), 1, true),
     ).toBe(false);
+  });
+});
+
+// #2768 review: a C++ function declared and then defined is one function,
+// whose parameter is the argument's
+describe("CallParameter of a C++ function declared twice", () => {
+  const declared = (
+    type: string,
+    isDeclaration: boolean,
+  ): ICppFunctionSymbol => ({
+    name: "begin",
+    unqualifiedName: "begin",
+    kind: "function",
+    sourceLanguage: ESourceLanguage.Cpp,
+    sourceFile: "bus.hpp",
+    span: TestSourceSpan.at(1),
+    visibility: "public",
+    type: "int",
+    parameters: [{ name: "value", type, isConst: false, isArray: false }],
+    isDeclaration,
+  });
+  const tableOf = (...symbols: ICppFunctionSymbol[]): SymbolTable => {
+    const table = new SymbolTable();
+    table.addCppSymbols(symbols);
+    return table;
+  };
+
+  it("is no overload set, and gives the call its parameter", () => {
+    const table = tableOf(
+      declared("uint16_t", true),
+      declared("uint16_t", false),
+    );
+    expect(CallParameter.reachesOverloadSet("begin", table, 1, true)).toBe(
+      false,
+    );
+    expect(CallParameter.ofOne("begin", 0, table, 1, true)?.type).toBe(
+      "uint16_t",
+    );
+  });
+
+  it("CONTROL: two parameter lists are an overload set, with no one parameter", () => {
+    const table = tableOf(
+      declared("uint8_t", true),
+      declared("uint16_t", true),
+    );
+    expect(CallParameter.reachesOverloadSet("begin", table, 1, true)).toBe(
+      true,
+    );
+    expect(CallParameter.ofOne("begin", 0, table, 1, true)).toBeUndefined();
   });
 });
 

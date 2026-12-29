@@ -7,10 +7,23 @@
  */
 import type IArgumentRange from "./types/IArgumentRange";
 
-/** What `cOverloads` reads of a C function's declaration */
-interface ICDeclaredFunction {
-  readonly parameters?: readonly object[];
+/** What tells two declared parameters' types apart */
+interface IDeclaredParameter {
+  readonly type: string;
+  readonly isConst?: boolean;
+  readonly isArray?: boolean;
+  readonly isReference?: boolean;
+  readonly isNestedDeclarator?: boolean;
+  readonly spelledPointer?: object;
+  readonly arrayTypedef?: object;
+  readonly hasDefault?: boolean;
+}
+
+/** What `headerOverloads` reads of a header function's declaration */
+interface IDeclaredFunction {
+  readonly parameters?: ReadonlyArray<IDeclaredParameter>;
   readonly isVariadic?: boolean;
+  readonly isConstMember?: boolean;
 }
 
 class CallReach {
@@ -24,7 +37,7 @@ class CallReach {
    * `pick(Dev*)`, and `f()` takes none, as `f(void)` does. 2.1 judges the
    * overloads, and 2.2 writes an argument for them, from this one answer.
    */
-  static cOverloads<TFunction extends ICDeclaredFunction>(
+  static cOverloads<TFunction extends IDeclaredFunction>(
     declarations: readonly TFunction[],
     cppMode: boolean,
   ): TFunction[] {
@@ -34,21 +47,114 @@ class CallReach {
         declarations[0];
       return prototype === undefined ? [] : [prototype];
     }
-    const seen = new Set<string>();
-    return declarations.filter((declared) => {
-      const key = CallReach.parameterList(declared);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+    return CallReach.distinct(declarations);
   }
 
-  /** A declaration's parameter list, its names left out: what tells overloads apart */
-  private static parameterList(declared: ICDeclaredFunction): string {
+  /**
+   * #2768 review: the functions the headers' declarations of one name are,
+   * those cnx read as C and those it read as C++. A C run's C declarations
+   * are one function (`cOverloads`). Every other declaration is C++'s, where
+   * a parameter list declares a function once however often it is written:
+   * a prototype and its definition are one function, not an overload set.
+   */
+  static headerOverloads<
+    TCFunction extends IDeclaredFunction,
+    TCppFunction extends IDeclaredFunction,
+  >(
+    cDeclarations: readonly TCFunction[],
+    cppDeclarations: readonly TCppFunction[],
+    cppMode: boolean,
+  ): Array<TCFunction | TCppFunction> {
+    return cppMode
+      ? CallReach.distinct<TCFunction | TCppFunction>([
+          ...cDeclarations,
+          ...cppDeclarations,
+        ])
+      : [
+          ...CallReach.cOverloads(cDeclarations, false),
+          ...CallReach.distinct(cppDeclarations),
+        ];
+  }
+
+  /**
+   * One function per parameter list, the first declaration of each. It takes
+   * a default argument where any of its declarations gives one: C++ adds a
+   * later declaration's to the earlier ones' (C++17 [dcl.fct.default]p4)
+   */
+  private static distinct<TFunction extends IDeclaredFunction>(
+    declarations: readonly TFunction[],
+  ): TFunction[] {
+    const functions = new Map<string, TFunction>();
+    for (const declared of declarations) {
+      const key = CallReach.parameterList(declared);
+      const first = functions.get(key);
+      functions.set(
+        key,
+        first === undefined
+          ? declared
+          : CallReach.withDefaults(first, declared),
+      );
+    }
+    return [...functions.values()];
+  }
+
+  /** `first`, with the default arguments `again` declares for its parameters */
+  private static withDefaults<TFunction extends IDeclaredFunction>(
+    first: TFunction,
+    again: IDeclaredFunction,
+  ): TFunction {
+    const added = (index: number): boolean =>
+      again.parameters?.[index]?.hasDefault === true &&
+      first.parameters?.[index]?.hasDefault !== true;
+    if (first.parameters?.some((_, index) => added(index)) !== true) {
+      return first;
+    }
+    return {
+      ...first,
+      parameters: first.parameters.map((parameter, index) =>
+        added(index) ? { ...parameter, hasDefault: true } : parameter,
+      ),
+    };
+  }
+
+  /**
+   * A declaration's parameter list as its function's type has it, which is
+   * what tells overloads apart: the parameters' types, with no names and no
+   * default arguments, and a member function's `const`
+   */
+  private static parameterList(declared: IDeclaredFunction): string {
     return JSON.stringify(
-      [declared.isVariadic === true, declared.parameters ?? []],
-      (key, value: unknown) => (key === "name" ? undefined : value),
+      [
+        declared.isVariadic === true,
+        declared.isConstMember === true,
+        (declared.parameters ?? []).map((parameter) =>
+          CallReach.inFunctionType(parameter),
+        ),
+      ],
+      (key, value: unknown) =>
+        key === "name" || key === "hasDefault" ? undefined : value,
     );
+  }
+
+  /**
+   * A parameter as its function's type has it. The `const` of a parameter
+   * passed by value is its own copy's and no part of that type: `f(int)` and
+   * `f(const int)` declare one function (C++17 [dcl.fct]p5). A pointer's or a
+   * reference's is its object's, and is part of it
+   */
+  private static inFunctionType(
+    parameter: IDeclaredParameter,
+  ): IDeclaredParameter {
+    const isByValue =
+      !CallReach.passesPointer(parameter.type) &&
+      parameter.isArray !== true &&
+      parameter.isReference !== true &&
+      parameter.isNestedDeclarator !== true &&
+      parameter.spelledPointer === undefined &&
+      parameter.arrayTypedef === undefined;
+    return isByValue && parameter.isConst === true
+      ? { ...parameter, isConst: false }
+      : parameter;
   }
 
   /**

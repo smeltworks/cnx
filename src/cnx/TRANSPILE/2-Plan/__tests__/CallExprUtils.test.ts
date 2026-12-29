@@ -220,6 +220,7 @@ describe("CallExprUtils", () => {
         getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
+            sourceLanguage: "c",
             parameters: [
               { name: "val", type: "i32", isConst: true, isArray: false },
             ],
@@ -298,6 +299,7 @@ describe("CallExprUtils", () => {
         getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
+            sourceLanguage: "cpp",
             parameters: [
               { name: "v", type: "int32_t", isConst: false, isArray: false },
               { name: "n", type: "int32_t", isConst: false, isArray: false },
@@ -305,6 +307,7 @@ describe("CallExprUtils", () => {
           },
           {
             kind: "function",
+            sourceLanguage: "cpp",
             parameters: [
               { name: "out", type: "int32_t*", isConst: false, isArray: false },
               {
