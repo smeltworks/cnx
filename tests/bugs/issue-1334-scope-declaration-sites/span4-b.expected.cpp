@@ -7,3 +7,6 @@
 
 // Block 2 of scope Span.
 #include "span4-a.hpp"
+
+#include "span4-c.hpp"
+#include "span4-d.test.hpp"

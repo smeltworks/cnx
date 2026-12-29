@@ -5,22 +5,24 @@
 
 #include "motor-config.h"
 
-#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "motor-later-part.h"
+
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 
 #include <stdint.h>
 
 // The first part of `MotorConfig`, and so its home. Declares `Config` inside the
 // scope. motor-later-part.cnx reopens the scope and never includes this file.
 /* Scope: MotorConfig */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint8_t MotorConfig__useMine(const MotorConfig__Config* c) {
     return c->x;
 }
 
 /* Scope: MotorConfig */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint8_t MotorConfig__useScoped(const MotorConfig__Config* c) {
     return c->x;
 }
-

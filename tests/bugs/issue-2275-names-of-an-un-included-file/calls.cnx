@@ -1,7 +1,8 @@
-// Includes nothing. `helperOwn` is a member of `DevCalls` that provider.cnx's
-// part declares: this part sees it when that part is reached first, and it is an
-// E0422 when this part is reached first. `sharedReadingProvider` is not the
-// scope's, so it is an E0422 in both orders.
+// Includes nothing. `helperOwn` is a function of `DevCalls` that provider.cnx's
+// part declares, and a function is named after its definition: this part sees
+// it when that part is reached first, and it is an E0422 when this part is
+// reached first. `sharedReadingProvider` is not the scope's, so it is an E0422
+// in both orders.
 scope DevCalls {
     public u8 callsThis() {
         return this.helperOwn();

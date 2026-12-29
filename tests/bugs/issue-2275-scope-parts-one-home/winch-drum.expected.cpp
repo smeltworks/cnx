@@ -27,6 +27,9 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 /* Scope: Winch */
 static uint8_t Winch__turns = 1U;
 
+/* Scope: Winch */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+
 uint8_t Winch__wind(void) {
     Winch__turns = cnx_clamp_add_u8(Winch__turns, 1U);
     return Winch__turns;
@@ -35,6 +38,7 @@ uint8_t Winch__wind(void) {
 // A later part of `Winch`. It includes nothing: the function and the private
 // variable it names are the scope's, declared by winch-drum.cnx's part.
 /* Scope: Winch */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint8_t Winch__windTwice(void) {
     const uint8_t first = Winch__wind();
@@ -49,4 +53,3 @@ uint8_t Winch__readTurns(void) {
 uint8_t Winch__ownPart(void) {
     return 7U;
 }
-

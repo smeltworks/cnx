@@ -8,6 +8,8 @@
 // The same names, with the include: all of them are visible.
 #include "provider.hpp"
 
+#include "sees-through.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions

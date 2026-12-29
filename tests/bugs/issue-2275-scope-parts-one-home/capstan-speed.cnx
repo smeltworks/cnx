@@ -1,0 +1,38 @@
+// The home of `Capstan`: the first part the run reaches, with a global of the
+// name of the scope's `CAPSTANLIMIT`. Every member it names but `DOUBLED` is one
+// that only capstan-limits.cnx's later part declares.
+u32 CAPSTANLIMIT <- 8;
+
+scope Capstan {
+    // An initializer reads the later part's member
+    public u32 DOUBLED <- CAPSTANLIMIT + CAPSTANLIMIT;
+
+    public u32 limit() {
+        return CAPSTANLIMIT;
+    }
+
+    public u32 spelled() {
+        return this.CAPSTANLIMIT + global.Capstan.CAPSTANLIMIT;
+    }
+
+    // The later part's private variable, written here
+    public u32 counted() {
+        capstanTurns <- capstanTurns + 1;
+        return capstanTurns;
+    }
+
+    // The later part's member sizes an array
+    public u32 sized() {
+        u8[CAPSTANLIMIT] held <- [0*];
+        return held.type_element_count;
+    }
+
+    public u32 theGlobal() {
+        return global.CAPSTANLIMIT;
+    }
+}
+
+// Beside the part, outside the scope
+u32 capstanOutside() {
+    return Capstan.CAPSTANLIMIT;
+}

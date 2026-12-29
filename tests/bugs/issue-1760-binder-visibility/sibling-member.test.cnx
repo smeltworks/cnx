@@ -1,13 +1,12 @@
 // test-execution
-// A bare name in one part of a scope binds a member that a part BEFORE it
-// declares, with no include between the two files, and never a member that a
-// part after it declares. Both are what the same blocks mean in one file
-// (ADR-057, #2275).
+// A bare name in one part of a scope binds a variable that another part of the
+// scope declares, with no include between the two files, whichever of the two
+// the run reaches first (ADR-057, #2275). The member shadows the global `NN`
+// that both parts include.
 //
 // `SMemb`: scope-member.cnx declares `NN`, and later-part.cnx is reached after
-// it, so its `u8[NN]` has the member's 2 elements. `SEarly`: earlier-part.cnx is
-// reached before later-member.cnx declares `NN`, so its `u8[NN]` has the
-// global's 8 (#1760 second review: sized 2 there, `loc[7]` was a false E0854).
+// it. `SEarly`: earlier-part.cnx is reached before later-member.cnx declares
+// `NN`. In both, `u8[NN]` has the member's 2 elements and not the global's 8.
 // sees-member.cnx is the control that includes the declaring file.
 #include "scope-member.cnx"
 #include "later-part.cnx"
@@ -24,12 +23,17 @@ u32 runSiblingMember() {
     if (fromMember != 2) {
         return 2;
     }
-    u32 fromGlobal <- SEarly.sized();
-    if (fromGlobal != 7) {
+    u32 fromLaterPart <- SEarly.sized();
+    if (fromLaterPart != 2) {
         return 3;
     }
     if (SEarly.NN != 2) {
         return 4;
+    }
+    // Negative control: `global.` still names the global in that part
+    u32 theGlobal <- SEarly.theGlobal();
+    if (theGlobal != 8) {
+        return 5;
     }
     return 0;
 }

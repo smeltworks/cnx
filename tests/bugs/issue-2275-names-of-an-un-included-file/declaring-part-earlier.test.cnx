@@ -1,10 +1,12 @@
 // test-error
 // test-adr: 030
-// #2275: the parts of one scope see the members of the parts before them, with
-// no include. calls.cnx and values.cnx include nothing and are reached after
-// provider.cnx, so what its part of `DevCalls` declares is visible there. What
-// is not the scope's is not: the function `sharedReadingProvider` and the scope
-// `GaugeProvider` are seen through an include alone, and are the two errors.
+// #2275: the parts of one scope see each other's members with no include: a
+// variable or a register from every part, a function or a type from the parts
+// after its own. calls.cnx and values.cnx include nothing and are reached after
+// provider.cnx, so everything its part of `DevCalls` declares is visible there.
+// What is not the scope's is not: the function `sharedReadingProvider` and the
+// scope `GaugeProvider` are seen through an include alone, and are the two
+// errors.
 //
 // Beside declaring-part-later.test.cnx: the same files with calls.cnx and values.cnx
 // reached first. sees-direct.cnx and sees-through.cnx are the negative

@@ -5,6 +5,9 @@
 
 #include "provider.hpp"
 
+#include "sees-direct.hpp"
+#include "sees-through.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -20,10 +23,11 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-// What the files that include this one may name. The members of `DevCalls` are
-// also seen by each part of the scope that is reached after this one (#2275);
-// the register, the function and `GaugeProvider` are seen through an include
-// alone.
+// What the files that include this one may name. Each other part of `DevCalls`
+// also sees this part's members with no include (#2275): the variables and the
+// register wherever it is reached, the functions when it is reached after this
+// one. The register type, the function and `GaugeProvider` are seen through an
+// include alone.
 uint8_t sharedReadingProvider(void) {
     return 4U;
 }

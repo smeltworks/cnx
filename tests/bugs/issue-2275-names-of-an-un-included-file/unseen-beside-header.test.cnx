@@ -1,10 +1,10 @@
 // test-error
 // test-adr: 030
 // #2275: a C header in a file does not make `this.<member>` a name that the
-// header might supply. The compiler stopped with an internal error on the
-// member of a part this one does not see, and wrote the macro for
-// `u8[this.BOARD_LEVEL]`. beside-header.cnx is reached first, so provider.cnx's
-// part is one it does not see.
+// header might supply. The compiler stopped with an internal error on a member
+// no part declares, and wrote the macro for `u8[this.BOARD_LEVEL]`.
+// beside-header.cnx is reached first, and names two variables of provider.cnx's
+// later part beside the two names nothing declares.
 #include "beside-header.cnx"
 #include "provider.cnx"
 

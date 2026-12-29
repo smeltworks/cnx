@@ -31,6 +31,13 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 /* Scope: SensorReopened */
 static uint32_t SensorReopened__reading = 0U;
 
+/* Scope: SensorReopened */
+/* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
+static uint32_t SensorReopened__shifted = 3U;
+
+/* Scope: SensorReopened */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+
 uint32_t SensorReopened__raw(void) {
     return 7U;
 }
@@ -44,11 +51,9 @@ uint32_t SensorReopened__value(void) {
 }
 
 /* Scope: SensorReopened */
-/* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-static uint32_t SensorReopened__shifted = 3U;
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint32_t SensorReopened__doubled(void) {
     SensorReopened__shifted = cnx_clamp_add_u32(SensorReopened__shifted, 1U);
     return cnx_clamp_add_u32(SensorReopened__raw(), SensorReopened__raw());
 }
-

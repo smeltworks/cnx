@@ -1,10 +1,13 @@
 // test-error
 // #2275: the parts of a scope are written into its home in the order the run
-// reaches them, so a part names the members of the parts before it and not of
-// the parts after it, as a block does in one file (ADR-030: define before use).
-// Each home here names a member of its scope's later part: a call is E0422 and
-// a value is E0427. Each later part names a member of its home, which is legal
-// and must print nothing. parts-without-includes.test.cnx is the legal order.
+// reaches them, and a function is named after its definition (ADR-030). So a
+// part calls the functions of the parts before it and not of the parts after
+// it, as a block does in one file: the call in `Crane`'s home is an E0422.
+//
+// Negative controls, which must print nothing: each later part names a member
+// of its home, and `Derrick`'s home reads a private variable of its later part,
+// which every part of the scope names.
+// parts-without-includes.test.cnx is the legal order.
 #include "crane-hook.cnx"
 #include "crane-cable.cnx"
 #include "derrick-mast.cnx"

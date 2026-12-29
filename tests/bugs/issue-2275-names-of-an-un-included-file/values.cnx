@@ -1,7 +1,7 @@
-// Includes nothing. `CTRLOwn`, `level` and `LIMITOwn` are members of `DevCalls`
-// that provider.cnx's part declares: this part sees them when that part is
-// reached first, and each is an E0427 when this part is reached first.
-// `GaugeProvider` is another scope, so it is an E0427 in both orders.
+// Includes nothing. `CTRLOwn`, `level` and `LIMITOwn` are a register and two
+// variables of `DevCalls` that provider.cnx's part declares: this part names
+// them whichever of the two is reached first. `GaugeProvider` is another scope,
+// so each of its two uses is an E0427 in both orders.
 scope DevCalls {
     mut u8 mine <- 0;
 
@@ -21,6 +21,11 @@ scope DevCalls {
     public u8 readsMine() {
         mine <- 1;
         return this.mine;
+    }
+
+    // Another scope's member is not this scope's
+    public u8 readsOtherScope() {
+        return GaugeProvider.dial;
     }
 }
 

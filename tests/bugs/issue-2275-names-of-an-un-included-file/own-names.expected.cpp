@@ -23,8 +23,13 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 }
 
 // Includes nothing, and holds the first part of `DevOwn`. own-names-provider.cnx's
-// part of the scope declares these names too, and is reached after this one. A
-// part does not see a part after it, so each is the file's own global.
+// part of the scope declares these names too, and is reached after this one.
+//
+// A variable or a register of the scope is named from every part and shadows
+// the global of its name (ADR-057): the bare `LIMITOwn` is the scope's 2, and
+// the file's own is `global.LIMITOwn`. A function is named after its definition
+// (ADR-030), and a later part's is defined below this part: `helperOwn` and
+// `liftOwn` are the file's own.
 extern const uint8_t LIMITOwn = 70U;
 
 uint8_t helperOwn(void) {
@@ -37,10 +42,19 @@ uint8_t liftOwn(const uint8_t value) {
 }
 
 /* Scope: DevOwn */
+uint8_t DevOwn__level = 1U;
+const uint8_t DevOwn__LIMITOwn = 2U;
+
+/* Scope: DevOwn */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint8_t DevOwn__ownSum(void) {
     const uint8_t called = helperOwn();
-    return cnx_clamp_add_u8(called, LIMITOwn);
+    return cnx_clamp_add_u8(called, DevOwn__LIMITOwn);
+}
+
+uint8_t DevOwn__ownGlobal(void) {
+    return LIMITOwn;
 }
 
 uint8_t DevOwn__ownLift(const uint8_t given) {
@@ -52,11 +66,12 @@ uint32_t DevOwn__ownRegister(void) {
     return CTRLOwn__WORD;
 }
 
+uint32_t DevOwn__scopeRegister(void) {
+    return DevOwn__CTRLOwn__DATA;
+}
+
 /* Scope: DevOwn */
-uint8_t DevOwn__level = 1U;
-const uint8_t DevOwn__LIMITOwn = 2U;
-
-
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint8_t DevOwn__helperOwn(void) {
     DevOwn__level = 3U;
@@ -67,4 +82,3 @@ uint8_t DevOwn__liftOwn(uint8_t& value) {
     value = cnx_clamp_add_u8(value, 1U);
     return value;
 }
-

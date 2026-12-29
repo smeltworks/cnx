@@ -1,0 +1,6 @@
+// The home of `Jib`: the first of its three parts.
+scope Jib {
+    public u32 first() {
+        return 1;
+    }
+}

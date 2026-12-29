@@ -6,26 +6,29 @@
 #include "earlier-part.hpp"
 
 // The first part of `SEarly`, and so its home. The member `SEarly.NN` is in a
-// part reached after this one, and a part does not see a part after it. The bare
-// `NN` is the global this file includes: `loc` has 8 elements. A binder that
-// found the member in the whole run sized `loc` 2, and `loc[7]` was a false
-// E0854 (#1760 second review).
+// part reached after this one. A scope's variable is named from every part of
+// the scope and shadows a global of its name there (ADR-057, #2275), so the bare
+// `NN` is the member and not the global this file includes: `loc` has 2
+// elements.
 #include "global-n.hpp"
 
 #include "later-member.hpp"
 
 #include <stdint.h>
 
-/* Scope: SEarly */
-
-uint32_t SEarly__sized(void) {
-    uint8_t loc[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
-    loc[7] = 7U;
-    return loc[7U];
-}
-
 // The later part of `SEarly`: it declares the member `SEarly.NN`, which the
-// first part, earlier-part.cnx, does not see.
+// first part, earlier-part.cnx, names with no include of this file.
 /* Scope: SEarly */
 const uint32_t SEarly__NN = 2U;
 
+/* Scope: SEarly */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+
+uint32_t SEarly__sized(void) {
+    const uint8_t loc[2] = {0U, 0U};
+    return 2;
+}
+
+uint32_t SEarly__theGlobal(void) {
+    return NN;
+}

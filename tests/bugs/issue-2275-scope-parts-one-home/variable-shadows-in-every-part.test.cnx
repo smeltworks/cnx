@@ -1,0 +1,57 @@
+// test-execution
+// test-adr: 057
+// #2275: a variable of a scope shadows a global of its name in every part of
+// the scope, whichever part the run reaches first (owner, 2026-12-29: "shadowing
+// rules apply"). The part that reads `HOISTLIMIT` and `CAPSTANLIMIT` declares a
+// global of that name, 8, and does not include the part that declares the
+// scope's, 2.
+//
+// `Hoist`: the declaring part is reached first. `Capstan`: the reading part is
+// reached first, so it is the scope's home and the member is in a later part.
+// The home's functions are written after the later part's storage, which they
+// name.
+#include "hoist-limits.cnx"
+#include "hoist-speed.cnx"
+#include "capstan-speed.cnx"
+#include "capstan-limits.cnx"
+
+u32 runVariableShadowsInEveryPart() {
+    u32 declaredEarlier <- Hoist.limit();
+    if (declaredEarlier != 2) {
+        return 1;
+    }
+    u32 declaredLater <- Capstan.limit();
+    if (declaredLater != 2) {
+        return 2;
+    }
+    // Negative controls: `global.` names the global in both
+    u32 earlierGlobal <- Hoist.theGlobal();
+    if (earlierGlobal != 8) {
+        return 3;
+    }
+    u32 laterGlobal <- Capstan.theGlobal();
+    if (laterGlobal != 8) {
+        return 4;
+    }
+    u32 spelled <- Capstan.spelled();
+    if (spelled != 4) {
+        return 5;
+    }
+    Capstan.rewind();
+    u32 counted <- Capstan.counted();
+    if (counted != 11) {
+        return 6;
+    }
+    u32 sized <- Capstan.sized();
+    if (sized != 2) {
+        return 7;
+    }
+    if (Capstan.DOUBLED != 4) {
+        return 8;
+    }
+    u32 outside <- capstanOutside();
+    if (outside != 2) {
+        return 9;
+    }
+    return 0;
+}

@@ -1,7 +1,5 @@
-tests/bugs/issue-2275-names-of-an-un-included-file/calls.cnx:7:15 error[E0422]: function 'this.helperOwn' called before definition
-tests/bugs/issue-2275-names-of-an-un-included-file/calls.cnx:11:15 error[E0422]: function 'helperOwn' called before definition
-tests/bugs/issue-2275-names-of-an-un-included-file/calls.cnx:16:11 error[E0422]: function 'sharedReadingProvider' called before definition
-tests/bugs/issue-2275-names-of-an-un-included-file/values.cnx:9:20 error[E0427]: 'CTRLOwn' is not defined
-tests/bugs/issue-2275-names-of-an-un-included-file/values.cnx:13:20 error[E0427]: 'level' is not defined
-tests/bugs/issue-2275-names-of-an-un-included-file/values.cnx:17:15 error[E0427]: 'LIMITOwn' is not defined
-tests/bugs/issue-2275-names-of-an-un-included-file/values.cnx:28:11 error[E0427]: 'GaugeProvider' is not defined
+tests/bugs/issue-2275-names-of-an-un-included-file/calls.cnx:8:15 error[E0422]: function 'this.helperOwn' called before definition
+tests/bugs/issue-2275-names-of-an-un-included-file/calls.cnx:12:15 error[E0422]: function 'helperOwn' called before definition
+tests/bugs/issue-2275-names-of-an-un-included-file/calls.cnx:17:11 error[E0422]: function 'sharedReadingProvider' called before definition
+tests/bugs/issue-2275-names-of-an-un-included-file/values.cnx:28:15 error[E0427]: 'GaugeProvider' is not defined
+tests/bugs/issue-2275-names-of-an-un-included-file/values.cnx:33:11 error[E0427]: 'GaugeProvider' is not defined

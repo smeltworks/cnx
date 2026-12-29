@@ -7,8 +7,9 @@
 
 #include "motor-config-included.hpp"
 
-#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "included-sibling-qualifies.test.hpp"
+
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 
 #include <stdint.h>
 
@@ -18,8 +19,8 @@
 /* Scope: MotorIncluded */
 
 /* Scope: MotorIncluded */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint8_t MotorIncluded__useShadowed(const MotorIncluded__Config& c) {
     return c.x;
 }
-

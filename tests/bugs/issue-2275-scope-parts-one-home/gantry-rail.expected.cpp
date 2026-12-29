@@ -28,6 +28,9 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 /* Scope: Gantry */
 uint8_t Gantry__lifts = 0U;
 
+/* Scope: Gantry */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+
 void Gantry__hoist(void) {
     Gantry__lifts = cnx_clamp_add_u8(Gantry__lifts, 1U);
 }
@@ -38,10 +41,10 @@ void Gantry__hoist(void) {
 // below the part calls and reads the home's members, so this file's own C
 // names them too.
 /* Scope: Gantry */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 void Gantry__move(const Gantry__Lift to) {
     if (to == Gantry__Lift__UP) {
         Gantry__hoist();
     }
 }
-

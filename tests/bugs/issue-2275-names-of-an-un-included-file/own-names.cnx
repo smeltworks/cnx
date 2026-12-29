@@ -1,6 +1,11 @@
 // Includes nothing, and holds the first part of `DevOwn`. own-names-provider.cnx's
-// part of the scope declares these names too, and is reached after this one. A
-// part does not see a part after it, so each is the file's own global.
+// part of the scope declares these names too, and is reached after this one.
+//
+// A variable or a register of the scope is named from every part and shadows
+// the global of its name (ADR-057): the bare `LIMITOwn` is the scope's 2, and
+// the file's own is `global.LIMITOwn`. A function is named after its definition
+// (ADR-030), and a later part's is defined below this part: `helperOwn` and
+// `liftOwn` are the file's own.
 register BankOwn {
     0x00 rw u32 WORD,
 }
@@ -23,13 +28,21 @@ scope DevOwn {
         return called + LIMITOwn;
     }
 
+    public u8 ownGlobal() {
+        return global.LIMITOwn;
+    }
+
     public u8 ownLift(u8 given) {
         u8 lifted <- liftOwn(given);
         return lifted;
     }
 
-    // Never run: the address is a device's
+    // Never run: the addresses are a device's
     public u32 ownRegister() {
-        return CTRLOwn.WORD;
+        return global.CTRLOwn.WORD;
+    }
+
+    public u32 scopeRegister() {
+        return this.CTRLOwn.DATA;
     }
 }

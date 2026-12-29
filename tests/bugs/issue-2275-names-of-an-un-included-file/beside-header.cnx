@@ -1,7 +1,10 @@
 // Includes a C header, whose macros cnx cannot list. No header declares a member
-// of a scope, so each `this.` name that nothing this part sees declares is an
-// E0427: `level` and `LIMITOwn` are in provider.cnx's part, which is reached
-// after this one, and nothing declares `BOARD_LEVEL` or `nothing` in the scope.
+// of a scope, so each `this.` name that no part of the scope declares is an
+// E0427: nothing declares `BOARD_LEVEL` or `nothing` in the scope.
+//
+// Negative control: `level` and `LIMITOwn` are variables of provider.cnx's part,
+// which is reached after this one. A part names the variables of every part, so
+// their three uses are silent.
 #include "board.h"
 
 scope DevCalls {

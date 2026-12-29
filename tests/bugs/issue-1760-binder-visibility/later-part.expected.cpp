@@ -10,3 +10,5 @@
 // parts before them without an include, so the bare `NN` is the member, as it is
 // when both blocks are in one file (ADR-057): `held` has 2 elements.
 #include "global-n.hpp"
+
+#include "sees-member.hpp"

@@ -12,9 +12,9 @@
 /* Scope: STypes */
 
 /* Scope: STypes */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint32_t STypes__go(void) {
     const STypes__H h = { .t = { .x = 4U } };
     return h.t.x;
 }
-

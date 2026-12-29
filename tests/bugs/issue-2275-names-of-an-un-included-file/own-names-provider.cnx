@@ -1,5 +1,6 @@
 // The later part of `DevOwn`, for hides-no-global: it declares, in the scope,
-// the names own-names.cnx declares at file level.
+// the names own-names.cnx declares at file level. Its variable and register
+// shadow them in own-names.cnx; its functions, defined below that part, do not.
 register PortOwnProvider {
     0x00 rw u32 DATA,
 }

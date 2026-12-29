@@ -2924,7 +2924,7 @@ Linked fixtures with no derivable context:
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | -         | -      | -          | -           | -          |
 | top-level function | -         | -      | -          | -           | -          |
-| scope member       | ok        | ok     | ok         | warn        | warn       |
+| scope member       | ok        | ok     | ok         | ok          | warn       |
 | scope method       | ok        | ok     | ok         | ok          | ok         |
 | for header         | -         | -      | -          | -           | -          |
 

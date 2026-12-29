@@ -15,6 +15,7 @@ extern "C" {
 
 /* Function prototypes */
 uint32_t SEarly__sized(void);
+uint32_t SEarly__theGlobal(void);
 
 #ifdef __cplusplus
 }

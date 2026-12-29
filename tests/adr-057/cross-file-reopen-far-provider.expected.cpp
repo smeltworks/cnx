@@ -5,8 +5,9 @@
 
 #include "cross-file-reopen-far-provider.hpp"
 
-#include "cross-file-reopen-far-middle.hpp"
 #include "cross-file-reopen-transitive.test.hpp"
+
+#include "cross-file-reopen-far-middle.hpp"
 
 #include <stdint.h>
 
@@ -31,6 +32,12 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 /* Scope: SensorReopenedFar */
 static uint32_t SensorReopenedFar__reading = 0U;
 
+/* Scope: SensorReopenedFar */
+static uint32_t SensorReopenedFar__shiftedFar = 3U;
+
+/* Scope: SensorReopenedFar */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+
 uint32_t SensorReopenedFar__raw(void) {
     return 7U;
 }
@@ -44,10 +51,9 @@ uint32_t SensorReopenedFar__value(void) {
 }
 
 /* Scope: SensorReopenedFar */
-static uint32_t SensorReopenedFar__shiftedFar = 3U;
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint32_t SensorReopenedFar__doubledFar(void) {
     SensorReopenedFar__shiftedFar = cnx_clamp_add_u32(SensorReopenedFar__shiftedFar, 1U);
     return cnx_clamp_add_u32(SensorReopenedFar__raw(), SensorReopenedFar__raw());
 }
-

@@ -5,8 +5,9 @@
 
 #include "cross-file-reopen-far-provider.h"
 
-#include "cross-file-reopen-far-middle.h"
 #include "cross-file-reopen-transitive.test.h"
+
+#include "cross-file-reopen-far-middle.h"
 
 #include <stdint.h>
 
@@ -31,6 +32,13 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 /* Scope: SensorReopenedFar */
 static uint32_t SensorReopenedFar__reading = 0U;
 
+/* Scope: SensorReopenedFar */
+/* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
+static uint32_t SensorReopenedFar__shiftedFar = 3U;
+
+/* Scope: SensorReopenedFar */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+
 uint32_t SensorReopenedFar__raw(void) {
     return 7U;
 }
@@ -44,11 +52,9 @@ uint32_t SensorReopenedFar__value(void) {
 }
 
 /* Scope: SensorReopenedFar */
-/* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-static uint32_t SensorReopenedFar__shiftedFar = 3U;
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint32_t SensorReopenedFar__doubledFar(void) {
     SensorReopenedFar__shiftedFar = cnx_clamp_add_u32(SensorReopenedFar__shiftedFar, 1U);
     return cnx_clamp_add_u32(SensorReopenedFar__raw(), SensorReopenedFar__raw());
 }
-

@@ -25,12 +25,16 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 /* Scope: MeterSilent */
 static uint32_t MeterSilent__total = 0U;
 
+/* Scope: MeterSilent */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+
 uint32_t MeterSilent__add(const uint32_t amount) {
     MeterSilent__total = cnx_clamp_add_u32(MeterSilent__total, amount);
     return MeterSilent__total;
 }
 
 /* Scope: MeterSilent */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint32_t MeterSilent__useBare(void) {
     const uint32_t sum = MeterSilent__add(2U);
@@ -41,4 +45,3 @@ uint32_t MeterSilent__useThis(void) {
     const uint32_t sum = MeterSilent__add(3U);
     return sum;
 }
-

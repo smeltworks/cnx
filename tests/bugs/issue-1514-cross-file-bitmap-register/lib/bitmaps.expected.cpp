@@ -5,9 +5,10 @@
 
 #include "bitmaps.hpp"
 
+#include "../cross-file-bitmap-register.test.hpp"
+
 #include "mid.hpp"
 #include "periph.hpp"
-#include "../cross-file-bitmap-register.test.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -22,9 +23,10 @@
 /* Register: ChipCrossBitmap__R @ 0x40003000U */
 #define ChipCrossBitmap__R__DR (*(volatile ChipCrossBitmap__Flags*)(0x40003000U))
 
+/* Scope: ChipCrossBitmap */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 void ChipCrossBitmap__set(void) {
     ChipCrossBitmap__R__DR = (uint8_t)((ChipCrossBitmap__R__DR & ~(1U << 0)) | (1U << 0));
     ChipCrossBitmap__R__DR = (uint8_t)((ChipCrossBitmap__R__DR & ~(0x7FU << 1)) | (5U << 1));
 }
-

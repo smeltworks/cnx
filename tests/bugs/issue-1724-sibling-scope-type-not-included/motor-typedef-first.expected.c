@@ -16,6 +16,7 @@
 #include <stdint.h>
 
 /* Scope: MotorLater */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 int32_t MotorLater__useTheirs(const Config* c) {
     return c->a;
@@ -25,8 +26,8 @@ int32_t MotorLater__useTheirs(const Config* c) {
 // first part, motor-typedef-first.cnx, does not see. Inside this part the bare
 // `Config` is the scope's own struct.
 /* Scope: MotorLater */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint8_t MotorLater__useMine(const MotorLater__Config* c) {
     return c->x;
 }
-

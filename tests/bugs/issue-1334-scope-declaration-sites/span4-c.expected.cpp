@@ -7,3 +7,5 @@
 
 // Block 3 of scope Span. `Point` here comes from block 1, two includes away.
 #include "span4-b.hpp"
+
+#include "span4-d.test.hpp"

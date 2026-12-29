@@ -5,9 +5,10 @@
 
 #include "scope-member.hpp"
 
-#include "global-n.hpp"
 #include "later-part.hpp"
 #include "sees-member.hpp"
+
+#include "global-n.hpp"
 
 #include <stdint.h>
 
@@ -19,17 +20,17 @@
 const uint32_t SMemb__NN = 2U;
 
 /* Scope: SMemb */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint32_t SMemb__sized(void) {
     const uint8_t held[2] = {0U, 0U};
     return 2;
 }
 
-
 /* Scope: SMemb */
+/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
 
 uint32_t SMemb__count(void) {
     const uint8_t held[2] = {0U, 0U};
     return 2;
 }
-
