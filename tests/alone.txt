@@ -138,6 +138,7 @@ tests/bugs/issue-1865-member-of-the-includer/includer-member.test.cnx
 tests/bugs/issue-2275-names-of-an-un-included-file/provider-first.test.cnx
 tests/bugs/issue-2275-names-of-an-un-included-file/unseen-beside-header.test.cnx
 tests/bugs/issue-2275-names-of-an-un-included-file/user-first.test.cnx
+tests/bugs/issue-2275-scope-parts-one-home/home-names-a-later-part.test.cnx
 tests/bugs/issue-2474-header-name-own-include/helper-include-error.test.cnx
 tests/bugs/issue-2474-header-name-own-include/struct-fields-error.test.cnx
 tests/bugs/issue-2474-header-name-own-include/width-by-header-over-error.test.cnx

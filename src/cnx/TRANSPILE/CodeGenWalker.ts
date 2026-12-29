@@ -2019,7 +2019,11 @@ class CodeGenWalker {
     this.host.state.generator = this.host;
     try {
       const assembled = this.assembleGeneratedOutput(plan, adopted);
-      CodeGenWalker.assertHeadersPlanned(assembled.code, plan.cTypes);
+      CodeGenWalker.assertHeadersPlanned(
+        assembled.code,
+        plan.cTypes,
+        assembled.head.systemIncludes,
+      );
       return {
         code: assembled.code,
         headerFacts: this.captureHeader(plan),
@@ -2039,8 +2043,14 @@ class CodeGenWalker {
   private static assertHeadersPlanned(
     code: string,
     planned: ReadonlySet<string>,
+    headIncludes: readonly string[],
   ): void {
-    const plannedHeaders = new Set(CTypeIncludes.decide(planned));
+    // ADR-016 (#2275): the head of a scope's home also holds what the later
+    // parts' files planned, whose helpers are written in this file
+    const plannedHeaders = new Set([
+      ...CTypeIncludes.decide(planned),
+      ...headIncludes,
+    ]);
     const missing = CTypeIncludes.decide(WrittenCTypes.of(code)).filter(
       (header) => !plannedHeaders.has(header),
     );

@@ -1,0 +1,7 @@
+// A later part of `Crane`. Its call of `ownHook`, which the home declares,
+// must stay silent.
+scope Crane {
+    public u8 lower() {
+        return this.ownHook();
+    }
+}
