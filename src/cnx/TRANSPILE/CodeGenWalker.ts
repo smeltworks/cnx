@@ -26,6 +26,10 @@ import type TStructInitializerForm from "./2-Plan/types/TStructInitializerForm";
 import HeaderEmissionCapture from "./3-Render/headers/HeaderEmissionCapture";
 import type IHeaderEmissionFacts from "./3-Render/headers/types/IHeaderEmissionFacts";
 import type IRenderedSource from "./3-Render/codegen/types/IRenderedSource";
+import type IAdoptedParts from "../types/IAdoptedParts";
+import type IMovedScopePart from "../types/IMovedScopePart";
+import EmissionPlan from "./2-Plan/EmissionPlan";
+import ScopeHome from "../utils/ScopeHome";
 import userCType from "../utils/userCType";
 /**
  * CodeGenWalker -- the walk over one file's plain-data `IProgramSyntax`
@@ -252,6 +256,9 @@ const NARROWED_STRING_COMMENT =
 /** ADR-044: why each bounded parameter is copied into a local on entry */
 const ENTRY_NARROWING_ANNOTATION =
   "/* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */";
+
+/** A file that is the home of no scope with a later part (#2275) */
+const NO_ADOPTED_PARTS: IAdoptedParts = { includeLines: [], emission: [] };
 
 class CodeGenWalker {
   /**
@@ -1970,7 +1977,10 @@ class CodeGenWalker {
   }
 
   /** 2.3 Render: the file's C, written from 2.2's plan (#1991) */
-  render(plan: IFilePlan): IRenderedSource {
+  render(
+    plan: IFilePlan,
+    adopted: IAdoptedParts = NO_ADOPTED_PARTS,
+  ): IRenderedSource {
     this.renderingOrNull = {
       plan,
       types: new Set(),
@@ -2008,12 +2018,13 @@ class CodeGenWalker {
     this.host.state.beginRender(plan.setup, plan.emission);
     this.host.state.generator = this.host;
     try {
-      const code = this.assembleGeneratedOutput(plan);
-      CodeGenWalker.assertHeadersPlanned(code, plan.cTypes);
+      const assembled = this.assembleGeneratedOutput(plan, adopted);
+      CodeGenWalker.assertHeadersPlanned(assembled.code, plan.cTypes);
       return {
-        code,
+        code: assembled.code,
         headerFacts: this.captureHeader(plan),
-        requirements: this.host.getToolchainRequirements(),
+        requirements: EmissionPlan.requirements(assembled.head),
+        movedParts: assembled.movedParts,
       };
     } finally {
       this.renderingOrNull = null;
@@ -2122,7 +2133,14 @@ class CodeGenWalker {
     });
   }
 
-  private assembleGeneratedOutput(plan: IFilePlan): string {
+  private assembleGeneratedOutput(
+    plan: IFilePlan,
+    adopted: IAdoptedParts,
+  ): {
+    readonly code: string;
+    readonly head: IEmissionPlan;
+    readonly movedParts: readonly IMovedScopePart[];
+  } {
     const { program } = plan;
     const output: string[] = [];
 
@@ -2132,11 +2150,18 @@ class CodeGenWalker {
 
     this.processIncludeDirectives(plan, output);
 
+    // ADR-016 (#2275): what the later parts of a scope this file is the home
+    // of need, since their C is written below this file's own
+    if (adopted.includeLines.length > 0) {
+      output.push(...adopted.includeLines, "");
+    }
+
     // Process preprocessor directives
     this.processPreprocessorDirectives(program, output);
 
     // Generate declarations
-    const declarations = this.generateAllDeclarations(program);
+    const placed = this.generateAllDeclarations(program);
+    const declarations = placed.own;
     const unrendered = [...this.filePlan.types.keys()].find(
       (type) => !this.rendering.types.has(type),
     );
@@ -2284,9 +2309,17 @@ class CodeGenWalker {
       `2.3 wrote each atomic load helper after the type it follows (missed ${unplaced?.helper})`,
     );
 
+    // ADR-016 (#2275): the head is this file's own and that of every later
+    // part written into it. A file whose every declaration is written into
+    // another file's C has no head of its own.
+    const head = EmissionPlan.merge([
+      ...(placed.keepsDeclarations ? [emissionPlan] : []),
+      ...adopted.emission,
+    ]);
+
     // 2.3 Render: format the plan. These two decide nothing.
-    this.addAutoIncludes(output, emissionPlan);
-    this.addGeneratedHelpers(output, emissionPlan);
+    this.addAutoIncludes(output, head);
+    this.addGeneratedHelpers(output, head);
 
     // Add the declarations
     output.push(...declarations);
@@ -2295,7 +2328,11 @@ class CodeGenWalker {
     // requirement state exists until generateAllDeclarations() above has run.
     // Computing it at the top -- where the banner used to be pushed -- could
     // only ever describe an empty requirement set.
-    return [...this.buildBanner(), ...output].join("\n");
+    return {
+      code: [...this.buildBanner(head), ...output].join("\n"),
+      head,
+      movedParts: placed.moved,
+    };
   }
 
   /**
@@ -2311,7 +2348,7 @@ class CodeGenWalker {
    * emitted into the implementation file -- so repeating the line there would
    * claim a cost the header does not carry.
    */
-  private buildBanner(): readonly string[] {
+  private buildBanner(head: IEmissionPlan): readonly string[] {
     const sourcePath = this.host.state.sourcePath;
     const generatedLine = GeneratedBanner.line(
       sourcePath ? basename(sourcePath) : undefined,
@@ -2320,7 +2357,7 @@ class CodeGenWalker {
     const lines = ["/**", generatedLine, " * A safer C for embedded systems"];
 
     const requires = ToolchainRequirementUtils.describeForBanner(
-      this.host.getToolchainRequirements(),
+      EmissionPlan.requirements(head),
       this.host.state.cppMode ? "cpp" : "c",
     );
     for (const line of requires) {
@@ -2374,7 +2411,11 @@ class CodeGenWalker {
     }
   }
 
-  private generateAllDeclarations(program: IProgramSyntax): string[] {
+  private generateAllDeclarations(program: IProgramSyntax): {
+    readonly own: string[];
+    readonly moved: readonly IMovedScopePart[];
+    readonly keepsDeclarations: boolean;
+  } {
     const sourceOrder = program.declarations;
 
     // Issue #1212, #1449, #1450: WHICH declaration the callback typedef block
@@ -2385,18 +2426,29 @@ class CodeGenWalker {
     const precedes = this.host.state.declarationPlan().callbackTypedefsPrecede;
 
     const declarations: string[] = [];
+    // ADR-016 (#2275): a block of a scope whose home is another file is
+    // written here, where its names resolve, and placed in the home's C
+    const movedByHome = new Map<string, string[]>();
+    let keepsDeclarations = false;
+    let typedefTarget = declarations;
     let firstFunctionIndex: number | null = null;
 
     for (const [index, entry] of sourceOrder.entries()) {
-      declarations.push(...this.formatLeadingComments(entry.leadingComments));
+      const home = this.homeOfMovedScope(entry.declaration);
+      const target =
+        home === null ? declarations : (movedByHome.get(home) ?? []);
+      if (home !== null) movedByHome.set(home, target);
+      keepsDeclarations ||= home === null;
+      target.push(...this.formatLeadingComments(entry.leadingComments));
 
       if (index === precedes) {
-        firstFunctionIndex = declarations.length;
+        typedefTarget = target;
+        firstFunctionIndex = target.length;
       }
 
       const code = this.generateDeclaration(entry.declaration);
       if (code) {
-        declarations.push(code);
+        target.push(code);
       }
     }
 
@@ -2407,8 +2459,8 @@ class CodeGenWalker {
       // One blank line either side of the block, and none between the typedefs
       // themselves -- they are one group of related declarations, and the
       // generated C is read by people auditing it.
-      declarations.splice(
-        firstFunctionIndex ?? declarations.length,
+      typedefTarget.splice(
+        firstFunctionIndex ?? typedefTarget.length,
         0,
         "",
         ...typedefs,
@@ -2417,7 +2469,28 @@ class CodeGenWalker {
       this.host.state.pendingCallbackTypedefs = [];
     }
 
-    return declarations;
+    return {
+      own: declarations,
+      moved: [...movedByHome].map(([home, lines]) => ({
+        home,
+        code: lines.join("\n"),
+      })),
+      keepsDeclarations,
+    };
+  }
+
+  /**
+   * The file whose C holds this declaration when that is not the file being
+   * written: a block of a scope that 1.4 gave another home (ADR-016, #2275).
+   * Null for every declaration this file's own C holds.
+   */
+  private homeOfMovedScope(declaration: TDeclarationSyntax): string | null {
+    const { program, sourcePath } = this.host.state;
+    invariant(
+      program !== null && sourcePath !== null,
+      "2.3 renders a file of a resolved program",
+    );
+    return ScopeHome.movedTo(program, sourcePath, declaration);
   }
 
   /**

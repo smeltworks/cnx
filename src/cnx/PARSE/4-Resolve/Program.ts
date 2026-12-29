@@ -372,6 +372,8 @@ class Program {
     >();
     return Object.freeze({
       isScopeTypeVisibleFrom,
+      partsOfScope: (scopePath: string): IScopeParts | undefined =>
+        scopeParts.get(scopePath),
       symbolTable: (): IResolvedSymbols => symbolTable,
       symbolTableFor,
       headerReadingIn: (

@@ -1,3 +1,4 @@
+import type IScopeParts from "./IScopeParts";
 import type ICallbackWiring from "./ICallbackWiring";
 import type IFunctionSymbol from "./symbols/IFunctionSymbol";
 import type IFoldedConstant from "./IFoldedConstant";
@@ -64,6 +65,13 @@ interface IProgram {
    * a C typedef, in both halves at once (#1724).
    */
   isScopeTypeVisibleFrom(sourceFile: string, qualifiedName: string): boolean;
+
+  /**
+   * The files that declare a part of the scope at `scopePath`, and the one
+   * whose C holds them all: 1.4 decides it once, from the order 1.1 reached
+   * the files in (ADR-016, #2275). Undefined for a path that names no scope.
+   */
+  partsOfScope(scopePath: string): IScopeParts | undefined;
 
   /**
    * The spelling 1.3 gave a `Scope.T` / `Ns.T` written at a type position,
