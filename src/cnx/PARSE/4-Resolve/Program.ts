@@ -1027,7 +1027,7 @@ class Program {
 
   /**
    * ADR-016: for a file that declares a part of a scope, the members the
-   * scope's other parts declare, where no include reaches their file. The
+   * scope's earlier parts declare, where no include reaches their file. The
    * file sees those members and nothing else of that file.
    */
   private static otherPartViews(
@@ -1037,10 +1037,13 @@ class Program {
     scopeParts: ReadonlyMap<string, IScopeParts>,
   ): ICodeGenSymbols[] {
     const views: ICodeGenSymbols[] = [];
-    for (const [scopePath, parts] of scopeParts) {
-      if (!parts.files.includes(sourceFile)) continue;
-      for (const file of parts.files) {
-        if (file === sourceFile || included.has(file)) continue;
+    for (const scopePath of scopeParts.keys()) {
+      for (const file of ScopeParts.earlierFiles(
+        scopeParts,
+        scopePath,
+        sourceFile,
+      )) {
+        if (included.has(file)) continue;
         const members = (symbolsByFile.get(file) ?? []).filter(
           (symbol) => symbol.scopePath === scopePath,
         );
@@ -1159,9 +1162,11 @@ class Program {
     const declaredBy = new Map(
       files.map((file) => [file.sourceFile, file.declaredScopeTypes]),
     );
-    // ADR-016: the types each scope's parts declare, whichever file holds the
-    // part. A file that declares a part of the scope sees them all.
+    // ADR-016: the types each file's part of a scope declares, by the file
+    // and the scope. A file that declares a later part of the scope sees them.
     const declaredIn = new Map<string, Set<string>>();
+    const partKey = (sourceFile: string, scopePath: string): string =>
+      `${sourceFile}\n${scopePath}`;
     for (const file of files) {
       for (const symbol of file.symbols) {
         const qualified = ScopeUtils.qualifyInScope(
@@ -1174,12 +1179,13 @@ class Program {
         ) {
           continue;
         }
-        let ofScope = declaredIn.get(symbol.scopePath);
-        if (ofScope === undefined) {
-          ofScope = new Set();
-          declaredIn.set(symbol.scopePath, ofScope);
+        const key = partKey(file.sourceFile, symbol.scopePath);
+        let ofPart = declaredIn.get(key);
+        if (ofPart === undefined) {
+          ofPart = new Set();
+          declaredIn.set(key, ofPart);
         }
-        ofScope.add(qualified);
+        ofPart.add(qualified);
       }
     }
     const visibleBy = new Map<string, ReadonlySet<string>>();
@@ -1190,10 +1196,16 @@ class Program {
           visible.add(scopeType);
         }
       }
-      for (const [scopePath, parts] of scopeParts) {
-        if (!parts.files.includes(file.sourceFile)) continue;
-        for (const scopeType of declaredIn.get(scopePath) ?? EMPTY_NAMES) {
-          visible.add(scopeType);
+      for (const scopePath of scopeParts.keys()) {
+        for (const earlier of ScopeParts.earlierFiles(
+          scopeParts,
+          scopePath,
+          file.sourceFile,
+        )) {
+          for (const scopeType of declaredIn.get(partKey(earlier, scopePath)) ??
+            EMPTY_NAMES) {
+            visible.add(scopeType);
+          }
         }
       }
       visibleBy.set(file.sourceFile, visible);
@@ -2042,8 +2054,9 @@ class Program {
    * decides nothing.
    *
    * ADR-016: the parts of a scope are one scope, so a file that declares a
-   * part also sees every member of the scope, whichever part declares it and
-   * with no include between them.
+   * part also sees the members of the scope's earlier parts, with no include
+   * between them. A later part's members are below it, as a later block's are
+   * in one file (ADR-030: define before use).
    */
   private static siteIn(
     sight: TSight,
@@ -2053,7 +2066,11 @@ class Program {
     const files = Program.closureOf(sight.visibleFiles, sourceFile);
     if (symbol.kind !== "scope") {
       return files.has(symbol.sourceFile) ||
-        Program.declaresPartOf(sight.scopeParts, sourceFile, symbol.scopePath)
+        ScopeParts.earlierFiles(
+          sight.scopeParts,
+          symbol.scopePath,
+          sourceFile,
+        ).includes(symbol.sourceFile)
         ? BindingSite.ofSymbol(symbol)
         : undefined;
     }
@@ -2063,15 +2080,6 @@ class Program {
       if (block !== undefined) return block;
     }
     return undefined;
-  }
-
-  /** ADR-016: whether `sourceFile` declares a part of the scope at `scopePath` */
-  private static declaresPartOf(
-    scopeParts: ReadonlyMap<string, IScopeParts>,
-    sourceFile: string,
-    scopePath: string,
-  ): boolean {
-    return scopeParts.get(scopePath)?.files.includes(sourceFile) ?? false;
   }
 
   /**

@@ -52,6 +52,23 @@ class ScopeParts {
     }
     return parts;
   }
+
+  /**
+   * The files that declare an earlier part of the scope at `scopePath` than
+   * `sourceFile` does: the parts whose C is written above this file's part in
+   * the scope's home, so the ones whose members this part can name (ADR-016,
+   * ADR-030: define before use). Empty for the home, and for a file that
+   * declares no part of the scope.
+   */
+  static earlierFiles(
+    scopeParts: ReadonlyMap<string, IScopeParts>,
+    scopePath: string,
+    sourceFile: string,
+  ): readonly string[] {
+    const files = scopeParts.get(scopePath)?.files ?? [];
+    const position = files.indexOf(sourceFile);
+    return position > 0 ? files.slice(0, position) : [];
+  }
 }
 
 export default ScopeParts;
