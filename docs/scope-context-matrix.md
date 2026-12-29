@@ -1597,6 +1597,7 @@ Linked fixtures with no derivable context:
 - `bitmap/bitmap-macro-operand-width.test.cnx`
 - `bitmap/bitmap-operand-destination.test.cnx`
 - `bitmap/bitmap-operation-computed-type.test.cnx`
+- `bitmap/bitmap-operation-constant-operands.test.cnx`
 - `bitmap/bitmap-operation-float-operand.test.cnx`
 - `bitmap/bitmap-saturate.test.cnx`
 - `bitmap/bitmap-static-computed-type.test.cnx`
