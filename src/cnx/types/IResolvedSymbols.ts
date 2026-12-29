@@ -24,6 +24,8 @@ interface IResolvedSymbols {
   getSymbol(name: string): TAnySymbol | undefined;
   getOverloads(name: string): TAnySymbol[];
   getOverloadsByCName(cName: string): TAnySymbol[];
+  /** #2768: `SymbolTable.getOverloadsReadByCName` */
+  getOverloadsReadByCName(cName: string): TAnySymbol[];
   getAllSymbols(): TAnySymbol[];
   getSymbolsByFile(file: string): TAnySymbol[];
   getTSymbol(name: string): TSymbol | undefined;

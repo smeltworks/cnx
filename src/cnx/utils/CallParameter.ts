@@ -264,7 +264,8 @@ class CallParameter {
   /**
    * The parameter list of each declaration of `funcName` a call with
    * `argumentCount` arguments reaches; a cnx function's every declaration,
-   * and a C function's overloads (`CallReach.cOverloads`, #2780)
+   * and a C function's overloads (`CallReach.cOverloads`, #2780), of the
+   * declarations the asking file's own headers make (#2768)
    */
   private static reached(
     funcName: string,
@@ -272,7 +273,7 @@ class CallParameter {
     argumentCount: number,
     cppMode: boolean,
   ): ReadonlyArray<ReadonlyArray<TDeclaredParameter>> {
-    const declared = symbolTable.getOverloadsByCName(funcName);
+    const declared = symbolTable.getOverloadsReadByCName(funcName);
     const cFunctions: ReadonlySet<object> = new Set(
       CallReach.cOverloads(
         declared.filter(

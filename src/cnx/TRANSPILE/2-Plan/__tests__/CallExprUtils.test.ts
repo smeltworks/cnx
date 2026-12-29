@@ -217,7 +217,7 @@ describe("CallExprUtils", () => {
 
     it("falls back to SymbolTable when no local signature", () => {
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
             parameters: [
@@ -244,12 +244,14 @@ describe("CallExprUtils", () => {
       });
       // Issue #1139: cross-file resolution goes by transpiled C name, which is
       // what codegen holds; the bare-name index misses every scoped function.
-      expect(symbolTable.getOverloadsByCName).toHaveBeenCalledWith("crossFunc");
+      expect(symbolTable.getOverloadsReadByCName).toHaveBeenCalledWith(
+        "crossFunc",
+      );
     });
 
     it("skips non-function symbols in SymbolTable", () => {
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           { kind: "variable" },
           { kind: "struct" },
         ]),
@@ -269,7 +271,7 @@ describe("CallExprUtils", () => {
 
     it("skips function symbols without parameter at index", () => {
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
             parameters: [
@@ -293,7 +295,7 @@ describe("CallExprUtils", () => {
 
     it("reads a C++ overload set's parameter from the overloads the call reaches (#2473 review)", () => {
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
             parameters: [
@@ -346,7 +348,7 @@ describe("CallExprUtils", () => {
         ],
       };
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
             parameters: [
@@ -366,7 +368,7 @@ describe("CallExprUtils", () => {
       );
 
       expect(result.param).toEqual(sig.parameters[0]);
-      expect(symbolTable.getOverloadsByCName).not.toHaveBeenCalled();
+      expect(symbolTable.getOverloadsReadByCName).not.toHaveBeenCalled();
     });
   });
 });

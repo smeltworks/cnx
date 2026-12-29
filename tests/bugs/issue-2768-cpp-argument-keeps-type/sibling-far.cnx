@@ -1,0 +1,6 @@
+// Helper for sibling-header.test.cnx: it sees the other `siblingPick`
+#include "sibling-second.hpp"
+
+i32 siblingFarValue(i32 low) {
+    return siblingPick(low);
+}

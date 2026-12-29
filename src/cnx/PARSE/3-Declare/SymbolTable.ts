@@ -1053,6 +1053,26 @@ class SymbolTable implements IResolvedSymbols {
   }
 
   /**
+   * The declarations of a transpiled C name this table's reader reads: a cnx
+   * symbol's every one, and of a C or C++ name the ones its own headers make,
+   * else every one (`ForeignRedeclaration.pool`, #2474).
+   *
+   * #2768: what a call reaches is asked here. `getOverloadsByCName` answers
+   * with every header of the run, so a header only another `.cnx` file
+   * includes made a call an overload set, and its argument was evaluated on
+   * its own rather than as the one parameter the file sees.
+   */
+  getOverloadsReadByCName(cName: string): TAnySymbol[] {
+    return [
+      ...this.getTOverloadsByCName(cName),
+      ...this.poolOf<TCSymbol | TCppSymbol>([
+        ...(this.cSymbols.get(cName) ?? []),
+        ...(this.cppSymbols.get(cName) ?? []),
+      ]),
+    ];
+  }
+
+  /**
    * Get symbols by source file across all languages
    */
   getSymbolsByFile(file: string): TAnySymbol[] {

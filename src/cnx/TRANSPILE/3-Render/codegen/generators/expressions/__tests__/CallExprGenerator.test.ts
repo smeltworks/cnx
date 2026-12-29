@@ -237,7 +237,7 @@ function stubParameters(
 ): unknown[] {
   const sig = signatures.get(name);
   const crossFile = (
-    symbolTable?.getOverloadsByCName(name) as
+    symbolTable?.getOverloadsReadByCName(name) as
       | ReadonlyArray<{
           kind: string;
           parameters?: ReadonlyArray<{
@@ -1209,7 +1209,7 @@ describe("CallExprGenerator", () => {
     it("looks up parameter info from SymbolTable and passes primitives by value (Issue #786)", () => {
       const argExpressions = [createMockExpressionContext("myVal")];
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
             parameters: [
@@ -1237,7 +1237,7 @@ describe("CallExprGenerator", () => {
 
       // Issue #1139: cross-file lookup resolves by transpiled C name, so a
       // scoped callee is found instead of silently missing.
-      expect(symbolTable.getOverloadsByCName).toHaveBeenCalledWith(
+      expect(symbolTable.getOverloadsReadByCName).toHaveBeenCalledWith(
         "crossFileFunc",
       );
       // #1991: 1.4's whole-program eligibility says the callee leaves it
@@ -1248,7 +1248,7 @@ describe("CallExprGenerator", () => {
     it("passes a cross-file primitive its callee modifies by reference", () => {
       const argExpressions = [createMockExpressionContext("flag")];
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
             parameters: [
@@ -1282,7 +1282,7 @@ describe("CallExprGenerator", () => {
     it("skips non-function symbols in SymbolTable overloads", () => {
       const argExpressions = [createMockExpressionContext("val")];
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           { kind: "variable", parameters: undefined },
         ]),
       };
