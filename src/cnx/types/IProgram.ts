@@ -82,6 +82,15 @@ interface IProgram {
   earlierPartFilesOf(sourceFile: string): readonly string[];
 
   /**
+   * The files that declare a later part of any scope `sourceFile` declares a
+   * part of, each once, in the order the run reaches them (ADR-016). The file
+   * names their variables with no include of its own, so its C includes
+   * their headers. Its header names nothing of theirs. Empty for a file that
+   * declares no part another part follows.
+   */
+  laterPartFilesOf(sourceFile: string): readonly string[];
+
+  /**
    * The spelling 1.3 gave a `Scope.T` / `Ns.T` written at a type position,
    * by the file that writes it and its written text (#2116): read it, never
    * re-derive it. Every one a file writes was spelled, so there is no miss to

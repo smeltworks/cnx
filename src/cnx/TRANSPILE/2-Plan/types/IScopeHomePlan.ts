@@ -7,6 +7,19 @@ interface IScopeHomePlan {
   /** By scope name: the file whose C holds this file's blocks of the scope */
   readonly homes: ReadonlyMap<string, string>;
   /**
+   * The scopes whose blocks in this file are written as two pieces, their
+   * storage and their functions: the scope's parts are written from more than
+   * one file, and its home holds every part's storage ahead of every part's
+   * functions. A part names a variable that any part of its scope declares
+   * (ADR-016), and C declares before use.
+   */
+  readonly spread: ReadonlySet<string>;
+  /**
+   * The `#include` lines this file's own C writes for the headers of the
+   * later parts of its scopes, whose variables the file names (ADR-016)
+   */
+  readonly laterPartHeaders: readonly string[];
+  /**
    * By home: this file's `#include`s and its own header, spelled from where
    * the home's C is written
    */

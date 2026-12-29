@@ -219,12 +219,29 @@ function renderRegularVariable(
 }
 
 /**
+ * ADR-016: what stands above the functions of a block written apart from its
+ * storage, and above the declaration such a block writes for a private
+ * function. Neither is the obvious translation of the block, so each says why.
+ */
+const FUNCTIONS_APART_NOTE =
+  "/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */";
+const PRIVATE_PROTOTYPE_NOTE =
+  "/* ADR-016: declared ahead of its definition, which follows the storage of every part of the scope (storage may hold the function's address). */";
+
+/** A scope function as rendered: its definition, and its declaration */
+interface IRenderedScopeFunction {
+  readonly lines: string[];
+  /** The function's declaration, where it is private: no header declares it */
+  readonly privatePrototype: string | null;
+}
+
+/**
  * Render a scope function: its definition, and any callback typedef it records.
  */
 function renderScopeFunction(
   plan: Extract<TPlannedScopeMember, { kind: "function" }>,
   orchestrator: IOrchestrator,
-): string[] {
+): IRenderedScopeFunction {
   const returnType = plan.renderReturnType();
   const prefix = plan.isPrivate ? "static " : "";
 
@@ -254,16 +271,28 @@ function renderScopeFunction(
   const signature = ReturnBuffer.signature(returnType, params, returnBuffer);
   const lowered =
     returnBuffer === null ? "" : `${ReturnBuffer.SIGNATURE_COMMENT}\n`;
+  const declared = `${prefix}${signature.returnType} ${plan.fullName}(${signature.params})`;
   const lines: string[] = [];
-  lines.push(
-    "",
-    `${moveComments}${lowered}${prefix}${signature.returnType} ${plan.fullName}(${signature.params}) ${body}`,
-  );
+  lines.push("", `${moveComments}${lowered}${declared} ${body}`);
 
   // ADR-029: Generate callback typedef only if used as a type
   orchestrator.recordCallbackTypedef(plan.fullName);
 
-  return lines;
+  return { lines, privatePrototype: plan.isPrivate ? `${declared};` : null };
+}
+
+/** The lines a scope member contributes, and to which piece of the block */
+interface IRenderedScopeMember {
+  /** Everything but a function's definition */
+  readonly storage: string[];
+  /** A function's definition */
+  readonly functions: string[];
+  /**
+   * A private function's declaration, which a block written as two pieces
+   * leaves in its storage at the function's place among the members: no
+   * header declares it, and storage below it may hold its address
+   */
+  readonly prototype: string[];
 }
 
 /**
@@ -274,7 +303,7 @@ function renderScopeMember(
   input: IGeneratorInput,
   state: IGeneratorState,
   orchestrator: IOrchestrator,
-): string[] {
+): IRenderedScopeMember {
   // #1241: ADR-016's rule -- a scope member is emitted at file scope under a
   // scope-qualified C name, with visibility deciding linkage -- fires once per
   // member, here. Recorded for EVERY member, including the ones nothing is
@@ -285,11 +314,20 @@ function renderScopeMember(
   switch (member.kind) {
     case "variable": {
       const code = renderScopeVariable(member.variable, orchestrator);
-      return code === null ? [] : [code];
+      return storageOnly(code === null ? [] : [code]);
     }
 
-    case "function":
-      return renderScopeFunction(member, orchestrator);
+    case "function": {
+      const rendered = renderScopeFunction(member, orchestrator);
+      return {
+        storage: [],
+        functions: rendered.lines,
+        prototype:
+          rendered.privatePrototype === null
+            ? []
+            : [PRIVATE_PROTOTYPE_NOTE, rendered.privatePrototype],
+      };
+    }
 
     case "register": {
       const result = generateRegister(
@@ -306,17 +344,22 @@ function renderScopeMember(
       // backing type, say) would have been emitted at file scope and silently
       // dropped inside a scope.
       orchestrator.applyEffects(result.effects);
-      return ["", result.code];
+      return storageOnly(["", result.code]);
     }
 
     case "registerLayout": {
       const code = member.render();
-      return code === "" ? [] : ["", code];
+      return storageOnly(code === "" ? [] : ["", code]);
     }
 
     case "other":
-      return [];
+      return storageOnly([]);
   }
+}
+
+/** A member that is no function: all its lines are storage */
+function storageOnly(storage: string[]): IRenderedScopeMember {
+  return { storage, functions: [], prototype: [] };
 }
 
 /**
@@ -337,23 +380,33 @@ const generateScope: TGeneratorFn<IPlannedScope> = (
   // Everything below renders inside this window.
   orchestrator.setCurrentScope(plan.name);
 
-  const lines: string[] = [
-    `/* Scope: ${plan.name} */`,
-    // #1300: types first, grouped by kind, before anything that can name them.
-    ...renderTypeDefinitions(plan, input, orchestrator.state),
-  ];
+  const banner = `/* Scope: ${plan.name} */`;
+  // #1300: types first, grouped by kind, before anything that can name them.
+  const storage = renderTypeDefinitions(plan, input, orchestrator.state);
+  const functions: string[] = [];
 
+  // Members render in source order whichever piece their lines go to: a
+  // temporary's name is counted as it is rendered
   for (const member of plan.members) {
-    lines.push(...renderScopeMember(member, input, state, orchestrator));
+    const rendered = renderScopeMember(member, input, state, orchestrator);
+    storage.push(...rendered.storage);
+    if (plan.functionsApart) {
+      storage.push(...rendered.prototype);
+      functions.push(...rendered.functions);
+    } else {
+      storage.push(...rendered.functions);
+    }
   }
-
-  lines.push("");
 
   // Clear scope at end
   orchestrator.setCurrentScope(null);
 
+  if (functions.length === 0) {
+    return { code: [banner, ...storage, ""].join("\n"), effects: [] };
+  }
   return {
-    code: lines.join("\n"),
+    code: storage.length === 0 ? "" : [banner, ...storage, ""].join("\n"),
+    functions: [banner, FUNCTIONS_APART_NOTE, ...functions, ""].join("\n"),
     effects: [],
   };
 };

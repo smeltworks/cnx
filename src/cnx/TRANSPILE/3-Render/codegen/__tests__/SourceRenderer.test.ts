@@ -30,6 +30,7 @@ const parts = (
   head: NO_HEAD,
   keepsDeclarations: true,
   declarations: [],
+  deferred: [],
   movedParts: [],
   reachPosition: 0,
   ...over,
@@ -94,7 +95,8 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: [],
-            lines: ["void Winch__hold(void) {", "}"],
+            storage: [],
+            functions: ["void Winch__hold(void) {", "}"],
           },
         ],
       }),
@@ -109,6 +111,105 @@ describe("SourceRenderer (2.3's source step)", () => {
     expect(codeOf(written, "brake.cnx")).not.toContain("Winch__hold");
   });
 
+  it("writes the storage of every later part, then the home's own functions of a scope other files hold parts of, then the later parts' functions", () => {
+    const later = (name: string, reachPosition: number): ISourceParts =>
+      parts(`${name}.cnx`, {
+        reachPosition,
+        keepsDeclarations: false,
+        movedParts: [
+          {
+            home: "drum.cnx",
+            includes: [],
+            storage: [`/* ${name} storage */`],
+            functions: [`/* ${name} functions */`],
+          },
+        ],
+      });
+
+    const written = run(
+      later("pawl", 2),
+      parts("drum.cnx", {
+        declarations: ["/* drum storage */"],
+        deferred: ["/* drum functions */"],
+      }),
+      later("brake", 1),
+    );
+
+    const home = codeOf(written, "drum.cnx");
+    const order = [
+      "/* drum storage */",
+      "/* brake storage */",
+      "/* pawl storage */",
+      "/* drum functions */",
+      "/* brake functions */",
+      "/* pawl functions */",
+    ].map((line) => home.indexOf(line));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((first, second) => first - second));
+  });
+
+  it("writes no blank piece for a later part that has storage and no function", () => {
+    const written = run(
+      parts("drum.cnx", { deferred: ["void Winch__turn(void) {", "}"] }),
+      parts("brake.cnx", {
+        reachPosition: 1,
+        keepsDeclarations: false,
+        movedParts: [
+          {
+            home: "drum.cnx",
+            includes: [],
+            storage: ["int Winch__held = 0;"],
+            functions: [],
+          },
+        ],
+      }),
+    );
+
+    expect(
+      codeOf(written, "drum.cnx").endsWith(
+        "\nint Winch__held = 0;\n\nvoid Winch__turn(void) {\n}\n",
+      ),
+    ).toBe(true);
+  });
+
+  it("leaves one blank line between two pieces, however each of them ends", () => {
+    const written = run(
+      parts("drum.cnx", {
+        declarations: ["int Winch__turns = 0;\n"],
+        deferred: ["void Winch__turn(void) {\n}\n", ""],
+      }),
+      parts("brake.cnx", {
+        reachPosition: 1,
+        keepsDeclarations: false,
+        movedParts: [
+          {
+            home: "drum.cnx",
+            includes: [],
+            storage: ["int Winch__held = 0;\n\n"],
+            functions: ["void Winch__hold(void) {\n}"],
+          },
+        ],
+      }),
+    );
+
+    expect(
+      codeOf(written, "drum.cnx").endsWith(
+        [
+          "int Winch__turns = 0;",
+          "",
+          "int Winch__held = 0;",
+          "",
+          "void Winch__turn(void) {",
+          "}",
+          "",
+          "void Winch__hold(void) {",
+          "}",
+          "",
+        ].join("\n"),
+      ),
+    ).toBe(true);
+  });
+
   it("gives the home the head of each later part, each system header once", () => {
     const written = run(
       parts("drum.cnx", {
@@ -118,7 +219,14 @@ describe("SourceRenderer (2.3's source step)", () => {
         reachPosition: 1,
         keepsDeclarations: false,
         head: head({ systemIncludes: ["<string.h>", "<limits.h>"] }),
-        movedParts: [{ home: "drum.cnx", includes: [], lines: ["/* part */"] }],
+        movedParts: [
+          {
+            home: "drum.cnx",
+            includes: [],
+            storage: [],
+            functions: ["/* part */"],
+          },
+        ],
       }),
     );
 
@@ -131,7 +239,14 @@ describe("SourceRenderer (2.3's source step)", () => {
     const moved = {
       reachPosition: 1,
       head: head({ systemIncludes: ["<limits.h>"] }),
-      movedParts: [{ home: "drum.cnx", includes: [], lines: ["/* part */"] }],
+      movedParts: [
+        {
+          home: "drum.cnx",
+          includes: [],
+          storage: [],
+          functions: ["/* part */"],
+        },
+      ],
     };
 
     const emptied = run(
@@ -153,7 +268,12 @@ describe("SourceRenderer (2.3's source step)", () => {
         reachPosition,
         keepsDeclarations: false,
         movedParts: [
-          { home: "drum.cnx", includes: [], lines: [`/* ${sourcePath} */`] },
+          {
+            home: "drum.cnx",
+            includes: [],
+            storage: [],
+            functions: [`/* ${sourcePath} */`],
+          },
         ],
       });
 
@@ -182,7 +302,8 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: ['#include "rope.h"', '#include "brake.h"'],
-            lines: ["/* brake */"],
+            storage: [],
+            functions: ["/* brake */"],
           },
         ],
       }),
@@ -193,7 +314,8 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: ['#include "brake.h"', '#include "pawl.h"'],
-            lines: ["/* pawl */"],
+            storage: [],
+            functions: ["/* pawl */"],
           },
         ],
       }),
@@ -221,7 +343,8 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: [],
-            lines: ["uint8_t Winch__held = 0U;"],
+            storage: [],
+            functions: ["uint8_t Winch__held = 0U;"],
           },
         ],
       }),
@@ -249,7 +372,14 @@ describe("SourceRenderer (2.3's source step)", () => {
     const written = run(
       parts("brake.cnx", {
         keepsDeclarations: false,
-        movedParts: [{ home: "drum.cnx", includes: [], lines: ["/* part */"] }],
+        movedParts: [
+          {
+            home: "drum.cnx",
+            includes: [],
+            storage: [],
+            functions: ["/* part */"],
+          },
+        ],
       }),
       parts("rope.cnx", { declarations: ["int length = 0;"] }),
     );
@@ -276,7 +406,14 @@ describe("SourceRenderer (2.3's source step)", () => {
             sites: [site],
           },
         }),
-        movedParts: [{ home: "drum.cnx", includes: [], lines: ["/* part */"] }],
+        movedParts: [
+          {
+            home: "drum.cnx",
+            includes: [],
+            storage: [],
+            functions: ["/* part */"],
+          },
+        ],
       }),
     );
 

@@ -4,9 +4,10 @@
  *
  * A scope whose parts are in several files is one scope in C. Its home's
  * file holds every part: the home's own declarations, then each later part's
- * blocks in the order 1.1 reached their files. So one file's text needs
- * other files' renders, and it is written here, after all of them, as
- * `HeaderRenderer` writes the headers (#1323).
+ * storage in the order 1.1 reached their files, then the functions of every
+ * part in that order, the home's first. So one file's text needs other files'
+ * renders, and it is written here, after all of them, as `HeaderRenderer`
+ * writes the headers (#1323).
  *
  * The head of a file -- its banner, system includes and helpers -- is what
  * 2.2 planned for it and for every later part written into it, each helper
@@ -121,15 +122,32 @@ class SourceRenderer {
     output.push(...source.declarations);
 
     const banner = SourceRenderer.banner(source, requirements);
+    // The storage of every part, then the functions of every part: a
+    // function names a variable that any part of its scope declares
+    const pieces = [
+      ...adopted.map(({ part }) => part.storage),
+      source.deferred,
+      ...adopted.map(({ part }) => part.functions),
+    ];
     let code = [...banner, ...output].join("\n");
-    for (const { part } of adopted) {
-      code = `${code}\n${part.lines.join("\n")}\n`;
+    for (const lines of pieces) {
+      if (lines.length === 0) continue;
+      // One blank line between two pieces, however each of them ends
+      const above = SourceRenderer.withoutTrailingNewlines(code);
+      const piece = SourceRenderer.withoutTrailingNewlines(lines.join("\n"));
+      code = `${above}\n\n${piece}\n`;
     }
     SourceRenderer.assertHeadersPlanned(code, [
       source,
       ...adopted.map(({ from }) => from),
     ]);
     return { code, requirements };
+  }
+
+  private static withoutTrailingNewlines(text: string): string {
+    let end = text.length;
+    while (end > 0 && text[end - 1] === "\n") end -= 1;
+    return text.slice(0, end);
   }
 
   /**

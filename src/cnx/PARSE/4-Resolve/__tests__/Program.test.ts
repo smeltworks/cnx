@@ -1578,6 +1578,65 @@ scope Gauge {
     expect(program.earlierPartFilesOf("other.cnx")).toEqual([]);
   });
 
+  it("names the files of a scope's later parts for an earlier part, and none for the last (#2275)", () => {
+    const program = Program.build(
+      [
+        declare("scope Dev { public u8 get() { return 1; } }", "part.cnx"),
+        declare("scope Dev { public u8 level <- 2; }", "user.cnx"),
+      ],
+      {
+        ...including({}, ["part.cnx", "user.cnx"]),
+        symbolTable: new SymbolTable(),
+        registry,
+      },
+    );
+
+    expect(program.laterPartFilesOf("part.cnx")).toEqual(["user.cnx"]);
+    expect(program.laterPartFilesOf("user.cnx")).toEqual([]);
+    expect(program.laterPartFilesOf("other.cnx")).toEqual([]);
+  });
+
+  // #2275: a scope's variable shadows a global of its name in every part of
+  // the scope (ADR-057), whichever part the run reaches first
+  describe.each([
+    ["an earlier part", ["limits.cnx", "speed.cnx"]],
+    ["a later part", ["speed.cnx", "limits.cnx"]],
+  ])("a scope variable that %s declares", (_which, reachOrder) => {
+    const speed = `u32 LIMIT <- 8;
+scope Motor {
+    public u32 limit() { return LIMIT; }
+}`;
+    const build = (): ReturnType<typeof Program.build> =>
+      Program.build(
+        [
+          declare("scope Motor { public u32 LIMIT <- 2; }", "limits.cnx"),
+          declare(speed, "speed.cnx"),
+        ],
+        {
+          ...including({}, reachOrder),
+          symbolTable: new SymbolTable(),
+          registry,
+        },
+      );
+    const use = { line: 3, column: speed.split("\n")[2].indexOf("LIMIT;") };
+
+    it("binds a bare name in the other part, ahead of a global of the name", () => {
+      expect(build().bindValue("speed.cnx", null, "LIMIT", use)).toMatchObject({
+        kind: "variable",
+        symbol: { fullyQualifiedCName: "Motor__LIMIT" },
+      });
+    });
+
+    it("leaves `global.` naming the global", () => {
+      expect(
+        build().bindValue("speed.cnx", "global", "LIMIT", use),
+      ).toMatchObject({
+        kind: "variable",
+        symbol: { fullyQualifiedCName: "LIMIT" },
+      });
+    });
+  });
+
   describe("ADR-006 and ADR-029 facts (#1825)", () => {
     // Derived by `build` from what 1.3 recorded, not handed in: no caller can
     // supply a stale or partial copy, which is how the test harness once
@@ -1766,6 +1825,7 @@ scope Gauge {
         "isScopeTypeVisibleFrom",
         "isTypeNameAt",
         "knownEnums",
+        "laterPartFilesOf",
         "lexicalDeclarationAt",
         "lexicalFrameAt",
         "macroArgumentCount",

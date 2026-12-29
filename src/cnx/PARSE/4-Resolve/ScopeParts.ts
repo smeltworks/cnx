@@ -8,6 +8,7 @@
  */
 import type IFileSymbols from "../../types/IFileSymbols";
 import type IScopeParts from "../../types/IScopeParts";
+import type TSymbol from "../../types/symbols/TSymbol";
 
 class ScopeParts {
   /**
@@ -54,27 +55,54 @@ class ScopeParts {
   }
 
   /**
-   * The files that declare an earlier part of the scope at `scopePath` than
-   * `sourceFile` does: the parts whose C is written above this file's part in
-   * the scope's home, so the ones whose members this part can name (ADR-016,
-   * ADR-030: define before use). Empty for the home, and for a file that
-   * declares no part of the scope.
+   * The files whose part of the scope at `scopePath` shows `sourceFile` its
+   * members of `memberKind`, with no include between the two files (ADR-016).
+   * Empty for a file that declares no part of the scope.
    */
-  static earlierFiles(
+  static filesShowing(
     scopeParts: ReadonlyMap<string, IScopeParts>,
     scopePath: string,
     sourceFile: string,
+    memberKind: TSymbol["kind"],
   ): readonly string[] {
     const files = scopeParts.get(scopePath)?.files ?? [];
-    const position = files.indexOf(sourceFile);
-    return position > 0 ? files.slice(0, position) : [];
+    const at = files.indexOf(sourceFile);
+    if (at < 0) return [];
+    return ScopeParts.partsShowing(
+      files,
+      at,
+      memberKind === "variable" || memberKind === "register",
+    );
   }
 
   /**
-   * By file, the files that declare an earlier part of any scope the file
-   * declares a part of, each once, in the order the run reaches them. They
-   * are what the file sees with no include of its own, so what its C needs
-   * the headers of. A file that declares only homes has no entry.
+   * Of a scope's files in part order, those whose part shows its members to
+   * the part at `at`. The one statement of what a part sees of the others.
+   *
+   * A variable or a register is storage, which the program holds before any
+   * function runs. A part names one that any other part declares, and it
+   * shadows a global of its name in every part (ADR-057). A function or a
+   * type is named after its definition (ADR-030), so a part names those of
+   * the parts before it, whose C the scope's home writes above its own.
+   *
+   * @param storage whether the members asked about are storage
+   */
+  private static partsShowing(
+    files: readonly string[],
+    at: number,
+    storage: boolean,
+  ): readonly string[] {
+    return storage
+      ? files.filter((_file, index) => index !== at)
+      : files.slice(0, at);
+  }
+
+  /**
+   * By file, the files whose parts show the file their functions and types:
+   * those that declare an earlier part of a scope the file declares a part
+   * of, each once, in the order the run reaches them. The file's header and
+   * its C name what only their headers declare. A file that declares only
+   * homes has no entry.
    *
    * @param reachOrder as `derive` takes it
    */
@@ -82,24 +110,62 @@ class ScopeParts {
     scopeParts: ReadonlyMap<string, IScopeParts>,
     reachOrder: readonly string[],
   ): ReadonlyMap<string, readonly string[]> {
-    const earlier = new Map<string, Set<string>>();
-    for (const [scopePath, parts] of scopeParts) {
-      for (const file of parts.files) {
-        const before = ScopeParts.earlierFiles(scopeParts, scopePath, file);
-        if (before.length === 0) continue;
-        let held = earlier.get(file);
+    return ScopeParts.partFilesByFile(scopeParts, reachOrder, (files, at) =>
+      ScopeParts.partsShowing(files, at, false),
+    );
+  }
+
+  /**
+   * By file, the files whose parts show the file their storage and nothing
+   * else: those that declare a later part of a scope the file declares a
+   * part of, each once, in the order the run reaches them. The file's C names
+   * their variables, so it needs their headers; its header names nothing of
+   * theirs. A file that declares only last parts has no entry.
+   *
+   * @param reachOrder as `derive` takes it
+   */
+  static laterFilesByFile(
+    scopeParts: ReadonlyMap<string, IScopeParts>,
+    reachOrder: readonly string[],
+  ): ReadonlyMap<string, readonly string[]> {
+    return ScopeParts.partFilesByFile(scopeParts, reachOrder, (files, at) => {
+      const inHeader = new Set(ScopeParts.partsShowing(files, at, false));
+      return ScopeParts.partsShowing(files, at, true).filter(
+        (file) => !inHeader.has(file),
+      );
+    });
+  }
+
+  /**
+   * By file, the part files `pick` takes from each scope the file declares a
+   * part of, each once, in the order the run reaches them
+   *
+   * @param pick from a scope's files in part order and the file's place
+   *   among them, the files wanted
+   */
+  private static partFilesByFile(
+    scopeParts: ReadonlyMap<string, IScopeParts>,
+    reachOrder: readonly string[],
+    pick: (files: readonly string[], at: number) => readonly string[],
+  ): ReadonlyMap<string, readonly string[]> {
+    const picked = new Map<string, Set<string>>();
+    for (const parts of scopeParts.values()) {
+      for (const [at, file] of parts.files.entries()) {
+        const wanted = pick(parts.files, at);
+        if (wanted.length === 0) continue;
+        let held = picked.get(file);
         if (held === undefined) {
           held = new Set();
-          earlier.set(file, held);
+          picked.set(file, held);
         }
-        for (const path of before) held.add(path);
+        for (const path of wanted) held.add(path);
       }
     }
     const position = new Map(reachOrder.map((path, index) => [path, index]));
     const at = (path: string): number =>
       position.get(path) ?? reachOrder.length;
     const ordered = new Map<string, readonly string[]>();
-    for (const [file, held] of earlier) {
+    for (const [file, held] of picked) {
       ordered.set(
         file,
         [...held].sort((left, right) => at(left) - at(right)),

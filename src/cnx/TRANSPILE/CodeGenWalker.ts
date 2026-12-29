@@ -232,6 +232,15 @@ import ValuePositions from "./1-Analyze/helpers/ValuePositions";
 /** A syntax node a render-time check can name the line of */
 type TSpanned = { readonly span: { readonly line: number } };
 
+/**
+ * The C of the declarations one file holds, as two runs of lines: the
+ * functions of scope blocks the plan sets apart, and everything else
+ */
+interface IDeclarationPieces {
+  readonly storage: string[];
+  readonly functions: string[];
+}
+
 /** ADR-044: why a string a bounded array is given fills a temporary first */
 const NARROWED_STRING_COMMENT =
   "/* ADR-044 / Issue #2602: a string given a bounded array fills a temporary, copied in a character at a time, each narrowed into the bounds. */";
@@ -2101,6 +2110,10 @@ class CodeGenWalker {
     }
 
     this.processIncludeDirectives(plan, includes);
+    // ADR-016: the later parts of the file's scopes, whose variables it names
+    if (plan.scopeHomes.laterPartHeaders.length > 0) {
+      includes.push(...plan.scopeHomes.laterPartHeaders, "");
+    }
 
     const directives: string[] = [];
     // Process preprocessor directives
@@ -2265,10 +2278,12 @@ class CodeGenWalker {
       head: emissionPlan,
       keepsDeclarations: placed.keepsDeclarations,
       declarations,
-      movedParts: placed.moved.map(({ home, lines }) => ({
+      deferred: placed.deferred,
+      movedParts: placed.moved.map(({ home, storage, functions }) => ({
         home,
         includes: plan.scopeHomes.includes.get(home) ?? [],
-        lines,
+        storage,
+        functions,
       })),
       reachPosition: plan.scopeHomes.reachPosition,
     };
@@ -2326,7 +2341,13 @@ class CodeGenWalker {
 
   private generateAllDeclarations(program: IProgramSyntax): {
     readonly own: string[];
-    readonly moved: readonly { home: string; lines: readonly string[] }[];
+    /** The functions of the scopes this file is the home of, set apart */
+    readonly deferred: string[];
+    readonly moved: readonly {
+      home: string;
+      storage: readonly string[];
+      functions: readonly string[];
+    }[];
     readonly keepsDeclarations: boolean;
   } {
     const sourceOrder = program.declarations;
@@ -2338,30 +2359,42 @@ class CodeGenWalker {
     // about text rather than a decision about what C should exist.
     const precedes = this.host.state.declarationPlan().callbackTypedefsPrecede;
 
-    const declarations: string[] = [];
     // ADR-016 (#2275): a block of a scope whose home is another file is
-    // written here, where its names resolve, and placed in the home's C
-    const movedByHome = new Map<string, string[]>();
+    // written here, where its names resolve, and placed in the home's C. The
+    // functions of a scope written from several files are held apart from
+    // its storage: the home writes them after every part's storage
+    const own: IDeclarationPieces = { storage: [], functions: [] };
+    const movedByHome = new Map<string, IDeclarationPieces>();
     let keepsDeclarations = false;
-    let typedefTarget = declarations;
+    let typedefTarget = own.storage;
     let firstFunctionIndex: number | null = null;
 
     for (const [index, entry] of sourceOrder.entries()) {
       const home = this.homeOfMovedScope(entry.declaration);
-      const target =
-        home === null ? declarations : (movedByHome.get(home) ?? []);
-      if (home !== null) movedByHome.set(home, target);
+      const target = home === null ? own : movedByHome.get(home);
+      const pieces = target ?? { storage: [], functions: [] };
+      if (home !== null) movedByHome.set(home, pieces);
       keepsDeclarations ||= home === null;
-      target.push(...this.formatLeadingComments(entry.leadingComments));
+
+      const comments = this.formatLeadingComments(entry.leadingComments);
+      const rendered = this.renderDeclaration(entry.declaration);
+      // The block's comments stand above its first piece
+      const first =
+        rendered.code === "" && rendered.functions !== ""
+          ? pieces.functions
+          : pieces.storage;
+      first.push(...comments);
 
       if (index === precedes) {
-        typedefTarget = target;
-        firstFunctionIndex = target.length;
+        typedefTarget = pieces.storage;
+        firstFunctionIndex = pieces.storage.length;
       }
 
-      const code = this.generateDeclaration(entry.declaration);
-      if (code) {
-        target.push(code);
+      if (rendered.code) {
+        pieces.storage.push(rendered.code);
+      }
+      if (rendered.functions) {
+        pieces.functions.push(rendered.functions);
       }
     }
 
@@ -2383,10 +2416,32 @@ class CodeGenWalker {
     }
 
     return {
-      own: declarations,
-      moved: [...movedByHome].map(([home, lines]) => ({ home, lines })),
+      own: own.storage,
+      deferred: own.functions,
+      moved: [...movedByHome].map(([home, pieces]) => ({ home, ...pieces })),
       keepsDeclarations,
     };
+  }
+
+  /**
+   * A declaration's C, and the functions of a scope block that the plan sets
+   * apart from the block's storage (`IPlannedScope.functionsApart`)
+   */
+  private renderDeclaration(declaration: TDeclarationSyntax): {
+    readonly code: string;
+    readonly functions: string;
+  } {
+    if (declaration.kind !== "scope") {
+      return { code: this.generateDeclaration(declaration), functions: "" };
+    }
+    const result = scopeGenerator(
+      this.planScope(declaration),
+      this.host.getInput(),
+      this.host.getState(),
+      this.host,
+    );
+    this.host.applyEffects(result.effects);
+    return { code: result.code, functions: result.functions ?? "" };
   }
 
   /**
@@ -2402,13 +2457,10 @@ class CodeGenWalker {
   /**
    * ADR-029: Check if a function is used as a callback type (field type in a struct)
    */
-  private generateDeclaration(declaration: TDeclarationSyntax): string {
+  private generateDeclaration(
+    declaration: Exclude<TDeclarationSyntax, { kind: "scope" }>,
+  ): string {
     switch (declaration.kind) {
-      case "scope":
-        return this.invokeGenerator(
-          scopeGenerator,
-          this.planScope(declaration),
-        );
       case "register":
         // ADR-072: a register TYPE has no address, so no macros; each
         // instance emits its own. A type a parameter takes is its layout.
@@ -2510,6 +2562,7 @@ class CodeGenWalker {
       members: scope.members.map((member) =>
         this.planScopeMember(member, declaringScopePath),
       ),
+      functionsApart: this.filePlan.scopeHomes.spread.has(name),
     };
   }
 

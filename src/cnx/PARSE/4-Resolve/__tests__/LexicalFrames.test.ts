@@ -554,37 +554,28 @@ describe("binding against the include closure", () => {
     ].join("\n"),
   };
 
-  // #2275: b.cnx is reached before a.cnx, so it is the scope's home and
-  // a.cnx's member is in a later part, below it
-  it("binds the visible global where the member is in a later part of the scope", () => {
-    const program = build(files, ["c.cnx", "b.cnx", "a.cnx", "d.cnx"]);
-    const use = at(files["b.cnx"], "N;");
-    expect(program.bindValue("b.cnx", null, "N", use)).toMatchObject({
-      kind: "variable",
-      symbol: { fullyQualifiedCName: "N" },
-    });
-    expect(constantAt(program, "b.cnx", "N", use)?.value).toBe(8);
-    // A declaration folds against what its own file sees, too
-    expect(program.symbolByCName("S__buf")).toMatchObject({
-      arrayDimensions: [8],
-    });
-  });
-
-  // #2275: the files of the test above, with a.cnx reached first: its member
-  // is in the scope's home, above b.cnx's part, and b.cnx includes nothing
-  // of it
-  it("binds the member an earlier part of the scope declares, with no include", () => {
-    const program = build(files, ["a.cnx", "c.cnx", "b.cnx", "d.cnx"]);
-    const use = at(files["b.cnx"], "N;");
-    expect(program.bindValue("b.cnx", null, "N", use)).toMatchObject({
-      kind: "variable",
-      symbol: { fullyQualifiedCName: "S__N" },
-    });
-    expect(constantAt(program, "b.cnx", "N", use)?.value).toBe(2);
-    expect(program.symbolByCName("S__buf")).toMatchObject({
-      arrayDimensions: [2],
-    });
-  });
+  // #2275: b.cnx includes nothing of a.cnx, which declares the member. A
+  // scope's variable is named from every part of the scope and shadows a
+  // global of its name there (ADR-057), whichever part the run reaches first
+  it.each([
+    ["an earlier part", ["a.cnx", "c.cnx", "b.cnx", "d.cnx"]],
+    ["a later part", ["c.cnx", "b.cnx", "a.cnx", "d.cnx"]],
+  ])(
+    "binds the member %s of the scope declares, with no include and ahead of the visible global",
+    (_which, reachOrder) => {
+      const program = build(files, reachOrder);
+      const use = at(files["b.cnx"], "N;");
+      expect(program.bindValue("b.cnx", null, "N", use)).toMatchObject({
+        kind: "variable",
+        symbol: { fullyQualifiedCName: "S__N" },
+      });
+      expect(constantAt(program, "b.cnx", "N", use)?.value).toBe(2);
+      // A declaration folds against what its own file sees, too
+      expect(program.symbolByCName("S__buf")).toMatchObject({
+        arrayDimensions: [2],
+      });
+    },
+  );
 
   it("still binds the member where its file is included", () => {
     const program = build(files);

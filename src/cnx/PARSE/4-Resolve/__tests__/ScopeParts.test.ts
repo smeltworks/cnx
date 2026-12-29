@@ -89,7 +89,7 @@ describe("ScopeParts", () => {
     });
   });
 
-  describe("earlierFiles", () => {
+  describe("filesShowing", () => {
     const parts = new Map([
       [
         "Winch",
@@ -97,30 +97,69 @@ describe("ScopeParts", () => {
       ],
     ]);
 
-    it("is empty for the home", () => {
-      expect(ScopeParts.earlierFiles(parts, "Winch", "drum.cnx")).toEqual([]);
-    });
+    describe.each(["function", "struct", "enum", "bitmap"] as const)(
+      "a %s, named after its definition",
+      (kind) => {
+        it("is shown to the home by no part", () => {
+          expect(
+            ScopeParts.filesShowing(parts, "Winch", "drum.cnx", kind),
+          ).toEqual([]);
+        });
 
-    it("is every part before a later part, in part order", () => {
-      expect(ScopeParts.earlierFiles(parts, "Winch", "cable.cnx")).toEqual([
-        "drum.cnx",
-        "brake.cnx",
-      ]);
-    });
+        it("is shown to a later part by every part before it, in part order", () => {
+          expect(
+            ScopeParts.filesShowing(parts, "Winch", "cable.cnx", kind),
+          ).toEqual(["drum.cnx", "brake.cnx"]);
+        });
 
-    it("leaves out the parts after the file", () => {
-      expect(ScopeParts.earlierFiles(parts, "Winch", "brake.cnx")).toEqual([
-        "drum.cnx",
-      ]);
-    });
+        it("is not shown by the parts after the file", () => {
+          expect(
+            ScopeParts.filesShowing(parts, "Winch", "brake.cnx", kind),
+          ).toEqual(["drum.cnx"]);
+        });
+      },
+    );
 
-    it("is empty for a file that declares no part of the scope", () => {
-      expect(ScopeParts.earlierFiles(parts, "Winch", "other.cnx")).toEqual([]);
-    });
+    describe.each(["variable", "register"] as const)(
+      "a %s, which is storage",
+      (kind) => {
+        it("is shown to the home by every later part", () => {
+          expect(
+            ScopeParts.filesShowing(parts, "Winch", "drum.cnx", kind),
+          ).toEqual(["brake.cnx", "cable.cnx"]);
+        });
 
-    it("is empty for a path that names no scope", () => {
-      expect(ScopeParts.earlierFiles(parts, "Crane", "drum.cnx")).toEqual([]);
-    });
+        it("is shown to a middle part by the parts on both sides, in part order", () => {
+          expect(
+            ScopeParts.filesShowing(parts, "Winch", "brake.cnx", kind),
+          ).toEqual(["drum.cnx", "cable.cnx"]);
+        });
+
+        it("is shown to the last part by every part before it", () => {
+          expect(
+            ScopeParts.filesShowing(parts, "Winch", "cable.cnx", kind),
+          ).toEqual(["drum.cnx", "brake.cnx"]);
+        });
+      },
+    );
+
+    it.each(["function", "variable"] as const)(
+      "shows a %s to no file that declares no part of the scope",
+      (kind) => {
+        expect(
+          ScopeParts.filesShowing(parts, "Winch", "other.cnx", kind),
+        ).toEqual([]);
+      },
+    );
+
+    it.each(["function", "variable"] as const)(
+      "shows a %s of a path that names no scope to no file",
+      (kind) => {
+        expect(
+          ScopeParts.filesShowing(parts, "Crane", "drum.cnx", kind),
+        ).toEqual([]);
+      },
+    );
   });
 
   describe("earlierFilesByFile", () => {
@@ -169,6 +208,48 @@ describe("ScopeParts", () => {
       expect(
         ScopeParts.earlierFilesByFile(parts, reachOrder).has("other.cnx"),
       ).toBe(false);
+    });
+  });
+
+  describe("laterFilesByFile", () => {
+    const reachOrder = ["mast.cnx", "drum.cnx", "brake.cnx", "cable.cnx"];
+    const parts = new Map([
+      [
+        "Winch",
+        { home: "drum.cnx", files: ["drum.cnx", "brake.cnx", "cable.cnx"] },
+      ],
+      ["Crane", { home: "mast.cnx", files: ["mast.cnx", "cable.cnx"] }],
+      ["Hook", { home: "brake.cnx", files: ["brake.cnx"] }],
+    ]);
+
+    it("lists the later parts of a scope the file is the home of", () => {
+      const later = ScopeParts.laterFilesByFile(parts, reachOrder);
+
+      expect(later.get("drum.cnx")).toEqual(["brake.cnx", "cable.cnx"]);
+      expect(later.get("mast.cnx")).toEqual(["cable.cnx"]);
+    });
+
+    it("leaves out the parts before the file, which its header names already", () => {
+      const later = ScopeParts.laterFilesByFile(parts, reachOrder);
+
+      expect(later.get("brake.cnx")).toEqual(["cable.cnx"]);
+    });
+
+    it("has no entry for a file that declares only last parts", () => {
+      const later = ScopeParts.laterFilesByFile(parts, reachOrder);
+
+      expect(later.has("cable.cnx")).toBe(false);
+    });
+
+    it("lists the later parts in the order the run reaches them", () => {
+      const later = ScopeParts.laterFilesByFile(parts, [
+        "mast.cnx",
+        "drum.cnx",
+        "cable.cnx",
+        "brake.cnx",
+      ]);
+
+      expect(later.get("drum.cnx")).toEqual(["cable.cnx", "brake.cnx"]);
     });
   });
 });

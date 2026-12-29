@@ -119,6 +119,7 @@ function scope(overrides: Partial<IPlannedScope> = {}): IPlannedScope {
     declaringScopePath: "Driver",
     typeDefinitions: [],
     members: [],
+    functionsApart: false,
     ...overrides,
   };
 }
@@ -695,6 +696,152 @@ describe("ScopeGenerator", () => {
       );
 
       expect(declarationsOf(result.code)).toEqual(["/* Scope: Driver */"]);
+    });
+  });
+
+  // #2275 (ADR-016): a function names a variable that any part of its scope
+  // declares, so a scope the run writes from more than one file has its
+  // functions written after the storage of every part
+  describe("a scope written from more than one file", () => {
+    function functionMember(
+      fullName: string,
+      isPrivate: boolean,
+    ): Extract<TPlannedScopeMember, { kind: "function" }> {
+      return {
+        kind: "function",
+        adrLine: 5,
+        fullName,
+        isPrivate,
+        renderReturnType: () => "void",
+        renderReturnBuffer: () => null,
+        planParameters: () => null,
+        renderBody: () => "{ }",
+        renderParameterList: () => "void",
+      };
+    }
+
+    const block = (functionsApart: boolean) =>
+      generateScope(
+        scope({
+          functionsApart,
+          members: [
+            functionMember("Driver__init", false),
+            member({ variable: regular({ fullName: "Driver__counter" }) }),
+            functionMember("Driver__reset", true),
+            member({ variable: regular({ fullName: "Driver__last" }) }),
+          ],
+        }),
+        createMockInput(),
+        STATE,
+        createMockOrchestrator(),
+      );
+
+    it("returns the storage and the functions as two pieces, each under the scope's banner", () => {
+      const result = block(true);
+
+      expect(declarationsOf(result.code)).toEqual([
+        "/* Scope: Driver */",
+        "uint32_t Driver__counter = 0;",
+        expect.stringContaining("/* ADR-016: declared ahead of its definition"),
+        "static void Driver__reset(void);",
+        "uint32_t Driver__last = 0;",
+      ]);
+      expect(declarationsOf(result.functions ?? "")).toEqual([
+        "/* Scope: Driver */",
+        expect.stringContaining("/* ADR-016: the functions of this part"),
+        "void Driver__init(void) { }",
+        "static void Driver__reset(void) { }",
+      ]);
+    });
+
+    it("declares a private function at its place among the members, and no public one", () => {
+      const storage = block(true).code;
+
+      expect(storage).not.toContain("Driver__init");
+      expect(storage.indexOf("Driver__reset(void);")).toBeGreaterThan(
+        storage.indexOf("Driver__counter"),
+      );
+      expect(storage.indexOf("Driver__reset(void);")).toBeLessThan(
+        storage.indexOf("Driver__last"),
+      );
+    });
+
+    it("keeps one piece, in member order, for a scope one file holds", () => {
+      const result = block(false);
+
+      expect(result.functions).toBeUndefined();
+      expect(declarationsOf(result.code)).toEqual([
+        "/* Scope: Driver */",
+        "void Driver__init(void) { }",
+        "uint32_t Driver__counter = 0;",
+        "static void Driver__reset(void) { }",
+        "uint32_t Driver__last = 0;",
+      ]);
+    });
+
+    it("returns one piece for a block that has no function", () => {
+      const result = generateScope(
+        scope({ functionsApart: true, members: [member()] }),
+        createMockInput(),
+        STATE,
+        createMockOrchestrator(),
+      );
+
+      expect(result.functions).toBeUndefined();
+      expect(declarationsOf(result.code)).toEqual([
+        "/* Scope: Driver */",
+        "uint32_t Driver__counter = 0;",
+      ]);
+    });
+
+    it("returns no storage piece for a block that has only public functions", () => {
+      const result = generateScope(
+        scope({
+          functionsApart: true,
+          members: [functionMember("Driver__init", false)],
+        }),
+        createMockInput(),
+        STATE,
+        createMockOrchestrator(),
+      );
+
+      expect(result.code).toBe("");
+      expect(declarationsOf(result.functions ?? "")).toContain(
+        "void Driver__init(void) { }",
+      );
+    });
+
+    it("renders the members in plan order whichever piece their lines go to", () => {
+      const order: string[] = [];
+      const orchestrator = createMockOrchestrator();
+
+      generateScope(
+        scope({
+          functionsApart: true,
+          members: [
+            {
+              ...functionMember("Driver__init", false),
+              renderBody: () => {
+                order.push("init");
+                return "{ }";
+              },
+            },
+            member({
+              variable: regular({
+                renderInitializer: () => {
+                  order.push("counter");
+                  return " = 0";
+                },
+              }),
+            }),
+          ],
+        }),
+        createMockInput(),
+        STATE,
+        orchestrator,
+      );
+
+      expect(order).toEqual(["init", "counter"]);
     });
   });
 

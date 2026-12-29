@@ -65,6 +65,7 @@ describe("ScopeGenerator forwards a scope member's effects", () => {
         name: "Chip",
         declaringScopePath: "Chip",
         typeDefinitions: [],
+        functionsApart: false,
         members: [
           {
             kind: "register",

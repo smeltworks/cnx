@@ -19,8 +19,13 @@ interface ISourceParts {
   readonly head: IEmissionPlan;
   /** False when every declaration of the file is written into another file's C */
   readonly keepsDeclarations: boolean;
-  /** The declarations this file's own C holds */
+  /** The declarations this file's own C holds, but for `deferred` */
   readonly declarations: readonly string[];
+  /**
+   * The functions of the scopes this file is the home of, where another file
+   * holds a later part. They follow the storage of every part.
+   */
+  readonly deferred: readonly string[];
   /** The blocks of scopes whose home is another file, one entry per home */
   readonly movedParts: readonly IMovedScopePart[];
   /**

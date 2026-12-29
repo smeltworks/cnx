@@ -44,8 +44,15 @@ class ScopeHomePlan {
     const reached = reachOrder.indexOf(sourcePath);
     return {
       homes,
+      spread: ScopeHomePlan.spreadOf(sourcePath, analysis, homes),
       sourceDirectories,
       ownSourceDirectory: dirname(own.source),
+      laterPartHeaders: ScopeHomePlan.partHeaders(
+        sourcePath,
+        analysis,
+        analysis.program.laterPartFilesOf(sourcePath),
+        dirname(own.source),
+      ),
       ownHeader: writesHeader ? own.header : null,
       reachPosition: reached === -1 ? reachOrder.length : reached,
     };
@@ -63,20 +70,38 @@ class ScopeHomePlan {
     sourcePath: string,
     analysis: IAnalysis,
   ): readonly string[] {
+    return ScopeHomePlan.partHeaders(
+      sourcePath,
+      analysis,
+      analysis.program.earlierPartFilesOf(sourcePath),
+      FileFacts.includesOf(analysis.discovery, sourcePath)
+        .generatedHeaderDirectory,
+    );
+  }
+
+  /**
+   * The `#include` of the header of each of `partFiles`, spelled from
+   * `directory`. A file `sourcePath` includes itself already names its
+   * header, and one that writes no header has none to name.
+   */
+  private static partHeaders(
+    sourcePath: string,
+    analysis: IAnalysis,
+    partFiles: readonly string[],
+    directory: string,
+  ): readonly string[] {
     const includes = FileFacts.includesOf(analysis.discovery, sourcePath);
     const included = new Set(includes.resolutions.values());
     const lines: string[] = [];
-    for (const earlier of analysis.program.earlierPartFilesOf(sourcePath)) {
+    for (const part of partFiles) {
       if (
-        included.has(earlier) ||
-        !PublicInterface.writesHeader(analysis.program.exportsOf(earlier))
+        included.has(part) ||
+        !PublicInterface.writesHeader(analysis.program.exportsOf(part))
       ) {
         continue;
       }
-      const header = FileFacts.outputsOf(analysis.discovery, earlier).header;
-      lines.push(
-        `#include "${IncludePath.relative(includes.generatedHeaderDirectory, header)}"`,
-      );
+      const header = FileFacts.outputsOf(analysis.discovery, part).header;
+      lines.push(`#include "${IncludePath.relative(directory, header)}"`);
     }
     return lines;
   }
@@ -104,6 +129,30 @@ class ScopeHomePlan {
       }
     }
     return homes;
+  }
+
+  /**
+   * The scopes the file declares a part of that this run writes from more
+   * than one file: those it declares a later part of, and those it is the
+   * home of where the run writes another part.
+   */
+  private static spreadOf(
+    sourcePath: string,
+    analysis: IAnalysis,
+    homes: ReadonlyMap<string, string>,
+  ): ReadonlySet<string> {
+    const spread = new Set(homes.keys());
+    const file = AnalyzedFiles.fileOf(analysis, sourcePath);
+    for (const { declaration } of file.program.declarations) {
+      if (declaration.kind !== "scope") continue;
+      const parts = analysis.program.partsOfScope(declaration.name);
+      if (parts?.home !== sourcePath) continue;
+      const writesAnotherPart = parts.files.some(
+        (part) => part !== sourcePath && analysis.files.has(part),
+      );
+      if (writesAnotherPart) spread.add(declaration.name);
+    }
+    return spread;
   }
 
   /**
@@ -136,6 +185,8 @@ class ScopeHomePlan {
     }
     return {
       homes: facts.homes,
+      spread: facts.spread,
+      laterPartHeaders: facts.laterPartHeaders,
       includes: byHome,
       reachPosition: facts.reachPosition,
     };
