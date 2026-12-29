@@ -114,6 +114,17 @@ describe("CallReach.headerOverloads", () => {
     );
   });
 
+  it("tells a `T&&` from a `T&`", () => {
+    const object = taking(value("uint8_t", { isReference: true }));
+    const temporary = taking(
+      value("uint8_t", { isReference: true, isRvalueReference: true }),
+    );
+    expect(CallReach.headerOverloads([], [object, temporary], true)).toEqual([
+      object,
+      temporary,
+    ]);
+  });
+
   it("tells a const member function from the other", () => {
     const reads = { parameters: [], isConstMember: true };
     const writes = { parameters: [] };

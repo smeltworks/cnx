@@ -15,6 +15,7 @@ extern "C" {
 /* Function prototypes */
 uint32_t redeclaredOnce(const uint8_t raw);
 uint32_t redeclaredTwice(const uint8_t raw);
+uint32_t redeclaredByReference(const uint8_t raw);
 uint32_t runRedeclaredFunction(void);
 
 #ifdef __cplusplus

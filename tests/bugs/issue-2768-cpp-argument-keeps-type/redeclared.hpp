@@ -36,4 +36,14 @@ inline int redeclaredOrByte(uint16_t value) {
     return 20000 + static_cast<int>(value);
 }
 
+/* CONTROL: two functions that differ only in the kind of reference: the
+ * first takes an object, the second a temporary */
+inline int redeclaredOrTemporary(uint8_t& held, uint16_t value) {
+    held = 9U;
+    return static_cast<int>(value);
+}
+inline int redeclaredOrTemporary(uint8_t&& held, uint16_t value) {
+    return 30000 + held + static_cast<int>(value);
+}
+
 #endif

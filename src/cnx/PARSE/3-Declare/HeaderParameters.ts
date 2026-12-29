@@ -26,6 +26,7 @@ class HeaderParameters {
       ...(p.isVolatile && { isVolatile: true }),
       ...(p.constPointerElement && { constPointerElement: true }),
       ...(p.isReference === true && { isReference: true }),
+      ...(p.isRvalueReference === true && { isRvalueReference: true }),
       ...(p.referencesConst === true && { referencesConst: true }),
       ...(p.hasDefault === true && { hasDefault: true }),
     }));

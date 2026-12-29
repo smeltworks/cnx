@@ -37,10 +37,30 @@ u32 redeclaredTwice(wrap u8 raw) {
     return 0;
 }
 
+// CONTROL: `T&` and `T&&` declare two functions, an overload set still, so
+// the second argument is evaluated on its own: 255 + 1 wraps to 0 at u8,
+// where the `uint16_t` parameter of one function would be passed 256
+u32 redeclaredByReference(wrap u8 raw) {
+    mut u8 held <- 1;
+    i32 got <- redeclaredOrTemporary(held, raw + 1);
+    if (got != 0) {
+        return 5;
+    }
+    held +<- 1;
+    if (held != 10) {
+        return 6;
+    }
+    return 0;
+}
+
 u32 runRedeclaredFunction() {
     u32 once <- redeclaredOnce(255);
     if (once != 0) {
         return once;
     }
-    return redeclaredTwice(255);
+    u32 twice <- redeclaredTwice(255);
+    if (twice != 0) {
+        return twice;
+    }
+    return redeclaredByReference(255);
 }

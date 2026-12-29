@@ -32,6 +32,11 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
     return (int32_t)result;
 }
 
+static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
+    if (b > (uint32_t)(UINT8_MAX - a)) return UINT8_MAX;
+    return (uint8_t)(a + (uint8_t)b);
+}
+
 uint32_t redeclaredOnce(const uint8_t raw) {
     const int32_t once = declaredOnce(raw + 1U);
     int32_t got = redeclaredWord(raw + 1U);
@@ -59,10 +64,30 @@ uint32_t redeclaredTwice(const uint8_t raw) {
     return 0U;
 }
 
+// CONTROL: `T&` and `T&&` declare two functions, an overload set still, so
+// the second argument is evaluated on its own: 255 + 1 wraps to 0 at u8,
+// where the `uint16_t` parameter of one function would be passed 256
+uint32_t redeclaredByReference(const uint8_t raw) {
+    uint8_t held = 1U;
+    const int32_t got = redeclaredOrTemporary(held, static_cast<uint8_t>(raw + 1U));
+    if (got != 0) {
+        return 5U;
+    }
+    held = cnx_clamp_add_u8(held, 1U);
+    if (held != 10) {
+        return 6U;
+    }
+    return 0U;
+}
+
 uint32_t runRedeclaredFunction(void) {
     const uint32_t once = redeclaredOnce(255U);
     if (once != 0) {
         return once;
     }
-    return redeclaredTwice(255U);
+    const uint32_t twice = redeclaredTwice(255U);
+    if (twice != 0) {
+        return twice;
+    }
+    return redeclaredByReference(255U);
 }
