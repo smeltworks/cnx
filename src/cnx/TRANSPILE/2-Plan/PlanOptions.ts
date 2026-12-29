@@ -59,6 +59,7 @@ class PlanOptions {
         headerIncludes: PlanOptions.headerIncludesOf(
           publicInterface.declares,
           includes,
+          ScopeHomePlan.earlierPartHeaders(sourcePath, analysis),
           view,
           program,
         ),
@@ -73,15 +74,19 @@ class PlanOptions {
   private static headerIncludesOf(
     declares: readonly TSymbol[],
     ownIncludes: IFileIncludes,
+    earlierPartHeaders: readonly string[],
     view: IResolvedSymbols,
     program: IProgram,
   ): IHeaderIncludePlan {
     // #424: the header names a macro or a type that only the source's C
     // includes declare, so it carries them
     const cHeadersIncluded = HeaderUserIncludes.needed(declares, view, program);
+    // #2275: the earlier parts of the file's scopes follow its own includes,
+    // as if the file had included them
+    const cnxIncludes = [...ownIncludes.userIncludes, ...earlierPartHeaders];
     const userIncludes = cHeadersIncluded
-      ? [...ownIncludes.userIncludes, ...ownIncludes.cHeaderIncludes]
-      : [...ownIncludes.userIncludes];
+      ? [...cnxIncludes, ...ownIncludes.cHeaderIncludes]
+      : cnxIncludes;
     return Object.freeze({
       cHeadersIncluded,
       userIncludes: Object.freeze(userIncludes),

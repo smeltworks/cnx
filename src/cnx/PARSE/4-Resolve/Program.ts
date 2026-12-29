@@ -258,6 +258,10 @@ class Program {
     const visibility = settled.visibility;
     const visibleFiles = settled.visibleFiles;
     const scopeParts = settled.scopeParts;
+    const earlierPartFiles = ScopeParts.earlierFilesByFile(
+      scopeParts,
+      visibility.reachOrder,
+    );
     const isScopeTypeVisibleFrom = settled.isScopeTypeVisibleFrom;
     const callbackTypesByFile = settled.callbackTypesByFile;
     const opaqueTypes = settled.opaqueTypes;
@@ -374,6 +378,8 @@ class Program {
       isScopeTypeVisibleFrom,
       partsOfScope: (scopePath: string): IScopeParts | undefined =>
         scopeParts.get(scopePath),
+      earlierPartFilesOf: (sourceFile: string): readonly string[] =>
+        earlierPartFiles.get(sourceFile) ?? [],
       symbolTable: (): IResolvedSymbols => symbolTable,
       symbolTableFor,
       headerReadingIn: (
@@ -1169,10 +1175,8 @@ class Program {
       `${sourceFile}\n${scopePath}`;
     for (const file of files) {
       for (const symbol of file.symbols) {
-        const qualified = ScopeUtils.qualifyInScope(
-          symbol.name,
-          symbol.scopePath,
-        );
+        // 1.3 stored the name the set is keyed by (#2116): read it
+        const qualified = symbol.fullyQualifiedCName;
         if (
           !scopeParts.has(symbol.scopePath) ||
           !file.declaredScopeTypes.has(qualified)

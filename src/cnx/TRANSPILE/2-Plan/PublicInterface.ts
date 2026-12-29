@@ -31,6 +31,16 @@ import invariant from "../../utils/invariant";
  */
 class PublicInterface {
   /**
+   * Whether a file that makes `exports` public writes a header: one that
+   * gives a file that includes it anything does (ADR-030). The one reading of
+   * 1.4's answer, for the file's own plan and for a file that names its
+   * header.
+   */
+  static writesHeader(exports: IFileExports): boolean {
+    return exports.gives !== "nothing";
+  }
+
+  /**
    * This file's public interface: whether it writes a header, what the header
    * declares, and those declarations' C names.
    *
@@ -59,7 +69,7 @@ class PublicInterface {
       PublicInterface.forFile(fileSymbols, exports.declarations),
     );
     return Object.freeze({
-      exists: exports.gives !== "nothing",
+      exists: PublicInterface.writesHeader(exports),
       declares,
       declaredCNames: new Set(
         declares.map((symbol) => symbol.fullyQualifiedCName),

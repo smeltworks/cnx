@@ -74,6 +74,14 @@ interface IProgram {
   partsOfScope(scopePath: string): IScopeParts | undefined;
 
   /**
+   * The files that declare an earlier part of any scope `sourceFile` declares
+   * a part of, each once, in the order the run reaches them (ADR-016, #2275).
+   * The file sees those parts' members with no include of its own, so its
+   * header includes theirs. Empty for a file that declares no later part.
+   */
+  earlierPartFilesOf(sourceFile: string): readonly string[];
+
+  /**
    * The spelling 1.3 gave a `Scope.T` / `Ns.T` written at a type position,
    * by the file that writes it and its written text (#2116): read it, never
    * re-derive it. Every one a file writes was spelled, so there is no miss to

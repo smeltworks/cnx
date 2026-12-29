@@ -122,4 +122,53 @@ describe("ScopeParts", () => {
       expect(ScopeParts.earlierFiles(parts, "Crane", "drum.cnx")).toEqual([]);
     });
   });
+
+  describe("earlierFilesByFile", () => {
+    const reachOrder = ["mast.cnx", "drum.cnx", "brake.cnx", "cable.cnx"];
+    const parts = new Map([
+      [
+        "Winch",
+        { home: "drum.cnx", files: ["drum.cnx", "brake.cnx", "cable.cnx"] },
+      ],
+      ["Crane", { home: "mast.cnx", files: ["mast.cnx", "cable.cnx"] }],
+      ["Hook", { home: "brake.cnx", files: ["brake.cnx"] }],
+    ]);
+
+    it("has no entry for a file that declares only homes", () => {
+      const earlier = ScopeParts.earlierFilesByFile(parts, reachOrder);
+
+      expect(earlier.has("drum.cnx")).toBe(false);
+      expect(earlier.has("mast.cnx")).toBe(false);
+    });
+
+    it("lists the earlier parts of a scope the file declares a later part of", () => {
+      const earlier = ScopeParts.earlierFilesByFile(parts, reachOrder);
+
+      expect(earlier.get("brake.cnx")).toEqual(["drum.cnx"]);
+    });
+
+    it("lists the earlier parts of every scope of the file once, in the order the run reaches them", () => {
+      const earlier = ScopeParts.earlierFilesByFile(parts, reachOrder);
+
+      // `Winch` is listed first and gives drum and brake; `Crane` gives mast,
+      // which the run reaches before both
+      expect(earlier.get("cable.cnx")).toEqual([
+        "mast.cnx",
+        "drum.cnx",
+        "brake.cnx",
+      ]);
+    });
+
+    it("puts a file the reach order does not list after the listed ones", () => {
+      const earlier = ScopeParts.earlierFilesByFile(parts, ["drum.cnx"]);
+
+      expect(earlier.get("cable.cnx")?.[0]).toBe("drum.cnx");
+    });
+
+    it("has no entry for a file that declares no scope", () => {
+      expect(
+        ScopeParts.earlierFilesByFile(parts, reachOrder).has("other.cnx"),
+      ).toBe(false);
+    });
+  });
 });

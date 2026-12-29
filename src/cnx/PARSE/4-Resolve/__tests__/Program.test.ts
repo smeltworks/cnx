@@ -1560,6 +1560,24 @@ scope Gauge {
     expect(program.resolveFunction("part.cnx", "get", "")).toBeNull();
   });
 
+  it("names the files of a scope's earlier parts for a later part, and none for the home (#2275)", () => {
+    const program = Program.build(
+      [
+        declare("scope Dev { public u8 get() { return 1; } }", "part.cnx"),
+        declare("scope Dev { public u8 more() { return 2; } }", "user.cnx"),
+      ],
+      {
+        ...including({}, ["part.cnx", "user.cnx"]),
+        symbolTable: new SymbolTable(),
+        registry,
+      },
+    );
+
+    expect(program.earlierPartFilesOf("user.cnx")).toEqual(["part.cnx"]);
+    expect(program.earlierPartFilesOf("part.cnx")).toEqual([]);
+    expect(program.earlierPartFilesOf("other.cnx")).toEqual([]);
+  });
+
   describe("ADR-006 and ADR-029 facts (#1825)", () => {
     // Derived by `build` from what 1.3 recorded, not handed in: no caller can
     // supply a stale or partial copy, which is how the test harness once
@@ -1732,6 +1750,7 @@ scope Gauge {
         "constantValueOf",
         "cppMode",
         "declarationOf",
+        "earlierPartFilesOf",
         "enumBits",
         "enumMemberValues",
         "exportsOf",

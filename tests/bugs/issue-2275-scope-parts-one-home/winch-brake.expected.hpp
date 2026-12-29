@@ -7,6 +7,7 @@
  */
 
 #include <stdint.h>
+#include "winch-drum.hpp"
 
 #ifdef __cplusplus
 extern "C" {

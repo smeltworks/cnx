@@ -69,6 +69,44 @@ class ScopeParts {
     const position = files.indexOf(sourceFile);
     return position > 0 ? files.slice(0, position) : [];
   }
+
+  /**
+   * By file, the files that declare an earlier part of any scope the file
+   * declares a part of, each once, in the order the run reaches them. They
+   * are what the file sees with no include of its own, so what its C needs
+   * the headers of. A file that declares only homes has no entry.
+   *
+   * @param reachOrder as `derive` takes it
+   */
+  static earlierFilesByFile(
+    scopeParts: ReadonlyMap<string, IScopeParts>,
+    reachOrder: readonly string[],
+  ): ReadonlyMap<string, readonly string[]> {
+    const earlier = new Map<string, Set<string>>();
+    for (const [scopePath, parts] of scopeParts) {
+      for (const file of parts.files) {
+        const before = ScopeParts.earlierFiles(scopeParts, scopePath, file);
+        if (before.length === 0) continue;
+        let held = earlier.get(file);
+        if (held === undefined) {
+          held = new Set();
+          earlier.set(file, held);
+        }
+        for (const path of before) held.add(path);
+      }
+    }
+    const position = new Map(reachOrder.map((path, index) => [path, index]));
+    const at = (path: string): number =>
+      position.get(path) ?? reachOrder.length;
+    const ordered = new Map<string, readonly string[]>();
+    for (const [file, held] of earlier) {
+      ordered.set(
+        file,
+        [...held].sort((left, right) => at(left) - at(right)),
+      );
+    }
+    return ordered;
+  }
 }
 
 export default ScopeParts;

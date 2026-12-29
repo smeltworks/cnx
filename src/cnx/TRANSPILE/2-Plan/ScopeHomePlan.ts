@@ -15,6 +15,7 @@ import type IFileIncludes from "../../PARSE/1-Discover/types/IFileIncludes";
 import FileFacts from "../../utils/FileFacts";
 import IncludeDirectiveText from "../../utils/IncludeDirectiveText";
 import IncludePath from "../../utils/IncludePath";
+import PublicInterface from "./PublicInterface";
 import type IScopeHomeFacts from "../types/IScopeHomeFacts";
 import type IScopeHomePlan from "./types/IScopeHomePlan";
 
@@ -48,6 +49,36 @@ class ScopeHomePlan {
       ownHeader: writesHeader ? own.header : null,
       reachPosition: reached === -1 ? reachOrder.length : reached,
     };
+  }
+
+  /**
+   * The `#include` of the header of each file that declares an earlier part
+   * of a scope `sourcePath` declares a part of, as the file's own header
+   * writes it. The file sees those parts' members with no include of its own
+   * (ADR-016), so its header and the C that includes it name what only
+   * their headers declare. A file it includes itself already names its
+   * header, and one that writes none has none to name.
+   */
+  static earlierPartHeaders(
+    sourcePath: string,
+    analysis: IAnalysis,
+  ): readonly string[] {
+    const includes = FileFacts.includesOf(analysis.discovery, sourcePath);
+    const included = new Set(includes.resolutions.values());
+    const lines: string[] = [];
+    for (const earlier of analysis.program.earlierPartFilesOf(sourcePath)) {
+      if (
+        included.has(earlier) ||
+        !PublicInterface.writesHeader(analysis.program.exportsOf(earlier))
+      ) {
+        continue;
+      }
+      const header = FileFacts.outputsOf(analysis.discovery, earlier).header;
+      lines.push(
+        `#include "${IncludePath.relative(includes.generatedHeaderDirectory, header)}"`,
+      );
+    }
+    return lines;
   }
 
   /**

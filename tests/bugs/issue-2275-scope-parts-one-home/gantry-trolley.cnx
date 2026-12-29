@@ -1,0 +1,21 @@
+// A later part of `Gantry` with code of its own beside it. It includes nothing.
+// The part's public function takes the enum the home declares, so this file's
+// header names a type that only gantry-rail.cnx's header declares. The code
+// below the part calls and reads the home's members, so this file's own C
+// names them too.
+scope Gantry {
+    public void move(Lift to) {
+        if (to = Lift.UP) {
+            hoist();
+        }
+    }
+}
+
+Gantry.Lift gantryParked <- Gantry.Lift.DOWN;
+
+u8 gantryRaise() {
+    Gantry.hoist();
+    Gantry.move(Gantry.Lift.UP);
+    Gantry.move(gantryParked);
+    return Gantry.lifts;
+}

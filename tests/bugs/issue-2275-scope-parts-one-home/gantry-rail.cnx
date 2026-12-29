@@ -1,0 +1,15 @@
+// The first part of `Gantry` the run reaches, so the scope's home. It declares
+// the type and the members that the later part, and the code beside that part,
+// name. It includes nothing, and nothing includes it but the test.
+scope Gantry {
+    public enum Lift {
+        DOWN,
+        UP
+    }
+
+    public mut u8 lifts <- 0;
+
+    public void hoist() {
+        lifts <- lifts + 1;
+    }
+}

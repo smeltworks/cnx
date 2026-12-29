@@ -1,0 +1,8 @@
+// Includes the later part alone, and names only what that file declares. Its C
+// compiles because the later part's header includes the home's.
+#include "gantry-trolley.cnx"
+
+u8 gantryOperate() {
+    Gantry.move(gantryParked);
+    return gantryRaise();
+}
