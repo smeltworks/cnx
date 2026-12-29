@@ -135,9 +135,9 @@ tests/bugs/issue-1724-sibling-scope-type-not-included/frames-see-own-closure-err
 tests/bugs/issue-1724-sibling-scope-type-not-included/typer-sees-own-closure-error.test.cnx
 tests/bugs/issue-1865-member-of-the-includer/includer-member-cpp.test.cnx
 tests/bugs/issue-1865-member-of-the-includer/includer-member.test.cnx
-tests/bugs/issue-2275-names-of-an-un-included-file/provider-first.test.cnx
+tests/bugs/issue-2275-names-of-an-un-included-file/declaring-part-earlier.test.cnx
+tests/bugs/issue-2275-names-of-an-un-included-file/declaring-part-later.test.cnx
 tests/bugs/issue-2275-names-of-an-un-included-file/unseen-beside-header.test.cnx
-tests/bugs/issue-2275-names-of-an-un-included-file/user-first.test.cnx
 tests/bugs/issue-2275-scope-parts-one-home/home-names-a-later-part.test.cnx
 tests/bugs/issue-2474-header-name-own-include/helper-include-error.test.cnx
 tests/bugs/issue-2474-header-name-own-include/struct-fields-error.test.cnx

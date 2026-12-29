@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 030
+// #2275: declaring-part-earlier.test.cnx in the other include order, with the
+// two files reached through relay.cnx. calls.cnx and values.cnx are now the
+// first parts of `DevCalls`, and a part does not see a part after it, as a
+// block does not see a block below it in one file. Each member of
+// provider.cnx's part is an E0422 or an E0427, beside the two names that are
+// not the scope's.
+#include "relay.cnx"
+#include "sees-direct.cnx"
+#include "sees-through.cnx"
+#include "provider.cnx"
+#include "first-part.cnx"
+
+u32 main() {
+    return 0;
+}

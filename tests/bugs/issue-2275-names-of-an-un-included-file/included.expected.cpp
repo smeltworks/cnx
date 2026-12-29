@@ -7,7 +7,7 @@
 
 // test-execution
 // test-adr: 030
-// #2275: the controls of provider-first.test.cnx, run. A file reads the names
+// #2275: the controls of declaring-part-earlier.test.cnx, run. A file reads the names
 // it includes, directly or through another file, and that holds when an
 // earlier part of the scope is in the run and not in its include closure.
 //

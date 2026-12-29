@@ -6,7 +6,7 @@
 // is not the scope's is not: the function `sharedReadingProvider` and the scope
 // `GaugeProvider` are seen through an include alone, and are the two errors.
 //
-// Paired with user-first.test.cnx: the same files with calls.cnx and values.cnx
+// Beside declaring-part-later.test.cnx: the same files with calls.cnx and values.cnx
 // reached first. sees-direct.cnx and sees-through.cnx are the negative
 // controls: the same names with the include, and silent.
 #include "first-part.cnx"
