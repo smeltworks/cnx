@@ -26,15 +26,11 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // which only derrick-boom.cnx's later part declares. A part names the variables
 // of every part of its scope.
 /* Scope: Derrick */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 static uint8_t Derrick__height = 4U;
-
 // A later part of `Derrick`. It reads the private `height`, which the home
 // declares.
-/* Scope: Derrick */
 static uint8_t Derrick__angle = 3U;
-
-/* Scope: Derrick */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint8_t Derrick__tilt(void) {
     return Derrick__angle;
@@ -44,9 +40,6 @@ uint8_t Derrick__raise(void) {
     Derrick__height = cnx_clamp_add_u8(Derrick__height, 1U);
     return Derrick__height;
 }
-
-/* Scope: Derrick */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint8_t Derrick__swing(void) {
     Derrick__angle = cnx_clamp_add_u8(Derrick__angle, 1U);

@@ -16,6 +16,14 @@ uint32_t globalArrU32Element[16] = {};
 static const uint32_t TestScopeU32Element__scopeArr[16] = {};
 const uint32_t TestScopeU32Element__publicArr[16] = {};
 
+uint32_t TestScopeU32Element__getGlobalArrayElementCount(void) {
+    return 16;
+}
+
+uint32_t TestScopeU32Element__getScopeArrayElementCount(void) {
+    return 16;
+}
+
 uint32_t checkArrayElementCount(const uint32_t arr[16]) {
     return 16;
 }
@@ -55,15 +63,4 @@ uint32_t runU32Element(void) {
         return 7U;
     }
     return 0U;
-}
-
-/* Scope: TestScopeU32Element */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
-uint32_t TestScopeU32Element__getGlobalArrayElementCount(void) {
-    return 16;
-}
-
-uint32_t TestScopeU32Element__getScopeArrayElementCount(void) {
-    return 16;
 }

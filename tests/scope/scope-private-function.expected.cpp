@@ -29,6 +29,9 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Test: Private functions (with explicit 'private' keyword) generate 'static' and are callable within scope
 // ADR-016: Functions are public by default, use 'private' keyword for internal helpers
 /* Scope: CalculatorPriv */
+/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */
+static uint32_t CalculatorPriv__square(const uint32_t n);
+static uint32_t CalculatorPriv__cube(const uint32_t n);
 
 static uint32_t CalculatorPriv__square(const uint32_t n) {
     return cnx_clamp_mul_u32(n, n);

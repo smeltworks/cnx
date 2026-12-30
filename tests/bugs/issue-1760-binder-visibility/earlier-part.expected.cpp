@@ -16,13 +16,11 @@
 
 #include <stdint.h>
 
+/* Scope: SEarly */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 // The later part of `SEarly`: it declares the member `SEarly.NN`, which the
 // first part, earlier-part.cnx, names with no include of this file.
-/* Scope: SEarly */
 const uint32_t SEarly__NN = 2U;
-
-/* Scope: SEarly */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t SEarly__sized(void) {
     const uint8_t loc[2] = {0U, 0U};

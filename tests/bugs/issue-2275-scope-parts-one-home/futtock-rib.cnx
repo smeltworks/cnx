@@ -1,0 +1,10 @@
+// A later part of `Futtock`, which includes nothing.
+scope Futtock {
+    private u32 thrice(u32 value) {
+        return value + value + value;
+    }
+
+    public u32 braceTwice(u32 value) {
+        return brace(value) + brace(value);
+    }
+}

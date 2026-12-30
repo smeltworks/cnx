@@ -9,14 +9,16 @@
 
 // test-execution
 // test-adr: 057
-// The other order of sibling-declared-first.test.cnx: the part that names
-// `Config` bare is reached BEFORE the part that declares `MotorLater.Config`.
-// A part does not see a part after it, as a block does not see a block below
-// it in one file, so the first part's `Config` is the C typedef (#2275).
+// The other order of sibling-declared-first.test.cnx: the part that names the
+// C typedef `Config` is reached BEFORE the part that declares
+// `MotorLater.Config`. The parts of a scope are one scope (#2275), so in the
+// first part too a bare `Config` is the scope's own, and the C typedef is
+// `global.Config`.
 //
-// #1724 is this shape. Settled against every file in the run, the first part's
-// header and C said `MotorLater__Config`, gcc rejected the C (`invalid use of
-// incomplete typedef`) and the transpiler exited 0.
+// #1724 is this shape with the name written bare. The first part's header and
+// C said `MotorLater__Config`, gcc rejected the C (`invalid use of incomplete
+// typedef`) and the transpiler exited 0. The bare name there is an E0426 now:
+// frames-see-own-closure-error.test.cnx.
 #include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "motor-typedef-first.hpp"
 #include "motor-config-later.hpp"

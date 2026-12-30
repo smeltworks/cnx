@@ -12,7 +12,7 @@
 // The home of `Crane`: the first part the run reaches. It calls `lower`,
 // which only crane-cable.cnx's later part declares.
 /* Scope: Crane */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 
 uint8_t Crane__lift(void) {
     return Crane__lower();
@@ -24,9 +24,6 @@ uint8_t Crane__ownHook(void) {
 
 // A later part of `Crane`. The home calls its `lower`, and it calls `ownHook`,
 // which the home declares.
-/* Scope: Crane */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
 uint8_t Crane__lower(void) {
     return Crane__ownHook();
 }

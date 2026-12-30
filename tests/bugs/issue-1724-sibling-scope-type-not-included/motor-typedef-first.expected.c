@@ -5,10 +5,11 @@
 
 #include "motor-typedef-first.h"
 
-// The first part of `MotorLater`, and so its home. It names `Config` bare and
-// includes the C header that declares a `Config` typedef. `MotorLater.Config` is
-// in a part reached after this one, and a part does not see a part after it:
-// the bare `Config` is the C typedef, and `c.a` is a field only it has.
+// The first part of `MotorLater`, and so its home. It includes the C header
+// that declares a `Config` typedef. `MotorLater.Config` is in a part reached
+// after this one, and the parts of a scope are one scope: a bare `Config` here
+// is the scope's own (ADR-057). `global.Config` is the C typedef, and `c.a` is
+// a field only it has.
 #include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 
 #include "motor-config-later.h"
@@ -16,18 +17,14 @@
 #include <stdint.h>
 
 /* Scope: MotorLater */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 
 int32_t MotorLater__useTheirs(const Config* c) {
     return c->a;
 }
 
-// The later part of `MotorLater`: it declares `MotorLater.Config`, which the
-// first part, motor-typedef-first.cnx, does not see. Inside this part the bare
-// `Config` is the scope's own struct.
-/* Scope: MotorLater */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
+// The later part of `MotorLater`: it declares `MotorLater.Config`. In every
+// part of the scope the bare `Config` is the scope's own struct.
 uint8_t MotorLater__useMine(const MotorLater__Config* c) {
     return c->x;
 }

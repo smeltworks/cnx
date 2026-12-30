@@ -1,0 +1,11 @@
+// A later part of `Strake`, which includes nothing.
+scope Strake {
+    public struct Seam {
+        u32 width;
+    }
+
+    // Negative control: a signature names a type of the part before it
+    public u32 heldWidth(Holder holder) {
+        return holder.held.width;
+    }
+}

@@ -1,0 +1,55 @@
+// test-error
+// test-adr: 030
+// #2275: only the body of a function of the scope names a type of the scope
+// declared below it (type-below-its-function.test.cnx). A signature, a variable
+// of the scope, a field, a function of the file and a function of another
+// scope name a type after its definition (ADR-030), and above it is an E0426.
+scope Tiller {
+    public Yoke make() {
+        // Negative control: the body of a function of `Tiller` names the type
+        Yoke yoke <- { arms: 3 };
+        return yoke;
+    }
+
+    public u32 take(Yoke given) {
+        return given.arms;
+    }
+
+    Yoke spare <- { arms: 1 };
+
+    public struct Stock {
+        Yoke first;
+    }
+
+    public struct Yoke {
+        u32 arms;
+    }
+
+    // Negative control: a signature below the type names it
+    public u32 after(Yoke given) {
+        return given.arms + spare.arms;
+    }
+}
+
+u32 tillerFromFile() {
+    TillerLate late <- { count: 1 };
+    Thwart.Knee knee <- { count: 2 };
+    return late.count + knee.count;
+}
+
+struct TillerLate {
+    u32 count;
+}
+
+scope Stanchion {
+    public u32 viaOther() {
+        Thwart.Knee knee <- { count: 2 };
+        return knee.count;
+    }
+}
+
+scope Thwart {
+    public struct Knee {
+        u32 count;
+    }
+}

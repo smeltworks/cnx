@@ -4,7 +4,15 @@ scope Spar {
         u32 width;
     }
 
-    // Negative control: `Heel` is a type of the part before this one
+    struct Band {
+        u32 turns;
+    }
+
+    public enum Trim {
+        FLUSH,
+        PROUD
+    }
+
     public u32 heelDepth() {
         Heel heel <- { depth: 3 };
         return heel.depth;

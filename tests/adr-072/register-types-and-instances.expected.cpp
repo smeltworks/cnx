@@ -20,8 +20,6 @@ extern const uint32_t ISR_OFFSET = 0x18U;
 // A vendor-style (CMSIS) type name is allowed, not required
 /* Scope: MotorInstances */
 
-
-
 void MotorInstances__stop(void) {
     MotorInstances__PWM__DUTY = 0U;
 }

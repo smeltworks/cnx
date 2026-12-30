@@ -23,13 +23,11 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-// The last part of `Jib`: the variable the middle part names.
-/* Scope: Jib */
-const uint32_t Jib__JIBREACH = 2U;
-
 // The home of `Jib`: the first of its three parts.
 /* Scope: Jib */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
+// The last part of `Jib`: the variable the middle part names.
+const uint32_t Jib__JIBREACH = 2U;
 
 uint32_t Jib__first(void) {
     return 1U;
@@ -38,9 +36,6 @@ uint32_t Jib__first(void) {
 // The middle part of `Jib`. `JIBREACH` is a variable of jib-last.cnx's part,
 // reached after this one. This file keeps `jibFromFile` in its own C, which
 // names the variable too, so its C includes that part's header.
-/* Scope: Jib */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
 uint32_t Jib__second(void) {
     return cnx_clamp_add_u32(Jib__JIBREACH, Jib__first());
 }

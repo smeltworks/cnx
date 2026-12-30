@@ -30,14 +30,10 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // The fixture's part is written into this file's C, so this file has one chain
 // of includers: see cross-file-reopen-provider.cnx.
 /* Scope: SensorReopenedFar */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 static uint32_t SensorReopenedFar__reading = 0U;
-
-/* Scope: SensorReopenedFar */
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
 static uint32_t SensorReopenedFar__shiftedFar = 3U;
-
-/* Scope: SensorReopenedFar */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t SensorReopenedFar__raw(void) {
     return 7U;
@@ -50,9 +46,6 @@ void SensorReopenedFar__refresh(void) {
 uint32_t SensorReopenedFar__value(void) {
     return SensorReopenedFar__reading;
 }
-
-/* Scope: SensorReopenedFar */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t SensorReopenedFar__doubledFar(void) {
     SensorReopenedFar__shiftedFar = cnx_clamp_add_u32(SensorReopenedFar__shiftedFar, 1U);

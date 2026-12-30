@@ -15,6 +15,14 @@ extern const uint32_t globalVarU32Bit = 100000U;
 /* Scope: TestScopeU32Bit */
 const uint32_t TestScopeU32Bit__publicMember = 100000U;
 
+uint32_t TestScopeU32Bit__getGlobalBitLength(void) {
+    return 32;
+}
+
+uint32_t TestScopeU32Bit__getMemberBitLength(void) {
+    return 32;
+}
+
 uint32_t checkParamBitLength(const uint32_t param) {
     return 32;
 }
@@ -56,15 +64,4 @@ uint32_t runU32Bit(void) {
         return 8U;
     }
     return 0U;
-}
-
-/* Scope: TestScopeU32Bit */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
-uint32_t TestScopeU32Bit__getGlobalBitLength(void) {
-    return 32;
-}
-
-uint32_t TestScopeU32Bit__getMemberBitLength(void) {
-    return 32;
 }

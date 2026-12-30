@@ -29,18 +29,11 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Block 1 of scope Span (#1334). Four files declare one scope; each block must be
 // recorded as its own declaration site.
 /* Scope: Span */
-
-/* Scope: Span */
-
-/* Scope: Span */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 
 uint32_t Span__fromC(const Span__Point& p) {
     return cnx_clamp_add_u32(p.x, p.y);
 }
-
-/* Scope: Span */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t Span__runAll(void) {
     const Span__Point p = { .x = 3U, .y = 4U };

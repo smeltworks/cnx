@@ -20,6 +20,8 @@
 // include guards, is covered in HeaderEmissionDecision.test.ts -- such a scope
 // is unreachable from main, so it cannot be an execution test.)
 /* Scope: InternalPrivate */
+/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */
+static uint8_t InternalPrivate__helper(void);
 
 static uint8_t InternalPrivate__helper(void) {
     return 7U;

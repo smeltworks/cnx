@@ -26,10 +26,8 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // that includes this one declares, and each part of a scope calls the functions
 // of every part.
 /* Scope: MeterIncluded */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 static uint32_t MeterIncluded__total = 0U;
-
-/* Scope: MeterIncluded */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 void MeterIncluded__bare(const uint32_t amount) {
     MeterIncluded__store(amount);
@@ -43,9 +41,6 @@ uint32_t MeterIncluded__add(const uint32_t amount) {
     MeterIncluded__total = cnx_clamp_add_u32(MeterIncluded__total, amount);
     return MeterIncluded__total;
 }
-
-/* Scope: MeterIncluded */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 void MeterIncluded__store(const uint32_t amount) {
     MeterIncluded__total = amount;

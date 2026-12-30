@@ -41,11 +41,9 @@ uint8_t liftOwn(const uint8_t value) {
 }
 
 /* Scope: DevOwn */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 uint8_t DevOwn__level = 1U;
 const uint8_t DevOwn__LIMITOwn = 2U;
-
-/* Scope: DevOwn */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint8_t DevOwn__ownSum(void) {
     const uint8_t called = DevOwn__helperOwn();
@@ -78,9 +76,6 @@ uint32_t DevOwn__ownRegister(void) {
 uint32_t DevOwn__scopeRegister(void) {
     return DevOwn__CTRLOwn__DATA;
 }
-
-/* Scope: DevOwn */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint8_t DevOwn__helperOwn(void) {
     DevOwn__level = 3U;

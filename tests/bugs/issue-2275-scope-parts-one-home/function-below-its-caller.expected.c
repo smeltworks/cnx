@@ -37,10 +37,27 @@ uint32_t cleatGrip(void) {
 }
 
 /* Scope: Cleat */
-/* ADR-016: declared ahead of its definition, which follows the declarations of the whole scope (storage may hold the function's address, and a function above it may call it). */
+/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */
 static uint32_t Cleat__cleatGrip(void);
-/* ADR-016: declared ahead of its definition, which follows the declarations of the whole scope (storage may hold the function's address, and a function above it may call it). */
 static uint32_t Cleat__slack(const uint32_t load);
+
+static uint32_t Cleat__cleatGrip(void) {
+    return 2U;
+}
+
+static uint32_t Cleat__slack(const uint32_t load) {
+    return cnx_clamp_add_u32(load, 1U);
+}
+
+uint32_t Cleat__hold(const uint32_t load) {
+    const uint32_t grip = Cleat__cleatGrip();
+    const uint32_t loose = Cleat__slack(load);
+    return cnx_clamp_add_u32(grip, loose);
+}
+
+uint32_t Cleat__theGlobal(void) {
+    return cleatGrip();
+}
 
 // Code of the file between the two blocks of `Chock`
 uint32_t chockFromFile(void) {
@@ -48,8 +65,22 @@ uint32_t chockFromFile(void) {
 }
 
 /* Scope: Chock */
-/* ADR-016: declared ahead of its definition, which follows the declarations of the whole scope (storage may hold the function's address, and a function above it may call it). */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
+
+/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */
 static uint32_t Chock__wedge(void);
+
+static uint32_t Chock__wedge(void) {
+    return 7U;
+}
+
+uint32_t Chock__first(void) {
+    return Chock__second();
+}
+
+uint32_t Chock__second(void) {
+    return Chock__wedge();
+}
 
 uint32_t runFunctionBelowItsCaller(void) {
     const uint32_t held = Cleat__hold(4U);
@@ -65,43 +96,4 @@ uint32_t runFunctionBelowItsCaller(void) {
         return 3U;
     }
     return 0U;
-}
-
-/* Scope: Cleat */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
-uint32_t Cleat__hold(const uint32_t load) {
-    const uint32_t grip = Cleat__cleatGrip();
-    const uint32_t loose = Cleat__slack(load);
-    return cnx_clamp_add_u32(grip, loose);
-}
-
-static uint32_t Cleat__cleatGrip(void) {
-    return 2U;
-}
-
-static uint32_t Cleat__slack(const uint32_t load) {
-    return cnx_clamp_add_u32(load, 1U);
-}
-
-uint32_t Cleat__theGlobal(void) {
-    return cleatGrip();
-}
-
-/* Scope: Chock */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
-uint32_t Chock__first(void) {
-    return Chock__second();
-}
-
-/* Scope: Chock */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
-uint32_t Chock__second(void) {
-    return Chock__wedge();
-}
-
-static uint32_t Chock__wedge(void) {
-    return 7U;
 }

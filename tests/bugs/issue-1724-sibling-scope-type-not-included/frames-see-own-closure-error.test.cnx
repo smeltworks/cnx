@@ -1,14 +1,15 @@
 // test-error
 // test-adr: 057
 // Issue #1724 in 1.4's lexical frames. A parameter typed by a bare `Config` in
-// the first part of a scope settles to what that part sees -- the C typedef
-// from ext_config.h -- and not to `MotorSum.Config`, which a part reached AFTER
-// it declares (#2275: a part does not see a part after it). So `c.a` is the
-// typedef's `int32_t a`, and adding a `u32` is E0810.
+// the first part of a scope binds the scope's own `Config` (ADR-057), which a
+// part reached AFTER it declares: the parts of a scope are one scope (#2275).
+// A signature names what is declared above it, so each is an E0426 that says
+// where the definition is.
 //
-// Settled against every file in the run, `c` became the later part's struct,
-// which has no `a`: the operand went untyped and the E0810 vanished, a silent
-// false negative. `plusOne` is the control, which must stay silent.
+// Before, `c` became the later part's struct with nothing said, which has no
+// `a`: the header and the C named an incomplete type, gcc rejected the C and
+// the transpiler exited 0. `plusOne` is the control, which names the C typedef
+// as `global.Config` and must stay silent.
 #include "ext_config.h"
 #include "motor-sum.cnx"
 #include "motor-sum-config.cnx"

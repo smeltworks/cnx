@@ -17,6 +17,14 @@ uint32_t globalArrU32Array[16] = {0};
 static const uint32_t TestScopeU32Array__scopeArr[16] = {0};
 const uint32_t TestScopeU32Array__publicArr[16] = {0};
 
+uint32_t TestScopeU32Array__getGlobalArrayBitLength(void) {
+    return 512;
+}
+
+uint32_t TestScopeU32Array__getScopeArrayBitLength(void) {
+    return 512;
+}
+
 uint32_t checkArrayBitLength(const uint32_t arr[16]) {
     return 512;
 }
@@ -59,15 +67,4 @@ uint32_t runU32Array(void) {
         return 8U;
     }
     return 0U;
-}
-
-/* Scope: TestScopeU32Array */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
-uint32_t TestScopeU32Array__getGlobalArrayBitLength(void) {
-    return 512;
-}
-
-uint32_t TestScopeU32Array__getScopeArrayBitLength(void) {
-    return 512;
 }

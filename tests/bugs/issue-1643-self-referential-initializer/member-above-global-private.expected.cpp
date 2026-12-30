@@ -19,6 +19,18 @@ uint32_t yAbovePrivate = 5U;
 /* Scope: SAbovePrivate */
 static uint8_t SAbovePrivate__yAbovePrivate = 1U;
 
+void SAbovePrivate__set(void) {
+    SAbovePrivate__yAbovePrivate = 30U;
+}
+
+void SAbovePrivate__setGlobal(void) {
+    yAbovePrivate = 300U;
+}
+
+uint8_t SAbovePrivate__member(void) {
+    return SAbovePrivate__yAbovePrivate;
+}
+
 uint32_t runAbovePrivate(void) {
     SAbovePrivate__set();
     if (yAbovePrivate != 5) {
@@ -37,19 +49,4 @@ uint32_t runAbovePrivate(void) {
         return 4U;
     }
     return 0U;
-}
-
-/* Scope: SAbovePrivate */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
-void SAbovePrivate__set(void) {
-    SAbovePrivate__yAbovePrivate = 30U;
-}
-
-void SAbovePrivate__setGlobal(void) {
-    yAbovePrivate = 300U;
-}
-
-uint8_t SAbovePrivate__member(void) {
-    return SAbovePrivate__yAbovePrivate;
 }

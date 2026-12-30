@@ -10,9 +10,7 @@
 #include <stdint.h>
 
 /* Scope: STypes */
-
-/* Scope: STypes */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 
 uint32_t STypes__go(void) {
     const STypes__H h = { .t = { .x = 4U } };

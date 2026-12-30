@@ -36,6 +36,46 @@ uint32_t tick2(void) {
 /* Scope: TimingCallable */
 static const TimingCallable__Config_fp TimingCallable__member = TimingCallable__Config;
 
+uint32_t TimingCallable__Config(void) {
+    return 7U;
+}
+
+uint32_t TimingCallable__Measure(const PointCallable* p) {
+    return p->x;
+}
+
+void TimingCallable__Bump(uint32_t* v) {
+    (*v) = cnx_clamp_add_u32((*v), 1U);
+}
+
+uint32_t TimingCallable__tick2(void) {
+    return 4U;
+}
+
+uint32_t TimingCallable__viaThisLocal(void) {
+    const TimingCallable__Config_fp local = TimingCallable__Config;
+    return local();
+}
+
+uint32_t TimingCallable__viaMember(void) {
+    return TimingCallable__member();
+}
+
+uint32_t TimingCallable__viaGlobalType(tick2_fp f) {
+    return f();
+}
+
+uint32_t TimingCallable__viaStructArgument(TimingCallable__Measure_fp m) {
+    const PointCallable p = { .x = 5U };
+    return m(&p);
+}
+
+uint32_t TimingCallable__viaMutArgument(TimingCallable__Bump_fp b) {
+    uint32_t x = 8U;
+    b(&x);
+    return x;
+}
+
 const TimingCallable__Config_fp gCallable = TimingCallable__Config;
 
 uint32_t viaScopeType(TimingCallable__Config_fp settings) {
@@ -84,47 +124,4 @@ uint32_t runCallable(void) {
         return 8U;
     }
     return 0U;
-}
-
-/* Scope: TimingCallable */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
-uint32_t TimingCallable__Config(void) {
-    return 7U;
-}
-
-uint32_t TimingCallable__Measure(const PointCallable* p) {
-    return p->x;
-}
-
-void TimingCallable__Bump(uint32_t* v) {
-    (*v) = cnx_clamp_add_u32((*v), 1U);
-}
-
-uint32_t TimingCallable__tick2(void) {
-    return 4U;
-}
-
-uint32_t TimingCallable__viaThisLocal(void) {
-    const TimingCallable__Config_fp local = TimingCallable__Config;
-    return local();
-}
-
-uint32_t TimingCallable__viaMember(void) {
-    return TimingCallable__member();
-}
-
-uint32_t TimingCallable__viaGlobalType(tick2_fp f) {
-    return f();
-}
-
-uint32_t TimingCallable__viaStructArgument(TimingCallable__Measure_fp m) {
-    const PointCallable p = { .x = 5U };
-    return m(&p);
-}
-
-uint32_t TimingCallable__viaMutArgument(TimingCallable__Bump_fp b) {
-    uint32_t x = 8U;
-    b(&x);
-    return x;
 }

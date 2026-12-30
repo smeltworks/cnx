@@ -16,15 +16,13 @@
 // Bitmaps declared in their own file, for the register members of
 // cross-file-bitmap-register to be typed by (#1514). `EModeBitmaps` is the
 // negative control: an included NON-bitmap stays what it is.
-/* Scope: ChipCrossBitmap */
 
 /* Scope: ChipCrossBitmap */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 
 /* Register: ChipCrossBitmap__R @ 0x40003000U */
 #define ChipCrossBitmap__R__DR (*(volatile ChipCrossBitmap__Flags*)(0x40003000U))
 
-/* Scope: ChipCrossBitmap */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 void ChipCrossBitmap__set(void) {
     ChipCrossBitmap__R__DR = (uint8_t)((ChipCrossBitmap__R__DR & ~(1U << 0)) | (1U << 0));

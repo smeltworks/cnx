@@ -1,6 +1,5 @@
-// The later part of `MotorLater`: it declares `MotorLater.Config`, which the
-// first part, motor-typedef-first.cnx, does not see. Inside this part the bare
-// `Config` is the scope's own struct.
+// The later part of `MotorLater`: it declares `MotorLater.Config`. In every
+// part of the scope the bare `Config` is the scope's own struct.
 scope MotorLater {
     public struct Config {
         u8 x;

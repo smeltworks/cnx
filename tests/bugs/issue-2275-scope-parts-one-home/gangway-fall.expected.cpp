@@ -26,20 +26,20 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // the private `eased`, and this part calls `armOnly`, which only that part
 // declares.
 /* Scope: Gangway */
-static uint32_t Gangway__gangwayRuns = 0U;
-/* ADR-016: declared ahead of its definition, which follows the declarations of the whole scope (storage may hold the function's address, and a function above it may call it). */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
+
+/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */
 static uint32_t Gangway__eased(const uint32_t load);
 
-/* Scope: Gangway */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
+static uint32_t Gangway__gangwayRuns = 0U;
+
+static uint32_t Gangway__eased(const uint32_t load) {
+    return cnx_clamp_add_u32(load, Gangway__gangwayRuns);
+}
 
 uint32_t Gangway__lowered(const uint32_t load) {
     Gangway__gangwayRuns = cnx_clamp_add_u32(Gangway__gangwayRuns, 1U);
     return cnx_clamp_add_u32(load, 1U);
-}
-
-static uint32_t Gangway__eased(const uint32_t load) {
-    return cnx_clamp_add_u32(load, Gangway__gangwayRuns);
 }
 
 uint32_t Gangway__fromThisPart(void) {
@@ -49,9 +49,6 @@ uint32_t Gangway__fromThisPart(void) {
 // A part of `Gangway` that includes nothing. It calls `lowered` and the private
 // `eased`, which only gangway-fall.cnx's part declares. A function of a scope is called
 // from every part of the scope, whichever part the run reaches first.
-/* Scope: Gangway */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
 uint32_t Gangway__swing(const uint32_t load) {
     const uint32_t down = Gangway__lowered(load);
     const uint32_t slack = Gangway__eased(load);

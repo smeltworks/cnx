@@ -1,0 +1,5 @@
+tests/bugs/issue-2275-scope-parts-one-home/strake-plank.cnx:4:11 error[E0426]: type 'Seam' is not defined here: it is used before its definition in a later part of scope 'Strake' (strake-seam.cnx) (ADR-030: define before use)
+tests/bugs/issue-2275-scope-parts-one-home/strake-plank.cnx:9:23 error[E0426]: type 'Seam' is not defined here: it is used before its definition in a later part of scope 'Strake' (strake-seam.cnx) (ADR-030: define before use)
+tests/bugs/issue-2275-scope-parts-one-home/strake-plank.cnx:13:4 error[E0426]: type 'Seam' is not defined here: it is used before its definition in a later part of scope 'Strake' (strake-seam.cnx) (ADR-030: define before use)
+tests/bugs/issue-2275-scope-parts-one-home/strake-plank.cnx:16:8 error[E0426]: type 'Seam' is not defined here: it is used before its definition in a later part of scope 'Strake' (strake-seam.cnx) (ADR-030: define before use)
+tests/bugs/issue-2275-scope-parts-one-home/strake-plank.cnx:28:4 error[E0426]: type 'Strake.Seam' is not defined here: it is used before its definition in a later part of scope 'Strake' (strake-seam.cnx) (ADR-030: define before use)

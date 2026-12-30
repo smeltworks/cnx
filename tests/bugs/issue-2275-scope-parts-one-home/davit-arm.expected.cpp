@@ -22,19 +22,23 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-// A part of `Davit` that includes nothing. davit-arm.cnx's part calls `lowered` and
-// the private `eased`, and this part calls `armOnly`, which only that part
-// declares.
-/* Scope: Davit */
-static uint32_t Davit__davitRuns = 0U;
-/* ADR-016: declared ahead of its definition, which follows the declarations of the whole scope (storage may hold the function's address, and a function above it may call it). */
-static uint32_t Davit__eased(const uint32_t load);
-
 // A part of `Davit` that includes nothing. It calls `lowered` and the private
 // `eased`, which only davit-fall.cnx's part declares. A function of a scope is called
 // from every part of the scope, whichever part the run reaches first.
 /* Scope: Davit */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
+
+/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */
+static uint32_t Davit__eased(const uint32_t load);
+
+// A part of `Davit` that includes nothing. davit-arm.cnx's part calls `lowered` and
+// the private `eased`, and this part calls `armOnly`, which only that part
+// declares.
+static uint32_t Davit__davitRuns = 0U;
+
+static uint32_t Davit__eased(const uint32_t load) {
+    return cnx_clamp_add_u32(load, Davit__davitRuns);
+}
 
 uint32_t Davit__swing(const uint32_t load) {
     const uint32_t down = Davit__lowered(load);
@@ -46,16 +50,9 @@ uint32_t Davit__armOnly(void) {
     return 6U;
 }
 
-/* Scope: Davit */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
 uint32_t Davit__lowered(const uint32_t load) {
     Davit__davitRuns = cnx_clamp_add_u32(Davit__davitRuns, 1U);
     return cnx_clamp_add_u32(load, 1U);
-}
-
-static uint32_t Davit__eased(const uint32_t load) {
-    return cnx_clamp_add_u32(load, Davit__davitRuns);
 }
 
 uint32_t Davit__fromThisPart(void) {

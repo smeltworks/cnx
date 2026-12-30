@@ -13,10 +13,8 @@
 // Helper for #1650's reopened-scope fixture. Declares scope Cfg's string
 // member; strlen-cache-scope-member-reopened.test.cnx reopens Cfg and reads it.
 /* Scope: CfgCfg */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 const char CfgCfg__label[9] = "ab";
-
-/* Scope: CfgCfg */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t CfgCfg__check(void) {
     uint32_t cnx_len_label = (uint32_t) strlen(CfgCfg__label);

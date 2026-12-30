@@ -6,4 +6,5 @@
 - `tests/bugs/issue-2275-scope-parts-one-home/call-cycle.test.cnx`: E0422, E0423
 - `tests/bugs/issue-2275-scope-parts-one-home/call-outside-its-scope.test.cnx`: E0422
 - `tests/bugs/issue-2275-scope-parts-one-home/initializer-calls-its-scope.test.cnx`: E0909
-- `tests/bugs/issue-2275-scope-parts-one-home/type-of-a-later-part.test.cnx`: E0426
+- `tests/bugs/issue-2275-scope-parts-one-home/type-before-its-definition.test.cnx`: E0426
+- `tests/bugs/issue-2275-scope-parts-one-home/type-of-a-later-part-in-a-signature.test.cnx`: E0426

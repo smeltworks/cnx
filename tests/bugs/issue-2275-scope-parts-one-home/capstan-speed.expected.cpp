@@ -27,22 +27,18 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // that only capstan-limits.cnx's later part declares.
 extern const uint32_t CAPSTANLIMIT = 8U;
 
-/* Scope: Capstan */
-const uint32_t Capstan__DOUBLED = 16U;
-
 // Beside the part, outside the scope
 uint32_t capstanOutside(void) {
     return Capstan__CAPSTANLIMIT;
 }
 
+/* Scope: Capstan */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
+const uint32_t Capstan__DOUBLED = 16U;
 // A later part of `Capstan`: it declares the `CAPSTANLIMIT` and the private
 // `capstanTurns` that the home, capstan-speed.cnx, names.
-/* Scope: Capstan */
 const uint32_t Capstan__CAPSTANLIMIT = 2U;
 static uint32_t Capstan__capstanTurns = 10U;
-
-/* Scope: Capstan */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t Capstan__limit(void) {
     return Capstan__CAPSTANLIMIT;
@@ -65,9 +61,6 @@ uint32_t Capstan__sized(void) {
 uint32_t Capstan__theGlobal(void) {
     return CAPSTANLIMIT;
 }
-
-/* Scope: Capstan */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 void Capstan__rewind(void) {
     Capstan__capstanTurns = 10U;

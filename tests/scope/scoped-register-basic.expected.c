@@ -11,8 +11,6 @@
 // Test: Basic scoped register declaration and access
 /* Scope: Teensy4 */
 
-
-
 void entryScopedBasic(void) {
     Teensy4__GPIO7__DR_SET = 8U;
 }

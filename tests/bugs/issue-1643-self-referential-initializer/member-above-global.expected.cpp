@@ -22,6 +22,14 @@ uint32_t yAbove = 5U;
 /* Scope: SAbove */
 uint8_t SAbove__yAbove = 1U;
 
+void SAbove__set(void) {
+    SAbove__yAbove = 30U;
+}
+
+uint32_t SAbove__get(void) {
+    return SAbove__yAbove;
+}
+
 uint32_t runAbove(void) {
     SAbove__set();
     if (yAbove != 5) {
@@ -35,15 +43,4 @@ uint32_t runAbove(void) {
         return 3U;
     }
     return 0U;
-}
-
-/* Scope: SAbove */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
-void SAbove__set(void) {
-    SAbove__yAbove = 30U;
-}
-
-uint32_t SAbove__get(void) {
-    return SAbove__yAbove;
 }

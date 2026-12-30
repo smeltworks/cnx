@@ -1,11 +1,12 @@
-// The first part of `MotorLater`, and so its home. It names `Config` bare and
-// includes the C header that declares a `Config` typedef. `MotorLater.Config` is
-// in a part reached after this one, and a part does not see a part after it:
-// the bare `Config` is the C typedef, and `c.a` is a field only it has.
+// The first part of `MotorLater`, and so its home. It includes the C header
+// that declares a `Config` typedef. `MotorLater.Config` is in a part reached
+// after this one, and the parts of a scope are one scope: a bare `Config` here
+// is the scope's own (ADR-057). `global.Config` is the C typedef, and `c.a` is
+// a field only it has.
 #include "ext_config.h"
 
 scope MotorLater {
-    public i32 useTheirs(Config c) {
+    public i32 useTheirs(global.Config c) {
         return c.a;
     }
 }

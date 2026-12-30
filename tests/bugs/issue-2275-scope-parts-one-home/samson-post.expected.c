@@ -36,7 +36,7 @@ uint32_t samsonTurn(const uint32_t a, const uint32_t b) {
 }
 
 /* Scope: Samson */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 
 uint32_t Samson__run(Samson__samsonTurn_fp handler, const uint32_t n) {
     const Samson__samsonTurn_fp local = handler;
@@ -50,9 +50,6 @@ uint32_t Samson__wound(void) {
 
 // A later part of `Samson`, which includes nothing. Its function is what the
 // home's part names `samsonTurn` for.
-/* Scope: Samson */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
 uint32_t Samson__samsonTurn(const uint32_t n) {
     return cnx_clamp_mul_u32(n, 2U);
 }

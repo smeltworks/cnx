@@ -29,13 +29,9 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // this file has one includer. A second fixture adding a part would make this
 // file's C depend on which fixtures a run holds.
 /* Scope: SensorReopened */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 static uint32_t SensorReopened__reading = 0U;
-
-/* Scope: SensorReopened */
 static uint32_t SensorReopened__shifted = 3U;
-
-/* Scope: SensorReopened */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t SensorReopened__raw(void) {
     return 7U;
@@ -48,9 +44,6 @@ void SensorReopened__refresh(void) {
 uint32_t SensorReopened__value(void) {
     return SensorReopened__reading;
 }
-
-/* Scope: SensorReopened */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t SensorReopened__doubled(void) {
     SensorReopened__shifted = cnx_clamp_add_u32(SensorReopened__shifted, 1U);

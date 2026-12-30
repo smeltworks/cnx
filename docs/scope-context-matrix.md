@@ -1494,8 +1494,8 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | ok        | -      | -          | ok          | warn       |
-| top-level function | ok        | -      | -          | warn        | warn       |
-| scope member       | ok        | -      | -          | warn        | warn       |
+| top-level function | ok        | -      | -          | ok          | warn       |
+| scope member       | ok        | -      | -          | ok          | warn       |
 | scope method       | ok        | -      | -          | ok          | warn       |
 | for header         | ok        | -      | -          | warn        | warn       |
 
@@ -2862,6 +2862,16 @@ Linked fixtures with no derivable context:
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-057 E0426
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | ok          | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-057 E0428
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -2880,16 +2890,6 @@ Linked fixtures with no derivable context:
 | top-level function | ok        | ok     | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | ok        | -      | -          | -           | -          |
-| for header         | -         | -      | -          | -           | -          |
-
-## ADR-057 E0810
-
-| Context            | same file | direct | transitive | from 1 away | thru chain |
-| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | -         | -      | -          | -           | -          |
-| top-level function | -         | -      | -          | -           | -          |
-| scope member       | -         | -      | -          | -           | -          |
-| scope method       | -         | -      | -          | ok          | -          |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-057 E0927

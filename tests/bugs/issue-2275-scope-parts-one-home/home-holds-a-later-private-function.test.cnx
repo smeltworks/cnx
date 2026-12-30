@@ -1,0 +1,22 @@
+// test-execution
+// test-adr: 016
+// #2275: variable-holds-a-function-below.test.cnx across the parts of a scope,
+// and storage-holds-a-private-function.test.cnx the other way round. A variable
+// of the home holds the address of a private function that only a later part
+// declares. The home's C declares every private function of the scope above
+// the scope's variables, whichever part declares each.
+#include "futtock-frame.cnx"
+#include "futtock-rib.cnx"
+
+u32 runHomeHoldsALaterPrivateFunction() {
+    u32 first <- Futtock.brace(2);
+    if (first != 6) {
+        return 1;
+    }
+    Futtock.rebrace();
+    u32 again <- Futtock.braceTwice(5);
+    if (again != 30) {
+        return 2;
+    }
+    return 0;
+}

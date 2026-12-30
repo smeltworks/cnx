@@ -26,21 +26,16 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-/* Scope: DevCalls */
-uint8_t DevCalls__level = 1U;
-const uint8_t DevCalls__LIMITOwn = 2U;
-
 // The part of `DevCalls` the run declares first. No file under test includes it, so
 // a file that includes only provider.cnx still sees the scope (#2275).
 /* Scope: DevCalls */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
+uint8_t DevCalls__level = 1U;
+const uint8_t DevCalls__LIMITOwn = 2U;
 
 uint8_t DevCalls__firstPart(void) {
     return 9U;
 }
-
-/* Scope: DevCalls */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint8_t DevCalls__helperOwn(void) {
     DevCalls__level = 3U;
@@ -52,9 +47,6 @@ uint8_t DevCalls__liftOwn(uint8_t& value) {
     return value;
 }
 
-/* Scope: DevCalls */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
 uint8_t DevCalls__directSum(void) {
     const uint8_t called = DevCalls__helperOwn();
     const uint8_t bare = DevCalls__helperOwn();
@@ -64,9 +56,6 @@ uint8_t DevCalls__directSum(void) {
 uint32_t DevCalls__directRegister(void) {
     return DevCalls__CTRLOwn__DATA;
 }
-
-/* Scope: DevCalls */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint8_t DevCalls__throughSum(void) {
     const uint8_t called = DevCalls__helperOwn();

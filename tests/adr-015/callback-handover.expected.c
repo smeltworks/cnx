@@ -16,6 +16,11 @@
 #include <stdint.h>
 
 /* Scope: Gauge */
+/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */
+static void Gauge__on_tick(void);
+static void Gauge__on_count(void);
+static void Gauge__arm(void);
+
 static uint32_t Gauge__label = 0;
 static uint32_t Gauge__count = 0;
 
@@ -28,13 +33,13 @@ static void Gauge__on_count(void) {
     timer_start(Gauge__on_count);
 }
 
+static void Gauge__arm(void) {
+    timer_start(Gauge__on_count);
+}
+
 void Gauge__create(void) {
     Gauge__label = 7U;
     timer_start(Gauge__on_tick);
-}
-
-static void Gauge__arm(void) {
-    timer_start(Gauge__on_count);
 }
 
 void Gauge__start(void) {

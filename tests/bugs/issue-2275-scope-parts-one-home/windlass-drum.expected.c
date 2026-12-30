@@ -26,17 +26,15 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // variable of windlass-pawl.cnx's later part, and it holds this part's private
 // `twice`.
 /* Scope: Windlass */
-/* ADR-016: declared ahead of its definition, which follows the declarations of the whole scope (storage may hold the function's address, and a function above it may call it). */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
+
+/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */
 static uint32_t Windlass__twice(const uint32_t value);
 
 // A later part of `Windlass`. Its storage holds the home's private function,
 // and the home's functions are written after this storage, so the home declares
 // `twice` ahead of it.
-/* Scope: Windlass */
 static Windlass__twice_fp Windlass__chosen = Windlass__twice;
-
-/* Scope: Windlass */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 static uint32_t Windlass__twice(const uint32_t value) {
     return cnx_clamp_add_u32(value, value);
@@ -45,9 +43,6 @@ static uint32_t Windlass__twice(const uint32_t value) {
 uint32_t Windlass__turn(const uint32_t value) {
     return Windlass__chosen(value);
 }
-
-/* Scope: Windlass */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 void Windlass__rechoose(void) {
     Windlass__chosen = Windlass__twice;

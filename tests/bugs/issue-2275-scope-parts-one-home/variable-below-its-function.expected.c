@@ -35,11 +35,42 @@ const uint32_t BOLLARDLIMIT = 8U;
 const uint32_t FAIRLEADLIMIT = 8U;
 
 /* Scope: Bollard */
-/* ADR-016: declared ahead of its definition, which follows the declarations of the whole scope (storage may hold the function's address, and a function above it may call it). */
+/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */
 static uint32_t Bollard__twice(const uint32_t value);
+
 const uint32_t Bollard__BOLLARDLIMIT = 2U;
 static uint32_t Bollard__bollardTurns = 10U;
 static Bollard__twice_fp Bollard__bollardChosen = Bollard__twice;
+
+static uint32_t Bollard__twice(const uint32_t value) {
+    return cnx_clamp_add_u32(value, value);
+}
+
+uint32_t Bollard__limit(void) {
+    return Bollard__BOLLARDLIMIT;
+}
+
+uint32_t Bollard__counted(void) {
+    Bollard__bollardTurns = cnx_clamp_add_u32(Bollard__bollardTurns, 1U);
+    return Bollard__bollardTurns;
+}
+
+uint32_t Bollard__sized(void) {
+    const uint8_t held[2] = {0U, 0U};
+    return 2;
+}
+
+uint32_t Bollard__theGlobal(void) {
+    return BOLLARDLIMIT;
+}
+
+uint32_t Bollard__turn(const uint32_t value) {
+    return Bollard__bollardChosen(value);
+}
+
+void Bollard__rechoose(void) {
+    Bollard__bollardChosen = Bollard__twice;
+}
 
 // Code of the file between the two blocks of `Fairlead`, and below `Bollard`
 uint32_t bollardFromFile(void) {
@@ -47,7 +78,12 @@ uint32_t bollardFromFile(void) {
 }
 
 /* Scope: Fairlead */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 const uint32_t Fairlead__FAIRLEADLIMIT = 2U;
+
+uint32_t Fairlead__limit(void) {
+    return Fairlead__FAIRLEADLIMIT;
+}
 
 uint32_t runVariableBelowItsFunction(void) {
     const uint32_t sameBlock = Bollard__limit();
@@ -80,44 +116,4 @@ uint32_t runVariableBelowItsFunction(void) {
         return 7U;
     }
     return 0U;
-}
-
-/* Scope: Bollard */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
-static uint32_t Bollard__twice(const uint32_t value) {
-    return cnx_clamp_add_u32(value, value);
-}
-
-uint32_t Bollard__limit(void) {
-    return Bollard__BOLLARDLIMIT;
-}
-
-uint32_t Bollard__counted(void) {
-    Bollard__bollardTurns = cnx_clamp_add_u32(Bollard__bollardTurns, 1U);
-    return Bollard__bollardTurns;
-}
-
-uint32_t Bollard__sized(void) {
-    const uint8_t held[2] = {0U, 0U};
-    return 2;
-}
-
-uint32_t Bollard__theGlobal(void) {
-    return BOLLARDLIMIT;
-}
-
-uint32_t Bollard__turn(const uint32_t value) {
-    return Bollard__bollardChosen(value);
-}
-
-void Bollard__rechoose(void) {
-    Bollard__bollardChosen = Bollard__twice;
-}
-
-/* Scope: Fairlead */
-/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
-
-uint32_t Fairlead__limit(void) {
-    return Fairlead__FAIRLEADLIMIT;
 }
