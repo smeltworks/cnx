@@ -17,7 +17,6 @@
  */
 import type TSymbol from "../../types/symbols/TSymbol";
 import type IStructSymbol from "../../types/symbols/IStructSymbol";
-import type TType from "../../types/TType";
 import type IStructHolds from "./types/IStructHolds";
 
 class StructHolds {
@@ -70,22 +69,16 @@ class StructHolds {
     return structs;
   }
 
-  /** The C names of the structs `struct` holds, each once, in field order */
+  /**
+   * The C names of the structs `struct` holds, each once, in field order. An
+   * array field holds its elements, and 1.3 typed it as one of them.
+   */
   private static heldBy(struct: IStructSymbol): string[] {
     const held = new Set<string>();
     for (const field of struct.fields.values()) {
-      const name = StructHolds.structNameOf(field.type);
-      if (name !== null) held.add(name);
+      if (field.type.kind === "struct") held.add(field.type.name);
     }
     return [...held];
-  }
-
-  /** The struct a field of this type holds: its own, or its elements' */
-  private static structNameOf(type: TType): string | null {
-    if (type.kind === "struct") return type.name;
-    if (type.kind === "array")
-      return StructHolds.structNameOf(type.elementType);
-    return null;
   }
 
   /**

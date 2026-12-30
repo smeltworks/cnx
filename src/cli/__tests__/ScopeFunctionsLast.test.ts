@@ -272,6 +272,38 @@ describe("the functions of a scope, written last (#2275)", () => {
     ).toBe(true);
   });
 
+  it("writes the enums and bitmaps of a scope above its structs, so the first struct of a run names one declared below it", async () => {
+    const result = await transpile(
+      "scope Motor {",
+      "    private struct Train {",
+      "        Mode mode;",
+      "        Flags flags;",
+      "    }",
+      "    private bitmap8 Flags {",
+      "        hot,",
+      "        spare[7]",
+      "    }",
+      "    private enum Mode { IDLE, RUN }",
+      "    public u32 mode() {",
+      "        Train train <- { mode: Mode.RUN, flags: 0 };",
+      "        return (train.mode = Mode.RUN) ? 1 : 0;",
+      "    }",
+      "}",
+    );
+
+    expect(messagesOf(result)).toEqual([]);
+    expect(
+      inOrder(
+        placesOf(codeOf(result), [
+          "} Motor__Mode;",
+          "Motor__Flags;",
+          "} Motor__Train;",
+          "uint32_t Motor__mode(void) {",
+        ]),
+      ),
+    ).toBe(true);
+  });
+
   it("refuses the structs of a scope that hold each other, at each field on the way round", async () => {
     const result = await transpile(
       "scope Motor {",
