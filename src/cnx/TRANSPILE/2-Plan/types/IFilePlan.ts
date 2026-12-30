@@ -198,6 +198,13 @@ interface IFilePlan {
     TExpression,
     IPlannedOverflowChain | null
   >;
+  /**
+   * #1175, #2768 review: each written `+ - * / %` chain 2.3 writes as its
+   * value and no operation, and that value: 2.1's fold of a chain that calls
+   * no overflow helper and is no whole-bitmap operation. Decided once, for
+   * the chain's renderer and for the cast of an argument that holds it
+   */
+  readonly foldedChains: ReadonlyMap<TExpression, string>;
   /** ADR-044 (#2418): each written unary `-` that calls an overflow helper, and that helper */
   readonly overflowNegations: ReadonlyMap<
     TExpressionOf<"unary">,

@@ -23,6 +23,12 @@ interface ICppParameterInfo
   readonly isReference?: boolean;
 
   /**
+   * #2768 review: the reference is a `T&&`, which binds a temporary. It
+   * declares another function than `T&` does
+   */
+  readonly isRvalueReference?: true;
+
+  /**
    * A reference whose object is const, so the callee cannot write it:
    * `const Sensor&`, and `Handler *const &`, whose pointer is (Devin, #2746)
    */

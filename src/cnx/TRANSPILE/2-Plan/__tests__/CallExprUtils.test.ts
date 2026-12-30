@@ -217,9 +217,10 @@ describe("CallExprUtils", () => {
 
     it("falls back to SymbolTable when no local signature", () => {
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
+            sourceLanguage: "c",
             parameters: [
               { name: "val", type: "i32", isConst: true, isArray: false },
             ],
@@ -244,12 +245,14 @@ describe("CallExprUtils", () => {
       });
       // Issue #1139: cross-file resolution goes by transpiled C name, which is
       // what codegen holds; the bare-name index misses every scoped function.
-      expect(symbolTable.getOverloadsByCName).toHaveBeenCalledWith("crossFunc");
+      expect(symbolTable.getOverloadsReadByCName).toHaveBeenCalledWith(
+        "crossFunc",
+      );
     });
 
     it("skips non-function symbols in SymbolTable", () => {
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           { kind: "variable" },
           { kind: "struct" },
         ]),
@@ -269,7 +272,7 @@ describe("CallExprUtils", () => {
 
     it("skips function symbols without parameter at index", () => {
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
             parameters: [
@@ -293,9 +296,10 @@ describe("CallExprUtils", () => {
 
     it("reads a C++ overload set's parameter from the overloads the call reaches (#2473 review)", () => {
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
+            sourceLanguage: "cpp",
             parameters: [
               { name: "v", type: "int32_t", isConst: false, isArray: false },
               { name: "n", type: "int32_t", isConst: false, isArray: false },
@@ -303,6 +307,7 @@ describe("CallExprUtils", () => {
           },
           {
             kind: "function",
+            sourceLanguage: "cpp",
             parameters: [
               { name: "out", type: "int32_t*", isConst: false, isArray: false },
               {
@@ -346,7 +351,7 @@ describe("CallExprUtils", () => {
         ],
       };
       const symbolTable = {
-        getOverloadsByCName: vi.fn(() => [
+        getOverloadsReadByCName: vi.fn(() => [
           {
             kind: "function",
             parameters: [
@@ -366,7 +371,7 @@ describe("CallExprUtils", () => {
       );
 
       expect(result.param).toEqual(sig.parameters[0]);
-      expect(symbolTable.getOverloadsByCName).not.toHaveBeenCalled();
+      expect(symbolTable.getOverloadsReadByCName).not.toHaveBeenCalled();
     });
   });
 });

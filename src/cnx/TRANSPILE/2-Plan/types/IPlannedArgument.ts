@@ -15,6 +15,13 @@ interface IPlannedArgument {
 
   /** The cast of a C++ enum class value to its integer parameter (#304) */
   readonly enumCast: string | null;
+
+  /**
+   * ADR-024 (#2768): the C type the argument is cast to where C or C++ takes
+   * the parameter's type from the argument, so that it is handed the type 2.1
+   * evaluated the argument at; null where no cast is written
+   */
+  readonly passedTypeCast: string | null;
 }
 
 export default IPlannedArgument;

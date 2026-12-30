@@ -1,0 +1,160 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// test-adr: 024
+// #2768: an argument of a call that reaches a C++ overload set is evaluated on
+// its own (ADR-024), and C++ picks the overload from the type of what is
+// written. A private scope const is written as its value (ADR-016) and a
+// literal that names its type as its digits, and each was an `unsigned int`
+// or an `int`: `begin(0x15U)` fits no overload exactly, so C++ called it
+// ambiguous, and `byteOrInt(5)` reached the `int` overload with nothing
+// reported.
+#include "typed-bus.hpp"
+
+u8 typedSensorFileAddress <- 0x16;
+
+scope TypedSensor {
+    u8 ADDRESS <- 0x15;
+    u16 REGISTER <- 300;
+    i8 OFFSET <- -5;
+    i16 TRIM <- -300;
+    u32 PERIOD <- 70005;
+    u64 SERIAL <- 7;
+    i64 DRIFT <- -7;
+
+    // Each private const reaches the overload of its declared type
+    u32 constants() {
+        mut TypedBus bus;
+
+        mut i32 got <- bus.begin(ADDRESS);
+        if (got != 121) {
+            return 1;
+        }
+        got <- bus.begin(this.ADDRESS);
+        if (got != 121) {
+            return 2;
+        }
+        got <- bus.begin(REGISTER);
+        if (got != 500) {
+            return 3;
+        }
+        got <- byteOrInt(ADDRESS);
+        if (got != 1021) {
+            return 4;
+        }
+        got <- wordOrLong(REGISTER);
+        if (got != 3300) {
+            return 5;
+        }
+        got <- signedByteOrInt(OFFSET);
+        if (got != 4995) {
+            return 6;
+        }
+        got <- shortOrLong(TRIM);
+        if (got != 6700) {
+            return 7;
+        }
+        got <- longOrWide(PERIOD);
+        if (got != 9005) {
+            return 8;
+        }
+        got <- longOrWide(SERIAL);
+        if (got != 10007) {
+            return 9;
+        }
+        got <- signedLongOrWide(DRIFT);
+        if (got != 11993) {
+            return 10;
+        }
+        return 0;
+    }
+}
+
+// Each literal that names its type reaches the overload of that type
+u32 typedLiterals() {
+    mut TypedBus bus;
+
+    mut i32 got <- bus.begin(5u8);
+    if (got != 105) {
+        return 11;
+    }
+    got <- bus.begin(5u16);
+    if (got != 205) {
+        return 12;
+    }
+    got <- byteOrInt(5u8);
+    if (got != 1005) {
+        return 13;
+    }
+    got <- wordOrLong(5u16);
+    if (got != 3005) {
+        return 14;
+    }
+    got <- signedByteOrInt(5i8);
+    if (got != 5005) {
+        return 15;
+    }
+    got <- signedByteOrInt(-5i8);
+    if (got != 4995) {
+        return 16;
+    }
+    got <- shortOrLong(5i16);
+    if (got != 7005) {
+        return 17;
+    }
+    got <- longOrWide(5u32);
+    if (got != 9005) {
+        return 18;
+    }
+    got <- longOrWide(5u64);
+    if (got != 10005) {
+        return 19;
+    }
+    got <- signedLongOrWide(5i64);
+    if (got != 12005) {
+        return 20;
+    }
+    return 0;
+}
+
+// A `for` header's declaration holds an argument too: the `uint8_t` overload
+// answers 1005, so the loop turns once, and the `int` one 2005, so never
+u32 typedInHeader() {
+    mut u32 turns <- 0;
+    for (mut i32 at <- byteOrInt(5u8); at < 1006; at +<- 1) {
+        turns +<- 1;
+    }
+    return turns;
+}
+
+u32 runArgumentKeepsType() {
+    u32 constants <- TypedSensor.constants();
+    if (constants != 0) {
+        return constants;
+    }
+    u32 literals <- typedLiterals();
+    if (literals != 0) {
+        return literals;
+    }
+    u32 turns <- typedInHeader();
+    if (turns != 1) {
+        return 24;
+    }
+
+    // CONTROLS: a literal that names no type is the `int` it is (#1609), and
+    // a const or a local emitted as an object is named
+    mut i32 got <- byteOrInt(5);
+    if (got != 2005) {
+        return 21;
+    }
+    got <- byteOrInt(typedSensorFileAddress);
+    if (got != 1022) {
+        return 22;
+    }
+    u8 small <- 6;
+    got <- byteOrInt(small);
+    if (got != 1006) {
+        return 23;
+    }
+    return 0;
+}

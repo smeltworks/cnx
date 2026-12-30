@@ -1484,6 +1484,63 @@ and a cast makes no string. A value lands wherever a declaration, an
 assignment, a return or an argument writes one, so every context is in reach,
 and an array is declared in an included file as readily as in this one.
 
+`passed-type` is an argument whose operands name a type, where C or C++ takes
+the parameter's type from the argument itself: behind `...`, in a call of a C
+function declared without parameters, or where C++ picks the parameter from
+the argument, which is where the functions of an overload set declare
+different parameters for it, and a template's type parameter
+([Positions without a destination](#positions-without-a-destination)). The
+function is passed a value of the type the argument is evaluated at. With a
+`wrap u8 a` holding 255, `f(a + 1)` passes a `u8` 0, a `u8` constant reaches
+the overload that takes a `u8`, and `5u32` is passed as 32 bits where the
+target's `unsigned int` has 16. An argument that every function of the set
+declares the same parameter for has that parameter's type to take, as one
+function's argument does: C++ picks between `at(uint16_t)` and
+`at(uint16_t) const` by the object, so `store.at(a + 1)` passes 256.
+
+<!-- MATRIX-SEVERITY rule: passed-type -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | off      |
+| scope member       | same file               | off      |
+| scope method       | same file               | off      |
+| for header         | same file               | off      |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+error: the rule is about the declaration of the function called, which a C or
+C++ header makes. The call can stand in a function, in a scope's method and in
+a `for` header's declaration, and the header can be the file's own or one that
+header includes. A call reaches the declarations the headers of its own file
+make: a header that only another file of the program includes adds no overload.
+
+off: the function is never declared in the file that calls it, so no call is
+in the same file as its declaration, and a file-scope or scope member's
+initializer holds no call (E0909).
+
+warn: the rule can fire inside an included file that another file includes; no
+fixture occupies those cells.
+
 ## References
 
 ### Vulnerability Research

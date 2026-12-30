@@ -794,6 +794,9 @@ class CppHeaderLowering {
     const isReference = operators.some((operator) =>
       operator.getText().startsWith("&"),
     );
+    const isRvalueReference = operators.some((operator) =>
+      operator.getText().startsWith("&&"),
+    );
     const directText = CppHeaderLowering.directText(
       declarator,
       abstractDeclarator,
@@ -820,6 +823,7 @@ class CppHeaderLowering {
         levels,
       ),
       ...(isReference && { isReference }),
+      ...(isRvalueReference && { isRvalueReference }),
       ...(isReference && bindsConst && { referencesConst: true }),
       ...(parameterDeclaration.initializerClause() !== null && {
         hasDefault: true,

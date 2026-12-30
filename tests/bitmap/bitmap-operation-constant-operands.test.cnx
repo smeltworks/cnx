@@ -1,0 +1,32 @@
+// test-execution
+// test-adr: 034
+// A whole-bitmap operation of constant operands is computed at the bitmap's
+// width, as every whole-bitmap operation is, and is not written as the value
+// it folds to: `6 / 2` into a bitmap8 is computed in u32 and reduced to the
+// bitmap's width.
+// CONTROL: the same chains into a u8 are written as their values, 3 and 3.
+
+bitmap8 PlainConstantOperands {
+    LOW[4],
+    HIGH[4]
+}
+
+u32 runBitmapConstantOperands() {
+    PlainConstantOperands quotient <- 6 / 2;
+    PlainConstantOperands remainder <- 7 % 4;
+    u8 plainQuotient <- 6 / 2;
+    u8 plainRemainder <- 7 % 4;
+    if (quotient != 3) {
+        return 1;
+    }
+    if (remainder != 3) {
+        return 2;
+    }
+    if (plainQuotient != 3) {
+        return 3;
+    }
+    if (plainRemainder != 3) {
+        return 4;
+    }
+    return 0;
+}

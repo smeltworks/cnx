@@ -59,6 +59,16 @@ type TValueSite =
        */
       readonly hasNoParameter: boolean;
       /**
+       * The call reaches more than one function of a C or C++ header, an
+       * overload set, and they differ in this argument's parameter, which
+       * C++ picks from the argument. An argument whose operands name a type
+       * is evaluated on its own there too (ADR-024,
+       * `IEvaluations.passedTypes`); one whose numbers name none is written
+       * for the overload that takes it (#1609). An argument every function
+       * declares the same parameter for is typed by it
+       */
+      readonly reachesOverloadSet: boolean;
+      /**
        * The parameter it is passed for when the call goes through a C
        * function pointer, which names no function; null for any other call,
        * and where the pointed-to function declares none for it. Decided once,

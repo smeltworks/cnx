@@ -1,0 +1,12 @@
+// Helper for sibling-header.test.cnx: it sees one `siblingPick`
+#include "sibling-first.hpp"
+
+// The argument lands in the `uint16_t` parameter, so the sum is a u16's
+i32 siblingNearSum(wrap u8 raw) {
+    return siblingPick(raw + 1);
+}
+
+// and a literal that names a narrower type widens into it
+i32 siblingNearLiteral() {
+    return siblingPick(5u8);
+}

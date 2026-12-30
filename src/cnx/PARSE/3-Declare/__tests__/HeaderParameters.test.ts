@@ -40,6 +40,14 @@ describe("HeaderParameters", () => {
           isReference: true,
           hasDefault: true,
         },
+        {
+          name: "spare",
+          type: "int",
+          isConst: false,
+          isArray: false,
+          isReference: true,
+          isRvalueReference: true,
+        },
       ]),
     ).toEqual([
       {
@@ -72,6 +80,14 @@ describe("HeaderParameters", () => {
         isArray: false,
         isReference: true,
         hasDefault: true,
+      },
+      {
+        name: "spare",
+        type: "int",
+        isConst: false,
+        isArray: false,
+        isReference: true,
+        isRvalueReference: true,
       },
     ]);
   });

@@ -1,0 +1,19 @@
+// test-cpp-only
+// test-error
+// #2768 review: an array parameter that every function of an overload set
+// declares with the same bound takes a whole array of that shape (ADR-035),
+// as one function's does. Where the bounds differ, C++ picks the function by
+// another argument and no one bound is the parameter's: the first
+// function's `[4]` rejected the array of two that the second one takes.
+#include "agreed-parameter.hpp"
+
+i32 agreedShapes(u8 narrow) {
+    mut u16[2] two <- [258, 7];
+    mut u16[4] four <- [1, 2, 3, 4];
+    // CONTROL: the bounds differ, so neither is judged
+    i32 picked <- agreedRead(two, narrow);
+    // CONTROL: an array of the shape both functions declare
+    i32 fits <- agreedReadPair(two, narrow);
+    i32 wrong <- agreedReadPair(four, narrow);
+    return picked + fits + wrong;
+}

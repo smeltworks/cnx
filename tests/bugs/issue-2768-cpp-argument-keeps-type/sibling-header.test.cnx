@@ -1,0 +1,29 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// #2768: a call reaches the declarations its own file's headers make. Two
+// files of one program each include a header that declares `siblingPick`,
+// with different parameters. Neither file sees an overload set, so each
+// argument lands in the one parameter its file sees: `raw + 1` is a u16's
+// sum, 256 for a `wrap u8` 255. Read from every header of the run, the call
+// reached two declarations, the argument was evaluated on its own as a u8,
+// and 0 was passed.
+#include "sibling-near.cnx"
+#include "sibling-far.cnx"
+
+u32 runSiblingHeader() {
+    i32 sum <- siblingNearSum(255);
+    if (sum != 256) {
+        return 1;
+    }
+    i32 literal <- siblingNearLiteral();
+    if (literal != 5) {
+        return 2;
+    }
+    // CONTROL: the other file's call reaches the declaration it sees
+    i32 far <- siblingFarValue(7);
+    if (far != 10007) {
+        return 3;
+    }
+    return 0;
+}

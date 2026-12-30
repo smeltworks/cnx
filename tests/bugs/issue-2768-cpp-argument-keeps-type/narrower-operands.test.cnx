@@ -1,0 +1,36 @@
+// test-execution
+// test-no-warnings
+// test-adr: 024
+// MISRA C:2012 Rule 10.8, ADR-024 "Generated C": no cast goes around an
+// operation none of whose operands has the type the argument is evaluated
+// at. `(uint32_t)(small + 5U)` would widen a composite expression, and is
+// the 16-bit sum where `int` has 16 bits. Such an operation is written as C
+// computes it until its operands are converted where they are read (#1754).
+// CONTROL: an operation with an operand of the type is cast back to it.
+#include "variadic.h"
+
+u32 narrowerOperands(wrap u16 small, wrap u8 raw, u16 mask) {
+    // A number alone names the type: u32, u32 and u16
+    mut u32 got <- passedNarrow(1, small + 5u32);
+    if (got != 8) {
+        return 1;
+    }
+    got <- passedNarrow(1, mask & 0x0Fu32);
+    if (got != 4) {
+        return 2;
+    }
+    got <- passedNarrow(1, raw + 5u16);
+    if (got != 260) {
+        return 3;
+    }
+    // CONTROL: 255 + 1 wraps to 0 at u8, and `raw` is a u8
+    got <- passedNarrow(1, raw + 1);
+    if (got != 0) {
+        return 4;
+    }
+    return 0;
+}
+
+u32 runNarrowerOperands() {
+    return narrowerOperands(3, 255, 0x1234);
+}

@@ -274,6 +274,37 @@ describe("SymbolTable", () => {
       expect(fromB.isOpaqueType("Handle")).toBe(true);
       expect(fromB.isPointerTypedef("HandleRef")).toBe(true);
     });
+
+    // #2768: what a call reaches is the declarations its file's headers make
+    it.each([
+      [["/b.h"], ["/b.h"]],
+      [
+        ["/a.h", "/b.h"],
+        ["/a.h", "/b.h"],
+      ],
+      // A C and a C++ declaration of one name are one pool
+      [["/b.hpp"], ["/b.hpp"]],
+      [
+        ["/a.h", "/b.hpp"],
+        ["/a.h", "/b.hpp"],
+      ],
+      // A file that sees none reads every one
+      [[], ["/a.h", "/b.h", "/a.hpp", "/b.hpp"]],
+    ])("reads a name's declarations from %j as %j", (headers, read) => {
+      symbolTable.addCppSymbol({ ...classIn("/a.hpp"), name: "state" });
+      symbolTable.addCppSymbol({ ...classIn("/b.hpp"), name: "state" });
+      const view = symbolTable.seenFrom(new Set(headers));
+      expect(
+        view.getOverloadsReadByCName("state").map((s) => s.sourceFile),
+      ).toEqual(read);
+    });
+
+    it("reads every declaration from the run-wide table", () => {
+      expect(
+        symbolTable.getOverloadsReadByCName("state").map((s) => s.sourceFile),
+      ).toEqual(["/a.h", "/b.h"]);
+      expect(symbolTable.getOverloadsReadByCName("nothing")).toEqual([]);
+    });
   });
 
   describe("getStructLayout by header (#2736)", () => {
