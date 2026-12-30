@@ -308,6 +308,43 @@ describe("CallReach.agreedAt", () => {
     ).toBeUndefined();
   });
 
+  it("is the array parameter two functions write with one bound", () => {
+    const array = (bound: number) =>
+      value("uint16_t", { isArray: true, arrayDimensions: [bound] });
+    const first = array(2);
+    expect(
+      CallReach.agreedAt(
+        [
+          [first, value("uint16_t")],
+          [{ ...array(2), name: "other" }, value("uint8_t")],
+        ],
+        0,
+      ),
+    ).toBe(first);
+  });
+
+  it.each([
+    [
+      "another bound",
+      value("uint16_t", { isArray: true, arrayDimensions: [2] }),
+    ],
+    ["no bound", value("uint16_t", { isArray: true, arrayDimensions: [""] })],
+    ["a pointer", value("uint16_t*")],
+  ])(
+    "is none where one function takes an array of four and the other %s",
+    (_name, other) => {
+      // One type to C++, which picks by the second argument: no one shape
+      // is the one the array has to have
+      const four = value("uint16_t", { isArray: true, arrayDimensions: [4] });
+      const reached = [
+        [four, value("uint16_t")],
+        [other, value("uint8_t")],
+      ];
+      expect(CallReach.agreedAt(reached, 0)).toBeUndefined();
+      expect(CallReach.agreedAt([...reached].reverse(), 0)).toBeUndefined();
+    },
+  );
+
   it("compares a cnx parameter, whose type is no spelling, as it stands", () => {
     const cnxType = { kind: "primitive", primitive: "u8" };
     const first = { name: "value", type: cnxType, isConst: true };

@@ -142,22 +142,38 @@ class CallReach {
    * default argument: what two declarations of one parameter share
    */
   private static typeOf(parameter: IDeclaredParameter): string {
-    return JSON.stringify(
-      CallReach.inFunctionType(parameter),
-      (key, value: unknown) => {
-        if (key === "name" || key === "hasDefault") return undefined;
-        // In one order, whichever order a declaration's facts were recorded in
-        return typeof value === "object" &&
-          value !== null &&
-          !Array.isArray(value)
-          ? Object.fromEntries(
-              Object.entries(value).sort(([one], [other]) =>
-                one.localeCompare(other),
-              ),
-            )
-          : value;
-      },
+    return CallReach.factsOf(CallReach.inFunctionType(parameter));
+  }
+
+  /**
+   * A parameter as an argument is judged against it: its function's type,
+   * and the shape an array parameter is written with, which that type has
+   * dropped. `f(int v[4])` and `f(int v[2])` are one type and take whole
+   * arrays of two shapes (ADR-035)
+   */
+  private static takenAs(parameter: IDeclaredParameter): string {
+    return CallReach.factsOf(
+      parameter.isArray === true
+        ? parameter
+        : CallReach.inFunctionType(parameter),
     );
+  }
+
+  /** A parameter's facts, with no name and no default argument */
+  private static factsOf(parameter: IDeclaredParameter): string {
+    return JSON.stringify(parameter, (key, value: unknown) => {
+      if (key === "name" || key === "hasDefault") return undefined;
+      // In one order, whichever order a declaration's facts were recorded in
+      return typeof value === "object" &&
+        value !== null &&
+        !Array.isArray(value)
+        ? Object.fromEntries(
+            Object.entries(value).sort(([one], [other]) =>
+              one.localeCompare(other),
+            ),
+          )
+        : value;
+    });
   }
 
   /**
@@ -290,7 +306,10 @@ class CallReach {
    * between `at(uint16_t)` and `at(uint16_t) const` by the object, and
    * between two functions that differ in another parameter by that one's
    * argument, so this argument is typed as one function's is. None where the
-   * functions differ there, which C++ picks between by this argument
+   * functions differ there, which C++ picks between by this argument. None
+   * either where they write an array parameter with different bounds: those
+   * are one type to C++, which picks by another argument, so no one bound is
+   * the shape this argument has to have
    */
   static agreedAt<TParameter extends IDeclaredParameter>(
     reached: readonly (readonly TParameter[])[],
@@ -298,9 +317,9 @@ class CallReach {
   ): TParameter | undefined {
     const [first, ...others] = reached.map((parameters) => parameters[index]);
     if (first === undefined) return undefined;
-    const type = CallReach.typeOf(first);
+    const taken = CallReach.takenAs(first);
     return others.every(
-      (other) => other !== undefined && CallReach.typeOf(other) === type,
+      (other) => other !== undefined && CallReach.takenAs(other) === taken,
     )
       ? first
       : undefined;

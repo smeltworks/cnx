@@ -22,4 +22,23 @@ inline int agreedWrite(uint16_t reg, uint16_t value) {
     return 20000 + static_cast<int>(reg) + static_cast<int>(value);
 }
 
+/* Two functions whose array parameters are written with different bounds.
+ * Both are a `uint16_t*` to C++, which picks between them by the second
+ * argument, so neither bound is the one every function declares. */
+inline int agreedRead(uint16_t values[4], uint16_t mode) {
+    return 30000 + static_cast<int>(values[3]) + static_cast<int>(mode);
+}
+inline int agreedRead(uint16_t values[2], uint8_t mode) {
+    return 40000 + static_cast<int>(values[1]) + mode;
+}
+
+/* Two functions that declare the same bound: every one of them takes a
+ * whole array of that shape. */
+inline int agreedReadPair(uint16_t values[2], uint16_t mode) {
+    return 50000 + static_cast<int>(values[1]) + static_cast<int>(mode);
+}
+inline int agreedReadPair(uint16_t values[2], uint8_t mode) {
+    return 60000 + static_cast<int>(values[1]) + mode;
+}
+
 #endif

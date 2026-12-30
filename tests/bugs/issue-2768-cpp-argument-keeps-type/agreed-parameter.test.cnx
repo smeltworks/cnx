@@ -48,6 +48,29 @@ u32 agreedSecondDiffers(wrap u8 raw) {
     return 0;
 }
 
+// #2768 review: two functions whose array parameters are written with
+// different bounds agree on no shape, so the array is passed as it is and
+// the second argument picks the function. Read as agreed, the first
+// function's `[4]` rejected the array of two the second one takes (E0866).
+u32 agreedArrayBounds(u8 narrow, u16 word) {
+    mut u16[2] two <- [258, 7];
+    mut u16[4] four <- [1, 2, 3, 4];
+    mut i32 got <- agreedRead(two, narrow);
+    if (got != 40012) {
+        return 6;
+    }
+    got <- agreedRead(four, word);
+    if (got != 30009) {
+        return 7;
+    }
+    // CONTROL: both functions declare `[2]`, and an array of two is passed
+    got <- agreedReadPair(two, narrow);
+    if (got != 60012) {
+        return 8;
+    }
+    return 0;
+}
+
 u32 runAgreedParameter() {
     u32 pair <- agreedConstPair(255);
     if (pair != 0) {
@@ -57,5 +80,9 @@ u32 runAgreedParameter() {
     if (first != 0) {
         return first;
     }
-    return agreedSecondDiffers(255);
+    u32 second <- agreedSecondDiffers(255);
+    if (second != 0) {
+        return second;
+    }
+    return agreedArrayBounds(5, 5);
 }

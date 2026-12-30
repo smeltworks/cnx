@@ -56,6 +56,28 @@ uint32_t agreedSecondDiffers(const uint8_t raw) {
     return 0U;
 }
 
+// #2768 review: two functions whose array parameters are written with
+// different bounds agree on no shape, so the array is passed as it is and
+// the second argument picks the function. Read as agreed, the first
+// function's `[4]` rejected the array of two the second one takes (E0866).
+uint32_t agreedArrayBounds(const uint8_t narrow, const uint16_t word) {
+    uint16_t two[2] = {258U, 7U};
+    uint16_t four[4] = {1U, 2U, 3U, 4U};
+    int32_t got = agreedRead(two, narrow);
+    if (got != 40012) {
+        return 6U;
+    }
+    got = agreedRead(four, word);
+    if (got != 30009) {
+        return 7U;
+    }
+    got = agreedReadPair(two, narrow);
+    if (got != 60012) {
+        return 8U;
+    }
+    return 0U;
+}
+
 uint32_t runAgreedParameter(void) {
     const uint32_t pair = agreedConstPair(255U);
     if (pair != 0) {
@@ -65,5 +87,9 @@ uint32_t runAgreedParameter(void) {
     if (first != 0) {
         return first;
     }
-    return agreedSecondDiffers(255U);
+    const uint32_t second = agreedSecondDiffers(255U);
+    if (second != 0) {
+        return second;
+    }
+    return agreedArrayBounds(5U, 5U);
 }

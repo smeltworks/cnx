@@ -16,6 +16,7 @@ extern "C" {
 uint32_t agreedConstPair(const uint8_t raw);
 uint32_t agreedFirstParameter(const uint8_t raw, const uint8_t value, const uint16_t word);
 uint32_t agreedSecondDiffers(const uint8_t raw);
+uint32_t agreedArrayBounds(const uint8_t narrow, const uint16_t word);
 uint32_t runAgreedParameter(void);
 
 #ifdef __cplusplus
