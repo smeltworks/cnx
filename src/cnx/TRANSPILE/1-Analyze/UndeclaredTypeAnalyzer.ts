@@ -42,6 +42,7 @@
  * spellings tried differ, so there is one path for every written form.
  */
 
+import { basename } from "node:path";
 import BUILTIN_TYPE_NAMES from "./BUILTIN_TYPE_NAMES";
 import IUndeclaredTypeError from "./types/IUndeclaredTypeError";
 import BindingSite from "../../utils/BindingSite";
@@ -51,6 +52,7 @@ import NameExistence from "../../PARSE/3-Declare/NameExistence";
 import RegisterInstance from "../../utils/RegisterInstance";
 import SourceOrder from "../../utils/SourceOrder";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
+import type TSymbol from "../../types/symbols/TSymbol";
 import StatementNodes from "../../utils/StatementNodes";
 import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
@@ -147,8 +149,6 @@ class UndeclaredTypeAnalyzer {
   /** Whether this file can see every name it may use (no foreign header) */
   knowsEveryName = false;
 
-  private typesHere: ReadonlyMap<string, ISourceSpan> | null = null;
-
   analyze(program: IProgramSyntax): IUndeclaredTypeError[] {
     this.errors.length = 0;
 
@@ -240,21 +240,8 @@ class UndeclaredTypeAnalyzer {
       member === undefined
         ? [typeName]
         : [member.fullyQualifiedCName, typeName];
-    this.checkNamed(typeName, this.boundName(typeName, scope), spellings, span);
+    this.checkNamed(typeName, bound, spellings, span);
   }
-  /**
-   * The `cnxScopedName` a bare `T` written in `scope` binds to. #2341: ADR-057
-   * binds it to the scope's own `T` wherever that is declared, an include
-   * included, and to the global `T` only when the scope has none -- asked of the
-   * predicate 1.4 binds the name with (`DeferredTypes.settleType`).
-   */
-  private boundName(typeName: string, scope: string): string {
-    return (
-      this.context.program.scopeTypeOf(this.context.sourceFile, scope, typeName)
-        ?.cnxScopedName ?? typeName
-    );
-  }
-
   /**
    * A `this.T`, `global.T` or `Scope.T` use (`scope` is "" for `global.`): the
    * member the qualifier names, by the identity 3-Declare gave it. The
@@ -280,7 +267,7 @@ class UndeclaredTypeAnalyzer {
     if (this.isRegisterCallback(member, written, span)) return;
     this.checkNamed(
       written,
-      member?.cnxScopedName,
+      member,
       member === undefined ? [] : [member.fullyQualifiedCName],
       span,
     );
@@ -288,9 +275,9 @@ class UndeclaredTypeAnalyzer {
 
   /**
    * Every written form ends here, so a bare and a qualified type name are held
-   * to one rule. `scopedName` is the type definition the use binds to, when
-   * there is one; `spellings` are the names that may denote it in the per-file
-   * symbol view.
+   * to one rule. `bound` is the declaration the use binds to, when there is
+   * one; `spellings` are the names that may denote it in the per-file symbol
+   * view.
    *
    * A spelling that is neither a type nor a register falls through to E0426.
    * Both questions are asked of the SAME spellings: a scoped register that only
@@ -300,14 +287,20 @@ class UndeclaredTypeAnalyzer {
    */
   private checkNamed(
     written: string,
-    scopedName: string | undefined,
+    bound: TSymbol | undefined,
     spellings: ReadonlyArray<string>,
     span: ISourceSpan,
   ): void {
-    const definition =
-      scopedName === undefined ? null : this.definitionAfter(scopedName, span);
-    if (definition !== null) {
-      this.addUsedBeforeDefinitionError(written, span, definition);
+    // 1.4 says whether the type is defined yet where it is used
+    if (
+      bound !== undefined &&
+      this.context.program.isTypeDefinedBelow(
+        this.context.sourceFile,
+        bound,
+        span,
+      )
+    ) {
+      this.addUsedBeforeDefinitionError(written, span, bound);
       return;
     }
     const mayBeHeaderType =
@@ -320,34 +313,6 @@ class UndeclaredTypeAnalyzer {
       return;
     }
     this.addError(written, span);
-  }
-
-  /**
-   * The definition of the type this file declares as `scopedName`, when that
-   * definition has not closed by `line:column` -- it comes later in the file, or
-   * the use sits inside it (a struct holding itself). Null when the name is not
-   * this file's type, or is defined above.
-   */
-  definitionAfter(scopedName: string, at: ISourceSpan): ISourceSpan | null {
-    this.typesHere ??= new Map(
-      this.context.program
-        .symbolsInFile(this.context.sourceFile)
-        .flatMap((symbol) =>
-          symbol.kind === "struct" ||
-          symbol.kind === "enum" ||
-          symbol.kind === "bitmap"
-            ? [[symbol.cnxScopedName, symbol.span] as const]
-            : [],
-        ),
-    );
-    const span = this.typesHere.get(scopedName);
-    if (span === undefined) {
-      return null;
-    }
-    const closesAfter =
-      at.line < span.endLine ||
-      (at.line === span.endLine && at.column < span.endColumn);
-    return closesAfter ? span : null;
   }
 
   /** Whether any spelling names a type this file can see */
@@ -394,23 +359,35 @@ class UndeclaredTypeAnalyzer {
     });
   }
 
-  /** E0426 for a use of this file's type before its definition closes */
+  /**
+   * E0426 for a use of a type before its definition: one this file defines
+   * below the use, or one a later part of its scope defines (ADR-016)
+   */
   addUsedBeforeDefinitionError(
     typeName: string,
     span: ISourceSpan,
-    definition: ISourceSpan,
+    definition: Pick<TSymbol, "sourceFile" | "span" | "scopePath">,
   ): void {
-    const where =
-      SourceOrder.compare(span, definition) >= 0
-        ? `inside its own definition (line ${definition.line}): a type cannot hold itself`
-        : `before its definition at line ${definition.line}`;
     this._push(
       "E0426",
       typeName,
       span,
-      `type '${typeName}' is not defined here: it is used ${where} (ADR-030: define before use)`,
-      { declaredAt: BindingSite.ofSpan(definition, this.context) },
+      `type '${typeName}' is not defined here: it is used ${this.whereDefined(span, definition)} (ADR-030: define before use)`,
+      { declaredAt: BindingSite.ofSymbol(definition) },
     );
+  }
+
+  /** Where the definition a use comes too early for is */
+  private whereDefined(
+    span: ISourceSpan,
+    definition: Pick<TSymbol, "sourceFile" | "span" | "scopePath">,
+  ): string {
+    if (definition.sourceFile !== this.context.sourceFile) {
+      return `before its definition in a later part of scope '${definition.scopePath}' (${basename(definition.sourceFile)})`;
+    }
+    return SourceOrder.compare(span, definition.span) >= 0
+      ? `inside its own definition (line ${definition.span.line}): a type cannot hold itself`
+      : `before its definition at line ${definition.span.line}`;
   }
 
   /**

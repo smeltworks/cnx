@@ -3,11 +3,11 @@
  * from what every file's render returned (ADR-016, #2275).
  *
  * A scope whose parts are in several files is one scope in C. Its home's
- * file holds every part: the home's own declarations, then each later part's
- * storage in the order 1.1 reached their files, then the functions of every
- * part in that order, the home's first. So one file's text needs other files'
- * renders, and it is written here, after all of them, as `HeaderRenderer`
- * writes the headers (#1323).
+ * file holds every part, written once after the home's other declarations:
+ * the home's blocks, then each later part's in the order 1.1 reached their
+ * files (`ScopeText.whole`). So one file's text needs other files' renders,
+ * and it is written here, after all of them, as `HeaderRenderer` writes the
+ * headers (#1323).
  *
  * The head of a file -- its banner, system includes and helpers -- is what
  * 2.2 planned for it and for every later part written into it, each helper
@@ -23,9 +23,11 @@ import EmissionPlan from "../../2-Plan/EmissionPlan";
 import atomicGenerators from "./generators/statements/AtomicGenerator";
 import helperGenerators from "./generators/support/HelperGenerator";
 import InterruptMask from "./helpers/InterruptMask";
+import ScopeText from "./helpers/ScopeText";
 import WrittenCTypes from "./helpers/WrittenCTypes";
 import type IMovedScopePart from "./types/IMovedScopePart";
 import type IRenderedFileSource from "./types/IRenderedFileSource";
+import type IScopeBlockLines from "./types/IScopeBlockLines";
 import type ISourceParts from "./types/ISourceParts";
 import type ISourceRenderResult from "./types/ISourceRenderResult";
 
@@ -122,13 +124,8 @@ class SourceRenderer {
     output.push(...source.declarations);
 
     const banner = SourceRenderer.banner(source, requirements);
-    // The storage of every part, then the functions of every part: a
-    // function names a variable that any part of its scope declares
-    const pieces = [
-      ...adopted.map(({ part }) => part.storage),
-      source.deferred,
-      ...adopted.map(({ part }) => part.functions),
-    ];
+    // Each scope the file holds later parts of, once, from every part
+    const pieces = SourceRenderer.heldScopes(source, adopted);
     let code = [...banner, ...output].join("\n");
     for (const lines of pieces) {
       if (lines.length === 0) continue;
@@ -142,6 +139,31 @@ class SourceRenderer {
       ...adopted.map(({ from }) => from),
     ]);
     return { code, requirements };
+  }
+
+  /**
+   * Each scope the file holds later parts of, one piece per scope, in the
+   * order the home meets them: the home's blocks, then each later part's in
+   * part order
+   */
+  private static heldScopes(
+    source: ISourceParts,
+    adopted: readonly IAdopted[],
+  ): readonly (readonly string[])[] {
+    const byScope = new Map<string, IScopeBlockLines[]>();
+    const held = [
+      ...source.heldScopes,
+      ...adopted.flatMap(({ part }) => part.scopes),
+    ];
+    for (const part of held) {
+      const ofScope = byScope.get(part.scope) ?? [];
+      ofScope.push(...part.blocks);
+      byScope.set(part.scope, ofScope);
+    }
+    return [...byScope].map(([scope, blocks]) => {
+      const written = ScopeText.whole(scope, blocks);
+      return [...written.comments, written.code];
+    });
   }
 
   private static withoutTrailingNewlines(text: string): string {

@@ -9,6 +9,9 @@ import SourceRenderer from "../SourceRenderer";
 import EmissionPlan from "../../../2-Plan/EmissionPlan";
 import type IEmissionPlan from "../../../../types/IEmissionPlan";
 import type ISourceParts from "../types/ISourceParts";
+import type IScopeBlockLines from "../types/IScopeBlockLines";
+import type IScopeBlocks from "../types/IScopeBlocks";
+import ScopeText from "../helpers/ScopeText";
 
 /** The head of a file that needs no helper and no system header */
 const NO_HEAD = EmissionPlan.merge([]);
@@ -30,11 +33,34 @@ const parts = (
   head: NO_HEAD,
   keepsDeclarations: true,
   declarations: [],
-  deferred: [],
+  heldScopes: [],
   movedParts: [],
   reachPosition: 0,
   ...over,
 });
+
+/** One block of `scope`, as a file's render holds it */
+const blockOf = (
+  scope: string,
+  over: Partial<IScopeBlockLines>,
+): IScopeBlocks => ({
+  scope,
+  blocks: [
+    {
+      comments: [],
+      types: [],
+      prototypes: [],
+      variables: [],
+      privateFunctions: [],
+      publicFunctions: [],
+      ...over,
+    },
+  ],
+});
+
+/** A block of `Winch` that declares public functions and nothing else */
+const publicOf = (...lines: string[]): IScopeBlocks =>
+  blockOf("Winch", { publicFunctions: lines });
 
 const run = (
   ...sources: ISourceParts[]
@@ -95,8 +121,7 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: [],
-            storage: [],
-            functions: ["void Winch__hold(void) {", "}"],
+            scopes: [publicOf("void Winch__hold(void) {", "}")],
           },
         ],
       }),
@@ -111,72 +136,68 @@ describe("SourceRenderer (2.3's source step)", () => {
     expect(codeOf(written, "brake.cnx")).not.toContain("Winch__hold");
   });
 
-  it("writes the storage of every later part, then the home's own functions of a scope other files hold parts of, then the later parts' functions", () => {
+  it("writes a scope once from every part: types, private declarations, variables, then functions, private before public", () => {
+    const linesOf = (name: string): IScopeBlocks =>
+      blockOf("Winch", {
+        types: [`/* ${name} type */`],
+        prototypes: [`/* ${name} prototype */`],
+        variables: [`/* ${name} variable */`],
+        privateFunctions: [`/* ${name} private */`],
+        publicFunctions: [`/* ${name} public */`],
+      });
     const later = (name: string, reachPosition: number): ISourceParts =>
       parts(`${name}.cnx`, {
         reachPosition,
         keepsDeclarations: false,
         movedParts: [
-          {
-            home: "drum.cnx",
-            includes: [],
-            storage: [`/* ${name} storage */`],
-            functions: [`/* ${name} functions */`],
-          },
+          { home: "drum.cnx", includes: [], scopes: [linesOf(name)] },
         ],
       });
 
     const written = run(
       later("pawl", 2),
       parts("drum.cnx", {
-        declarations: ["/* drum storage */"],
-        deferred: ["/* drum functions */"],
+        declarations: ["/* drum other */"],
+        heldScopes: [linesOf("drum")],
       }),
       later("brake", 1),
     );
 
-    const home = codeOf(written, "drum.cnx");
-    const order = [
-      "/* drum storage */",
-      "/* brake storage */",
-      "/* pawl storage */",
-      "/* drum functions */",
-      "/* brake functions */",
-      "/* pawl functions */",
-    ].map((line) => home.indexOf(line));
-    expect(order.every((at) => at > -1)).toBe(true);
-    expect(order).toEqual([...order].sort((first, second) => first - second));
-  });
-
-  it("writes no blank piece for a later part that has storage and no function", () => {
-    const written = run(
-      parts("drum.cnx", { deferred: ["void Winch__turn(void) {", "}"] }),
-      parts("brake.cnx", {
-        reachPosition: 1,
-        keepsDeclarations: false,
-        movedParts: [
-          {
-            home: "drum.cnx",
-            includes: [],
-            storage: ["int Winch__held = 0;"],
-            functions: [],
-          },
-        ],
-      }),
-    );
-
     expect(
       codeOf(written, "drum.cnx").endsWith(
-        "\nint Winch__held = 0;\n\nvoid Winch__turn(void) {\n}\n",
+        [
+          "/* drum other */",
+          "",
+          "/* Scope: Winch */",
+          ScopeText.MERGED_NOTE,
+          "/* drum type */",
+          "/* brake type */",
+          "/* pawl type */",
+          "",
+          ScopeText.PRIVATE_PROTOTYPES_NOTE,
+          "/* drum prototype */",
+          "/* brake prototype */",
+          "/* pawl prototype */",
+          "",
+          "/* drum variable */",
+          "/* brake variable */",
+          "/* pawl variable */",
+          "/* drum private */",
+          "/* brake private */",
+          "/* pawl private */",
+          "/* drum public */",
+          "/* brake public */",
+          "/* pawl public */",
+          "",
+        ].join("\n"),
       ),
     ).toBe(true);
   });
 
-  it("leaves one blank line between two pieces, however each of them ends", () => {
+  it("writes a later part's variable above the home's functions of the scope", () => {
     const written = run(
       parts("drum.cnx", {
-        declarations: ["int Winch__turns = 0;\n"],
-        deferred: ["void Winch__turn(void) {\n}\n", ""],
+        heldScopes: [publicOf("void Winch__turn(void) {", "}")],
       }),
       parts("brake.cnx", {
         reachPosition: 1,
@@ -185,8 +206,7 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: [],
-            storage: ["int Winch__held = 0;\n\n"],
-            functions: ["void Winch__hold(void) {\n}"],
+            scopes: [blockOf("Winch", { variables: ["int Winch__held = 0;"] })],
           },
         ],
       }),
@@ -195,19 +215,110 @@ describe("SourceRenderer (2.3's source step)", () => {
     expect(
       codeOf(written, "drum.cnx").endsWith(
         [
-          "int Winch__turns = 0;",
           "",
+          "/* Scope: Winch */",
+          ScopeText.MERGED_NOTE,
           "int Winch__held = 0;",
-          "",
           "void Winch__turn(void) {",
-          "}",
-          "",
-          "void Winch__hold(void) {",
           "}",
           "",
         ].join("\n"),
       ),
     ).toBe(true);
+  });
+
+  it("writes the comments above a scope's first block above the scope", () => {
+    const written = run(
+      parts("drum.cnx", {
+        heldScopes: [
+          blockOf("Winch", {
+            comments: ["/* The winch */"],
+            publicFunctions: ["/* drum public */"],
+          }),
+        ],
+      }),
+    );
+
+    expect(
+      codeOf(written, "drum.cnx").endsWith(
+        [
+          "",
+          "/* The winch */",
+          "/* Scope: Winch */",
+          "/* drum public */",
+          "",
+        ].join("\n"),
+      ),
+    ).toBe(true);
+  });
+
+  it("leaves one blank line between two pieces, however each of them ends", () => {
+    const written = run(
+      parts("drum.cnx", {
+        declarations: ["int turns = 0;\n"],
+        heldScopes: [
+          publicOf("", "void Winch__turn(void) {\n}\n\n"),
+          blockOf("Crane", { variables: ["int Crane__load = 0;"] }),
+        ],
+      }),
+    );
+
+    expect(
+      codeOf(written, "drum.cnx").endsWith(
+        [
+          "int turns = 0;",
+          "",
+          "/* Scope: Winch */",
+          "",
+          "void Winch__turn(void) {",
+          "}",
+          "",
+          "/* Scope: Crane */",
+          "int Crane__load = 0;",
+          "",
+        ].join("\n"),
+      ),
+    ).toBe(true);
+  });
+
+  it("writes each scope once, in the order the home meets the scopes", () => {
+    const of = (scope: string, text: string): IScopeBlocks =>
+      blockOf(scope, { publicFunctions: [text] });
+    const written = run(
+      parts("drum.cnx", {
+        heldScopes: [
+          of("Winch", "/* drum Winch */"),
+          of("Crane", "/* drum Crane */"),
+        ],
+      }),
+      parts("brake.cnx", {
+        reachPosition: 1,
+        keepsDeclarations: false,
+        movedParts: [
+          {
+            home: "drum.cnx",
+            includes: [],
+            scopes: [
+              of("Crane", "/* brake Crane */"),
+              of("Winch", "/* brake Winch */"),
+            ],
+          },
+        ],
+      }),
+    );
+
+    const home = codeOf(written, "drum.cnx");
+    const order = [
+      "/* Scope: Winch */",
+      "/* drum Winch */",
+      "/* brake Winch */",
+      "/* Scope: Crane */",
+      "/* drum Crane */",
+      "/* brake Crane */",
+    ].map((line) => home.indexOf(line));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((first, second) => first - second));
+    expect(home.split("/* Scope: Winch */")).toHaveLength(2);
   });
 
   it("gives the home the head of each later part, each system header once", () => {
@@ -223,8 +334,7 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: [],
-            storage: [],
-            functions: ["/* part */"],
+            scopes: [publicOf("/* part */")],
           },
         ],
       }),
@@ -243,8 +353,7 @@ describe("SourceRenderer (2.3's source step)", () => {
         {
           home: "drum.cnx",
           includes: [],
-          storage: [],
-          functions: ["/* part */"],
+          scopes: [publicOf("/* part */")],
         },
       ],
     };
@@ -271,8 +380,7 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: [],
-            storage: [],
-            functions: [`/* ${sourcePath} */`],
+            scopes: [publicOf(`/* ${sourcePath} */`)],
           },
         ],
       });
@@ -302,8 +410,7 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: ['#include "rope.h"', '#include "brake.h"'],
-            storage: [],
-            functions: ["/* brake */"],
+            scopes: [publicOf("/* brake */")],
           },
         ],
       }),
@@ -314,8 +421,7 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: ['#include "brake.h"', '#include "pawl.h"'],
-            storage: [],
-            functions: ["/* pawl */"],
+            scopes: [publicOf("/* pawl */")],
           },
         ],
       }),
@@ -343,8 +449,7 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: [],
-            storage: [],
-            functions: ["uint8_t Winch__held = 0U;"],
+            scopes: [publicOf("uint8_t Winch__held = 0U;")],
           },
         ],
       }),
@@ -376,8 +481,7 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: [],
-            storage: [],
-            functions: ["/* part */"],
+            scopes: [publicOf("/* part */")],
           },
         ],
       }),
@@ -410,8 +514,7 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: [],
-            storage: [],
-            functions: ["/* part */"],
+            scopes: [publicOf("/* part */")],
           },
         ],
       }),

@@ -24,6 +24,9 @@ import HeaderEmissionCapture from "./3-Render/headers/HeaderEmissionCapture";
 import type IHeaderEmissionFacts from "./3-Render/headers/types/IHeaderEmissionFacts";
 import type IRenderedSource from "./3-Render/codegen/types/IRenderedSource";
 import type ISourceParts from "./3-Render/codegen/types/ISourceParts";
+import type IScopeBlocks from "./3-Render/codegen/types/IScopeBlocks";
+import type IScopeBlockLines from "./3-Render/codegen/types/IScopeBlockLines";
+import ScopeText from "./3-Render/codegen/helpers/ScopeText";
 import userCType from "../utils/userCType";
 /**
  * CodeGenWalker -- the walk over one file's plain-data `IProgramSyntax`
@@ -232,13 +235,20 @@ import ValuePositions from "./1-Analyze/helpers/ValuePositions";
 /** A syntax node a render-time check can name the line of */
 type TSpanned = { readonly span: { readonly line: number } };
 
+/** The lines a declaration's own C begins in, and where in them */
+interface IPlacedDeclaration {
+  readonly lines: string[];
+  readonly at: number;
+}
+
 /**
- * The C of the declarations one file holds, as two runs of lines: the
- * functions of scope blocks the plan sets apart, and everything else
+ * The C of the declarations a file writes for one file's C: the
+ * declarations in order, and by scope name the blocks held until the
+ * scope's last declaration is met (ADR-016)
  */
 interface IDeclarationPieces {
   readonly storage: string[];
-  readonly functions: string[];
+  readonly held: Map<string, IScopeBlockLines[]>;
 }
 
 /** ADR-044: why a string a bounded array is given fills a temporary first */
@@ -2278,12 +2288,11 @@ class CodeGenWalker {
       head: emissionPlan,
       keepsDeclarations: placed.keepsDeclarations,
       declarations,
-      deferred: placed.deferred,
-      movedParts: placed.moved.map(({ home, storage, functions }) => ({
-        home,
-        includes: plan.scopeHomes.includes.get(home) ?? [],
-        storage,
-        functions,
+      heldScopes: placed.heldScopes,
+      movedParts: placed.moved.map((part) => ({
+        home: part.home,
+        includes: plan.scopeHomes.includes.get(part.home) ?? [],
+        scopes: part.scopes,
       })),
       reachPosition: plan.scopeHomes.reachPosition,
     };
@@ -2341,12 +2350,11 @@ class CodeGenWalker {
 
   private generateAllDeclarations(program: IProgramSyntax): {
     readonly own: string[];
-    /** The functions of the scopes this file is the home of, set apart */
-    readonly deferred: string[];
+    /** The scopes this file's C holds later parts of */
+    readonly heldScopes: readonly IScopeBlocks[];
     readonly moved: readonly {
-      home: string;
-      storage: readonly string[];
-      functions: readonly string[];
+      readonly home: string;
+      readonly scopes: readonly IScopeBlocks[];
     }[];
     readonly keepsDeclarations: boolean;
   } {
@@ -2359,11 +2367,12 @@ class CodeGenWalker {
     // about text rather than a decision about what C should exist.
     const precedes = this.host.state.declarationPlan().callbackTypedefsPrecede;
 
-    // ADR-016 (#2275): a block of a scope whose home is another file is
-    // written here, where its names resolve, and placed in the home's C. The
-    // functions of a scope written from several files are held apart from
-    // its storage: the home writes them after every part's storage
-    const own: IDeclarationPieces = { storage: [], functions: [] };
+    // ADR-016 (#2275): a scope is written once, from every block of it,
+    // where 2.2 planned its last declaration: under the last block of a
+    // scope this file holds whole. The blocks of a scope the run writes from
+    // more than one file are held for its home, which another file may be.
+    const lastBlocks = this.filePlan.scopeHomes.lastBlocks;
+    const own = CodeGenWalker.emptyPieces();
     const movedByHome = new Map<string, IDeclarationPieces>();
     let keepsDeclarations = false;
     let typedefTarget = own.storage;
@@ -2372,29 +2381,25 @@ class CodeGenWalker {
     for (const [index, entry] of sourceOrder.entries()) {
       const home = this.homeOfMovedScope(entry.declaration);
       const target = home === null ? own : movedByHome.get(home);
-      const pieces = target ?? { storage: [], functions: [] };
+      const pieces = target ?? CodeGenWalker.emptyPieces();
       if (home !== null) movedByHome.set(home, pieces);
       keepsDeclarations ||= home === null;
 
       const comments = this.formatLeadingComments(entry.leadingComments);
-      const rendered = this.renderDeclaration(entry.declaration);
-      // The block's comments stand above its first piece
-      const first =
-        rendered.code === "" && rendered.functions !== ""
-          ? pieces.functions
-          : pieces.storage;
-      first.push(...comments);
+      const closesScope = home === null && lastBlocks.has(index);
+      const placed =
+        entry.declaration.kind === "scope"
+          ? this.placeScopeBlock(
+              pieces,
+              comments,
+              entry.declaration,
+              CodeGenWalker.placeOf(home, closesScope),
+            )
+          : this.placeDeclaration(pieces, comments, entry.declaration);
 
       if (index === precedes) {
-        typedefTarget = pieces.storage;
-        firstFunctionIndex = pieces.storage.length;
-      }
-
-      if (rendered.code) {
-        pieces.storage.push(rendered.code);
-      }
-      if (rendered.functions) {
-        pieces.functions.push(rendered.functions);
+        typedefTarget = placed.lines;
+        firstFunctionIndex = placed.at;
       }
     }
 
@@ -2417,23 +2422,93 @@ class CodeGenWalker {
 
     return {
       own: own.storage,
-      deferred: own.functions,
-      moved: [...movedByHome].map(([home, pieces]) => ({ home, ...pieces })),
+      heldScopes: CodeGenWalker.heldScopesOf(own),
+      moved: [...movedByHome].map(([home, pieces]) => ({
+        home,
+        scopes: CodeGenWalker.heldScopesOf(pieces),
+      })),
       keepsDeclarations,
     };
   }
 
+  /** Where a scope block's C goes: see `placeScopeBlock` */
+  private static placeOf(
+    home: string | null,
+    closesScope: boolean,
+  ): "last" | "held" | "moved" {
+    if (home !== null) return "moved";
+    return closesScope ? "last" : "held";
+  }
+
+  private static emptyPieces(): IDeclarationPieces {
+    return { storage: [], held: new Map() };
+  }
+
+  /** The scopes whose blocks `pieces` still holds, in the order it met them */
+  private static heldScopesOf(
+    pieces: IDeclarationPieces,
+  ): readonly IScopeBlocks[] {
+    return [...pieces.held].map(([scope, blocks]) => ({ scope, blocks }));
+  }
+
   /**
-   * A declaration's C, and the functions of a scope block that the plan sets
-   * apart from the block's storage (`IPlannedScope.functionsApart`)
+   * Write a declaration that is no scope block, under its comments.
+   *
+   * @returns the lines its own C begins in, and where
    */
-  private renderDeclaration(declaration: TDeclarationSyntax): {
-    readonly code: string;
-    readonly functions: string;
-  } {
-    if (declaration.kind !== "scope") {
-      return { code: this.generateDeclaration(declaration), functions: "" };
+  private placeDeclaration(
+    pieces: IDeclarationPieces,
+    comments: readonly string[],
+    declaration: Exclude<TDeclarationSyntax, { kind: "scope" }>,
+  ): IPlacedDeclaration {
+    pieces.storage.push(...comments);
+    const at = pieces.storage.length;
+    const code = this.generateDeclaration(declaration);
+    if (code) {
+      pieces.storage.push(code);
     }
+    return { lines: pieces.storage, at };
+  }
+
+  /**
+   * Hold a scope block with the other blocks of its scope, and write the
+   * scope where its last declaration stands (ADR-016): its types, its
+   * variables, then its functions, private before public, from every block.
+   *
+   * @param place "last" where 2.2 planned the scope's C under this block,
+   *   "moved" where another file's C holds the block, "held" otherwise
+   * @returns the lines the block's own C begins in, and where: the file's
+   *   declarations, or the block's types where another file's C holds it
+   */
+  private placeScopeBlock(
+    pieces: IDeclarationPieces,
+    comments: readonly string[],
+    declaration: Extract<TDeclarationSyntax, { kind: "scope" }>,
+    place: "last" | "held" | "moved",
+  ): IPlacedDeclaration {
+    const name = declaration.name;
+    const rendered = this.renderScopeBlock(declaration);
+    const types = [...rendered.types];
+    const blocks = pieces.held.get(name) ?? [];
+    blocks.push({ ...rendered, comments, types });
+    if (place === "last") {
+      pieces.held.delete(name);
+      const written = ScopeText.whole(name, blocks);
+      pieces.storage.push(...written.comments);
+      const at = pieces.storage.length;
+      pieces.storage.push(written.code);
+      return { lines: pieces.storage, at };
+    }
+    pieces.held.set(name, blocks);
+    return place === "moved"
+      ? { lines: types, at: 0 }
+      : { lines: pieces.storage, at: pieces.storage.length };
+  }
+
+  /** A scope block as lines, which `ScopeText` writes with its scope's others */
+  private renderScopeBlock(
+    declaration: Extract<TDeclarationSyntax, { kind: "scope" }>,
+  ): IScopeBlockLines {
     const result = scopeGenerator(
       this.planScope(declaration),
       this.host.getInput(),
@@ -2441,7 +2516,11 @@ class CodeGenWalker {
       this.host,
     );
     this.host.applyEffects(result.effects);
-    return { code: result.code, functions: result.functions ?? "" };
+    invariant(
+      result.scopeBlock !== undefined,
+      "the scope generator returns its block as lines",
+    );
+    return result.scopeBlock;
   }
 
   /**
@@ -2562,7 +2641,6 @@ class CodeGenWalker {
       members: scope.members.map((member) =>
         this.planScopeMember(member, declaringScopePath),
       ),
-      functionsApart: this.filePlan.scopeHomes.functionsApart.has(name),
     };
   }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import Transpiler from "../Transpiler";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
+import ScopeText from "../../cnx/TRANSPILE/3-Render/codegen/helpers/ScopeText";
 import type ITranspilerResult from "../types/ITranspilerResult";
 
 /**
@@ -27,7 +28,7 @@ describe("a function of a scope called from above it (#2275)", () => {
 
   const codeOf = (result: ITranspilerResult): string => result.files[0].code;
 
-  it("accepts the call and declares a private callee above every function of the scope", async () => {
+  it("accepts the call, and declares the private callee above every function of the scope", async () => {
     const result = await transpile(
       [
         "scope Motor {",
@@ -35,6 +36,9 @@ describe("a function of a scope called from above it (#2275)", () => {
         "        return helper();",
         "    }",
         "    private u32 helper() {",
+        "        return deeper();",
+        "    }",
+        "    private u32 deeper() {",
         "        return 2;",
         "    }",
         "}",
@@ -43,15 +47,13 @@ describe("a function of a scope called from above it (#2275)", () => {
 
     expect(messagesOf(result)).toEqual([]);
     const code = codeOf(result);
-    const declared = code.indexOf("static uint32_t Motor__helper(void);");
-    const called = code.indexOf("return Motor__helper();");
-    const defined = code.indexOf("static uint32_t Motor__helper(void) {");
+    const declared = code.indexOf("static uint32_t Motor__deeper(void);");
+    const called = code.indexOf("return Motor__deeper();");
+    const defined = code.indexOf("static uint32_t Motor__deeper(void) {");
     expect(declared).toBeGreaterThanOrEqual(0);
     expect(called).toBeGreaterThan(declared);
     expect(defined).toBeGreaterThan(called);
-    expect(code).toContain(
-      "/* ADR-016: declared ahead of its definition, which follows the declarations of the whole scope (storage may hold the function's address, and a function above it may call it). */",
-    );
+    expect(code).toContain(ScopeText.PRIVATE_PROTOTYPES_NOTE);
   });
 
   it("leaves a scope whose callee is public as written: its header declares the function", async () => {

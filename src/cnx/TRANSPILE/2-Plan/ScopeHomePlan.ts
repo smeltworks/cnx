@@ -44,11 +44,7 @@ class ScopeHomePlan {
     const reached = reachOrder.indexOf(sourcePath);
     return {
       homes,
-      functionsApart: ScopeHomePlan.functionsApartOf(
-        sourcePath,
-        analysis,
-        homes,
-      ),
+      lastBlocks: ScopeHomePlan.lastBlocksOf(sourcePath, analysis, homes),
       sourceDirectories,
       ownSourceDirectory: dirname(own.source),
       laterPartHeaders: ScopeHomePlan.partHeaders(
@@ -136,60 +132,34 @@ class ScopeHomePlan {
   }
 
   /**
-   * The scopes of the file whose blocks are written as storage, then
-   * functions, where C needs the storage first:
-   *
-   * - a scope this run writes from more than one file, since a function
-   *   names a variable that any part declares: one the file declares a later
-   *   part of, or is the home of where the run writes another part;
-   * - a scope in which the file declares a variable or a register below a
-   *   function, since a function names a variable wherever its scope
-   *   declares it;
-   * - a scope in which a function calls a private function the file defines
-   *   below the call (ADR-030), which 1.4 settled: the private function has
-   *   no header, so it is declared with the storage, above every function.
+   * The places, in the file's declarations, of the last block of each scope
+   * whose every block this run writes from the file: the scope is written
+   * there, once, where its last declaration stands. A scope the run writes
+   * from more than one file has none: its home writes it from every part,
+   * after the home's other declarations.
    */
-  private static functionsApartOf(
+  private static lastBlocksOf(
     sourcePath: string,
     analysis: IAnalysis,
     homes: ReadonlyMap<string, string>,
-  ): ReadonlySet<string> {
-    const apart = new Set(homes.keys());
-    const hasFunction = new Set<string>();
+  ): ReadonlySet<number> {
+    const last = new Map<string, number>();
     const file = AnalyzedFiles.fileOf(analysis, sourcePath);
-    const calledAhead = analysis.program.scopesCalledAheadIn(sourcePath);
-    for (const { declaration } of file.program.declarations) {
-      if (declaration.kind !== "scope") continue;
-      if (calledAhead.has(analysis.program.scopePathOf(declaration.name))) {
-        apart.add(declaration.name);
-      }
-      for (const member of declaration.members) {
-        const kind = member.declaration.kind;
-        if (kind === "function") {
-          hasFunction.add(declaration.name);
-        } else if (
-          hasFunction.has(declaration.name) &&
-          ScopeHomePlan.STORAGE_KINDS.has(kind)
-        ) {
-          apart.add(declaration.name);
-        }
-      }
+    for (const [
+      index,
+      { declaration },
+    ] of file.program.declarations.entries()) {
+      if (declaration.kind !== "scope" || homes.has(declaration.name)) continue;
       const parts = analysis.program.partsOfScope(declaration.name);
-      if (parts?.home !== sourcePath) continue;
-      const writesAnotherPart = parts.files.some(
-        (part) => part !== sourcePath && analysis.files.has(part),
-      );
-      if (writesAnotherPart) apart.add(declaration.name);
+      const holdsAnotherPart =
+        parts?.home === sourcePath &&
+        parts.files.some(
+          (part) => part !== sourcePath && analysis.files.has(part),
+        );
+      if (!holdsAnotherPart) last.set(declaration.name, index);
     }
-    return apart;
+    return new Set(last.values());
   }
-
-  /** The scope members that are storage: a variable, a register, its layout */
-  private static readonly STORAGE_KINDS: ReadonlySet<string> = new Set([
-    "variableDeclaration",
-    "constructorDeclaration",
-    "register",
-  ]);
 
   /**
    * @param written the file's `#include`s as the author wrote them
@@ -221,7 +191,7 @@ class ScopeHomePlan {
     }
     return {
       homes: facts.homes,
-      functionsApart: facts.functionsApart,
+      lastBlocks: facts.lastBlocks,
       laterPartHeaders: facts.laterPartHeaders,
       includes: byHome,
       reachPosition: facts.reachPosition,

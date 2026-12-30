@@ -607,19 +607,20 @@ describe("Program", () => {
       }
     });
 
-    it("does not settle a bare name to a scope type a later part declares (#1724, #2275)", () => {
+    it("settles a bare name to a scope type a later part declares, which is not defined yet outside a function's body (#1724, #2275)", () => {
       // The same two files as the positive case, both in the program, with no
       // include between them, and `use.cnx` the first the run reaches: it is
-      // the scope's home, and `lib.cnx`'s part is written below it. `Lib.Point`
-      // exists in the run but not where `use.cnx` can see it, so the bare
-      // `Point` binds the global type -- a C typedef, in #1724 -- and not
-      // `Lib__Point`, which is declared below `use.cnx`'s part.
+      // the scope's home, and `lib.cnx`'s part is written below it. The parts
+      // of a scope are one scope, so the bare `Point` binds `Lib.Point` and
+      // shadows a global of that name (ADR-057). It is defined below every
+      // declaration of `use.cnx`, and the body of a function of `Lib` names it
+      // all the same: the scope's functions follow all its declarations.
       const lib = declare(
         `scope Lib { public struct Point { u32 x; u32 y; } }`,
         "lib.cnx",
       );
       const use = declare(
-        `scope Lib { public Point origin() { return this.stored; } }`,
+        `scope Lib {\n  public Point origin() {\n    Point made;\n    return made;\n  }\n}\nu32 outside() {\n  return 1;\n}`,
         "use.cnx",
       );
 
@@ -629,23 +630,85 @@ describe("Program", () => {
       );
 
       expect(program.isScopeTypeVisibleFrom("use.cnx", "Lib__Point")).toBe(
-        false,
-      );
-      expect(program.isScopeTypeVisibleFrom("lib.cnx", "Lib__Point")).toBe(
         true,
       );
       // #2116: the same answer found by identity, carrying the stored C name
-      expect(program.scopeTypeOf("use.cnx", "Lib", "Point")).toBeUndefined();
-      expect(
-        program.scopeTypeOf("lib.cnx", "Lib", "Point")?.fullyQualifiedCName,
-      ).toBe("Lib__Point");
+      const point = program.scopeTypeOf("use.cnx", "Lib", "Point");
+      expect(point?.fullyQualifiedCName).toBe("Lib__Point");
       expect(program.scopeTypeOf("lib.cnx", "", "Point")).toBeUndefined();
+      if (point === undefined) return;
+
+      // The return type, in the signature: a declaration
+      expect(
+        program.isTypeDefinedBelow("use.cnx", point, { line: 2, column: 9 }),
+      ).toBe(true);
+      // The local's type, in the body
+      expect(
+        program.isTypeDefinedBelow("use.cnx", point, { line: 3, column: 4 }),
+      ).toBe(false);
+      // The body of a function that is not the scope's
+      expect(
+        program.isTypeDefinedBelow("use.cnx", point, { line: 8, column: 2 }),
+      ).toBe(true);
+      // The later part itself, where the type is above every use below it
+      expect(
+        program.isTypeDefinedBelow("lib.cnx", point, { line: 2, column: 0 }),
+      ).toBe(false);
 
       const origin = find(program.symbolsInFile("use.cnx"), "origin");
       expect(SymbolGuards.isFunction(origin)).toBe(true);
       if (SymbolGuards.isFunction(origin)) {
-        expect(TypeResolver.getTypeName(origin.returnType)).toBe("Point");
+        expect(TypeResolver.getTypeName(origin.returnType)).toBe("Lib__Point");
       }
+    });
+
+    it("holds a type of the file to its definition, but for the body of a function of its scope (ADR-030, #2275)", () => {
+      const file = declare(
+        [
+          "scope Lib {", // 1
+          "  public u32 early() {", // 2
+          "    Point made;", // 3
+          "    return 1;", // 4
+          "  }", // 5
+          "  public struct Point { u32 x; }", // 6
+          "  public u32 late() {", // 7
+          "    return 2;", // 8
+          "  }", // 9
+          "}", // 10
+          "u32 outside() {", // 11
+          "  return 3;", // 12
+          "}", // 13
+          "struct Global { u32 n; }", // 14
+        ].join("\n"),
+        "one.cnx",
+      );
+
+      const program = Program.build([file], { cppMode: false });
+      const point = program.scopeTypeOf("one.cnx", "Lib", "Point");
+      const global = program.memberOf("one.cnx", "", "Global");
+      const early = program.memberOf("one.cnx", "Lib", "early");
+      expect(point?.kind).toBe("struct");
+      expect(global?.kind).toBe("struct");
+      if (point === undefined || global === undefined || early === undefined) {
+        return;
+      }
+      const below = (symbol: typeof point, line: number, column: number) =>
+        program.isTypeDefinedBelow("one.cnx", symbol, { line, column });
+
+      // In the body of a function of the type's scope, above the definition
+      expect(below(point, 3, 4)).toBe(false);
+      // In that function's signature
+      expect(below(point, 2, 9)).toBe(true);
+      // Inside the definition itself
+      expect(below(point, 6, 24)).toBe(true);
+      // Below the definition, in a signature and at file scope
+      expect(below(point, 7, 9)).toBe(false);
+      expect(below(point, 12, 2)).toBe(false);
+      // A type at file scope has no scope whose functions follow it
+      expect(below(global, 3, 4)).toBe(true);
+      expect(below(global, 12, 2)).toBe(true);
+      // A symbol that is no struct, enum or bitmap is not held to this rule
+      expect(below(early, 1, 0)).toBe(false);
     });
 
     it("settles a bare name to a scope type an earlier part declares, with no include (#2275)", () => {
@@ -1827,6 +1890,7 @@ scope Motor {
         "isCallbackType",
         "isOpaqueType",
         "isScopeTypeVisibleFrom",
+        "isTypeDefinedBelow",
         "isTypeNameAt",
         "knownEnums",
         "laterPartFilesOf",
@@ -1847,7 +1911,7 @@ scope Motor {
         "scope",
         "scopePathOf",
         "scopeTypeOf",
-        "scopesCalledAheadIn",
+
         "seesHeaderMacro",
         "seesSymbol",
         "settledConstOf",

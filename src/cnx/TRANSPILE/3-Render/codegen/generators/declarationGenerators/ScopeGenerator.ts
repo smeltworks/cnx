@@ -218,16 +218,6 @@ function renderRegularVariable(
   return decl + ";";
 }
 
-/**
- * ADR-016: what stands above the functions of a block written apart from its
- * storage, and above the declaration such a block writes for a private
- * function. Neither is the obvious translation of the block, so each says why.
- */
-const FUNCTIONS_APART_NOTE =
-  "/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */";
-const PRIVATE_PROTOTYPE_NOTE =
-  "/* ADR-016: declared ahead of its definition, which follows the declarations of the whole scope (storage may hold the function's address, and a function above it may call it). */";
-
 /** A scope function as rendered: its definition, and its declaration */
 interface IRenderedScopeFunction {
   readonly lines: string[];
@@ -285,12 +275,13 @@ function renderScopeFunction(
 interface IRenderedScopeMember {
   /** Everything but a function's definition */
   readonly storage: string[];
-  /** A function's definition */
-  readonly functions: string[];
+  /** A private function's definition */
+  readonly privateFunction: string[];
+  /** A public function's definition */
+  readonly publicFunction: string[];
   /**
-   * A private function's declaration, which a block written as two pieces
-   * leaves in its storage at the function's place among the members: no
-   * header declares it, and storage below it may hold its address
+   * A private function's declaration: no header declares it, storage may
+   * hold its address, and any function of the scope may call it
    */
   readonly prototype: string[];
 }
@@ -319,13 +310,12 @@ function renderScopeMember(
 
     case "function": {
       const rendered = renderScopeFunction(member, orchestrator);
+      const isPrivate = rendered.privatePrototype !== null;
       return {
         storage: [],
-        functions: rendered.lines,
-        prototype:
-          rendered.privatePrototype === null
-            ? []
-            : [PRIVATE_PROTOTYPE_NOTE, rendered.privatePrototype],
+        privateFunction: isPrivate ? rendered.lines : [],
+        publicFunction: isPrivate ? [] : rendered.lines,
+        prototype: isPrivate ? [rendered.privatePrototype] : [],
       };
     }
 
@@ -344,7 +334,8 @@ function renderScopeMember(
       // backing type, say) would have been emitted at file scope and silently
       // dropped inside a scope.
       orchestrator.applyEffects(result.effects);
-      return storageOnly(["", result.code]);
+      // A register whose C its header holds has no line here
+      return storageOnly(result.code === "" ? [] : ["", result.code]);
     }
 
     case "registerLayout": {
@@ -359,7 +350,7 @@ function renderScopeMember(
 
 /** A member that is no function: all its lines are storage */
 function storageOnly(storage: string[]): IRenderedScopeMember {
-  return { storage, functions: [], prototype: [] };
+  return { storage, privateFunction: [], publicFunction: [], prototype: [] };
 }
 
 /**
@@ -380,33 +371,37 @@ const generateScope: TGeneratorFn<IPlannedScope> = (
   // Everything below renders inside this window.
   orchestrator.setCurrentScope(plan.name);
 
-  const banner = `/* Scope: ${plan.name} */`;
   // #1300: types first, grouped by kind, before anything that can name them.
-  const storage = renderTypeDefinitions(plan, input, orchestrator.state);
-  const functions: string[] = [];
+  const types = renderTypeDefinitions(plan, input, orchestrator.state);
+  const prototypes: string[] = [];
+  const variables: string[] = [];
+  const privateFunctions: string[] = [];
+  const publicFunctions: string[] = [];
 
-  // Members render in source order whichever piece their lines go to: a
+  // Members render in source order whichever lines they contribute: a
   // temporary's name is counted as it is rendered
   for (const member of plan.members) {
     const rendered = renderScopeMember(member, input, state, orchestrator);
-    storage.push(...rendered.storage);
-    if (plan.functionsApart) {
-      storage.push(...rendered.prototype);
-      functions.push(...rendered.functions);
-    } else {
-      storage.push(...rendered.functions);
-    }
+    variables.push(...rendered.storage);
+    prototypes.push(...rendered.prototype);
+    privateFunctions.push(...rendered.privateFunction);
+    publicFunctions.push(...rendered.publicFunction);
   }
 
   // Clear scope at end
   orchestrator.setCurrentScope(null);
 
-  if (functions.length === 0) {
-    return { code: [banner, ...storage, ""].join("\n"), effects: [] };
-  }
   return {
-    code: storage.length === 0 ? "" : [banner, ...storage, ""].join("\n"),
-    functions: [banner, FUNCTIONS_APART_NOTE, ...functions, ""].join("\n"),
+    // The caller writes the scope once, from every block of it (ADR-016)
+    code: "",
+    scopeBlock: {
+      comments: [],
+      types,
+      prototypes,
+      variables,
+      privateFunctions,
+      publicFunctions,
+    },
     effects: [],
   };
 };

@@ -65,7 +65,6 @@ describe("ScopeGenerator forwards a scope member's effects", () => {
         name: "Chip",
         declaringScopePath: "Chip",
         typeDefinitions: [],
-        functionsApart: false,
         members: [
           {
             kind: "register",
@@ -87,6 +86,6 @@ describe("ScopeGenerator forwards a scope member's effects", () => {
     // applied some unrelated constant, and "the code rendered" proves the arm
     // ran at all -- without it a generator that threw before reaching the call
     // would look the same as one that never had effects to forward.
-    expect(result.code).toContain("Chip__CR");
+    expect(result.scopeBlock?.variables.join("\n")).toContain("Chip__CR");
   });
 });

@@ -85,9 +85,10 @@ interface IProgram {
   /**
    * The files that declare a later part of any scope `sourceFile` declares a
    * part of, each once, in the order the run reaches them (ADR-016). The file
-   * names their variables with no include of its own, so its C includes
-   * their headers. Its header names nothing of theirs. Empty for a file that
-   * declares no part another part follows.
+   * names their variables, calls their functions and, in the body of a
+   * function, names their types, with no include of its own. So its C
+   * includes their headers. Its header names nothing of theirs. Empty for a
+   * file that declares no part another part follows.
    */
   laterPartFilesOf(sourceFile: string): readonly string[];
 
@@ -101,13 +102,6 @@ interface IProgram {
     sourceFile: string,
     at: Pick<ISourceSpan, "line" | "column">,
   ): ICallSite | null;
-
-  /**
-   * ADR-030: the path of each scope in which a function of `sourceFile` calls
-   * a private function of the scope that the file defines below the call. The
-   * C of such a scope declares the function above the call.
-   */
-  scopesCalledAheadIn(sourceFile: string): ReadonlySet<string>;
 
   /**
    * The spelling 1.3 gave a `Scope.T` / `Ns.T` written at a type position,
@@ -136,6 +130,19 @@ interface IProgram {
     scopePath: string,
     name: string,
   ): TSymbol | undefined;
+
+  /**
+   * Whether `type`, a struct, an enum or a bitmap that `sourceFile` sees, is
+   * not defined yet at `at` (ADR-030): its definition closes below the use,
+   * or a later part of its scope declares it. The body of a function of the
+   * type's own scope names it wherever the scope declares it (ADR-016). False
+   * for any other kind of symbol.
+   */
+  isTypeDefinedBelow(
+    sourceFile: string,
+    type: TSymbol,
+    at: Pick<ISourceSpan, "line" | "column">,
+  ): boolean;
 
   /**
    * The cnx symbol whose canonical identity is this transpiled C name.

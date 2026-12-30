@@ -33,8 +33,6 @@ interface IBoundCall {
   /** The function the call is written in, or null outside any */
   readonly caller: IFunctionSymbol | null;
   readonly callee: IFunctionSymbol;
-  /** The callee is defined below the call, in its file or in a later part */
-  readonly ahead: boolean;
   /** `ICallSite.beforeDefinition`, decided once, where the call is bound */
   readonly beforeDefinition: boolean;
 }
@@ -66,7 +64,6 @@ class CallGraph {
       next(cName).map((callee) => callee.fullyQualifiedCName),
     );
     const sites = new Map<string, Map<string, ICallSite>>();
-    const scopesCalledAhead = new Map<string, Set<string>>();
     for (const call of calls) {
       const cycle = call.beforeDefinition
         ? null
@@ -79,34 +76,13 @@ class CallGraph {
           cycle,
         },
       );
-      if (CallGraph.needsDeclarationAhead(call)) {
-        CallGraph.inFile(
-          scopesCalledAhead,
-          call.sourceFile,
-          () => new Set(),
-        ).add(call.callee.scopePath);
-      }
     }
-    return { sites, scopesCalledAhead };
+    return { sites };
   }
 
   /** How a call is found again: by where it is written */
   static key(at: TPosition): string {
     return `${at.line}:${at.column}`;
-  }
-
-  /**
-   * Whether the C needs the callee declared above the call: cnx accepts the
-   * call though the file's C writes the callee below it, and a private
-   * function has no header to declare it
-   */
-  private static needsDeclarationAhead(call: IBoundCall): boolean {
-    return (
-      call.ahead &&
-      !call.beforeDefinition &&
-      call.callee.sourceFile === call.sourceFile &&
-      call.callee.visibility === "private"
-    );
   }
 
   private static boundCallsOf(
@@ -136,7 +112,6 @@ class CallGraph {
           at: name.at,
           caller,
           callee,
-          ahead,
           beforeDefinition: ahead && !inOwnScope,
         });
       }

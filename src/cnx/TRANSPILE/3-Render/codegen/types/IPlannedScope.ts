@@ -41,13 +41,6 @@ interface IPlannedScope {
 
   /** Every member, in source order. */
   readonly members: readonly TPlannedScopeMember[];
-
-  /**
-   * ADR-016: the block is written as two pieces, its storage and its
-   * functions, and the file's C holds the storage first: a function names a
-   * variable wherever its scope declares it (`IScopeHomePlan.functionsApart`).
-   */
-  readonly functionsApart: boolean;
 }
 
 /** One type this scope defines in the `.c`, and which emitter renders it. */

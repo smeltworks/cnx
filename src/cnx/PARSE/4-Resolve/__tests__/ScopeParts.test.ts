@@ -97,69 +97,34 @@ describe("ScopeParts", () => {
       ],
     ]);
 
-    describe.each(["struct", "enum", "bitmap"] as const)(
-      "a %s, named after its definition",
-      (kind) => {
-        it("is shown to the home by no part", () => {
-          expect(
-            ScopeParts.filesShowing(parts, "Winch", "drum.cnx", kind),
-          ).toEqual([]);
-        });
+    it("shows the home the members of every later part, in part order", () => {
+      expect(ScopeParts.filesShowing(parts, "Winch", "drum.cnx")).toEqual([
+        "brake.cnx",
+        "cable.cnx",
+      ]);
+    });
 
-        it("is shown to a later part by every part before it, in part order", () => {
-          expect(
-            ScopeParts.filesShowing(parts, "Winch", "cable.cnx", kind),
-          ).toEqual(["drum.cnx", "brake.cnx"]);
-        });
+    it("shows a middle part the members of the parts on both sides", () => {
+      expect(ScopeParts.filesShowing(parts, "Winch", "brake.cnx")).toEqual([
+        "drum.cnx",
+        "cable.cnx",
+      ]);
+    });
 
-        it("is not shown by the parts after the file", () => {
-          expect(
-            ScopeParts.filesShowing(parts, "Winch", "brake.cnx", kind),
-          ).toEqual(["drum.cnx"]);
-        });
-      },
-    );
+    it("shows the last part the members of every part before it", () => {
+      expect(ScopeParts.filesShowing(parts, "Winch", "cable.cnx")).toEqual([
+        "drum.cnx",
+        "brake.cnx",
+      ]);
+    });
 
-    describe.each(["variable", "register", "function"] as const)(
-      "a %s, named from every part",
-      (kind) => {
-        it("is shown to the home by every later part", () => {
-          expect(
-            ScopeParts.filesShowing(parts, "Winch", "drum.cnx", kind),
-          ).toEqual(["brake.cnx", "cable.cnx"]);
-        });
+    it("shows nothing to a file that declares no part of the scope", () => {
+      expect(ScopeParts.filesShowing(parts, "Winch", "other.cnx")).toEqual([]);
+    });
 
-        it("is shown to a middle part by the parts on both sides, in part order", () => {
-          expect(
-            ScopeParts.filesShowing(parts, "Winch", "brake.cnx", kind),
-          ).toEqual(["drum.cnx", "cable.cnx"]);
-        });
-
-        it("is shown to the last part by every part before it", () => {
-          expect(
-            ScopeParts.filesShowing(parts, "Winch", "cable.cnx", kind),
-          ).toEqual(["drum.cnx", "brake.cnx"]);
-        });
-      },
-    );
-
-    it.each(["struct", "variable"] as const)(
-      "shows a %s to no file that declares no part of the scope",
-      (kind) => {
-        expect(
-          ScopeParts.filesShowing(parts, "Winch", "other.cnx", kind),
-        ).toEqual([]);
-      },
-    );
-
-    it.each(["struct", "variable"] as const)(
-      "shows a %s of a path that names no scope to no file",
-      (kind) => {
-        expect(
-          ScopeParts.filesShowing(parts, "Crane", "drum.cnx", kind),
-        ).toEqual([]);
-      },
-    );
+    it("shows nothing of a path that names no scope", () => {
+      expect(ScopeParts.filesShowing(parts, "Crane", "drum.cnx")).toEqual([]);
+    });
   });
 
   describe("earlierFilesByFile", () => {

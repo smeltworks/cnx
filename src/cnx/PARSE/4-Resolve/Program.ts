@@ -394,8 +394,6 @@ class Program {
         laterPartFiles.get(sourceFile) ?? [],
       callAt: (sourceFile: string, at: TPosition): ICallSite | null =>
         calls.sites.get(sourceFile)?.get(CallGraph.key(at)) ?? null,
-      scopesCalledAheadIn: (sourceFile: string): ReadonlySet<string> =>
-        calls.scopesCalledAhead.get(sourceFile) ?? EMPTY_NAMES,
       symbolTable: (): IResolvedSymbols => symbolTable,
       symbolTableFor,
       headerReadingIn: (
@@ -427,6 +425,17 @@ class Program {
         }
         return inFile(scopePath, name);
       },
+      isTypeDefinedBelow: (
+        sourceFile: string,
+        type: TSymbol,
+        at: TPosition,
+      ): boolean =>
+        Program.isTypeDefinedBelow(
+          { framesByFile, scopeParts },
+          type,
+          sourceFile,
+          at,
+        ),
       symbolsInFile: (sourceFile: string): ReadonlyArray<TSymbol> =>
         symbolsByFile.get(sourceFile) ?? [],
       exportsOf: (sourceFile: string): IFileExports => {
@@ -1066,12 +1075,9 @@ class Program {
         const members = (symbolsByFile.get(file) ?? []).filter(
           (symbol) =>
             symbol.scopePath === scopePath &&
-            ScopeParts.filesShowing(
-              scopeParts,
-              scopePath,
-              sourceFile,
-              symbol.kind,
-            ).includes(file),
+            ScopeParts.filesShowing(scopeParts, scopePath, sourceFile).includes(
+              file,
+            ),
         );
         if (members.length > 0) views.push(TSymbolInfoAdapter.convert(members));
       }
@@ -1189,8 +1195,8 @@ class Program {
       files.map((file) => [file.sourceFile, file.declaredScopeTypes]),
     );
     // ADR-016: the scope types each file's part of a scope declares. A file
-    // that declares another part of the scope sees those the part shows it,
-    // which is each type's kind's to say (`ScopeParts.filesShowing`).
+    // that declares another part of the scope sees those of every part
+    // (`ScopeParts.filesShowing`).
     const declaredInParts: TSymbol[] = files.flatMap((file) =>
       file.symbols.filter(
         (symbol) =>
@@ -1212,7 +1218,6 @@ class Program {
           scopeParts,
           symbol.scopePath,
           file.sourceFile,
-          symbol.kind,
         );
         if (showing.includes(symbol.sourceFile)) {
           visible.add(symbol.fullyQualifiedCName);
@@ -2065,8 +2070,7 @@ class Program {
    *
    * ADR-016: the parts of a scope are one scope, so a file that declares a
    * part also sees members of the scope's other parts, with no include
-   * between them. Which parts show it a member is the member's kind's
-   * (`ScopeParts.filesShowing`).
+   * between them (`ScopeParts.filesShowing`).
    */
   private static siteIn(
     sight: TSight,
@@ -2080,7 +2084,6 @@ class Program {
           sight.scopeParts,
           symbol.scopePath,
           sourceFile,
-          symbol.kind,
         ).includes(symbol.sourceFile)
         ? BindingSite.ofSymbol(symbol)
         : undefined;
@@ -2215,22 +2218,80 @@ class Program {
     isDefinedAt: TDefinedAt = DefinitionPoint.isDefinedAt,
   ): boolean {
     if (symbol.kind !== "variable") return false;
-    const declaredBelow =
-      symbol.sourceFile === sourceFile
-        ? !isDefinedAt(symbol, at)
-        : ScopeParts.isLaterPart(
-            facts.scopeParts,
-            symbol.scopePath,
-            sourceFile,
-            symbol.sourceFile,
-          ) && !isDefinedAt(symbol, Program.ABOVE_EVERY_DECLARATION);
-    if (!declaredBelow) return false;
+    if (!Program.isDeclaredBelow(facts, symbol, sourceFile, at, isDefinedAt)) {
+      return false;
+    }
     return !(
       symbol.scopePath !== "" &&
       LexicalFrames.isInFunction(
         Program.framesOf(facts.framesByFile, sourceFile),
         at,
       )
+    );
+  }
+
+  /**
+   * Whether a declaration `sourceFile` sees is below `at`: one of the file
+   * is below until it closes, and one of a later part of its scope is below
+   * every position of the file, as that part is written below this one
+   * (ADR-016)
+   */
+  private static isDeclaredBelow(
+    facts: Pick<IBindingFacts, "scopeParts">,
+    symbol: Parameters<TDefinedAt>[0] & TSymbol,
+    sourceFile: string,
+    at: TPosition,
+    isDefinedAt: TDefinedAt,
+  ): boolean {
+    return symbol.sourceFile === sourceFile
+      ? !isDefinedAt(symbol, at)
+      : ScopeParts.isLaterPart(
+          facts.scopeParts,
+          symbol.scopePath,
+          sourceFile,
+          symbol.sourceFile,
+        ) && !isDefinedAt(symbol, Program.ABOVE_EVERY_DECLARATION);
+  }
+
+  /**
+   * Whether a struct, an enum or a bitmap is not defined yet at `at` in
+   * `sourceFile` (ADR-030): its definition is below the use.
+   *
+   * The body of a function of the type's own scope is the exception
+   * (#2275). The functions of a scope follow every declaration of the scope
+   * (ADR-016), so a body names a type wherever the scope declares it. A
+   * signature is a declaration, and names what is declared above it.
+   */
+  private static isTypeDefinedBelow(
+    facts: Pick<IBindingFacts, "framesByFile" | "scopeParts">,
+    symbol: TSymbol,
+    sourceFile: string,
+    at: TPosition,
+  ): boolean {
+    if (
+      symbol.kind !== "struct" &&
+      symbol.kind !== "enum" &&
+      symbol.kind !== "bitmap"
+    ) {
+      return false;
+    }
+    if (
+      !Program.isDeclaredBelow(
+        facts,
+        symbol,
+        sourceFile,
+        at,
+        DefinitionPoint.isDefinedAt,
+      )
+    ) {
+      return false;
+    }
+    return !(
+      symbol.scopePath !== "" &&
+      LexicalFrames.functionBodyScopeAt(
+        Program.framesOf(facts.framesByFile, sourceFile),
+        at,
+      ) === symbol.scopePath
     );
   }
 

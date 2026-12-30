@@ -7,14 +7,12 @@ interface IScopeHomePlan {
   /** By scope name: the file whose C holds this file's blocks of the scope */
   readonly homes: ReadonlyMap<string, string>;
   /**
-   * The scopes whose blocks in this file are written as two pieces, their
-   * storage and their functions, with the storage first. A function names a
-   * variable wherever its scope declares it (ADR-016), and C declares before
-   * use: the scope's parts are written from more than one file, whose home
-   * holds every part's storage ahead of every part's functions, or the file
-   * declares storage of the scope below a function of it.
+   * The places, in the file's declarations, of the last block of each scope
+   * the file's C holds whole: the scope is written there, once, from every
+   * block of it. A scope the run writes from another file too has no such
+   * block. Its home writes it after the home's other declarations.
    */
-  readonly functionsApart: ReadonlySet<string>;
+  readonly lastBlocks: ReadonlySet<number>;
   /**
    * The `#include` lines this file's own C writes for the headers of the
    * later parts of its scopes, whose variables the file names (ADR-016)

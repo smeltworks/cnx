@@ -1,0 +1,113 @@
+import type IScopeBlockLines from "../types/IScopeBlockLines";
+
+/** The lines of a block that are its own text, each a run of the scope's C */
+type TCategory = "types" | "variables" | "privateFunctions" | "publicFunctions";
+
+/**
+ * ADR-016 (#2275): the C of one scope, written once from every block that
+ * declares a part of it: its types, the declarations of its private
+ * functions, its variables, then its functions, private before public.
+ *
+ * A function names any declaration of its scope, a variable may hold the
+ * address of any function of it, and C declares before use. So the order is
+ * the scope's, whatever order its blocks and its files declare things in.
+ */
+class ScopeText {
+  /**
+   * What stands above a scope written from more than one block. That is not
+   * the obvious translation of any one of them, so it says why.
+   */
+  static readonly MERGED_NOTE =
+    "/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */";
+
+  /**
+   * What stands above the declarations of a scope's private functions. They
+   * are not the obvious translation of the scope, so the note says why they
+   * are there.
+   */
+  static readonly PRIVATE_PROTOTYPES_NOTE =
+    "/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */";
+
+  /** In the order a scope's C holds them */
+  private static readonly CATEGORIES: readonly TCategory[] = [
+    "types",
+    "variables",
+    "privateFunctions",
+    "publicFunctions",
+  ];
+
+  /** The line above everything a file's C writes for a scope */
+  static banner(scopeName: string): string {
+    return `/* Scope: ${scopeName} */`;
+  }
+
+  /**
+   * The scope's C from its blocks, in the order their files declare them,
+   * the home's first.
+   *
+   * @returns the comments that stand above the scope, and its C
+   */
+  static whole(
+    scopeName: string,
+    blocks: readonly IScopeBlockLines[],
+  ): { readonly comments: readonly string[]; readonly code: string } {
+    // The first block's comments stand above the scope, as do those of a
+    // block that declares nothing; any other block's stand above its first
+    // line
+    const placed = blocks.map((block, index) =>
+      index === 0 ? block : ScopeText.withCommentsInPlace(block),
+    );
+    const linesOf = (category: TCategory | "prototypes"): string[] =>
+      placed.flatMap((block) => block[category]);
+    const types = linesOf("types");
+    const prototypes = linesOf("prototypes");
+    const variables = linesOf("variables");
+    const merged = blocks.length > 1;
+    const declared =
+      prototypes.length === 0
+        ? []
+        : [
+            // A blank line above the note, unless the banner is above it
+            ...(types.length > 0 || merged ? [""] : []),
+            ScopeText.PRIVATE_PROTOTYPES_NOTE,
+            ...prototypes,
+          ];
+    // One blank line under the prototypes, unless the next line is one already
+    const gap = declared.length > 0 && (variables[0] ?? "") !== "" ? [""] : [];
+    const code = [
+      ScopeText.banner(scopeName),
+      ...(merged ? [ScopeText.MERGED_NOTE] : []),
+      ...types,
+      ...declared,
+      ...gap,
+      ...variables,
+      ...linesOf("privateFunctions"),
+      ...linesOf("publicFunctions"),
+      "",
+    ].join("\n");
+    return { comments: placed.flatMap((block) => block.comments), code };
+  }
+
+  /**
+   * The block with its comments above its first line, where it has one: a
+   * line of a function opens with the blank line that stands above it, and
+   * the comments go under that
+   */
+  private static withCommentsInPlace(
+    block: IScopeBlockLines,
+  ): IScopeBlockLines {
+    if (block.comments.length === 0) return block;
+    const first = ScopeText.CATEGORIES.find(
+      (category) => block[category].length > 0,
+    );
+    if (first === undefined) return block;
+    const lines = block[first];
+    const commented =
+      lines[0] === ""
+        ? ["", ...block.comments, ...lines.slice(1)]
+        : [...block.comments, ...lines];
+    return { ...block, comments: [], [first]: commented };
+  }
+}
+
+export default ScopeText;

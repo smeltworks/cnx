@@ -121,6 +121,22 @@ class LexicalFrames {
   }
 
   /**
+   * The path of the scope whose function holds `at` in its body ("" for a
+   * function at file scope); null when `at` is in no body. A function's
+   * signature is in its frame and above its body.
+   */
+  static functionBodyScopeAt(
+    root: ILexicalFrame,
+    at: TPosition,
+  ): string | null {
+    const path = LexicalFrames.pathTo(root, at);
+    const held = path.findIndex((frame) => frame.kind === "function");
+    return held === -1 || held === path.length - 1
+      ? null
+      : path[held].scopePath;
+  }
+
+  /**
    * The declaration `name` binds to at `at`: in each frame from the innermost
    * outward, the last declaration of `name` that has closed by `at`. A later
    * declaration in the same block does not bind an earlier use (#1702), nor

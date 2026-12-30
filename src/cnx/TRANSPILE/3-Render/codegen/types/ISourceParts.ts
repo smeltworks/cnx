@@ -1,5 +1,6 @@
 import type IEmissionPlan from "../../../../types/IEmissionPlan";
 import type IMovedScopePart from "./IMovedScopePart";
+import type IScopeBlocks from "./IScopeBlocks";
 
 /**
  * One file's C as 2.3 wrote it from the file's plan, before the run's files
@@ -19,13 +20,17 @@ interface ISourceParts {
   readonly head: IEmissionPlan;
   /** False when every declaration of the file is written into another file's C */
   readonly keepsDeclarations: boolean;
-  /** The declarations this file's own C holds, but for `deferred` */
+  /**
+   * The declarations this file's own C holds, but for the scopes it holds
+   * later parts of
+   */
   readonly declarations: readonly string[];
   /**
-   * The functions of the scopes this file is the home of, where another file
-   * holds a later part. They follow the storage of every part.
+   * The blocks of each scope this file is the home of where the run writes
+   * a later part into its C. The scope is written once, after the file's
+   * declarations, from every part.
    */
-  readonly deferred: readonly string[];
+  readonly heldScopes: readonly IScopeBlocks[];
   /** The blocks of scopes whose home is another file, one entry per home */
   readonly movedParts: readonly IMovedScopePart[];
   /**
