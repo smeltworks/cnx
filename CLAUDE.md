@@ -18,13 +18,13 @@ cnx-way skill test.** Run the skill each time. Do not work from recall of it.
 
 What passing means, for a plan and for a question, is in the skill and nowhere else.
 
-**Why this is a rule and not a habit:** on 2026-12-30 a fix plan for #2766 was
-presented for approval with no cnx-way run. The owner asked whether it passed, and it
-did not. The fix had been tried on the host alone, and 7 C++ cells of the target
-matrix still failed with it. One claim had no run from before the fix, and that run
-showed the fix changes which programs compile. The code the plan touched held a bug
-nobody had read, #2913. Each was measurable before the plan was written. Nothing
-enforces this rule yet: #2914.
+**Why this is a rule and not a habit:** on 2026-12-30 a fix plan for #2766 was presented
+for approval with no cnx-way run. The owner asked whether it passed, and it did not. The
+fix had been tried on the host alone, and the ATmega328P C++ cells of the target matrix
+still failed with it. One claim had no run from before the fix, and that run showed the
+fix changes which programs compile. The code the plan touched held a bug nobody had
+read, #2913. Each was measurable before the plan was written. Nothing enforces this rule
+yet: #2914.
 
 ### Correctness Over Convenience — ZERO EXCEPTIONS
 

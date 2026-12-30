@@ -1,6 +1,5 @@
 // test-execution
 // test-target-xfail: atmega328p cpp #1767 "non-trivial designated initializers not supported"
-// test-target-xfail: cortex-m7 cpp #2915 "does not match declaration order"
 // Issue #2766: a header struct's unnamed struct member, as its unnamed union.
 // Both of the struct's fields stand in its place, in their own order.
 // anonymous_split_t holds an unnamed struct inside an unnamed union, so the

@@ -249,10 +249,11 @@ the measured result of that example.
 - Say everything the plan changes besides the card's title.
 
 Real example: a plan for #2766 took an earlier commit that still applied as its
-evidence. On the host every probe passed. Through `npm test`, 7 C++ cells still
-failed: GCC 10.2.1 rejected two designators into one unnamed struct that GCC 13
-accepts, and GCC 7.3 rejected every one. The run from before the fix showed that
-values written to those fields had never been checked, so the fix changed which
+evidence. On the host every probe passed. Through `npm test`, the ATmega328P C++ cells
+still failed: GCC 7.3 rejected every designator into an unnamed member. Two cortex-m7
+cells failed too, on that machine alone: a GCC 10 toolchain stood ahead of the packaged
+GCC 13 on `PATH`, and CI showed the cell passing. The run from before the fix showed
+that values written to those fields had never been checked, so the fix changed which
 programs compile. The plan had said none of it.
 
 ---
