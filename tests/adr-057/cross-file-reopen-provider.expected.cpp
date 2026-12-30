@@ -35,7 +35,7 @@ static uint32_t SensorReopened__reading = 0U;
 static uint32_t SensorReopened__shifted = 3U;
 
 /* Scope: SensorReopened */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 uint32_t SensorReopened__raw(void) {
     return 7U;
@@ -50,7 +50,7 @@ uint32_t SensorReopened__value(void) {
 }
 
 /* Scope: SensorReopened */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 uint32_t SensorReopened__doubled(void) {
     SensorReopened__shifted = cnx_clamp_add_u32(SensorReopened__shifted, 1U);

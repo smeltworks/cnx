@@ -24,7 +24,7 @@
 #define ChipCrossBitmap__R__DR (*(volatile ChipCrossBitmap__Flags*)(0x40003000U))
 
 /* Scope: ChipCrossBitmap */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 void ChipCrossBitmap__set(void) {
     ChipCrossBitmap__R__DR = (uint8_t)((ChipCrossBitmap__R__DR & ~(1U << 0)) | (1U << 0));

@@ -14,15 +14,7 @@
 uint32_t globalArrArrayByte[16] = {};
 
 /* Scope: TestScopeArrayByte */
-
-uint32_t TestScopeArrayByte__getGlobalArrayByteLength(void) {
-    return 64;
-}
 static const uint32_t TestScopeArrayByte__scopeArr[16] = {};
-
-uint32_t TestScopeArrayByte__getScopeArrayByteLength(void) {
-    return 64;
-}
 const uint32_t TestScopeArrayByte__publicArr[16] = {};
 
 uint32_t checkArrayByteLength(const uint32_t arr[16]) {
@@ -67,4 +59,15 @@ uint32_t runArrayByte(void) {
         return 8U;
     }
     return 0U;
+}
+
+/* Scope: TestScopeArrayByte */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+
+uint32_t TestScopeArrayByte__getGlobalArrayByteLength(void) {
+    return 64;
+}
+
+uint32_t TestScopeArrayByte__getScopeArrayByteLength(void) {
+    return 64;
 }

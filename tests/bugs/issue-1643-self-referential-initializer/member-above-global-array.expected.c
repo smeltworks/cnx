@@ -10,10 +10,15 @@
 // test-execution
 // test-adr: 030
 // test-adr: 057
-// #1643 review: a scope member named above its declaration, under a global of
-// that name, means the global -- ADR-057's local -> scope -> global priority
-// over what is defined at the use (owner ruling, 2026-10-12). So `M` is the
-// global `NAboveArray`, 4, and `buf` has 4 elements rather than S's own `NAboveArray`, 10.
+// #1643 review: a scope member named above its declaration in an initializer,
+// under a global of that name, means the global -- ADR-057's local -> scope ->
+// global priority over what is defined at the use (owner ruling, 2026-10-12).
+// So `M` is the global `NAboveArray`, 4, and `buf` has 4 elements rather than
+// S's own `NAboveArray`, 10.
+//
+// An initializer is read where it stands. A function is not: it names the
+// scope's variable wherever the scope declares it (#2275), which
+// member-above-global.test.cnx pins.
 const uint32_t NAboveArray = 4U;
 
 /* Scope: SAboveArray */

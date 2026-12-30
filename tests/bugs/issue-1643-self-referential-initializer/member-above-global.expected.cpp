@@ -10,34 +10,40 @@
 // test-execution
 // test-adr: 030
 // test-adr: 057
-// #1643 review: in a method above a member's declaration, the bare name means
-// the global of that name -- the member is not defined yet (ADR-030) -- and
-// the C writes and reads the global too. Returns a distinct code if the C
-// touches the member instead.
+// #2275: in a method above a member's declaration, the bare name means the
+// member, which shadows the global of that name (owner ruling, 2026-12-29), and
+// the C writes and reads the member too. Returns a distinct code if the C
+// touches the global instead.
+//
+// member-above-global-array.test.cnx is the other half: an initializer above
+// the member's declaration is read where it stands, and means the global.
 uint32_t yAbove = 5U;
 
 /* Scope: SAbove */
-
-void SAbove__set(void) {
-    yAbove = 300U;
-}
-
-uint32_t SAbove__get(void) {
-    return yAbove;
-}
-const uint8_t SAbove__yAbove = 1U;
+uint8_t SAbove__yAbove = 1U;
 
 uint32_t runAbove(void) {
     SAbove__set();
-    if (yAbove != 300) {
+    if (yAbove != 5) {
         return 1U;
     }
     const uint32_t got = SAbove__get();
-    if (got != 300) {
+    if (got != 30) {
         return 2U;
     }
-    if (SAbove__yAbove != 1) {
+    if (SAbove__yAbove != 30) {
         return 3U;
     }
     return 0U;
+}
+
+/* Scope: SAbove */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+
+void SAbove__set(void) {
+    SAbove__yAbove = 30U;
+}
+
+uint32_t SAbove__get(void) {
+    return SAbove__yAbove;
 }

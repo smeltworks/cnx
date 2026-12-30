@@ -3,6 +3,9 @@
 // #1624 (variable row), via #1643: a global or scope member is defined once
 // its declaration closes, so a use above the declaration is E0427 (ADR-030).
 // Each control names a variable declared above its use and stays silent.
+//
+// #2275: a scope's variable is the exception inside a function, which names it
+// wherever the scope declares it. An initializer above it does not.
 
 u32 b0Variable <- 1;
 u32 a0Variable <- b0Variable + 1; // control
@@ -23,8 +26,10 @@ scope SVariable {
 
     public void put() {
         this.y <- 5; // control
-        this.x <- 5; // ERROR: x is declared below
+        this.x <- 5; // control: a function names its scope's variable below it
     }
 
     u32 x;
+    u32 early <- this.late + 1; // ERROR: late is declared below
+    u32 late <- 1;
 }

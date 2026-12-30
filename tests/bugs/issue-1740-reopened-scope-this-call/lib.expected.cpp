@@ -11,14 +11,14 @@
 
 // Helper for the #1740 fixtures: the first half of `scope Lib1740Lib`.
 /* Scope: Lib1740Lib */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 uint32_t Lib1740Lib__getU(void) {
     return 300U;
 }
 
 /* Scope: Lib1740Lib */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 uint32_t Lib1740Lib__run(void) {
     return Lib1740Lib__getU();

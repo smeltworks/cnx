@@ -1,10 +1,11 @@
 // The home of `Capstan`: the first part the run reaches, with a global of the
-// name of the scope's `CAPSTANLIMIT`. Every member it names but `DOUBLED` is one
+// name of the scope's `CAPSTANLIMIT`. Every member its functions name is one
 // that only capstan-limits.cnx's later part declares.
 u32 CAPSTANLIMIT <- 8;
 
 scope Capstan {
-    // An initializer reads the later part's member
+    // Negative control: an initializer is read where it stands, and the member
+    // is declared in a part below it, so this is the global (ADR-030)
     public u32 DOUBLED <- CAPSTANLIMIT + CAPSTANLIMIT;
 
     public u32 limit() {

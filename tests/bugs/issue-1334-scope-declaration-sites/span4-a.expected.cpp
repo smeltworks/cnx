@@ -33,14 +33,14 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 /* Scope: Span */
 
 /* Scope: Span */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 uint32_t Span__fromC(const Span__Point& p) {
     return cnx_clamp_add_u32(p.x, p.y);
 }
 
 /* Scope: Span */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 uint32_t Span__runAll(void) {
     const Span__Point p = { .x = 3U, .y = 4U };

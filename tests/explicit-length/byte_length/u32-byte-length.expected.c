@@ -13,14 +13,6 @@
 const uint32_t globalVarU32Byte = 100000U;
 
 /* Scope: TestScopeU32Byte */
-
-uint32_t TestScopeU32Byte__getGlobalByteLength(void) {
-    return 4;
-}
-
-uint32_t TestScopeU32Byte__getMemberByteLength(void) {
-    return 4;
-}
 const uint32_t TestScopeU32Byte__publicMember = 100000U;
 
 uint32_t checkParamByteLength(const uint32_t param) {
@@ -64,4 +56,15 @@ uint32_t runU32Byte(void) {
         return 8U;
     }
     return 0U;
+}
+
+/* Scope: TestScopeU32Byte */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+
+uint32_t TestScopeU32Byte__getGlobalByteLength(void) {
+    return 4;
+}
+
+uint32_t TestScopeU32Byte__getMemberByteLength(void) {
+    return 4;
 }

@@ -20,7 +20,7 @@
 const uint32_t SMemb__NN = 2U;
 
 /* Scope: SMemb */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 uint32_t SMemb__sized(void) {
     const uint8_t held[2] = {0U, 0U};
@@ -28,7 +28,7 @@ uint32_t SMemb__sized(void) {
 }
 
 /* Scope: SMemb */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 uint32_t SMemb__count(void) {
     const uint8_t held[2] = {0U, 0U};

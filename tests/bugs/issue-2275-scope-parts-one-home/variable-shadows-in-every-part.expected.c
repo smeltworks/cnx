@@ -7,11 +7,11 @@
 
 // test-execution
 // test-adr: 057
-// #2275: a variable of a scope shadows a global of its name in every part of
-// the scope, whichever part the run reaches first (owner, 2026-12-29: "shadowing
-// rules apply"). The part that reads `HOISTLIMIT` and `CAPSTANLIMIT` declares a
-// global of that name, 8, and does not include the part that declares the
-// scope's, 2.
+// #2275: inside a function, a variable of a scope shadows a global of its name
+// in every part of the scope, whichever part the run reaches first (owner,
+// 2026-12-29: "shadowing rules apply"). The part that reads `HOISTLIMIT` and
+// `CAPSTANLIMIT` declares a global of that name, 8, and does not include the
+// part that declares the scope's, 2.
 //
 // `Hoist`: the declaring part is reached first. `Capstan`: the reading part is
 // reached first, so it is the scope's home and the member is in a later part.
@@ -54,7 +54,7 @@ uint32_t runVariableShadowsInEveryPart(void) {
     if (sized != 2) {
         return 7U;
     }
-    if (Capstan__DOUBLED != 4) {
+    if (Capstan__DOUBLED != 16) {
         return 8U;
     }
     const uint32_t outside = capstanOutside();

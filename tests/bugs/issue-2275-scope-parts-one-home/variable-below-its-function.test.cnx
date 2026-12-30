@@ -1,0 +1,98 @@
+// test-execution
+// test-adr: 057
+// #2275: the parts of variable-shadows-in-every-part.test.cnx in one file. Inside
+// a function, a variable of the scope shadows a global of its name wherever the
+// scope declares it: below the function in its block, or in a block below
+// (owner, 2026-12-29: "return 2 here too").
+//
+// The scope's storage is written above its functions in the C. `bollardTurns`
+// and `bollardChosen` are private, so no header declares them, and without that
+// order the C does not compile.
+
+u32 BOLLARDLIMIT <- 8;
+u32 FAIRLEADLIMIT <- 8;
+
+scope Bollard {
+    private u32 twice(u32 value) {
+        return value + value;
+    }
+
+    public u32 limit() {
+        return BOLLARDLIMIT;
+    }
+
+    public u32 counted() {
+        bollardTurns <- bollardTurns + 1;
+        return bollardTurns;
+    }
+
+    public u32 sized() {
+        u8[BOLLARDLIMIT] held <- [0*];
+        return held.type_element_count;
+    }
+
+    public u32 theGlobal() {
+        return global.BOLLARDLIMIT;
+    }
+
+    public u32 turn(u32 value) {
+        return bollardChosen(value);
+    }
+
+    public u32 BOLLARDLIMIT <- 2;
+    mut u32 bollardTurns <- 10;
+    mut twice bollardChosen <- twice;
+
+    public void rechoose() {
+        bollardChosen <- twice;
+    }
+}
+
+// Code of the file between the two blocks of `Fairlead`, and below `Bollard`
+u32 bollardFromFile() {
+    return Bollard.limit();
+}
+
+scope Fairlead {
+    public u32 limit() {
+        return FAIRLEADLIMIT;
+    }
+}
+
+scope Fairlead {
+    public u32 FAIRLEADLIMIT <- 2;
+}
+
+u32 runVariableBelowItsFunction() {
+    u32 sameBlock <- Bollard.limit();
+    if (sameBlock != 2) {
+        return 1;
+    }
+    u32 blockBelow <- Fairlead.limit();
+    if (blockBelow != 2) {
+        return 2;
+    }
+    // Negative control: `global.` names the global
+    u32 theGlobal <- Bollard.theGlobal();
+    if (theGlobal != 8) {
+        return 3;
+    }
+    u32 counted <- Bollard.counted();
+    if (counted != 11) {
+        return 4;
+    }
+    u32 sized <- Bollard.sized();
+    if (sized != 2) {
+        return 5;
+    }
+    Bollard.rechoose();
+    u32 turned <- Bollard.turn(4);
+    if (turned != 8) {
+        return 6;
+    }
+    u32 fromFile <- bollardFromFile();
+    if (fromFile != 2) {
+        return 7;
+    }
+    return 0;
+}

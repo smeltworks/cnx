@@ -46,7 +46,7 @@ uint8_t DevOwn__level = 1U;
 const uint8_t DevOwn__LIMITOwn = 2U;
 
 /* Scope: DevOwn */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 uint8_t DevOwn__ownSum(void) {
     const uint8_t called = helperOwn();
@@ -71,7 +71,7 @@ uint32_t DevOwn__scopeRegister(void) {
 }
 
 /* Scope: DevOwn */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 uint8_t DevOwn__helperOwn(void) {
     DevOwn__level = 3U;

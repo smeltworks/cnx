@@ -17,6 +17,7 @@ extern uint32_t yAbovePrivate;
 
 /* Function prototypes */
 void SAbovePrivate__set(void);
+void SAbovePrivate__setGlobal(void);
 uint8_t SAbovePrivate__member(void);
 uint32_t runAbovePrivate(void);
 

@@ -23,12 +23,12 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 }
 
 // The home of `Capstan`: the first part the run reaches, with a global of the
-// name of the scope's `CAPSTANLIMIT`. Every member it names but `DOUBLED` is one
+// name of the scope's `CAPSTANLIMIT`. Every member its functions name is one
 // that only capstan-limits.cnx's later part declares.
 extern const uint32_t CAPSTANLIMIT = 8U;
 
 /* Scope: Capstan */
-const uint32_t Capstan__DOUBLED = 4U;
+const uint32_t Capstan__DOUBLED = 16U;
 
 // Beside the part, outside the scope
 uint32_t capstanOutside(void) {
@@ -42,7 +42,7 @@ const uint32_t Capstan__CAPSTANLIMIT = 2U;
 static uint32_t Capstan__capstanTurns = 10U;
 
 /* Scope: Capstan */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 uint32_t Capstan__limit(void) {
     return Capstan__CAPSTANLIMIT;
@@ -67,7 +67,7 @@ uint32_t Capstan__theGlobal(void) {
 }
 
 /* Scope: Capstan */
-/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */
+/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
 
 void Capstan__rewind(void) {
     Capstan__capstanTurns = 10U;
