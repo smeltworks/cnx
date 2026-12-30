@@ -4,6 +4,8 @@
  */
 import { describe, it, expect } from "vitest";
 import HeaderParser from "../../HeaderParser";
+import AnonymousStructName from "../../../../utils/AnonymousStructName";
+import CallCount from "../../../../utils/__testUtils__/CallCount";
 import type ICppClassSyntax from "../../types/ICppClassSyntax";
 import type TCppDeclarationSyntax from "../../types/TCppDeclarationSyntax";
 
@@ -531,6 +533,37 @@ describe("CppHeaderLowering a declaration's class with no name (#2602)", () => {
     ["a scalar", "int x;"],
   ])("leaves %s null", (_, source) => {
     expect(anonymous(source)).toBeNull();
+  });
+
+  it("lowers the class once, for its name and for the declaration's specifiers (#2766 review)", () => {
+    const decl = HeaderParser.parseCpp("struct { uint8_t a; } loose;").syntax!
+      .declarations[0];
+    if (decl.kind !== "simple")
+      throw new Error("expected a simple declaration");
+    expect(decl.typeSpecifiers).toEqual([
+      { kind: "class", class: decl.anonymous!.class },
+    ]);
+    const specifier = decl.typeSpecifiers[0];
+    if (specifier.kind !== "class") throw new Error("expected a class");
+    expect(specifier.class).toBe(decl.anonymous!.class);
+  });
+
+  // Lowered twice at each level, the 12 classes would be named 4095 times
+  it("lowers each nested class with no name once, however deep (#2766 review)", () => {
+    const depth = 12;
+    let source = "uint8_t x;";
+    for (let level = 0; level < depth; level += 1) {
+      source = `struct { ${source} } inner;`;
+    }
+    const { result, calls } = CallCount.during(
+      () => anonymous(source),
+      AnonymousStructName,
+      ["spell"],
+    );
+    expect(result!.name).toBe(
+      `${"struct { ".repeat(depth)}uint8_t x; ${"} inner; ".repeat(depth - 1)}}`,
+    );
+    expect(calls).toBe(depth);
   });
 });
 
