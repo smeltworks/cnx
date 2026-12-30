@@ -78,7 +78,8 @@ uint32_t Mizzen__battened(void) {
 
 uint32_t runTypeBelowItsDeclaration(void) {
     const Mizzen__Halyard halyard = { .strands = 2U };
-    const Mizzen__Truck truck = Mizzen__raise(&halyard);
+    Mizzen__Truck truck = { .trim = Mizzen__Clew__LOOSE };
+    truck = Mizzen__raise(&halyard);
     if (truck.halyards[1U].strands != 2) {
         return 1U;
     }

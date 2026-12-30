@@ -86,7 +86,11 @@ scope Mizzen {
 
 u32 runTypeBelowItsDeclaration() {
     Mizzen.Halyard halyard <- { strands: 2 };
-    Mizzen.Truck truck <- Mizzen.raise(halyard);
+    // An assignment, not a declaration: cppcheck's MISRA 9.3 reads
+    // `const Mizzen__Truck truck = Mizzen__raise(&halyard);` as a partial
+    // initializer, since `Truck` holds an array (#2260)
+    mut Mizzen.Truck truck;
+    truck <- Mizzen.raise(halyard);
     if (truck.halyards[1].strands != 2) {
         return 1;
     }
