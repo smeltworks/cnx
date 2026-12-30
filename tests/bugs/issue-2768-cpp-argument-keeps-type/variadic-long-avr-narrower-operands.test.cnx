@@ -1,0 +1,18 @@
+// test-c-only
+// test-target-xfail: atmega328p #1754 "format '%lu' expects argument of type 'long unsigned int'"
+// test-no-warnings
+// MISRA C:2012 Rule 10.8: `small + 5u32` is evaluated at `u32`, and no cast
+// goes around an operation none of whose operands has that type. Written
+// `small + 5U`, it is an `unsigned int`, which has 16 bits on this target,
+// so a `%lu` reads four bytes where two were passed (-Wformat), as on main.
+// It passes 32 bits once its operands are converted where they are read
+// (#1754). The compiler checks the format through the header's `format`
+// attribute.
+#pragma target atmega328p
+
+#include "checked-format.h"
+
+i32 showNarrowerOperands(wrap u16 small) {
+    i32 wrote <- shownAs("%lu\n", small + 5u32);
+    return wrote;
+}
