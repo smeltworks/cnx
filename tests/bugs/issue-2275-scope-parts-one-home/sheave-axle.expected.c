@@ -53,6 +53,11 @@ uint32_t Sheave__wind(void) {
     return handler(2U);
 }
 
+uint32_t Sheave__reeve(void) {
+    const Becket__twice_fp handler = Becket__twice;
+    return handler(7U);
+}
+
 uint32_t Sheave__haul(void) {
     const Becket__twice_fp handler = Becket__twice;
     return handler(5U);

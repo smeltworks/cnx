@@ -1,3 +1,6 @@
+// `Becket` is another scope, so this file includes the file that declares it.
+#include "sheave-axle.cnx"
+
 // A variable of this file, a later part of `Sheave`, written into
 // sheave-axle's C, and then a function of this file. The part and the function
 // both name the callback type `tally` in a local, so both C files need its
@@ -8,6 +11,13 @@ scope Sheave {
     public u32 wind() {
         tally handler <- tally;
         return handler(2);
+    }
+
+    // Only this part names `twice` in this file, so this file's C writes no
+    // typedef for it
+    public u32 reeve() {
+        Becket.twice handler <- Becket.twice;
+        return handler(7);
     }
 }
 

@@ -38,5 +38,9 @@ u32 runCallbackTypedefAcrossParts() {
     if (hauled != 10) {
         return 6;
     }
+    u32 rove <- Sheave.reeve();
+    if (rove != 14) {
+        return 7;
+    }
     return 0;
 }

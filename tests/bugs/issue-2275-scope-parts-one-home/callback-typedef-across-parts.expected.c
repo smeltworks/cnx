@@ -47,5 +47,9 @@ uint32_t runCallbackTypedefAcrossParts(void) {
     if (hauled != 10) {
         return 6U;
     }
+    const uint32_t rove = Sheave__reeve();
+    if (rove != 14) {
+        return 7U;
+    }
     return 0U;
 }

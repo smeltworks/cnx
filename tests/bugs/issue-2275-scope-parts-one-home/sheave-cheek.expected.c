@@ -5,6 +5,9 @@
 
 #include "sheave-cheek.h"
 
+// `Becket` is another scope, so this file includes the file that declares it.
+#include "sheave-axle.h"
+
 #include "sheave-strop.h"
 
 #include <stdint.h>

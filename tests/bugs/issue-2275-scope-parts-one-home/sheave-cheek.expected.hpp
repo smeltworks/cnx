@@ -18,6 +18,7 @@ extern const uint32_t sheaveCheekStart;
 
 /* Function prototypes */
 uint32_t Sheave__wind(void);
+uint32_t Sheave__reeve(void);
 uint32_t sheaveCheekFromFile(void);
 
 #ifdef __cplusplus
