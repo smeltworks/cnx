@@ -1,3 +1,2 @@
 12:17 error[E0427]: 'bVariable' is not defined
 19:4 error[E0427]: 'gVariable' is not defined
-33:22 error[E0427]: 'late' is not defined

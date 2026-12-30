@@ -1,15 +1,14 @@
 // test-execution
 // test-adr: 030
 // test-adr: 057
-// #1643 review: a scope member named above its declaration in an initializer,
-// under a global of that name, means the global -- ADR-057's local -> scope ->
-// global priority over what is defined at the use (owner ruling, 2026-10-12).
-// So `M` is the global `NAboveArray`, 4, and `buf` has 4 elements rather than
-// S's own `NAboveArray`, 10.
+// #2275: a scope declares its variables in any order, so a scope member named
+// above its declaration in an initializer is still the scope's, under a global
+// of that name too (ADR-057's local -> scope -> global priority). So `M` is S's
+// own `NAboveArray`, 10, and `buf` has 10 elements. `fromFile` says `global.`
+// and is the file's, 4.
 //
-// An initializer is read where it stands. A function is not: it names the
-// scope's variable wherever the scope declares it (#2275), which
-// member-above-global.test.cnx pins.
+// A function names the scope's variable wherever the scope declares it as
+// well, which member-above-global.test.cnx pins.
 
 u32 NAboveArray <- 4;
 
@@ -17,6 +16,8 @@ scope SAboveArray {
     u32 M <- NAboveArray;
     u32 NAboveArray <- 10;
     public u8[M] buf;
+    u32 FROM_FILE <- global.NAboveArray;
+    public u8[FROM_FILE] fromFile;
 
     public u32 own() {
         return NAboveArray;
@@ -24,8 +25,11 @@ scope SAboveArray {
 }
 
 u32 runAboveArray() {
-    if (SAboveArray.buf.type_element_count != 4) {
+    if (SAboveArray.buf.type_element_count != 10) {
         return 1;
+    }
+    if (SAboveArray.fromFile.type_element_count != 4) {
+        return 3;
     }
     u32 own <- SAboveArray.own();
     if (own != 10) {

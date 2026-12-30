@@ -9,6 +9,7 @@
  * that names no cnx function is a built-in's, a header's, or nothing's.
  */
 
+import ChainText from "./helpers/ChainText";
 import type ISourceSpan from "../../types/ISourceSpan";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
@@ -457,8 +458,10 @@ class FunctionCallAnalyzer {
    */
   private static chainText(cycle: ReadonlyArray<IFunctionSymbol>): string {
     if (cycle.length < 2) return "";
-    const [first, ...rest] = cycle.map((fn) => `'${fn.cnxScopedName}'`);
-    return `: ${first} calls ${rest.join(", which calls ")}`;
+    return `: ${ChainText.of(
+      cycle.map((fn) => fn.cnxScopedName),
+      "calls",
+    )}`;
   }
 
   /**

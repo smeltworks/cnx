@@ -155,6 +155,26 @@ interface IProgram {
   structRankOf(cName: string): number | undefined;
 
   /**
+   * A scope variable's place, by its C name, in the order C defines the
+   * run's scope variables in: after every variable of its scope that its
+   * initializer or an array size names (ADR-030). Undefined for a name that
+   * is no variable of a cnx scope.
+   */
+  scopeVariableRankOf(cName: string): number | undefined;
+
+  /**
+   * ADR-030: the variables that the name written at `at` in `sourceFile`
+   * leads back through to the scope variable whose declaration writes it, as
+   * their authors name them, that variable first and last. A scope declares
+   * its variables in any order (ADR-016), and no order declares one from
+   * itself. Null for a name on no such chain.
+   */
+  declaredFromItselfAt(
+    sourceFile: string,
+    at: Pick<ISourceSpan, "line" | "column">,
+  ): ReadonlyArray<string> | null;
+
+  /**
    * The cnx symbol whose canonical identity is this transpiled C name.
    *
    * Exact identity, never the bare-name index: asking a bare-name lookup with a

@@ -2733,6 +2733,14 @@ class CodeGenWalker {
             declaringScopePath,
             isPrivate,
           ),
+          // ADR-030: 1.4 ordered the scope's variables
+          rank:
+            this.host.state.program?.scopeVariableRankOf(
+              this.host.state.declaredCName(
+                declaringScopePath,
+                declaration.name,
+              ),
+            ) ?? 0,
         };
       case "function": {
         const params = declaration.parameters;

@@ -18,6 +18,7 @@
 import type TSymbol from "../../types/symbols/TSymbol";
 import type IStructSymbol from "../../types/symbols/IStructSymbol";
 import type IStructHolds from "./types/IStructHolds";
+import DependencyOrder from "../../utils/DependencyOrder";
 
 class StructHolds {
   /**
@@ -38,9 +39,9 @@ class StructHolds {
       );
     }
     return {
-      rankByCName: StructHolds.rank(heldBy),
+      rankByCName: DependencyOrder.rank(heldBy),
       chainTo: (held, holder) => {
-        const chain = StructHolds.chain(heldBy, held, holder);
+        const chain = DependencyOrder.chain(heldBy, held, holder);
         return (
           chain?.map((name) => structs.get(name)?.cnxScopedName ?? name) ?? null
         );
@@ -79,46 +80,6 @@ class StructHolds {
       if (field.type.kind === "struct") held.add(field.type.name);
     }
     return [...held];
-  }
-
-  /**
-   * Each struct's place, in the order it was met, moved below every struct it
-   * holds. One on a chain that leads back to itself is placed where the
-   * chain is met: it is an error, and has no order.
-   */
-  private static rank(
-    heldBy: ReadonlyMap<string, readonly string[]>,
-  ): ReadonlyMap<string, number> {
-    const rankByCName = new Map<string, number>();
-    const entered = new Set<string>();
-    const place = (name: string): void => {
-      if (entered.has(name)) return;
-      entered.add(name);
-      for (const held of heldBy.get(name) ?? []) place(held);
-      rankByCName.set(name, rankByCName.size);
-    };
-    for (const name of heldBy.keys()) place(name);
-    return rankByCName;
-  }
-
-  /** The C names from `from` to `to` along the fields, or null for no chain */
-  private static chain(
-    heldBy: ReadonlyMap<string, readonly string[]>,
-    from: string,
-    to: string,
-  ): readonly string[] | null {
-    const seen = new Set<string>();
-    const walk = (name: string): readonly string[] | null => {
-      if (name === to) return [name];
-      if (seen.has(name)) return null;
-      seen.add(name);
-      for (const held of heldBy.get(name) ?? []) {
-        const rest = walk(held);
-        if (rest !== null) return [name, ...rest];
-      }
-      return null;
-    };
-    return walk(from);
   }
 }
 

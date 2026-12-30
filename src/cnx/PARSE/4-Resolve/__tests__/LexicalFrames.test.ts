@@ -583,7 +583,7 @@ describe("binding against the include closure", () => {
   // #2275: the same rule in one file. The function above the member's
   // declaration names the member; the array size above it names the global
   // (ADR-030, owner ruling 2026-10-12).
-  it("binds, in a function, the member its scope declares below it, and sizes an array above it by the global", () => {
+  it("binds the member its scope declares below, in a function and in a declaration of the scope, and sizes an array above it by the member", () => {
     const source = [
       "const u32 N <- 8;",
       "scope S {",
@@ -606,8 +606,15 @@ describe("binding against the include closure", () => {
       symbol: { fullyQualifiedCName: "S__N" },
     });
     expect(constantAt(program, "a.cnx", "N", use)?.value).toBe(2);
+    // #2275: a scope declares its variables in any order, so the size is
+    // the member's, which shadows the global above its declaration too
+    const size = at(source, "N] buf");
+    expect(program.bindValue("a.cnx", null, "N", size)).toMatchObject({
+      kind: "variable",
+      symbol: { fullyQualifiedCName: "S__N" },
+    });
     expect(program.symbolByCName("S__buf")).toMatchObject({
-      arrayDimensions: [8],
+      arrayDimensions: [2],
     });
     // Negative control: `global.` names the global there
     expect(program.bindValue("a.cnx", "global", "N", use)).toMatchObject({
@@ -631,7 +638,7 @@ describe("binding against the include closure", () => {
     ).toBeNull();
   });
 
-  it("binds nothing for a scope's variable in its own initializer, and in one above it with no global of the name", () => {
+  it("binds nothing for a scope's variable in its own initializer, and binds it in the initializer of one above it", () => {
     const source = [
       "scope S {",
       "    u32 first <- second + 1;",
@@ -641,7 +648,10 @@ describe("binding against the include closure", () => {
     const program = build({ "a.cnx": source });
     expect(
       program.bindValue("a.cnx", null, "second", at(source, "second + 1")),
-    ).toBeNull();
+    ).toMatchObject({
+      kind: "variable",
+      symbol: { fullyQualifiedCName: "S__second" },
+    });
     expect(
       program.bindValue("a.cnx", "this", "second", at(source, "second + 1", 2)),
     ).toBeNull();

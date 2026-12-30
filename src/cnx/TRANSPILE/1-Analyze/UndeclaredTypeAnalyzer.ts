@@ -43,6 +43,7 @@
  * written form.
  */
 
+import ChainText from "./helpers/ChainText";
 import { basename } from "node:path";
 import BUILTIN_TYPE_NAMES from "./BUILTIN_TYPE_NAMES";
 import IUndeclaredTypeError from "./types/IUndeclaredTypeError";
@@ -382,15 +383,9 @@ class UndeclaredTypeAnalyzer {
       "E0426",
       typeName,
       span,
-      `type '${typeName}' is not defined here: ${UndeclaredTypeAnalyzer.holding(reason.chain)} (ADR-030: a type cannot hold itself)`,
+      `type '${typeName}' is not defined here: ${ChainText.of(reason.chain, "holds")} (ADR-030: a type cannot hold itself)`,
       { declaredAt: BindingSite.ofSymbol(definition) },
     );
-  }
-
-  /** `'A' holds 'B', which holds 'A'`, for the structs of a chain */
-  private static holding(chain: readonly string[]): string {
-    const quoted = chain.map((name) => `'${name}'`);
-    return `${quoted[0]} holds ${quoted.slice(1).join(", which holds ")}`;
   }
 
   /**

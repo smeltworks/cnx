@@ -4,8 +4,8 @@
 // its declaration closes, so a use above the declaration is E0427 (ADR-030).
 // Each control names a variable declared above its use and stays silent.
 //
-// #2275: a scope's variable is the exception inside a function, which names it
-// wherever the scope declares it. An initializer above it does not.
+// #2275: a scope's variable is the exception. A function of the scope and a
+// declaration of the scope both name it wherever the scope declares it.
 
 u32 b0Variable <- 1;
 u32 a0Variable <- b0Variable + 1; // control
@@ -30,6 +30,6 @@ scope SVariable {
     }
 
     u32 x;
-    u32 early <- this.late + 1; // ERROR: late is declared below
+    u32 early <- this.late + 1; // control: a declaration of the scope names its variable below it
     u32 late <- 1;
 }

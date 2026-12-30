@@ -45,6 +45,7 @@ import IGeneratorOutput from "../IGeneratorOutput";
 import IOrchestrator from "../IOrchestrator";
 import IPlannedScope from "../../types/IPlannedScope";
 import type IScopeTypeLines from "../../types/IScopeTypeLines";
+import type IScopeStorageLines from "../../types/IScopeStorageLines";
 import TGeneratorFn from "../TGeneratorFn";
 import TPlannedScopeMember from "../../types/TPlannedScopeMember";
 import TPlannedScopeVariable from "../../types/TPlannedScopeVariable";
@@ -377,7 +378,7 @@ const generateScope: TGeneratorFn<IPlannedScope> = (
   // #1300: types first, before anything that can name them.
   const types = renderTypeDefinitions(plan, input, orchestrator.state);
   const prototypes: string[] = [];
-  const variables: string[] = [];
+  const variables: IScopeStorageLines[] = [];
   const privateFunctions: string[] = [];
   const publicFunctions: string[] = [];
 
@@ -385,7 +386,12 @@ const generateScope: TGeneratorFn<IPlannedScope> = (
   // temporary's name is counted as it is rendered
   for (const member of plan.members) {
     const rendered = renderScopeMember(member, input, state, orchestrator);
-    variables.push(...rendered.storage);
+    if (rendered.storage.length > 0) {
+      variables.push({
+        rank: member.kind === "variable" ? member.rank : null,
+        lines: rendered.storage,
+      });
+    }
     prototypes.push(...rendered.prototype);
     privateFunctions.push(...rendered.privateFunction);
     publicFunctions.push(...rendered.publicFunction);

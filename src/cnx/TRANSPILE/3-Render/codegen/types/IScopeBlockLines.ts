@@ -1,5 +1,6 @@
 import type ICallbackTypedef from "../../../../types/ICallbackTypedef";
 import type IScopeTypeLines from "./IScopeTypeLines";
+import type IScopeStorageLines from "./IScopeStorageLines";
 
 /**
  * One block of a scope as 2.3 wrote it, as lines by what they are (ADR-016,
@@ -28,8 +29,12 @@ interface IScopeBlockLines {
    * function of the scope may call them
    */
   readonly prototypes: readonly string[];
-  /** The block's variables and registers, in the order it declares them */
-  readonly variables: readonly string[];
+  /**
+   * The block's variables and registers, in the order it declares them. The
+   * scope's variables are written in the order C needs, whatever block has
+   * them.
+   */
+  readonly variables: readonly IScopeStorageLines[];
   /** The definitions of the block's private functions */
   readonly privateFunctions: readonly string[];
   /** The definitions of the block's public functions */

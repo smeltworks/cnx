@@ -1,8 +1,9 @@
 import type IScopeBlockLines from "../types/IScopeBlockLines";
 import type IScopeTypeLines from "../types/IScopeTypeLines";
+import DependencyOrder from "../../../../utils/DependencyOrder";
 
-/** The lines of a block that are its own text, each a run of the scope's C */
-type TCategory = "variables" | "privateFunctions" | "publicFunctions";
+/** The lines of a block that are its functions, each a run of the scope's C */
+type TCategory = "privateFunctions" | "publicFunctions";
 
 /**
  * ADR-016 (#2275): the C of one scope, written once from every block that
@@ -44,7 +45,6 @@ class ScopeText {
 
   /** In the order a scope's C holds them, under its types */
   private static readonly CATEGORIES: readonly TCategory[] = [
-    "variables",
     "privateFunctions",
     "publicFunctions",
   ];
@@ -77,7 +77,7 @@ class ScopeText {
       block.typedefs.map((typedef) => typedef.text),
     );
     const prototypes = linesOf("prototypes");
-    const variables = linesOf("variables");
+    const variables = ScopeText.variablesOf(placed);
     const merged = blocks.length > 1;
     // A blank line above each run under the types, unless the banner is
     // above it
@@ -131,6 +131,18 @@ class ScopeText {
   }
 
   /**
+   * The scope's variables and registers: the variables each after every
+   * variable it is declared from (ADR-030), each standing where a variable
+   * stood, so a register keeps its place
+   */
+  private static variablesOf(blocks: readonly IScopeBlockLines[]): string[] {
+    return DependencyOrder.inRankedPlaces(
+      blocks.flatMap((block) => block.variables),
+      (storage) => storage.rank,
+    ).flatMap((storage) => storage.lines);
+  }
+
+  /**
    * The block with its comments above its first line, where it has one: a
    * line of a function opens with the blank line that stands above it, and
    * the comments go under that
@@ -151,16 +163,37 @@ class ScopeText {
         types: [commented, ...block.types.slice(1)],
       };
     }
+    if (block.variables.length > 0) {
+      const first = block.variables[0];
+      const commented = {
+        ...first,
+        lines: ScopeText.under(block.comments, first.lines),
+      };
+      return {
+        ...block,
+        comments: [],
+        variables: [commented, ...block.variables.slice(1)],
+      };
+    }
     const first = ScopeText.CATEGORIES.find(
       (category) => block[category].length > 0,
     );
     if (first === undefined) return block;
-    const lines = block[first];
-    const commented =
-      lines[0] === ""
-        ? ["", ...block.comments, ...lines.slice(1)]
-        : [...block.comments, ...lines];
-    return { ...block, comments: [], [first]: commented };
+    return {
+      ...block,
+      comments: [],
+      [first]: ScopeText.under(block.comments, block[first]),
+    };
+  }
+
+  /** `lines` with `comments` above its first line that is not blank */
+  private static under(
+    comments: readonly string[],
+    lines: readonly string[],
+  ): string[] {
+    return lines[0] === ""
+      ? ["", ...comments, ...lines.slice(1)]
+      : [...comments, ...lines];
   }
 }
 

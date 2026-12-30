@@ -5,6 +5,7 @@ import type TSymbol from "../../types/symbols/TSymbol";
 import type TType from "../../types/TType";
 import TypeResolver from "../../utils/TypeResolver";
 import invariant from "../../utils/invariant";
+import DependencyOrder from "../../utils/DependencyOrder";
 
 /**
  * Issues #1161 and #1164 — the single answer to "which symbols form this
@@ -124,15 +125,9 @@ class PublicInterface {
       );
       return rank;
     };
-    const structs = symbols
-      .filter((symbol) => symbol.kind === "struct")
-      .sort((a, b) => rankOf(a) - rankOf(b));
-    let next = 0;
-    return symbols.map((symbol) => {
-      if (symbol.kind !== "struct") return symbol;
-      next += 1;
-      return structs[next - 1];
-    });
+    return DependencyOrder.inRankedPlaces(symbols, (symbol) =>
+      symbol.kind === "struct" ? rankOf(symbol) : null,
+    );
   }
 
   /**

@@ -1226,18 +1226,26 @@ describe("Program", () => {
       ).toEqual([UNRESOLVED_DIMENSION]);
     });
 
-    it("folds a scope const with its own scope's names once they are declared (#1664 review, #1643)", () => {
+    it("folds a scope const with its own scope's names, wherever the scope declares them (#1664 review, #2275)", () => {
       expect(
         dimensionsOf(
           `const u32 N <- 4;\nscope S {\nconst u32 N <- 10;\nconst u32 M <- N;\npublic u8[M] buf;\n}`,
           "buf",
         ),
       ).toEqual([10]);
-      // Above the scope's `N`, a bare `N` is the file's: the member is not
-      // defined yet (ADR-030), and `S__M = N` is what C reads too
+      // #2275: a scope declares its variables in any order, so above the
+      // scope's `N` a bare `N` is still the scope's, and C is given `S__N`
+      // above `S__M`
       expect(
         dimensionsOf(
           `const u32 N <- 4;\nscope S {\nconst u32 M <- N;\nconst u32 N <- 10;\npublic u8[M] buf;\n}`,
+          "buf",
+        ),
+      ).toEqual([10]);
+      // NEGATIVE CONTROL: `global.` names the file's
+      expect(
+        dimensionsOf(
+          `const u32 N <- 4;\nscope S {\nconst u32 M <- global.N;\nconst u32 N <- 10;\npublic u8[M] buf;\n}`,
           "buf",
         ),
       ).toEqual([4]);
@@ -1949,6 +1957,7 @@ scope Motor {
         "constantValueOf",
         "cppMode",
         "declarationOf",
+        "declaredFromItselfAt",
         "earlierPartFilesOf",
         "enumBits",
         "enumMemberValues",
@@ -1983,7 +1992,7 @@ scope Motor {
         "scope",
         "scopePathOf",
         "scopeTypeOf",
-
+        "scopeVariableRankOf",
         "seesHeaderMacro",
         "seesSymbol",
         "settledConstOf",

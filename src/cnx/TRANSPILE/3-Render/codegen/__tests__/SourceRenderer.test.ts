@@ -60,6 +60,12 @@ const blockOf = (
   ],
 });
 
+/** One variable of a scope as a line, in the place its source gives it */
+const variable = (line: string): IScopeBlockLines["variables"][number] => ({
+  rank: 0,
+  lines: [line],
+});
+
 /** A block of `Winch` that declares public functions and nothing else */
 const publicOf = (...lines: string[]): IScopeBlocks =>
   blockOf("Winch", { publicFunctions: lines });
@@ -143,7 +149,7 @@ describe("SourceRenderer (2.3's source step)", () => {
       blockOf("Winch", {
         types: [{ kind: "enum", rank: 0, lines: [`/* ${name} type */`] }],
         prototypes: [`/* ${name} prototype */`],
-        variables: [`/* ${name} variable */`],
+        variables: [variable(`/* ${name} variable */`)],
         privateFunctions: [`/* ${name} private */`],
         publicFunctions: [`/* ${name} public */`],
       });
@@ -209,7 +215,11 @@ describe("SourceRenderer (2.3's source step)", () => {
           {
             home: "drum.cnx",
             includes: [],
-            scopes: [blockOf("Winch", { variables: ["int Winch__held = 0;"] })],
+            scopes: [
+              blockOf("Winch", {
+                variables: [variable("int Winch__held = 0;")],
+              }),
+            ],
           },
         ],
       }),
@@ -261,7 +271,7 @@ describe("SourceRenderer (2.3's source step)", () => {
         declarations: ["int turns = 0;\n"],
         heldScopes: [
           publicOf("", "void Winch__turn(void) {\n}\n\n"),
-          blockOf("Crane", { variables: ["int Crane__load = 0;"] }),
+          blockOf("Crane", { variables: [variable("int Crane__load = 0;")] }),
         ],
       }),
     );

@@ -7,6 +7,7 @@ import { describe, it, expect } from "vitest";
 import ScopeText from "../ScopeText";
 import type IScopeBlockLines from "../../types/IScopeBlockLines";
 import type IScopeTypeLines from "../../types/IScopeTypeLines";
+import type IScopeStorageLines from "../../types/IScopeStorageLines";
 
 const block = (over: Partial<IScopeBlockLines> = {}): IScopeBlockLines => ({
   comments: [],
@@ -26,12 +27,21 @@ const type = (
   rank = 0,
 ): IScopeTypeLines => ({ kind, rank, lines: [`/* ${name} ${kind} */`] });
 
+/** One variable of a scope as a line, with its place among the variables */
+const variable = (
+  line: string,
+  rank: number | null = 0,
+): IScopeStorageLines => ({
+  rank,
+  lines: [line],
+});
+
 /** A block that declares one of everything, each line named for `name` */
 const full = (name: string): IScopeBlockLines =>
   block({
     types: [type("enum", name)],
     prototypes: [`/* ${name} prototype */`],
-    variables: [`/* ${name} variable */`],
+    variables: [variable(`/* ${name} variable */`)],
     privateFunctions: ["", `/* ${name} private */`],
     publicFunctions: ["", `/* ${name} public */`],
   });
@@ -118,6 +128,62 @@ describe("ScopeText (the C of one scope)", () => {
     ]);
   });
 
+  it("writes each variable after every variable it is declared from, whatever block declares it (ADR-030)", () => {
+    // 1.4 ranked them: `total` is declared from `part`, which is declared
+    // from `count` in the block below
+    const written = codeOf(
+      block({
+        variables: [
+          variable("/* total variable */", 2),
+          variable("/* part variable */", 1),
+        ],
+      }),
+      block({ variables: [variable("/* count variable */", 0)] }),
+    );
+
+    expect(written.slice(2, 5)).toEqual([
+      "/* count variable */",
+      "/* part variable */",
+      "/* total variable */",
+    ]);
+  });
+
+  it("leaves a register where it stands among the variables, which has no place in their order", () => {
+    const written = codeOf(
+      block({
+        variables: [
+          variable("/* total variable */", 1),
+          variable("/* control register */", null),
+          variable("/* count variable */", 0),
+        ],
+      }),
+    );
+
+    expect(written.slice(1, 4)).toEqual([
+      "/* count variable */",
+      "/* control register */",
+      "/* total variable */",
+    ]);
+  });
+
+  it("writes every line of a variable with it where it moves", () => {
+    const written = codeOf(
+      block({
+        variables: [
+          { rank: 1, lines: ["/* total note */", "/* total variable */"] },
+          { rank: 0, lines: ["/* count note */", "/* count variable */"] },
+        ],
+      }),
+    );
+
+    expect(written.slice(1, 5)).toEqual([
+      "/* count note */",
+      "/* count variable */",
+      "/* total note */",
+      "/* total variable */",
+    ]);
+  });
+
   it("keeps the enums and the bitmaps in the order the blocks declare them", () => {
     const written = codeOf(
       block({ types: [type("enum", "drum"), type("enum", "cable")] }),
@@ -142,7 +208,7 @@ describe("ScopeText (the C of one scope)", () => {
         typedefs: [hold],
         types: [type("enum", "brake")],
         prototypes: ["static void Winch__hold(void);"],
-        variables: ["int Winch__turns = 0;"],
+        variables: [variable("int Winch__turns = 0;")],
       }),
     );
 
@@ -170,7 +236,12 @@ describe("ScopeText (the C of one scope)", () => {
     };
 
     expect(
-      codeOf(block({ typedefs: [hold], variables: ["int Winch__turns = 0;"] })),
+      codeOf(
+        block({
+          typedefs: [hold],
+          variables: [variable("int Winch__turns = 0;")],
+        }),
+      ),
     ).toEqual([
       "/* Scope: Winch */",
       hold.text,
@@ -213,11 +284,9 @@ describe("ScopeText (the C of one scope)", () => {
   });
 
   it("writes no note and no blank line for a scope with no private function", () => {
-    expect(codeOf(block({ variables: ["int Winch__turns = 0;"] }))).toEqual([
-      "/* Scope: Winch */",
-      "int Winch__turns = 0;",
-      "",
-    ]);
+    expect(
+      codeOf(block({ variables: [variable("int Winch__turns = 0;")] })),
+    ).toEqual(["/* Scope: Winch */", "int Winch__turns = 0;", ""]);
   });
 
   it("writes the private declarations straight under the banner of one block that has no type", () => {
@@ -225,7 +294,7 @@ describe("ScopeText (the C of one scope)", () => {
       codeOf(
         block({
           prototypes: ["static void Winch__hold(void);"],
-          variables: ["int Winch__turns = 0;"],
+          variables: [variable("int Winch__turns = 0;")],
         }),
       ).slice(0, 5),
     ).toEqual([
@@ -255,7 +324,7 @@ describe("ScopeText (the C of one scope)", () => {
   it("leaves one blank line under the private declarations, whether a variable or a function follows", () => {
     const prototypes = ["static void Winch__hold(void);"];
     const beforeVariable = codeOf(
-      block({ prototypes, variables: ["int Winch__turns = 0;"] }),
+      block({ prototypes, variables: [variable("int Winch__turns = 0;")] }),
     );
     const beforeFunction = codeOf(
       block({ prototypes, privateFunctions: ["", "/* hold */"] }),
@@ -277,7 +346,10 @@ describe("ScopeText (the C of one scope)", () => {
 
   it("returns the comments above the first block as those above the scope", () => {
     const written = ScopeText.whole("Winch", [
-      block({ comments: ["// The winch"], variables: ["/* variable */"] }),
+      block({
+        comments: ["// The winch"],
+        variables: [variable("/* variable */")],
+      }),
     ]);
 
     expect(written.comments).toEqual(["// The winch"]);
@@ -286,10 +358,10 @@ describe("ScopeText (the C of one scope)", () => {
 
   it("writes the comments above a later block above its first line", () => {
     const written = ScopeText.whole("Winch", [
-      block({ variables: ["/* drum variable */"] }),
+      block({ variables: [variable("/* drum variable */")] }),
       block({
         comments: ["// The brake"],
-        variables: ["/* brake variable */"],
+        variables: [variable("/* brake variable */")],
         publicFunctions: ["", "/* brake public */"],
       }),
     ]);
@@ -304,6 +376,22 @@ describe("ScopeText (the C of one scope)", () => {
       "",
       "/* brake public */",
       "",
+    ]);
+  });
+
+  it("keeps the comments above a later block with its first variable, where that variable moves", () => {
+    const written = ScopeText.whole("Winch", [
+      block({ variables: [variable("/* drum variable */", 1)] }),
+      block({
+        comments: ["// The brake"],
+        variables: [variable("/* brake variable */", 0)],
+      }),
+    ]);
+
+    expect(written.code.split("\n").slice(2, 5)).toEqual([
+      "// The brake",
+      "/* brake variable */",
+      "/* drum variable */",
     ]);
   });
 
@@ -330,7 +418,10 @@ describe("ScopeText (the C of one scope)", () => {
 
   it("returns the comments above a later block that declares nothing as those above the scope", () => {
     const written = ScopeText.whole("Winch", [
-      block({ comments: ["// The drum"], variables: ["/* variable */"] }),
+      block({
+        comments: ["// The drum"],
+        variables: [variable("/* variable */")],
+      }),
       block({ comments: ["// Nothing yet"] }),
     ]);
 

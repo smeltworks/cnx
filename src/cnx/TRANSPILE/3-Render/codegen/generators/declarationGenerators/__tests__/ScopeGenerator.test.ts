@@ -111,6 +111,7 @@ function member(
   return {
     kind: "variable",
     adrLine: 3,
+    rank: 0,
     variable: regular(),
     ...overrides,
   } as TPlannedScopeMember;
@@ -774,7 +775,10 @@ describe("ScopeGenerator", () => {
               functionMember("Driver__init", false),
               member({ variable: regular({ fullName: "Driver__counter" }) }),
               functionMember("Driver__reset", true),
-              member({ variable: regular({ fullName: "Driver__last" }) }),
+              member({
+                rank: 3,
+                variable: regular({ fullName: "Driver__last" }),
+              } as TPlannedScopeMember),
               functionMember("Driver__clear", true),
               functionMember("Driver__stop", false),
             ],
@@ -785,10 +789,10 @@ describe("ScopeGenerator", () => {
         ),
       );
 
-    it("returns the variables apart from the functions, in member order", () => {
+    it("returns the variables apart from the functions, in member order, each with its rank", () => {
       expect(block().variables).toEqual([
-        "uint32_t Driver__counter = 0;",
-        "uint32_t Driver__last = 0;",
+        { rank: 0, lines: ["uint32_t Driver__counter = 0;"] },
+        { rank: 3, lines: ["uint32_t Driver__last = 0;"] },
       ]);
     });
 
@@ -868,7 +872,9 @@ describe("ScopeGenerator", () => {
       expect(result.prototypes).toEqual([]);
       expect(result.privateFunctions).toEqual([]);
       expect(result.publicFunctions).toEqual([]);
-      expect(result.variables).toEqual(["uint32_t Driver__counter = 0;"]);
+      expect(result.variables).toEqual([
+        { rank: 0, lines: ["uint32_t Driver__counter = 0;"] },
+      ]);
     });
 
     it("renders the members in plan order whichever lines theirs go to", () => {

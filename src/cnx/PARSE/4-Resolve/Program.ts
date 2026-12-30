@@ -80,6 +80,7 @@ import type IConflict from "../../types/IConflict";
 import CallbackCompatibility from "./CallbackCompatibility";
 import CallGraph from "./CallGraph";
 import StructHolds from "./StructHolds";
+import VariableNeeds from "./VariableNeeds";
 import SourceOrder from "../../utils/SourceOrder";
 import type IStructSymbol from "../../types/symbols/IStructSymbol";
 import type IStructHolds from "./types/IStructHolds";
@@ -336,6 +337,14 @@ class Program {
       symbolsByFile,
       visibility.reachOrder,
     );
+    // ADR-030: which variable of a scope is declared from which, after the
+    // binding facts for the same reason as the calls
+    const variableNeeds = VariableNeeds.derive(
+      files,
+      symbolsByFile,
+      visibility.reachOrder,
+      { bindValue, memberOf },
+    );
     // ADR-030: visibility is per file for a cnx symbol as for a header's. The
     // first is seen through the file's include closure, the second only
     // where the file includes the header itself (#1881, #2275)
@@ -449,6 +458,14 @@ class Program {
         ),
       structRankOf: (cName: string): number | undefined =>
         structHolds.rankByCName.get(cName),
+      scopeVariableRankOf: (cName: string): number | undefined =>
+        variableNeeds.rankByCName.get(cName),
+      declaredFromItselfAt: (
+        sourceFile: string,
+        at: TPosition,
+      ): ReadonlyArray<string> | null =>
+        variableNeeds.cycles.get(sourceFile)?.get(VariableNeeds.key(at)) ??
+        null,
       symbolsInFile: (sourceFile: string): ReadonlyArray<TSymbol> =>
         symbolsByFile.get(sourceFile) ?? [],
       exportsOf: (sourceFile: string): IFileExports => {
@@ -2217,11 +2234,16 @@ class Program {
    * closes. One of a later part of its scope is below every position of the
    * file, as that part is written below this one (ADR-016).
    *
-   * A scope's variable is the exception inside a function (#2275). It is
-   * storage, which the program holds before any function runs, so a function
-   * names it wherever the scope declares it, and it shadows a global of its
-   * name there (ADR-057). An initializer or an array size at scope level is
-   * read where it stands, and names what is declared above it.
+   * A scope's variable is the exception (#2275), and it shadows a global of
+   * its name wherever the exception holds (ADR-057). Inside a function: it
+   * is storage, which the program holds before any function runs, so a
+   * function names it wherever the scope declares it. In a declaration of
+   * its own scope, in the file that declares it: a scope declares its
+   * variables in any order (ADR-016), and C is given them in the order their
+   * initializers and sizes need (`VariableNeeds`). Its own declaration is
+   * not above it in any order, so its own name stays undefined there.
+   *
+   * A declaration of a part names the variables of the parts before it.
    */
   private static closesAfter(
     facts: Pick<IBindingFacts, "framesByFile" | "scopeParts">,
@@ -2234,13 +2256,14 @@ class Program {
     if (!Program.isDeclaredBelow(facts, symbol, sourceFile, at, isDefinedAt)) {
       return false;
     }
-    return !(
-      symbol.scopePath !== "" &&
-      LexicalFrames.isInFunction(
-        Program.framesOf(facts.framesByFile, sourceFile),
-        at,
-      )
-    );
+    if (symbol.scopePath === "") return true;
+    const frames = Program.framesOf(facts.framesByFile, sourceFile);
+    if (LexicalFrames.isInFunction(frames, at)) return false;
+    const isBelowInItsScope =
+      symbol.sourceFile === sourceFile &&
+      LexicalFrames.frameAt(frames, at).scopePath === symbol.scopePath &&
+      SourceOrder.compare(symbol.span, at) > 0;
+    return !isBelowInItsScope;
   }
 
   /**
