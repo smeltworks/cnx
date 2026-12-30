@@ -1,0 +1,56 @@
+// test-execution
+// Issue #2766: a field of a header struct's unnamed union or struct member has
+// its header's type where its value lands in a place: a return, a local's
+// initializer, an argument and a write. Each of these failed the transpile
+// with an internal error, since the field was in no list and had no type. A
+// comparison of the field did not.
+//
+// NEGATIVE CONTROL: anonymousValueTail returns a named field of the same
+// struct, which had its type before the fix.
+#include "anonymous-members.h"
+
+i32 anonymousValueMosi(anonymous_bus_t bus) {
+    return bus.mosi;
+}
+
+i32 anonymousValueTail(anonymous_window_t window) {
+    return window.tail;
+}
+
+i32 anonymousValueDoubled(i32 value) {
+    return value + value;
+}
+
+u32 runAnonymousMemberValue() {
+    anonymous_bus_t anonymousValueBus <- { mosi: 11, sclk: 12, max_size: 13 };
+    mut anonymous_window_t anonymousValueWindow <- { head: 1, low: 2, tail: 3 };
+    anonymous_pair_t anonymousValuePair <- {
+        head: 1,
+        first: 2,
+        second: 3,
+        tail: 4
+    };
+
+    i32 anonymousValueCopied <- anonymousValueBus.mosi;
+    if (anonymousValueCopied != 11) {
+        return 1;
+    }
+    i32 anonymousValueReturned <- anonymousValueMosi(anonymousValueBus);
+    if (anonymousValueReturned != 11) {
+        return 2;
+    }
+    i32 anonymousValuePassed <- anonymousValueDoubled(anonymousValuePair.second);
+    if (anonymousValuePassed != 6) {
+        return 3;
+    }
+    anonymousValueWindow.low <- anonymousValueBus.mosi;
+    i32 anonymousValueWritten <- anonymousValueWindow.low;
+    if (anonymousValueWritten != 11) {
+        return 4;
+    }
+    i32 anonymousValueNamed <- anonymousValueTail(anonymousValueWindow);
+    if (anonymousValueNamed != 3) {
+        return 5;
+    }
+    return 0;
+}
