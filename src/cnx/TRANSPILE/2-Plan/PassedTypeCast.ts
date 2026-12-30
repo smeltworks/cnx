@@ -40,6 +40,12 @@ const ARITHMETIC_LEVELS: ReadonlySet<string> = new Set([
  * cast unless an object of the passed type gives it that type on every
  * target. An object, a call's result and an operation 2.3 already writes at
  * its type have it, and a lone object is passed as C types it.
+ *
+ * MISRA C:2012 Rule 10.8 and ADR-024's _Generated C_: no cast goes around an
+ * operation none of whose operands has the passed type, since that would
+ * widen a composite expression. Such an operation is written as C computes
+ * it until its operands are converted where they are read (#1754), which
+ * gives it an operand of the type.
  */
 class PassedTypeCast {
   /**
@@ -63,12 +69,95 @@ class PassedTypeCast {
       case "unary":
       case "binary":
       case "ternary":
-        return PassedTypeCast.writtenType(written, passedType, forms) ===
-          "exact"
-          ? null
-          : cType;
+        if (
+          PassedTypeCast.writtenType(written, passedType, forms) === "exact" ||
+          PassedTypeCast.wouldWiden(written, passedType, forms)
+        ) {
+          return null;
+        }
+        return cType;
       default:
         return null;
+    }
+  }
+
+  /**
+   * MISRA C:2012 Rule 10.8: whether a cast to `passedType` would go around
+   * an operation that no operand of that type takes part in
+   */
+  private static wouldWiden(
+    written: TExpression,
+    passedType: string,
+    forms: IWrittenArgumentForms,
+  ): boolean {
+    return (
+      PassedTypeCast.isOperation(written, forms) &&
+      !PassedTypeCast.hasOperandOf(written, passedType, forms)
+    );
+  }
+
+  /**
+   * Whether C computes `expression` with one of the operators Rule 10.8
+   * names, itself or under a unary operator or in a ternary's arm. An
+   * operation 2.3 writes at its type is a call or carries its own cast
+   */
+  private static isOperation(
+    expression: TExpression,
+    forms: IWrittenArgumentForms,
+  ): boolean {
+    const written = ExpressionShape.unparenthesized(expression);
+    switch (written.kind) {
+      case "unary":
+        return (
+          !forms.isWrittenAtItsType(written) &&
+          PassedTypeCast.isOperation(written.operand, forms)
+        );
+      case "binary":
+        return (
+          !forms.isWrittenAtItsType(written) &&
+          ARITHMETIC_LEVELS.has(written.level)
+        );
+      case "ternary":
+        return [written.whenTrue, written.whenFalse].some((arm) =>
+          PassedTypeCast.isOperation(arm, forms),
+        );
+      default:
+        return false;
+    }
+  }
+
+  /**
+   * Whether a value of `passedType` is among what C types `expression` from:
+   * an object, a call's result or an operation written at its type. A number
+   * is none, and neither is a const written as its value
+   */
+  private static hasOperandOf(
+    expression: TExpression,
+    passedType: string,
+    forms: IWrittenArgumentForms,
+  ): boolean {
+    const written = ExpressionShape.unparenthesized(expression);
+    const among = (operands: readonly TExpression[]): boolean =>
+      operands.some((operand) =>
+        PassedTypeCast.hasOperandOf(operand, passedType, forms),
+      );
+    switch (written.kind) {
+      case "identifier":
+      case "postfix":
+      case "cast":
+        return (
+          !forms.isInlinedConst(written) &&
+          forms.valueType(written) === passedType
+        );
+      case "unary":
+      case "binary":
+        return forms.isWrittenAtItsType(written)
+          ? forms.valueType(written) === passedType
+          : among(PassedTypeCast.typingOperands(written));
+      case "ternary":
+        return among([written.whenTrue, written.whenFalse]);
+      default:
+        return false;
     }
   }
 
@@ -180,14 +269,9 @@ class PassedTypeCast {
    * an operand has it and none outranks it. A type a header spelled may, and
    * a 64-bit number does: `1ULL` is an `unsigned long long`, which outranks
    * a `uint64_t` that is an `unsigned long`. With no operand of the passed
-   * type, a number's type is the result's, and an `int` otherwise.
-   *
-   * #1754: the cast that follows goes around the operation, which C has
-   * already computed at its operands' type. Where the target's `int` has 16
-   * bits and the passed type 32, `(uint32_t)(small + 5U)` is the 16-bit sum,
-   * as `uint32_t stored = small + 5U` is in every other position. ADR-024's
-   * _Generated C_ converts each operand where it is read instead; that is
-   * #1754's, for every position alike, and this cast is spare once it lands
+   * type, a number's type is the result's, and an `int` otherwise: what a
+   * ternary of numbers is cast from. An operation with no such operand takes
+   * no cast (`wouldWiden`).
    */
   private static fromOperands(
     operands: readonly TExpression[],

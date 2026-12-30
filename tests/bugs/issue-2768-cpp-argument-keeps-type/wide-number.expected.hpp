@@ -15,7 +15,7 @@ extern "C" {
 
 /* Function prototypes */
 uint32_t wideNumbers(const uint64_t count, const int64_t signedCount, const bool flag);
-uint32_t longNumbers(const uint8_t small, const bool flag);
+uint32_t longNumbers(const bool flag);
 uint32_t wideControls(const uint32_t word, const uint64_t count, const uint64_t other, const bool flag);
 uint32_t runWideNumber(void);
 

@@ -63,8 +63,11 @@ const ARGUMENTS: ReadonlyArray<readonly [string, string, string]> = [
     "(raw > 3) ? big : 1",
     "static_cast<uint64_t>((raw > 3) ? big : 1ULL)",
   ],
-  ["wide", "raw + 5u32", "static_cast<uint32_t>(raw + 5U)"],
   ["wide", "big + big", "big + big"],
+  // MISRA C:2012 Rule 10.8: no cast goes around an operation none of whose
+  // operands has the passed type; its operands are #1754's to convert
+  ["wide", "raw + 5u32", "raw + 5U"],
+  ["wide", "raw & 0x0Fu32", "raw & 0x0FU"],
   // An object has its own type
   ["narrow", "held", "held"],
   // A number that names no type is C's own `int` (#1609)

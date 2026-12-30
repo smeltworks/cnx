@@ -7,6 +7,8 @@
 // is an `unsigned long`. An operation or a ternary that C types from such a
 // number was passed at the number's type: an ambiguous call. It is cast to
 // the type it is evaluated at unless an object of that type gives it one.
+// An operation with no operand of the type takes no cast (MISRA C:2012 Rule
+// 10.8): overload-narrower-operands holds that.
 #include "typed-bus.hpp"
 #include "model-typed.hpp"
 
@@ -35,15 +37,12 @@ u32 wideNumbers(wrap u64 count, wrap i64 signedCount, bool flag) {
     return 0;
 }
 
-// No operand is an object of the type: the numbers alone would type it
-u32 longNumbers(wrap u8 small, bool flag) {
-    mut i32 got <- longOrWide(small + 5u32);
-    if (got != 9008) {
-        return 6;
-    }
-    got <- longOrWide((flag = true) ? 5u32 : 6u32);
+// No arm is an object of the type: the numbers alone would type it. A
+// conditional of numbers is no operation, so the cast widens no composite
+u32 longNumbers(bool flag) {
+    i32 got <- longOrWide((flag = true) ? 5u32 : 6u32);
     if (got != 9005) {
-        return 7;
+        return 6;
     }
     return 0;
 }
@@ -54,19 +53,19 @@ u32 longNumbers(wrap u8 small, bool flag) {
 u32 wideControls(wrap u32 word, wrap u64 count, u64 other, bool flag) {
     mut i32 got <- longOrWide(word + 1);
     if (got != 9004) {
-        return 8;
+        return 7;
     }
     got <- longOrWide((flag = true) ? word : 9);
     if (got != 9003) {
-        return 9;
+        return 8;
     }
     got <- longOrWide(count + other);
     if (got != 10009) {
-        return 10;
+        return 9;
     }
     got <- longOrWide((flag = true) ? count : other);
     if (got != 10007) {
-        return 11;
+        return 10;
     }
     return 0;
 }
@@ -76,7 +75,7 @@ u32 runWideNumber() {
     if (wide != 0) {
         return wide;
     }
-    u32 narrow <- longNumbers(3, true);
+    u32 narrow <- longNumbers(true);
     if (narrow != 0) {
         return narrow;
     }

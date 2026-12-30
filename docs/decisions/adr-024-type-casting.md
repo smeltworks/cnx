@@ -1486,8 +1486,9 @@ and an array is declared in an included file as readily as in this one.
 
 `passed-type` is an argument whose operands name a type, where C or C++ takes
 the parameter's type from the argument itself: behind `...`, in a call of a C
-function declared without parameters, or where the functions of a C++ overload
-set declare different parameters for it
+function declared without parameters, or where C++ picks the parameter from
+the argument, which is where the functions of an overload set declare
+different parameters for it, and a template's type parameter
 ([Positions without a destination](#positions-without-a-destination)). The
 function is passed a value of the type the argument is evaluated at. With a
 `wrap u8 a` holding 255, `f(a + 1)` passes a `u8` 0, a `u8` constant reaches

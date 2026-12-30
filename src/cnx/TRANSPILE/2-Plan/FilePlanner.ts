@@ -2562,6 +2562,10 @@ class FilePlanner {
   ): IWrittenArgumentForms {
     const typingContext = this.state.typingContext();
     const constants = this.transpileState.typingContext().program;
+    const scalarOf = (expression: TExpression): IOperandType | null => {
+      const operand = OperandTyper.typeOf(expression, typingContext);
+      return operand?.dimensions.length === 0 ? operand : null;
+    };
     return {
       isInlinedConst: (expression) => {
         const reached = WrittenBinding.ofExpression(expression, typingContext);
@@ -2589,11 +2593,10 @@ class FilePlanner {
         );
       },
       fixedType: (expression) => {
-        const operand = OperandTyper.typeOf(expression, typingContext);
-        return operand?.cType === null && operand.dimensions.length === 0
-          ? operand.typeName
-          : null;
+        const operand = scalarOf(expression);
+        return operand?.cType === null ? operand.typeName : null;
       },
+      valueType: (expression) => scalarOf(expression)?.typeName ?? null,
     };
   }
   /**

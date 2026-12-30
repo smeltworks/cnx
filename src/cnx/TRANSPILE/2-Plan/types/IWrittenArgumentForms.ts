@@ -20,6 +20,12 @@ interface IWrittenArgumentForms {
    * this target, and for a value that is no scalar of one type
    */
   readonly fixedType: (expression: TExpression) => string | null;
+  /**
+   * The type 2.1 gives the value, whatever C calls it: `fixedType`, and for a
+   * type a header spelled otherwise the type cnx models it as. Null for a
+   * value that is no scalar of one type
+   */
+  readonly valueType: (expression: TExpression) => string | null;
 }
 
 export default IWrittenArgumentForms;

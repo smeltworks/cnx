@@ -79,22 +79,31 @@ const PLAIN: IWrittenArgumentForms = {
   isInlinedConst: () => false,
   isWrittenAtItsType: () => false,
   fixedType: () => null,
+  valueType: () => null,
 };
 
 /**
  * `a` and `b` are objects of `type`, `small` is a `u8` and `ADDRESS` a const
- * written as its value; `modelled` has a type a header spelled, so none here
+ * written as its value; `modelled` has a type a header spelled, which cnx
+ * models as `type` and C may name otherwise
  */
-const objectsOf = (type: string): IWrittenArgumentForms => ({
-  ...PLAIN,
-  isInlinedConst: (expression) =>
-    expression.kind === "identifier" && expression.name === "ADDRESS",
-  fixedType: (expression) => {
+const objectsOf = (type: string): IWrittenArgumentForms => {
+  const fixedType = (expression: TExpression): string | null => {
     if (expression.kind !== "identifier") return null;
     if (expression.name === "a" || expression.name === "b") return type;
     return expression.name === "small" ? "u8" : null;
-  },
-});
+  };
+  return {
+    ...PLAIN,
+    isInlinedConst: (expression) =>
+      expression.kind === "identifier" && expression.name === "ADDRESS",
+    fixedType,
+    valueType: (expression) =>
+      expression.kind === "identifier" && expression.name === "modelled"
+        ? type
+        : fixedType(expression),
+  };
+};
 
 describe("PassedTypeCast.of (#2768)", () => {
   it.each<[string, TExpression, string, string | null]>([
@@ -142,18 +151,6 @@ describe("PassedTypeCast.of (#2768)", () => {
       "u64",
       null,
     ],
-    // No operand is an object of the type. The cast goes around an operation
-    // C computed at its operands' type, 16 bits where `int` has them: a
-    // composite cast that ADR-024's _Generated C_ rules out. Converting each
-    // operand where it is read is #1754's, for every position alike, and
-    // these two cases change with it
-    [
-      "a u32 sum of a u8 and a number",
-      sum(name("small"), literal("5u32")),
-      "u32",
-      "uint32_t",
-    ],
-    ["a u32 sum of u8s", sum(name("small"), name("small")), "u32", "uint32_t"],
     [
       "a u32 comparison",
       operation("relational", ">", name("a")),
@@ -161,12 +158,6 @@ describe("PassedTypeCast.of (#2768)", () => {
       "uint32_t",
     ],
     ["a u32 `!`", not(name("a")), "u32", "uint32_t"],
-    [
-      "a u64 shift of a number",
-      operation("shift", "<<", literal("1"), name("a")),
-      "u64",
-      "uint64_t",
-    ],
     // `1ULL` is an `unsigned long long`, which outranks an `unsigned long`
     [
       "a u64 sum with a number",
@@ -203,6 +194,101 @@ describe("PassedTypeCast.of (#2768)", () => {
     expect(PassedTypeCast.of(argument, passedType, objectsOf(passedType))).toBe(
       cast,
     );
+  });
+
+  // MISRA C:2012 Rule 10.8, ADR-024 _Generated C_: a cast around an operation
+  // none of whose operands has the passed type would widen a composite
+  // expression. It is written as C computes it until its operands are
+  // converted where they are read (#1754)
+  it.each<[string, TExpression, string]>([
+    [
+      "a u32 sum of a u8 and a number",
+      sum(name("small"), literal("5u32")),
+      "u32",
+    ],
+    ["a u32 sum of u8s", sum(name("small"), name("small")), "u32"],
+    [
+      "a u16 sum of a u8 and a number",
+      sum(name("small"), literal("5u16")),
+      "u16",
+    ],
+    ["a u32 sum of numbers", sum(name("ADDRESS"), literal("1")), "u32"],
+    [
+      "a u64 shift of a number, typed by its left operand",
+      operation("shift", "<<", literal("1"), name("a")),
+      "u64",
+    ],
+    [
+      "a u32 negation of such a sum",
+      negated(bracketed(sum(name("small"), literal("5u32")))),
+      "u32",
+    ],
+    [
+      "a u32 conditional with such a sum for an arm",
+      chosen(sum(name("small"), literal("5u32")), literal("6u32")),
+      "u32",
+    ],
+  ])("plans no cast around %s", (_title, argument, passedType) => {
+    expect(
+      PassedTypeCast.of(argument, passedType, objectsOf(passedType)),
+    ).toBeNull();
+  });
+
+  // CONTROLS: an operand of the passed type makes the cast one back to it
+  it.each<[string, TExpression, string, string]>([
+    ["a u8 sum of an object", sum(name("a"), literal("1")), "u8", "uint8_t"],
+    [
+      "a u16 sum of an object and a u8",
+      sum(name("a"), name("small")),
+      "u16",
+      "uint16_t",
+    ],
+    [
+      "a u64 sum of a modelled type and a number",
+      sum(name("modelled"), literal("1")),
+      "u64",
+      "uint64_t",
+    ],
+    [
+      "a u32 conditional with a sum of an object for an arm",
+      chosen(sum(name("a"), name("modelled")), literal("6u32")),
+      "u32",
+      "uint32_t",
+    ],
+    // No operation: a number, a negated one and a conditional of numbers
+    ["a u32 number", literal("5u32"), "u32", "uint32_t"],
+    ["a u32 negated const", negated(name("ADDRESS")), "u32", "uint32_t"],
+    [
+      "a u32 conditional of numbers",
+      chosen(literal("5u32"), literal("6u32")),
+      "u32",
+      "uint32_t",
+    ],
+  ])("still casts %s", (_title, argument, passedType, cast) => {
+    expect(PassedTypeCast.of(argument, passedType, objectsOf(passedType))).toBe(
+      cast,
+    );
+  });
+
+  it("asks an operation 2.3 writes at its type for that type, not for its operands'", () => {
+    const isHelped = (expression: TExpression): boolean =>
+      expression.kind === "binary" && expression.level === "additive";
+    const helped = (type: string): IWrittenArgumentForms => ({
+      ...objectsOf("u32"),
+      isWrittenAtItsType: isHelped,
+      valueType: (expression) =>
+        isHelped(expression) ? type : objectsOf("u32").valueType(expression),
+    });
+    // `cnx_clamp_add_u32(small, 5U) << 1U`: the helper's call is a `uint32_t`
+    const shifted = operation(
+      "shift",
+      "<<",
+      bracketed(sum(name("small"), literal("5"))),
+      literal("1"),
+    );
+    expect(PassedTypeCast.of(shifted, "u32", helped("u32"))).toBe("uint32_t");
+    // CONTROL: a helper that returns a narrower type gives no such operand
+    expect(PassedTypeCast.of(shifted, "u32", helped("u16"))).toBeNull();
   });
 
   // #2768 review: a ternary of two objects is the object it chose in C++,
@@ -275,18 +361,8 @@ describe("PassedTypeCast.of (#2768)", () => {
     expect(PassedTypeCast.of(argument, "u8", PLAIN)).toBeNull();
   });
 
-  it("casts an operation of numbers at every width, written as its value or not", () => {
-    // `ADDRESS + 1` of a const written as its value is `7`, or `6U + 1U`
-    const ofNumbers = sum(name("ADDRESS"), literal("1"));
-    for (const [type, cast] of [
-      ["u8", "uint8_t"],
-      ["u32", "uint32_t"],
-      ["u64", "uint64_t"],
-    ]) {
-      expect(PassedTypeCast.of(ofNumbers, type, objectsOf(type))).toBe(cast);
-    }
-    // CONTROL: a constant sum of an object is written out, and has the
-    // object's type whatever its value is known to be
+  it("does not cast a constant sum of objects, which is written out", () => {
+    // Its value is known, and it is still C's `+` of two `uint32_t` objects
     expect(
       PassedTypeCast.of(sum(name("a"), name("b")), "u32", objectsOf("u32")),
     ).toBeNull();
@@ -297,6 +373,7 @@ describe("PassedTypeCast.of (#2768)", () => {
       ...PLAIN,
       isWrittenAtItsType: () => true,
       fixedType: () => type,
+      valueType: () => type,
     });
     const clamped = sum(name("a"), literal("1"));
     expect(PassedTypeCast.of(clamped, "u8", helped("u8"))).toBeNull();

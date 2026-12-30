@@ -14,6 +14,8 @@
 // is an `unsigned long`. An operation or a ternary that C types from such a
 // number was passed at the number's type: an ambiguous call. It is cast to
 // the type it is evaluated at unless an object of that type gives it one.
+// An operation with no operand of the type takes no cast (MISRA C:2012 Rule
+// 10.8): overload-narrower-operands holds that.
 #include "../../../../../../tests/bugs/issue-2768-cpp-argument-keeps-type/typed-bus.hpp"
 #include "../../../../../../tests/bugs/issue-2768-cpp-argument-keeps-type/model-typed.hpp"
 
@@ -57,15 +59,12 @@ uint32_t wideNumbers(const uint64_t count, const int64_t signedCount, const bool
     return 0U;
 }
 
-// No operand is an object of the type: the numbers alone would type it
-uint32_t longNumbers(const uint8_t small, const bool flag) {
-    int32_t got = longOrWide(static_cast<uint32_t>(small + 5U));
-    if (got != 9008) {
-        return 6U;
-    }
-    got = longOrWide(static_cast<uint32_t>((flag == true) ? 5U : 6U));
+// No arm is an object of the type: the numbers alone would type it. A
+// conditional of numbers is no operation, so the cast widens no composite
+uint32_t longNumbers(const bool flag) {
+    const int32_t got = longOrWide(static_cast<uint32_t>((flag == true) ? 5U : 6U));
     if (got != 9005) {
-        return 7U;
+        return 6U;
     }
     return 0U;
 }
@@ -76,19 +75,19 @@ uint32_t longNumbers(const uint8_t small, const bool flag) {
 uint32_t wideControls(const uint32_t word, const uint64_t count, const uint64_t other, const bool flag) {
     int32_t got = longOrWide(word + 1U);
     if (got != 9004) {
-        return 8U;
+        return 7U;
     }
     got = longOrWide((flag == true) ? word : 9U);
     if (got != 9003) {
-        return 9U;
+        return 8U;
     }
     got = longOrWide(cnx_clamp_add_u64(count, other));
     if (got != 10009) {
-        return 10U;
+        return 9U;
     }
     got = longOrWide((flag == true) ? count : other);
     if (got != 10007) {
-        return 11U;
+        return 10U;
     }
     return 0U;
 }
@@ -98,7 +97,7 @@ uint32_t runWideNumber(void) {
     if (wide != 0) {
         return wide;
     }
-    const uint32_t narrow = longNumbers(3U, !false);
+    const uint32_t narrow = longNumbers(!false);
     if (narrow != 0) {
         return narrow;
     }
