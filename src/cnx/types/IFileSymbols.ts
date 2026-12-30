@@ -1,5 +1,6 @@
 import type TSymbol from "./symbols/TSymbol";
 import type ILexicalFrame from "./ILexicalFrame";
+import type IWrittenCalls from "./IWrittenCalls";
 import type TCallbackUse from "./TCallbackUse";
 import type IOverflowBounds from "./IOverflowBounds";
 
@@ -79,6 +80,12 @@ interface IFileSymbols {
    * functions (#1544).
    */
   readonly callbackUses: ReadonlyArray<TCallbackUse>;
+  /**
+   * What each of this file's declarations calls, as written: ADR-030's per-file
+   * half. Which function a callee is, and whether a chain of calls leads back
+   * to its start, is 1.4's, since both need every file.
+   */
+  readonly writtenCalls: ReadonlyArray<IWrittenCalls>;
   /**
    * #2116: each `Scope.T` / `Ns.T` this file writes at a type position, by its
    * written text, spelled once here (`QualifiedTypeNames`): `Ns::T` for a C++

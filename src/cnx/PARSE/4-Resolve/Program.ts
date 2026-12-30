@@ -78,6 +78,8 @@ import type IDeclaredForeignValue from "./types/IDeclaredForeignValue";
 import ForeignRedeclaration from "../../utils/ForeignRedeclaration";
 import type IConflict from "../../types/IConflict";
 import CallbackCompatibility from "./CallbackCompatibility";
+import CallGraph from "./CallGraph";
+import type ICallSite from "../../types/ICallSite";
 import SymbolTable from "../3-Declare/SymbolTable";
 import type IUnreadBitWidth from "../../types/IUnreadBitWidth";
 import type ICodeGenSymbols from "../../types/ICodeGenSymbols";
@@ -319,6 +321,10 @@ class Program {
       { bindValue, memberOf },
       callbackTypesByFile,
     );
+    // ADR-030: which function each call reaches, after the binding facts for
+    // the same reason, and with every file's calls, since a chain of calls
+    // crosses files
+    const calls = CallGraph.derive(files, { bindValue, memberOf }, scopeParts);
     // ADR-030: visibility is per file for a cnx symbol as for a header's. The
     // first is seen through the file's include closure, the second only
     // where the file includes the header itself (#1881, #2275)
@@ -386,6 +392,10 @@ class Program {
         earlierPartFiles.get(sourceFile) ?? [],
       laterPartFilesOf: (sourceFile: string): readonly string[] =>
         laterPartFiles.get(sourceFile) ?? [],
+      callAt: (sourceFile: string, at: TPosition): ICallSite | null =>
+        calls.sites.get(sourceFile)?.get(CallGraph.key(at)) ?? null,
+      scopesCalledAheadIn: (sourceFile: string): ReadonlySet<string> =>
+        calls.scopesCalledAhead.get(sourceFile) ?? EMPTY_NAMES,
       symbolTable: (): IResolvedSymbols => symbolTable,
       symbolTableFor,
       headerReadingIn: (
@@ -1180,7 +1190,7 @@ class Program {
     );
     // ADR-016: the types each file's part of a scope declares, by the file
     // and the scope. A file that declares a later part of the scope sees them.
-    const declaredIn = new Map<string, Map<string, TSymbol["kind"]>>();
+    const declaredIn = new Map<string, Set<string>>();
     const partKey = (sourceFile: string, scopePath: string): string =>
       `${sourceFile}\n${scopePath}`;
     for (const file of files) {
@@ -1196,10 +1206,10 @@ class Program {
         const key = partKey(file.sourceFile, symbol.scopePath);
         let ofPart = declaredIn.get(key);
         if (ofPart === undefined) {
-          ofPart = new Map();
+          ofPart = new Set();
           declaredIn.set(key, ofPart);
         }
-        ofPart.set(qualified, symbol.kind);
+        ofPart.add(qualified);
       }
     }
     const visibleBy = new Map<string, ReadonlySet<string>>();
@@ -1211,16 +1221,16 @@ class Program {
         }
       }
       for (const [scopePath, parts] of scopeParts) {
+        const showing = ScopeParts.filesShowingTypes(
+          scopeParts,
+          scopePath,
+          file.sourceFile,
+        );
         for (const other of parts.files) {
+          if (!showing.includes(other)) continue;
           const ofPart = declaredIn.get(partKey(other, scopePath));
-          for (const [scopeType, kind] of ofPart ?? []) {
-            const shown = ScopeParts.filesShowing(
-              scopeParts,
-              scopePath,
-              file.sourceFile,
-              kind,
-            ).includes(other);
-            if (shown) visible.add(scopeType);
+          for (const scopeType of ofPart ?? EMPTY_NAMES) {
+            visible.add(scopeType);
           }
         }
       }

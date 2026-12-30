@@ -1512,6 +1512,8 @@ scope Gauge {
   });
 
   // #2275: a later part of a scope hides no global from the scope's home
+  // #2275: a function of a scope is called from every part, so the first part
+  // sees `get` of the later one, and it hides the file's own (ADR-057)
   it("resolves a call among the functions the calling file sees", () => {
     const program = Program.build(
       [
@@ -1531,8 +1533,9 @@ scope Gauge {
     );
 
     expect(program.resolveFunction("user.cnx", "get", "Dev")?.scopePath).toBe(
-      "",
+      "Dev",
     );
+    expect(program.resolveFunction("user.cnx", "get", "")?.scopePath).toBe("");
     expect(
       program.resolveFunction("includer.cnx", "get", "Dev")?.scopePath,
     ).toBe("Dev");
@@ -1800,6 +1803,7 @@ scope Motor {
       expect(keys).toEqual([
         "bindValue",
         "cTypeNameAt",
+        "callAt",
         "callbackCompatibleFunctions",
         "callbackFunctions",
         "codeGenSymbolsFor",
@@ -1843,6 +1847,7 @@ scope Motor {
         "scope",
         "scopePathOf",
         "scopeTypeOf",
+        "scopesCalledAheadIn",
         "seesHeaderMacro",
         "seesSymbol",
         "settledConstOf",

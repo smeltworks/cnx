@@ -217,6 +217,25 @@ class ExpressionShape {
   }
 
   /**
+   * What a call expression calls, as written before its arguments, and those
+   * arguments. Null when the expression has no call.
+   */
+  static writtenCall(
+    expression: TExpression,
+  ): { callee: IWrittenName; args: readonly TExpression[] } | null {
+    if (expression.kind !== "postfix") return null;
+    const written = ExpressionShape.writtenName(expression);
+    if (written === null) return null;
+    const callAt = written.ops.findIndex((op) => op.kind === "call");
+    const call = written.ops[callAt];
+    if (call?.kind !== "call") return null;
+    return {
+      callee: { ...written, ops: written.ops.slice(0, callAt) },
+      args: call.arguments,
+    };
+  }
+
+  /**
    * `headOf` for the place a chain names, parentheses seen through:
    * `(cfg).value` writes and reads `cfg.value`. Render asks `headOf`, which
    * keeps the chain as written.

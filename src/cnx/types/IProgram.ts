@@ -1,3 +1,4 @@
+import type ICallSite from "./ICallSite";
 import type IScopeParts from "./IScopeParts";
 import type ICallbackWiring from "./ICallbackWiring";
 import type IFunctionSymbol from "./symbols/IFunctionSymbol";
@@ -89,6 +90,24 @@ interface IProgram {
    * declares no part another part follows.
    */
   laterPartFilesOf(sourceFile: string): readonly string[];
+
+  /**
+   * ADR-030: what 1.4 settled of the call written at `at` in `sourceFile`:
+   * the cnx function it reaches, whether that is defined below the call, and
+   * whether the call leads back to the function it is written in. Null for a
+   * call that reaches no cnx function.
+   */
+  callAt(
+    sourceFile: string,
+    at: Pick<ISourceSpan, "line" | "column">,
+  ): ICallSite | null;
+
+  /**
+   * ADR-030: the path of each scope in which a function of `sourceFile` calls
+   * a private function of the scope that the file defines below the call. The
+   * C of such a scope declares the function above the call.
+   */
+  scopesCalledAheadIn(sourceFile: string): ReadonlySet<string>;
 
   /**
    * The spelling 1.3 gave a `Scope.T` / `Ns.T` written at a type position,

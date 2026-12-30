@@ -56,8 +56,8 @@ class ScopeParts {
 
   /**
    * The files whose part of the scope at `scopePath` shows `sourceFile` its
-   * members of `memberKind`, with no include between the two files (ADR-016).
-   * Empty for a file that declares no part of the scope.
+   * members of `memberKind`, as values, with no include between the two files
+   * (ADR-016). Empty for a file that declares no part of the scope.
    */
   static filesShowing(
     scopeParts: ReadonlyMap<string, IScopeParts>,
@@ -71,9 +71,32 @@ class ScopeParts {
     return ScopeParts.partsShowing(
       files,
       at,
-      memberKind === "variable" || memberKind === "register",
+      ScopeParts.NAMED_FROM_EVERY_PART.has(memberKind),
     );
   }
+
+  /**
+   * The files whose part of the scope at `scopePath` shows `sourceFile` the
+   * types it declares, with no include between the two files (ADR-016): a
+   * function named as a type (ADR-029) is one of them. Empty for a file that
+   * declares no part of the scope.
+   */
+  static filesShowingTypes(
+    scopeParts: ReadonlyMap<string, IScopeParts>,
+    scopePath: string,
+    sourceFile: string,
+  ): readonly string[] {
+    const files = scopeParts.get(scopePath)?.files ?? [];
+    const at = files.indexOf(sourceFile);
+    return at < 0 ? [] : ScopeParts.partsShowing(files, at, false);
+  }
+
+  /**
+   * The kinds of member a part names from every other part of its scope: its
+   * storage, and its functions
+   */
+  private static readonly NAMED_FROM_EVERY_PART: ReadonlySet<TSymbol["kind"]> =
+    new Set(["variable", "register", "function"]);
 
   /**
    * Of a scope's files in part order, those whose part shows its members to
@@ -82,25 +105,28 @@ class ScopeParts {
    * A variable or a register is storage, which the program holds before any
    * function runs. A function of a part names one that any other part
    * declares, and it shadows a global of its name there (ADR-057); the binder
-   * holds an initializer to the parts above it (`isLaterPart`). A function or
-   * a type is named after its definition (ADR-030), so a part names those of
-   * the parts before it, whose C the scope's home writes above its own.
+   * holds an initializer to the parts above it (`isLaterPart`). A function of
+   * the scope is called from any part (ADR-030), and `CallGraph` holds a call
+   * from outside the scope to the parts above it. A type is named after its
+   * definition (ADR-030), so a part names the types of the parts before it,
+   * whose C the scope's home writes above its own.
    *
-   * @param storage whether the members asked about are storage
+   * @param everyPart whether the members asked about are named from every
+   *   part, or from the parts after their own alone
    */
   private static partsShowing(
     files: readonly string[],
     at: number,
-    storage: boolean,
+    everyPart: boolean,
   ): readonly string[] {
-    return storage
+    return everyPart
       ? files.filter((_file, index) => index !== at)
       : files.slice(0, at);
   }
 
   /**
-   * By file, the files whose parts show the file their functions and types:
-   * those that declare an earlier part of a scope the file declares a part
+   * By file, the files whose parts show the file their types as well as
+   * their storage and functions: those that declare an earlier part of a scope the file declares a part
    * of, each once, in the order the run reaches them. The file's header and
    * its C name what only their headers declare. A file that declares only
    * homes has no entry.
@@ -117,11 +143,11 @@ class ScopeParts {
   }
 
   /**
-   * By file, the files whose parts show the file their storage and nothing
-   * else: those that declare a later part of a scope the file declares a
-   * part of, each once, in the order the run reaches them. The file's C names
-   * their variables, so it needs their headers; its header names nothing of
-   * theirs. A file that declares only last parts has no entry.
+   * By file, the files whose parts show the file their storage and functions
+   * and no type: those that declare a later part of a scope the file declares
+   * a part of, each once, in the order the run reaches them. The file's C
+   * names their variables and calls their functions, so it needs their
+   * headers; its header names nothing of theirs. A file that declares only last parts has no entry.
    *
    * @param reachOrder as `derive` takes it
    */
@@ -137,7 +163,7 @@ class ScopeParts {
   /**
    * Whether `otherFile` declares a part of the scope at `scopePath` that is
    * written below the part `sourceFile` declares: one that shows it its
-   * storage and nothing else
+   * storage and functions, and no type
    */
   static isLaterPart(
     scopeParts: ReadonlyMap<string, IScopeParts>,
@@ -152,7 +178,7 @@ class ScopeParts {
 
   /**
    * Of a scope's files in part order, those whose part shows the part at
-   * `at` its storage and nothing else
+   * `at` its storage and functions, and no type
    */
   private static laterParts(
     files: readonly string[],

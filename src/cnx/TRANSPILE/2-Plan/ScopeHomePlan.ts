@@ -144,7 +144,10 @@ class ScopeHomePlan {
    *   part of, or is the home of where the run writes another part;
    * - a scope in which the file declares a variable or a register below a
    *   function, since a function names a variable wherever its scope
-   *   declares it.
+   *   declares it;
+   * - a scope in which a function calls a private function the file defines
+   *   below the call (ADR-030), which 1.4 settled: the private function has
+   *   no header, so it is declared with the storage, above every function.
    */
   private static functionsApartOf(
     sourcePath: string,
@@ -154,8 +157,12 @@ class ScopeHomePlan {
     const apart = new Set(homes.keys());
     const hasFunction = new Set<string>();
     const file = AnalyzedFiles.fileOf(analysis, sourcePath);
+    const calledAhead = analysis.program.scopesCalledAheadIn(sourcePath);
     for (const { declaration } of file.program.declarations) {
       if (declaration.kind !== "scope") continue;
+      if (calledAhead.has(analysis.program.scopePathOf(declaration.name))) {
+        apart.add(declaration.name);
+      }
       for (const member of declaration.members) {
         const kind = member.declaration.kind;
         if (kind === "function") {

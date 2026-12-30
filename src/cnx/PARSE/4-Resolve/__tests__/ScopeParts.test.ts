@@ -97,7 +97,7 @@ describe("ScopeParts", () => {
       ],
     ]);
 
-    describe.each(["function", "struct", "enum", "bitmap"] as const)(
+    describe.each(["struct", "enum", "bitmap"] as const)(
       "a %s, named after its definition",
       (kind) => {
         it("is shown to the home by no part", () => {
@@ -120,8 +120,8 @@ describe("ScopeParts", () => {
       },
     );
 
-    describe.each(["variable", "register"] as const)(
-      "a %s, which is storage",
+    describe.each(["variable", "register", "function"] as const)(
+      "a %s, named from every part",
       (kind) => {
         it("is shown to the home by every later part", () => {
           expect(
@@ -143,7 +143,7 @@ describe("ScopeParts", () => {
       },
     );
 
-    it.each(["function", "variable"] as const)(
+    it.each(["struct", "variable"] as const)(
       "shows a %s to no file that declares no part of the scope",
       (kind) => {
         expect(
@@ -152,7 +152,7 @@ describe("ScopeParts", () => {
       },
     );
 
-    it.each(["function", "variable"] as const)(
+    it.each(["struct", "variable"] as const)(
       "shows a %s of a path that names no scope to no file",
       (kind) => {
         expect(
@@ -160,6 +160,47 @@ describe("ScopeParts", () => {
         ).toEqual([]);
       },
     );
+  });
+
+  // A function named as a type (ADR-029) is a type here, whatever part shows
+  // it as a function to call
+  describe("filesShowingTypes", () => {
+    const parts = new Map([
+      [
+        "Winch",
+        { home: "drum.cnx", files: ["drum.cnx", "brake.cnx", "cable.cnx"] },
+      ],
+    ]);
+
+    it("shows the home the types of no part", () => {
+      expect(ScopeParts.filesShowingTypes(parts, "Winch", "drum.cnx")).toEqual(
+        [],
+      );
+    });
+
+    it("shows a middle part the types of the parts before it alone", () => {
+      expect(ScopeParts.filesShowingTypes(parts, "Winch", "brake.cnx")).toEqual(
+        ["drum.cnx"],
+      );
+    });
+
+    it("shows the last part the types of every part before it, in part order", () => {
+      expect(ScopeParts.filesShowingTypes(parts, "Winch", "cable.cnx")).toEqual(
+        ["drum.cnx", "brake.cnx"],
+      );
+    });
+
+    it("shows no types to a file that declares no part of the scope", () => {
+      expect(ScopeParts.filesShowingTypes(parts, "Winch", "other.cnx")).toEqual(
+        [],
+      );
+    });
+
+    it("shows no types of a path that names no scope", () => {
+      expect(ScopeParts.filesShowingTypes(parts, "Crane", "drum.cnx")).toEqual(
+        [],
+      );
+    });
   });
 
   describe("earlierFilesByFile", () => {
