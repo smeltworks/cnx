@@ -966,11 +966,9 @@ Linked fixtures with no derivable context:
 - `adr-024/cpp-namespace-alias-arithmetic.test.cnx`
 - `adr-024/cpp-typedef-arithmetic.test.cnx`
 - `adr-024/macro-argument-error.test.cnx`
-- `adr-024/macro-argument-execution.test.cnx`
 - `adr-024/struct-array-copy-error.test.cnx`
 - `adr-024/struct-conversion-class.test.cnx`
 - `adr-024/untyped-argument-error.test.cnx`
-- `adr-024/untyped-argument-execution.test.cnx`
 - `adr-024/untyped-argument-macro-error.test.cnx`
 - `adr-024/untyped-argument-template-execution.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-bit-width.test.cnx`
@@ -1218,6 +1216,16 @@ Linked fixtures with no derivable context:
 | scope member       | ok        | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-024 passed-type
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | ok     | ok         | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | ok     | ok         | warn        | warn       |
+| for header         | -         | ok     | ok         | warn        | warn       |
 
 ## ADR-025
 
@@ -1593,6 +1601,7 @@ Linked fixtures with no derivable context:
 - `bitmap/bitmap-macro-operand-width.test.cnx`
 - `bitmap/bitmap-operand-destination.test.cnx`
 - `bitmap/bitmap-operation-computed-type.test.cnx`
+- `bitmap/bitmap-operation-constant-operands.test.cnx`
 - `bitmap/bitmap-operation-float-operand.test.cnx`
 - `bitmap/bitmap-saturate.test.cnx`
 - `bitmap/bitmap-static-computed-type.test.cnx`

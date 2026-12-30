@@ -11,7 +11,13 @@ function planned(
   form: TArgumentForm | null,
   cForm: TCArgumentForm | null,
 ): IPlannedArgument {
-  return { passing: PASSING, form, cForm, enumCast: null };
+  return {
+    passing: PASSING,
+    form,
+    cForm,
+    enumCast: null,
+    passedTypeCast: null,
+  };
 }
 
 describe("ArgumentForm.passesItsObject (#1414)", () => {

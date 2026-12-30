@@ -1,0 +1,29 @@
+// test-cpp-only
+// test-target-xfail: cortex-m7 atmega328p #1754 "is ambiguous"
+// test-execution
+// test-adr: 024
+// MISRA C:2012 Rule 10.8, ADR-024 "Generated C": at an overload set too, no
+// cast goes around an operation none of whose operands has the type the
+// argument is evaluated at. `small + 5u32` is written `small + 5U`, which is
+// a `uint32_t` on the host and reaches that overload. Where `uint32_t` is an
+// `unsigned long` the call is ambiguous, as it is on main, until the
+// operands are converted where they are read (#1754).
+// CONTROL: an operation with an operand of the type is cast back to it.
+#include "typed-bus.hpp"
+
+u32 overloadNarrowerOperands(wrap u8 small, wrap u8 raw) {
+    mut i32 got <- longOrWide(small + 5u32);
+    if (got != 9008) {
+        return 1;
+    }
+    // CONTROL: 255 + 1 wraps to 0 at u8, and `raw` is a u8
+    got <- byteOrInt(raw + 1);
+    if (got != 1000) {
+        return 2;
+    }
+    return 0;
+}
+
+u32 runOverloadNarrowerOperands() {
+    return overloadNarrowerOperands(3, 255);
+}

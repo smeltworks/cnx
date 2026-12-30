@@ -200,7 +200,9 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // pointer alone, or no typedef (#1609).
 // 57: the constants of an enum that a C++ class with no name defines are held
 // as its own; an entry written before holds none (#1609).
-const CACHE_VERSION = 57;
+// 58: a C++ parameter that is a `T&&` says so, which tells it from a `T&` of
+// the same type; an entry written before records both alike (#2768).
+const CACHE_VERSION = 58;
 
 const TRANSPILER_VERSION = packageJson.version;
 

@@ -459,6 +459,24 @@ describe("CppHeaderLowering a parameter's pointer qualifiers (Devin, #2746)", ()
     return found[0];
   }
 
+  // #2768 review: `T&` and `T&&` declare two functions, so the kind is kept
+  it("tells a `T&&` from a `T&`", () => {
+    expect(parametersOf("void f(uint8_t &&spare);")).toEqual([
+      {
+        name: "spare",
+        type: "uint8_t",
+        isConst: false,
+        isArray: false,
+        isReference: true,
+        isRvalueReference: true,
+      },
+    ]);
+    // CONTROL: a `T&` is no `T&&`
+    expect(parametersOf("void f(uint8_t &held);")[0]).not.toHaveProperty(
+      "isRvalueReference",
+    );
+  });
+
   it.each([
     ["Handler *const &slot", "Handler*", true],
     ["Handler *&slot", "Handler*", false],

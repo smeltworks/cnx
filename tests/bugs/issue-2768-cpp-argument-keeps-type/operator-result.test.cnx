@@ -1,0 +1,95 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// test-adr: 024
+// #2768: C computes an operation on operands narrower than an `int` at `int`,
+// so `byteOrInt(a + 1U)` handed C++ an `unsigned int` where the argument is
+// evaluated at `u8` (ADR-024): an ambiguous call. The result is cast back to
+// the type it was evaluated at, and a bit range and a folded const with it.
+#include "typed-bus.hpp"
+
+scope TypedMath {
+    u8 BASE <- 0x15;
+
+    // A private const in a clamped operation is the helper's operand, and
+    // the helper returns the type
+    u32 folded() {
+        i32 got <- byteOrInt(BASE + 1);
+        if (got != 1022) {
+            return 1;
+        }
+        return 0;
+    }
+}
+
+u32 typedOperations(wrap u8 top, u8 low, u32 word) {
+    // 255 + 1 wraps to 0 at u8; uncast, C passed the int 256
+    mut i32 got <- byteOrInt(top + 1);
+    if (got != 1000) {
+        return 2;
+    }
+    got <- byteOrInt(low & 0x0F);
+    if (got != 1003) {
+        return 3;
+    }
+    got <- byteOrInt(~top);
+    if (got != 1000) {
+        return 4;
+    }
+    got <- byteOrInt(low << 1);
+    if (got != 1006) {
+        return 5;
+    }
+    got <- byteOrInt((low > 100) ? low : 7);
+    if (got != 1007) {
+        return 6;
+    }
+    got <- byteOrInt(word[8, 8]);
+    if (got != 1018) {
+        return 7;
+    }
+    got <- wordOrLong(word[0, 16]);
+    if (got != 3000 + 0x1234) {
+        return 8;
+    }
+    return 0;
+}
+
+u32 OPERATOR_RESULT_STEP <- 6;
+u32 OPERATOR_RESULT_PART <- 2;
+
+// CONTROLS: an overflow helper's call returns its type, and an operation at
+// `int`'s width or more keeps its type in C; neither is cast. An operation of
+// constants that is written out is one of them: its value is known, and it is
+// still C's `/` of two `uint32_t` objects
+u32 typedControls(u8 low, i16 trim, wrap u32 count) {
+    mut i32 got <- byteOrInt(low + 1);
+    if (got != 1004) {
+        return 9;
+    }
+    got <- shortOrLong(-trim);
+    if (got != 6995) {
+        return 10;
+    }
+    got <- longOrWide(count + 1);
+    if (got != 9008) {
+        return 11;
+    }
+    got <- longOrWide(OPERATOR_RESULT_STEP / OPERATOR_RESULT_PART);
+    if (got != 9003) {
+        return 12;
+    }
+    return 0;
+}
+
+u32 runOperatorResult() {
+    u32 folded <- TypedMath.folded();
+    if (folded != 0) {
+        return folded;
+    }
+    u32 operations <- typedOperations(255, 3, 0x1234);
+    if (operations != 0) {
+        return operations;
+    }
+    return typedControls(3, 5, 7);
+}

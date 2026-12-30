@@ -56,9 +56,17 @@ describe("a plain number in an argument no parameter types", () => {
     ],
     ["(flag = true) ? count : 1", "(flag == true) ? count : 1U"],
     ["count & 0xFF", "count & 0xFFU"],
-    ["(flag = true) ? 4000000000u32 : 1", "(flag == true) ? 4000000000U : 1U"],
+    // #2768 review: with no object of the type, C types the ternary from
+    // the numbers, and a 64-bit number may outrank an `int64_t`
+    [
+      "(flag = true) ? 4000000000u32 : 1",
+      "(uint32_t)((flag == true) ? 4000000000U : 1U)",
+    ],
     // and signed beside signed
-    ["(flag = true) ? 4000000000 : wide", "(flag == true) ? 4000000000 : wide"],
+    [
+      "(flag = true) ? 4000000000 : wide",
+      "(int64_t)((flag == true) ? 4000000000 : wide)",
+    ],
     ["(flag = true) ? low : 1", "(flag == true) ? low : 1"],
   ])("takes the type beside it: %s", async (argument, code) => {
     expect(await answer(argument)).toBe(code);
@@ -67,8 +75,18 @@ describe("a plain number in an argument no parameter types", () => {
   it.each([
     ["17", "17"],
     ["-2147483648", "(int32_t)INT32_MIN"],
-    ["4000000000u32", "4000000000U"],
-    ["18446744073709551615u64", "18446744073709551615ULL"],
+    // #2768: C's type for the digits is the target's, so a cast names cnx's
+    ["4000000000u32", "(uint32_t)4000000000U"],
+    ["18446744073709551615u64", "(uint64_t)18446744073709551615ULL"],
+    ["5u8", "(uint8_t)5U"],
+    ["-5i16", "(int16_t)-5"],
+    // and C computes at `int` what operands narrower than it give
+    ["(flag = true) ? small : 1", "(uint8_t)((flag == true) ? small : 1U)"],
+    ["small & 0x0F", "(uint8_t)(small & 0x0FU)"],
+    ["~small", "(uint8_t)~small"],
+    ["small + 1", "cnx_clamp_add_u8(small, 1U)"],
+    ["count + 1", "cnx_clamp_add_u32(count, 1U)"],
+    ["small", "small"],
     ["(u32)4000000000", "(uint32_t)4000000000U"],
     [
       "(i64)((flag = true) ? 4000000000 : -1)",
@@ -166,7 +184,9 @@ describe("a plain number in a macro's argument", () => {
   });
 
   it.each([
-    ["count & INT32_C(255)", "count & INT32_C(255U)"],
+    // #2768 review: what a macro's text is typed as is not known, so the
+    // operation is cast to the type it is evaluated at
+    ["count & INT32_C(255)", "(uint32_t)(count & INT32_C(255U))"],
     ["INT32_C(5)", "INT32_C(5)"],
     ["INT32_C(count & 3)", "INT32_C(count & 3U)"],
     ["INT32_C(INT32_C(3) & count)", "INT32_C(INT32_C(3U) & count)"],

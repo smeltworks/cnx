@@ -386,6 +386,9 @@ class ValuePositionWalk {
               hasNoParameter:
                 parameter.callee === null &&
                 this.hasNoParameter(chain, opIndex, index),
+              reachesOverloadSet:
+                parameter.callee === null &&
+                this.reachesOverloadSet(chain, opIndex, index),
               pointedParameter,
             },
             outer: site,
@@ -409,6 +412,30 @@ class ValuePositionWalk {
   ): boolean {
     const callee = CCallee.ofCallAt(chain, callAt, this.context);
     return callee !== null && CCallee.hasNoParameter(callee, index);
+  }
+
+  /**
+   * Whether the call reaches functions of a C or C++ header that differ in
+   * the parameter of argument `index`
+   */
+  private reachesOverloadSet(
+    chain: TPostfix,
+    callAt: number,
+    index: number,
+  ): boolean {
+    const call = chain.ops[callAt];
+    const name = CallParameter.stepAt(chain, callAt, this.context)?.callee;
+    return (
+      call?.kind === "call" &&
+      name != null &&
+      CallParameter.reachesOverloadSet(
+        name,
+        index,
+        this.context.symbolTable,
+        call.arguments.length,
+        this.context.program.cppMode(),
+      )
+    );
   }
 
   private parameter(

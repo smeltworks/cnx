@@ -93,7 +93,7 @@ int main(void) {
     if (passed != 42) {
         return 8U;
     }
-    const uint32_t beside = read_word(1, count & SAME(6U));
+    const uint32_t beside = read_word(1, (uint32_t)(count & SAME(6U)));
     if (beside != 2) {
         return 9U;
     }

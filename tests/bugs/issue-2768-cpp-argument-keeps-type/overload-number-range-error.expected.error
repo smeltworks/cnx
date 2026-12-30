@@ -1,0 +1,2 @@
+20:27 error[E0868]: Value 300 exceeds u8 range (0 to 255)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.

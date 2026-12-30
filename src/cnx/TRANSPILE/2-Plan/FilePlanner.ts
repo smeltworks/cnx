@@ -65,6 +65,7 @@ import headerCType from "../../utils/headerCType";
 import HeaderTypeNames from "./HeaderTypeNames";
 import PlanTyping from "./PlanTyping";
 import CompositeType from "../../utils/CompositeType";
+import ConstantEvaluator from "../../utils/ConstantEvaluator";
 import Evaluated from "../../utils/Evaluated";
 import type IOperandType from "../../types/IOperandType";
 import type TValueBinding from "../../types/TValueBinding";
@@ -120,6 +121,7 @@ import ExclusiveAccess from "./ExclusiveAccess";
 import type TAtomicForm from "../types/TAtomicForm";
 import type IPlannedAtomic from "../types/IPlannedAtomic";
 import type ITargetDescription from "../../types/ITargetDescription";
+import type ISourceSite from "../../types/ISourceSite";
 import includeGenerators from "./IncludeGenerator";
 import DeclaredTypeInfo from "../../PARSE/3-Declare/DeclaredTypeInfo";
 import type IChainBase from "../../types/IChainBase";
@@ -195,6 +197,9 @@ import type TSymbol from "../../types/symbols/TSymbol";
 import type ICallbackTypeInfo from "../../types/ICallbackTypeInfo";
 import PlannedRequirements from "./PlannedRequirements";
 import PrivateConstSpelling from "./PrivateConstSpelling";
+import PassedTypeCast from "./PassedTypeCast";
+import type IWrittenArgumentForms from "./types/IWrittenArgumentForms";
+import WrittenBinding from "../../utils/WrittenBinding";
 import ConstantFold from "../../utils/ConstantFold";
 import type IConstSpelling from "./types/IConstSpelling";
 import FloatBitType from "./FloatBitType";
@@ -216,6 +221,9 @@ interface FunctionSignature {
 
 /** ADR-034's matrix rule for a value written whole to a bitmap parameter */
 const ARGUMENT_WRITTEN_WHOLE = "argument-written-whole";
+
+/** ADR-024's matrix rule for an argument handed the type it is evaluated at */
+const PASSED_TYPE = "passed-type";
 
 const NO_EXPECTED_TYPE: IPlannedExpectedType = {
   type: null,
@@ -2092,14 +2100,6 @@ class FilePlanner {
     const isOwnTypedArgument = (argument: TExpression): boolean =>
       typing.sameTypeValues.has(ExpressionShape.unparenthesized(argument)) &&
       !bitmapClamps.has(argument);
-    const argumentPlans = this.planArguments(
-      typing,
-      stringCopies.arguments,
-      structInitializers,
-      wholeArrayArguments,
-      isOwnTypedArgument,
-      decidedCTypes,
-    );
     const wholeBitmap = this.planWholeBitmapOperations(
       program,
       unwritten,
@@ -2113,6 +2113,17 @@ class FilePlanner {
       wholeBitmap,
       decidedCTypes,
       requirements,
+    );
+    // After the clamps: an argument's cast asks whether its operation is
+    // written as a call of an overflow helper (#2768)
+    const argumentPlans = this.planArguments(
+      typing,
+      stringCopies.arguments,
+      structInitializers,
+      wholeArrayArguments,
+      isOwnTypedArgument,
+      this.writtenArgumentForms(clamps, complementCasts),
+      decidedCTypes,
     );
     const entryLocals = EntryLocals.of(
       program.members.flatMap(({ declaration }) =>
@@ -2223,6 +2234,7 @@ class FilePlanner {
       ),
       safeDivisions,
       overflowChains: clamps.chains,
+      foldedChains: clamps.folded,
       overflowNegations: clamps.negations,
       boundedNegations: clamps.boundedNegations,
       compoundOverflows: clamps.compound,
@@ -2354,6 +2366,14 @@ class FilePlanner {
     return CallParameter.stepAt(site.call, site.op, this.state.typingContext());
   }
 
+  /** Where the function the call at `site` names is declared */
+  private calleeDeclarationAt(
+    site: Extract<TValueSite, { kind: "argument" }>,
+  ): ISourceSite | undefined {
+    const name = this.callStepAt(site)?.callee;
+    return name == null ? undefined : this.state.declarationOf(name);
+  }
+
   /** #2117: the argument at `site` is one a scanf-family call's literal format fills */
   private filledByFormat(
     site: Extract<TValueSite, { kind: "argument" }>,
@@ -2468,8 +2488,10 @@ class FilePlanner {
     >,
     wholeArrayArguments: ReadonlyMap<TExpression, IPlannedWholeArrayWrite>,
     isOwnTypedArgument: (argument: TExpression) => boolean,
+    writtenForms: IWrittenArgumentForms,
     cTypes: Set<string>,
   ): ReadonlyMap<TExpression, IPlannedArgument> {
+    const typingContext = this.state.typingContext();
     const planned = new Map<TExpression, IPlannedArgument>();
     for (const [expression, site] of ArgumentSites.of(
       typing.valuePositions.sites,
@@ -2504,11 +2526,85 @@ class FilePlanner {
             ? this.cArgumentForm(expression, passing.param, site, typing)
             : "as-written";
       }
-      planned.set(expression, { passing, form, cForm, enumCast });
+      // ADR-024: where C or C++ takes the parameter's type from the
+      // argument, it is handed the type 2.1 evaluated the argument at (#2768)
+      const passedType = Evaluated.passedType(expression, typingContext);
+      const passedTypeCast =
+        passedType === undefined
+          ? null
+          : PassedTypeCast.of(expression, passedType, writtenForms);
+      planned.set(expression, {
+        passing,
+        form,
+        cForm,
+        enumCast,
+        passedTypeCast,
+      });
       const cType = form === null ? enumCast : ArgumentForm.cTypeOf(form);
       if (cType !== null) cTypes.add(cType);
+      if (passedTypeCast !== null) {
+        cTypes.add(passedTypeCast);
+        // ADR-024: handed its own type, wherever the function is declared
+        AdrProvenance.record(
+          "024",
+          expression.span,
+          PASSED_TYPE,
+          this.calleeDeclarationAt(site),
+        );
+      }
     }
     return planned;
+  }
+
+  /**
+   * How 2.3 writes a value, from what 2.2 has decided of it: the facts
+   * `PassedTypeCast` asks of an argument (#2768)
+   */
+  private writtenArgumentForms(
+    clamps: Pick<
+      ReturnType<FilePlanner["planClamps"]>,
+      "chains" | "negations" | "boundedNegations"
+    >,
+    complementCasts: ReadonlyMap<TExpressionOf<"unary">, string>,
+  ): IWrittenArgumentForms {
+    const typingContext = this.state.typingContext();
+    const constants = this.transpileState.typingContext().program;
+    const scalarOf = (expression: TExpression): IOperandType | null => {
+      const operand = OperandTyper.typeOf(expression, typingContext);
+      return operand?.dimensions.length === 0 ? operand : null;
+    };
+    return {
+      isInlinedConst: (expression) => {
+        const reached = WrittenBinding.ofExpression(expression, typingContext);
+        return (
+          reached?.binding?.kind === "variable" &&
+          reached.ops.length === 0 &&
+          PrivateConstSpelling.inlines(
+            constants,
+            reached.binding.symbol.fullyQualifiedCName,
+          )
+        );
+      },
+      isWrittenAtItsType: (expression) => {
+        if (expression.kind === "unary") {
+          return (
+            clamps.negations.has(expression) ||
+            clamps.boundedNegations.has(expression) ||
+            complementCasts.has(expression)
+          );
+        }
+        const chain = clamps.chains.get(expression);
+        return (
+          chain != null &&
+          (chain.reductions !== null || chain.operations.at(-1) != null)
+        );
+      },
+      fixedType: (expression) => {
+        const operand = scalarOf(expression);
+        return operand?.cType === null ? operand.typeName : null;
+      },
+      valueType: (expression) => scalarOf(expression)?.typeName ?? null,
+    };
   }
   /**
    * A by-reference argument's form. A list or a string for an array
@@ -3181,6 +3277,7 @@ class FilePlanner {
     requirements: PlannedRequirements,
   ): {
     readonly chains: ReadonlyMap<TExpression, IPlannedOverflowChain | null>;
+    readonly folded: ReadonlyMap<TExpression, string>;
     readonly negations: ReadonlyMap<
       TExpressionOf<"unary">,
       IPlannedOverflowHelper
@@ -3199,6 +3296,7 @@ class FilePlanner {
       FilePlanner.useOverflowHelper(helper, cTypes, requirements);
 
     const chains = new Map<TExpression, IPlannedOverflowChain | null>();
+    const folded = new Map<TExpression, string>();
     const negations = new Map<TExpressionOf<"unary">, IPlannedOverflowHelper>();
     const boundedNegations = new Map<
       TExpressionOf<"unary">,
@@ -3232,6 +3330,13 @@ class FilePlanner {
           ? this.overflowChain(expr)
           : this.bitmapOverflowChain(expr, atBitmap);
       chains.set(expr, chain);
+      // #2419: a chain with a helper is not folded, though its operands
+      // render as integers -- a private const is written as its value
+      const value =
+        chain === null && atBitmap === undefined
+          ? this.foldedChain(expr)
+          : null;
+      if (value !== null) folded.set(expr, value);
       chain?.operations.forEach((helper) => {
         if (helper !== null) use(helper);
       });
@@ -3285,7 +3390,24 @@ class FilePlanner {
       use(clamp);
       compound.set(site, clamp);
     }
-    return { chains, negations, boundedNegations, compound, bounded };
+    return { chains, folded, negations, boundedNegations, compound, bounded };
+  }
+
+  /**
+   * #1175: an arithmetic chain's value when it is a constant expression:
+   * 2.1's fold of it (#1754), at the widest signed type, so `i64 big <-
+   * 2147483647 + 1` is 2147483648 (#1863 review). Null for any other chain
+   */
+  private foldedChain(expr: TExpression): string | null {
+    const constant = Evaluated.operation(
+      expr,
+      this.state.typingContext(),
+    ).constant;
+    const value =
+      constant?.kind === "value"
+        ? ConstantEvaluator.toNumber(constant.value)
+        : undefined;
+    return value === undefined ? null : String(value);
   }
 
   /**
