@@ -554,15 +554,18 @@ describe("binding against the include closure", () => {
     ].join("\n"),
   };
 
-  // #2275: b.cnx includes nothing of a.cnx, which declares the member. A
-  // scope's variable is named from every part of the scope and shadows a
-  // global of its name there (ADR-057), whichever part the run reaches first
+  // #2275: b.cnx includes nothing of a.cnx, which declares the member.
+  // Inside a function, a scope's variable is named from every part of the
+  // scope and shadows a global of its name (ADR-057), whichever part the run
+  // reaches first. The array size at scope level is read where it stands
+  // (ADR-030): it names the member a part above it declares, and the global
+  // where the member's part is written below.
   it.each([
-    ["an earlier part", ["a.cnx", "c.cnx", "b.cnx", "d.cnx"]],
-    ["a later part", ["c.cnx", "b.cnx", "a.cnx", "d.cnx"]],
+    ["an earlier part", ["a.cnx", "c.cnx", "b.cnx", "d.cnx"], 2],
+    ["a later part", ["c.cnx", "b.cnx", "a.cnx", "d.cnx"], 8],
   ])(
-    "binds the member %s of the scope declares, with no include and ahead of the visible global",
-    (_which, reachOrder) => {
+    "binds, in a function, the member %s of the scope declares, with no include and ahead of the visible global",
+    (_which, reachOrder, sizedBy) => {
       const program = build(files, reachOrder);
       const use = at(files["b.cnx"], "N;");
       expect(program.bindValue("b.cnx", null, "N", use)).toMatchObject({
@@ -570,12 +573,79 @@ describe("binding against the include closure", () => {
         symbol: { fullyQualifiedCName: "S__N" },
       });
       expect(constantAt(program, "b.cnx", "N", use)?.value).toBe(2);
-      // A declaration folds against what its own file sees, too
+      // A declaration folds against what is declared above it
       expect(program.symbolByCName("S__buf")).toMatchObject({
-        arrayDimensions: [2],
+        arrayDimensions: [sizedBy],
       });
     },
   );
+
+  // #2275: the same rule in one file. The function above the member's
+  // declaration names the member; the array size above it names the global
+  // (ADR-030, owner ruling 2026-10-12).
+  it("binds, in a function, the member its scope declares below it, and sizes an array above it by the global", () => {
+    const source = [
+      "const u32 N <- 8;",
+      "scope S {",
+      "    u8[N] buf;",
+      "    public u32 g() {",
+      "        u32 v <- N;",
+      "        return v;",
+      "    }",
+      "    public const u32 N <- 2;",
+      "}",
+    ].join("\n");
+    const program = build({ "a.cnx": source });
+    const use = at(source, "N;");
+    expect(program.bindValue("a.cnx", null, "N", use)).toMatchObject({
+      kind: "variable",
+      symbol: { fullyQualifiedCName: "S__N" },
+    });
+    expect(program.bindValue("a.cnx", "this", "N", use)).toMatchObject({
+      kind: "variable",
+      symbol: { fullyQualifiedCName: "S__N" },
+    });
+    expect(constantAt(program, "a.cnx", "N", use)?.value).toBe(2);
+    expect(program.symbolByCName("S__buf")).toMatchObject({
+      arrayDimensions: [8],
+    });
+    // Negative control: `global.` names the global there
+    expect(program.bindValue("a.cnx", "global", "N", use)).toMatchObject({
+      kind: "variable",
+      symbol: { fullyQualifiedCName: "N" },
+    });
+  });
+
+  // Negative controls for the rule above: it is a scope's variable alone
+  it("binds nothing, in a function, for a global declared below it", () => {
+    const source = [
+      "u32 f() {",
+      "    u32 v <- late;",
+      "    return v;",
+      "}",
+      "const u32 late <- 2;",
+    ].join("\n");
+    const program = build({ "a.cnx": source });
+    expect(
+      program.bindValue("a.cnx", null, "late", at(source, "late;")),
+    ).toBeNull();
+  });
+
+  it("binds nothing for a scope's variable in its own initializer, and in one above it with no global of the name", () => {
+    const source = [
+      "scope S {",
+      "    u32 first <- second + 1;",
+      "    u32 second <- this.second + 1;",
+      "}",
+    ].join("\n");
+    const program = build({ "a.cnx": source });
+    expect(
+      program.bindValue("a.cnx", null, "second", at(source, "second + 1")),
+    ).toBeNull();
+    expect(
+      program.bindValue("a.cnx", "this", "second", at(source, "second + 1", 2)),
+    ).toBeNull();
+  });
 
   it("still binds the member where its file is included", () => {
     const program = build(files);

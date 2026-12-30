@@ -44,9 +44,8 @@ interface IPlannedScope {
 
   /**
    * ADR-016: the block is written as two pieces, its storage and its
-   * functions, because the scope's parts are written from more than one file
-   * and its home holds every part's storage ahead of every part's functions
-   * (`IScopeHomePlan.spread`).
+   * functions, and the file's C holds the storage first: a function names a
+   * variable wherever its scope declares it (`IScopeHomePlan.functionsApart`).
    */
   readonly functionsApart: boolean;
 }

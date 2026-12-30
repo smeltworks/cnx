@@ -7,12 +7,13 @@ interface IScopeHomeFacts {
   /** By scope name: the home, where it is another file this run writes */
   readonly homes: ReadonlyMap<string, string>;
   /**
-   * The scopes the file declares a part of whose parts this run writes from
-   * more than one file. The scope's home holds the storage of every part
-   * ahead of the functions of every part, so each file writes those blocks'
-   * functions apart from their storage.
+   * The scopes the file declares a part of whose blocks are written as
+   * storage, then functions: a scope this run writes from more than one
+   * file, whose home holds the storage of every part ahead of the functions
+   * of every part, and a scope in which the file declares storage below a
+   * function. A function names a variable wherever its scope declares it.
    */
-  readonly spread: ReadonlySet<string>;
+  readonly functionsApart: ReadonlySet<string>;
   /** By home: the directory its C is written in */
   readonly sourceDirectories: ReadonlyMap<string, string>;
   /** The directory this file's own C is written in */

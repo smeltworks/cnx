@@ -211,6 +211,36 @@ describe("ScopeParts", () => {
     });
   });
 
+  describe("isLaterPart", () => {
+    const parts = new Map([
+      [
+        "Winch",
+        { home: "drum.cnx", files: ["drum.cnx", "brake.cnx", "cable.cnx"] },
+      ],
+    ]);
+
+    it.each([
+      ["drum.cnx", "brake.cnx", true],
+      ["drum.cnx", "cable.cnx", true],
+      ["brake.cnx", "cable.cnx", true],
+      ["brake.cnx", "drum.cnx", false],
+      ["cable.cnx", "drum.cnx", false],
+      ["brake.cnx", "brake.cnx", false],
+      ["other.cnx", "cable.cnx", false],
+      ["drum.cnx", "other.cnx", false],
+    ])("from %s, %s is a later part: %s", (sourceFile, otherFile, later) => {
+      expect(
+        ScopeParts.isLaterPart(parts, "Winch", sourceFile, otherFile),
+      ).toBe(later);
+    });
+
+    it("is false for a path that names no scope", () => {
+      expect(
+        ScopeParts.isLaterPart(parts, "Crane", "drum.cnx", "brake.cnx"),
+      ).toBe(false);
+    });
+  });
+
   describe("laterFilesByFile", () => {
     const reachOrder = ["mast.cnx", "drum.cnx", "brake.cnx", "cable.cnx"];
     const parts = new Map([

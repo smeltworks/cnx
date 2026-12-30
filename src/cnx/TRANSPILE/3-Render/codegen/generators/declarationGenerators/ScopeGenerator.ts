@@ -224,9 +224,9 @@ function renderRegularVariable(
  * function. Neither is the obvious translation of the block, so each says why.
  */
 const FUNCTIONS_APART_NOTE =
-  "/* ADR-016: the functions of this part of the scope follow the storage of every part (a function names a variable that any part of the scope declares, and C declares before use). */";
+  "/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */";
 const PRIVATE_PROTOTYPE_NOTE =
-  "/* ADR-016: declared ahead of its definition, which follows the storage of every part of the scope (storage may hold the function's address). */";
+  "/* ADR-016: declared ahead of its definition, which follows the storage of the whole scope (storage may hold the function's address). */";
 
 /** A scope function as rendered: its definition, and its declaration */
 interface IRenderedScopeFunction {

@@ -113,6 +113,13 @@ class LexicalFrames {
     return LexicalFrames.pathTo(root, at).at(-1) ?? root;
   }
 
+  /** Whether `at` is inside a function */
+  static isInFunction(root: ILexicalFrame, at: TPosition): boolean {
+    return LexicalFrames.pathTo(root, at).some(
+      (frame) => frame.kind === "function",
+    );
+  }
+
   /**
    * The declaration `name` binds to at `at`: in each frame from the innermost
    * outward, the last declaration of `name` that has closed by `at`. A later

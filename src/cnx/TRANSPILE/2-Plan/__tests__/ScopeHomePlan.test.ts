@@ -27,7 +27,7 @@ const includes = (over: Partial<IFileIncludes> = {}): IFileIncludes => ({
 /** `lib/brake.cnx` declares a later part of `Winch`, whose home is `drum.cnx` */
 const facts = (over: Partial<IScopeHomeFacts> = {}): IScopeHomeFacts => ({
   homes: new Map([["Winch", "/src/drum.cnx"]]),
-  spread: new Set(["Winch"]),
+  functionsApart: new Set(["Winch"]),
   sourceDirectories: new Map([["/src/drum.cnx", "/out"]]),
   ownSourceDirectory: "/out/lib",
   laterPartHeaders: [],
@@ -44,10 +44,10 @@ describe("ScopeHomePlan (2.2 Plan)", () => {
     expect(plan.reachPosition).toBe(3);
   });
 
-  it("carries the scopes the run writes from more than one file, and the headers of the later parts", () => {
+  it("carries the scopes whose functions are written apart from their storage, and the headers of the later parts", () => {
     const plan = ScopeHomePlan.of(
       facts({
-        spread: new Set(["Winch", "Crane"]),
+        functionsApart: new Set(["Winch", "Crane"]),
         laterPartHeaders: ['#include "cable.h"'],
       }),
       includes(),
@@ -55,7 +55,7 @@ describe("ScopeHomePlan (2.2 Plan)", () => {
       [],
     );
 
-    expect([...plan.spread]).toEqual(["Winch", "Crane"]);
+    expect([...plan.functionsApart]).toEqual(["Winch", "Crane"]);
     expect(plan.laterPartHeaders).toEqual(['#include "cable.h"']);
   });
 

@@ -699,10 +699,10 @@ describe("ScopeGenerator", () => {
     });
   });
 
-  // #2275 (ADR-016): a function names a variable that any part of its scope
-  // declares, so a scope the run writes from more than one file has its
-  // functions written after the storage of every part
-  describe("a scope written from more than one file", () => {
+  // #2275 (ADR-016): a function names a variable wherever its scope declares
+  // it, so a scope with storage below a function, in the file or in another
+  // file's part, has its functions written after the storage of the whole scope
+  describe("a scope whose functions are written apart from its storage", () => {
     function functionMember(
       fullName: string,
       isPrivate: boolean,
@@ -748,7 +748,7 @@ describe("ScopeGenerator", () => {
       ]);
       expect(declarationsOf(result.functions ?? "")).toEqual([
         "/* Scope: Driver */",
-        expect.stringContaining("/* ADR-016: the functions of this part"),
+        expect.stringContaining("/* ADR-016: the functions of this block"),
         "void Driver__init(void) { }",
         "static void Driver__reset(void) { }",
       ]);
@@ -766,7 +766,7 @@ describe("ScopeGenerator", () => {
       );
     });
 
-    it("keeps one piece, in member order, for a scope one file holds", () => {
+    it("keeps one piece, in member order, for a scope whose storage is all above its functions", () => {
       const result = block(false);
 
       expect(result.functions).toBeUndefined();

@@ -8,12 +8,13 @@ interface IScopeHomePlan {
   readonly homes: ReadonlyMap<string, string>;
   /**
    * The scopes whose blocks in this file are written as two pieces, their
-   * storage and their functions: the scope's parts are written from more than
-   * one file, and its home holds every part's storage ahead of every part's
-   * functions. A part names a variable that any part of its scope declares
-   * (ADR-016), and C declares before use.
+   * storage and their functions, with the storage first. A function names a
+   * variable wherever its scope declares it (ADR-016), and C declares before
+   * use: the scope's parts are written from more than one file, whose home
+   * holds every part's storage ahead of every part's functions, or the file
+   * declares storage of the scope below a function of it.
    */
-  readonly spread: ReadonlySet<string>;
+  readonly functionsApart: ReadonlySet<string>;
   /**
    * The `#include` lines this file's own C writes for the headers of the
    * later parts of its scopes, whose variables the file names (ADR-016)

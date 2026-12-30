@@ -2562,7 +2562,7 @@ class CodeGenWalker {
       members: scope.members.map((member) =>
         this.planScopeMember(member, declaringScopePath),
       ),
-      functionsApart: this.filePlan.scopeHomes.spread.has(name),
+      functionsApart: this.filePlan.scopeHomes.functionsApart.has(name),
     };
   }
 

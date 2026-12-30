@@ -44,7 +44,11 @@ class ScopeHomePlan {
     const reached = reachOrder.indexOf(sourcePath);
     return {
       homes,
-      spread: ScopeHomePlan.spreadOf(sourcePath, analysis, homes),
+      functionsApart: ScopeHomePlan.functionsApartOf(
+        sourcePath,
+        analysis,
+        homes,
+      ),
       sourceDirectories,
       ownSourceDirectory: dirname(own.source),
       laterPartHeaders: ScopeHomePlan.partHeaders(
@@ -132,28 +136,53 @@ class ScopeHomePlan {
   }
 
   /**
-   * The scopes the file declares a part of that this run writes from more
-   * than one file: those it declares a later part of, and those it is the
-   * home of where the run writes another part.
+   * The scopes of the file whose blocks are written as storage, then
+   * functions, where C needs the storage first:
+   *
+   * - a scope this run writes from more than one file, since a function
+   *   names a variable that any part declares: one the file declares a later
+   *   part of, or is the home of where the run writes another part;
+   * - a scope in which the file declares a variable or a register below a
+   *   function, since a function names a variable wherever its scope
+   *   declares it.
    */
-  private static spreadOf(
+  private static functionsApartOf(
     sourcePath: string,
     analysis: IAnalysis,
     homes: ReadonlyMap<string, string>,
   ): ReadonlySet<string> {
-    const spread = new Set(homes.keys());
+    const apart = new Set(homes.keys());
+    const hasFunction = new Set<string>();
     const file = AnalyzedFiles.fileOf(analysis, sourcePath);
     for (const { declaration } of file.program.declarations) {
       if (declaration.kind !== "scope") continue;
+      for (const member of declaration.members) {
+        const kind = member.declaration.kind;
+        if (kind === "function") {
+          hasFunction.add(declaration.name);
+        } else if (
+          hasFunction.has(declaration.name) &&
+          ScopeHomePlan.STORAGE_KINDS.has(kind)
+        ) {
+          apart.add(declaration.name);
+        }
+      }
       const parts = analysis.program.partsOfScope(declaration.name);
       if (parts?.home !== sourcePath) continue;
       const writesAnotherPart = parts.files.some(
         (part) => part !== sourcePath && analysis.files.has(part),
       );
-      if (writesAnotherPart) spread.add(declaration.name);
+      if (writesAnotherPart) apart.add(declaration.name);
     }
-    return spread;
+    return apart;
   }
+
+  /** The scope members that are storage: a variable, a register, its layout */
+  private static readonly STORAGE_KINDS: ReadonlySet<string> = new Set([
+    "variableDeclaration",
+    "constructorDeclaration",
+    "register",
+  ]);
 
   /**
    * @param written the file's `#include`s as the author wrote them
@@ -185,7 +214,7 @@ class ScopeHomePlan {
     }
     return {
       homes: facts.homes,
-      spread: facts.spread,
+      functionsApart: facts.functionsApart,
       laterPartHeaders: facts.laterPartHeaders,
       includes: byHome,
       reachPosition: facts.reachPosition,

@@ -80,9 +80,10 @@ class ScopeParts {
    * the part at `at`. The one statement of what a part sees of the others.
    *
    * A variable or a register is storage, which the program holds before any
-   * function runs. A part names one that any other part declares, and it
-   * shadows a global of its name in every part (ADR-057). A function or a
-   * type is named after its definition (ADR-030), so a part names those of
+   * function runs. A function of a part names one that any other part
+   * declares, and it shadows a global of its name there (ADR-057); the binder
+   * holds an initializer to the parts above it (`isLaterPart`). A function or
+   * a type is named after its definition (ADR-030), so a part names those of
    * the parts before it, whose C the scope's home writes above its own.
    *
    * @param storage whether the members asked about are storage
@@ -128,12 +129,39 @@ class ScopeParts {
     scopeParts: ReadonlyMap<string, IScopeParts>,
     reachOrder: readonly string[],
   ): ReadonlyMap<string, readonly string[]> {
-    return ScopeParts.partFilesByFile(scopeParts, reachOrder, (files, at) => {
-      const inHeader = new Set(ScopeParts.partsShowing(files, at, false));
-      return ScopeParts.partsShowing(files, at, true).filter(
-        (file) => !inHeader.has(file),
-      );
-    });
+    return ScopeParts.partFilesByFile(scopeParts, reachOrder, (files, at) =>
+      ScopeParts.laterParts(files, at),
+    );
+  }
+
+  /**
+   * Whether `otherFile` declares a part of the scope at `scopePath` that is
+   * written below the part `sourceFile` declares: one that shows it its
+   * storage and nothing else
+   */
+  static isLaterPart(
+    scopeParts: ReadonlyMap<string, IScopeParts>,
+    scopePath: string,
+    sourceFile: string,
+    otherFile: string,
+  ): boolean {
+    const files = scopeParts.get(scopePath)?.files ?? [];
+    const at = files.indexOf(sourceFile);
+    return at >= 0 && ScopeParts.laterParts(files, at).includes(otherFile);
+  }
+
+  /**
+   * Of a scope's files in part order, those whose part shows the part at
+   * `at` its storage and nothing else
+   */
+  private static laterParts(
+    files: readonly string[],
+    at: number,
+  ): readonly string[] {
+    const earlier = new Set(ScopeParts.partsShowing(files, at, false));
+    return ScopeParts.partsShowing(files, at, true).filter(
+      (file) => !earlier.has(file),
+    );
   }
 
   /**

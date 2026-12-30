@@ -2201,19 +2201,50 @@ class Program {
     return symbol?.kind === "variable" ? { kind: "variable", symbol } : null;
   }
 
-  /** Whether a variable of `sourceFile` has not closed its declaration at `at` */
+  /**
+   * Whether a variable is not there yet at `at` in `sourceFile` (ADR-030):
+   * its declaration is below the use. One of the file is below until it
+   * closes. One of a later part of its scope is below every position of the
+   * file, as that part is written below this one (ADR-016).
+   *
+   * A scope's variable is the exception inside a function (#2275). It is
+   * storage, which the program holds before any function runs, so a function
+   * names it wherever the scope declares it, and it shadows a global of its
+   * name there (ADR-057). An initializer or an array size at scope level is
+   * read where it stands, and names what is declared above it.
+   */
   private static closesAfter(
+    facts: Pick<IBindingFacts, "framesByFile" | "scopeParts">,
     symbol: TSymbol,
     sourceFile: string,
     at: TPosition,
     isDefinedAt: TDefinedAt = DefinitionPoint.isDefinedAt,
   ): boolean {
-    return (
-      symbol.kind === "variable" &&
-      symbol.sourceFile === sourceFile &&
-      !isDefinedAt(symbol, at)
+    if (symbol.kind !== "variable") return false;
+    const declaredBelow =
+      symbol.sourceFile === sourceFile
+        ? !isDefinedAt(symbol, at)
+        : ScopeParts.isLaterPart(
+            facts.scopeParts,
+            symbol.scopePath,
+            sourceFile,
+            symbol.sourceFile,
+          ) && !isDefinedAt(symbol, Program.ABOVE_EVERY_DECLARATION);
+    if (!declaredBelow) return false;
+    return !(
+      symbol.scopePath !== "" &&
+      LexicalFrames.isInFunction(
+        Program.framesOf(facts.framesByFile, sourceFile),
+        at,
+      )
     );
   }
+
+  /** A position no declaration has closed at */
+  private static readonly ABOVE_EVERY_DECLARATION: TPosition = {
+    line: 0,
+    column: 0,
+  };
 
   /**
    * #2019: whether the spelling names a declaration of `sourceFile` that has
@@ -2240,7 +2271,7 @@ class Program {
     }
     return (
       reached?.kind === "variable" &&
-      Program.closesAfter(reached.symbol, sourceFile, at)
+      Program.closesAfter(facts, reached.symbol, sourceFile, at)
     );
   }
 
@@ -2288,7 +2319,7 @@ class Program {
     const visibleSymbol = (cName: string): TSymbol | undefined => {
       const symbol = Program.visibleSymbolIn(facts, sourceFile, cName);
       return symbol !== undefined &&
-        Program.closesAfter(symbol, sourceFile, at, isDefinedAt)
+        Program.closesAfter(facts, symbol, sourceFile, at, isDefinedAt)
         ? undefined
         : symbol;
     };
@@ -2303,7 +2334,7 @@ class Program {
         memberName,
       );
       return symbol !== undefined &&
-        Program.closesAfter(symbol, sourceFile, at, isDefinedAt)
+        Program.closesAfter(facts, symbol, sourceFile, at, isDefinedAt)
         ? undefined
         : symbol;
     };
