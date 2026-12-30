@@ -1,11 +1,10 @@
 // Includes nothing, and holds the first part of `DevOwn`. own-names-provider.cnx's
 // part of the scope declares these names too, and is reached after this one.
 //
-// A variable or a register of the scope is named from every part and shadows
-// the global of its name (ADR-057): the bare `LIMITOwn` is the scope's 2, and
-// the file's own is `global.LIMITOwn`. A function is named after its definition
-// (ADR-030), and a later part's is defined below this part: `helperOwn` and
-// `liftOwn` are the file's own.
+// A variable, a register or a function of the scope is named from every part
+// and shadows the global of its name (ADR-057): the bare `LIMITOwn` is the
+// scope's 2, and the bare `helperOwn` and `liftOwn` are the scope's functions.
+// The file's own are `global.LIMITOwn`, `global.helperOwn` and `global.liftOwn`.
 register BankOwn {
     0x00 rw u32 WORD,
 }
@@ -32,8 +31,19 @@ scope DevOwn {
         return global.LIMITOwn;
     }
 
+    public u8 ownGlobalCall() {
+        return global.helperOwn();
+    }
+
+    // The scope's `liftOwn` writes its argument, so it takes a `mut` one
     public u8 ownLift(u8 given) {
-        u8 lifted <- liftOwn(given);
+        mut u8 lifted <- given;
+        u8 returned <- liftOwn(lifted);
+        return returned + lifted;
+    }
+
+    public u8 ownGlobalLift(u8 given) {
+        u8 lifted <- global.liftOwn(given);
         return lifted;
     }
 

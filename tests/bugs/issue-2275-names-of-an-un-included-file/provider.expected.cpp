@@ -24,10 +24,9 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 }
 
 // What the files that include this one may name. Each other part of `DevCalls`
-// also sees this part's members with no include (#2275): the variables and the
-// register wherever it is reached, the functions when it is reached after this
-// one. The register type, the function and `GaugeProvider` are seen through an
-// include alone.
+// also sees this part's members with no include (#2275): the variables, the
+// register and the functions, wherever it is reached. The register type, the
+// function and `GaugeProvider` are seen through an include alone.
 uint8_t sharedReadingProvider(void) {
     return 4U;
 }

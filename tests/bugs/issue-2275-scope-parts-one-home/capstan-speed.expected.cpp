@@ -42,7 +42,7 @@ const uint32_t Capstan__CAPSTANLIMIT = 2U;
 static uint32_t Capstan__capstanTurns = 10U;
 
 /* Scope: Capstan */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t Capstan__limit(void) {
     return Capstan__CAPSTANLIMIT;
@@ -67,7 +67,7 @@ uint32_t Capstan__theGlobal(void) {
 }
 
 /* Scope: Capstan */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 void Capstan__rewind(void) {
     Capstan__capstanTurns = 10U;

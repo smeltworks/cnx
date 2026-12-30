@@ -1460,10 +1460,14 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1643-self-referential-initializer/outer-bare-name.test.cnx`
 - `bugs/issue-1643-self-referential-initializer/shadow-enclosing-local.test.cnx`
 - `bugs/issue-1865-member-of-the-includer/included-member.test.cnx`
+- `bugs/issue-1865-member-of-the-includer/includer-member.test.cnx`
 - `bugs/issue-1866-scope-member-is-not-external/included-member-from-reopened-scope.test.cnx`
+- `bugs/issue-1866-scope-member-is-not-external/later-member-bare-call.test.cnx`
 - `bugs/issue-1953-block-shadow-rename-ends/block-shadow-constructor-reads-outer.test.cnx`
 - `bugs/issue-2019-header-unclosed-name/declared-elsewhere.test.cnx`
 - `bugs/issue-2275-names-of-an-un-included-file/included.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/function-below-its-caller.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/function-called-from-every-part.test.cnx`
 
 ## ADR-030 E0422
 
@@ -1482,7 +1486,7 @@ Linked fixtures with no derivable context:
 | global variable    | -         | -      | -          | -           | -          |
 | top-level function | ok        | -      | -          | warn        | warn       |
 | scope member       | -         | -      | -          | -           | -          |
-| scope method       | ok        | -      | -          | warn        | warn       |
+| scope method       | ok        | -      | -          | ok          | warn       |
 | for header         | ok        | -      | -          | warn        | warn       |
 
 ## ADR-030 E0426

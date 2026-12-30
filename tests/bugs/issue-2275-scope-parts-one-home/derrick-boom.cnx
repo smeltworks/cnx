@@ -1,5 +1,5 @@
-// A later part of `Derrick`. Its read of the private `height`, which the home
-// declares, must stay silent.
+// A later part of `Derrick`. It reads the private `height`, which the home
+// declares.
 scope Derrick {
     mut u8 angle <- 3;
 

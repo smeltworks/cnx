@@ -1,6 +1,6 @@
 // The home of `Derrick`: the first part the run reaches. It reads `angle`,
 // which only derrick-boom.cnx's later part declares. A part names the variables
-// of every part of its scope, so the read must stay silent.
+// of every part of its scope.
 scope Derrick {
     mut u8 height <- 4;
 

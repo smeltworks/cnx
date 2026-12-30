@@ -1,0 +1,20 @@
+// A later part of `Rigging`. `ease` calls the private `trim`, and `trim` calls
+// `tension` of the home, which called `ease`.
+scope Rigging {
+    public u32 ease(u32 n) {
+        return trim(n);
+    }
+
+    private u32 trim(u32 n) {
+        return this.tension(n);
+    }
+
+    public u32 slacken(u32 n) {
+        return n;
+    }
+}
+
+// Negative control: the home's function is defined above this file
+u32 shroudFromFile(u32 n) {
+    return Rigging.settle(n);
+}

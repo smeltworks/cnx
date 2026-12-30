@@ -1,0 +1,4 @@
+tests/bugs/issue-2275-scope-parts-one-home/rigging-stay.cnx:6:15 error[E0423]: recursive call to 'ease' is forbidden: 'Rigging.ease' calls 'Rigging.trim', which calls 'Rigging.tension' (MISRA C:2012 Rule 17.2)
+tests/bugs/issue-2275-scope-parts-one-home/rigging-stay.cnx:18:11 error[E0422]: function 'Rigging.slacken' called before definition
+tests/bugs/issue-2275-scope-parts-one-home/rigging-shroud.cnx:5:15 error[E0423]: recursive call to 'trim' is forbidden: 'Rigging.trim' calls 'Rigging.tension', which calls 'Rigging.ease' (MISRA C:2012 Rule 17.2)
+tests/bugs/issue-2275-scope-parts-one-home/rigging-shroud.cnx:9:15 error[E0423]: recursive call to 'this.tension' is forbidden: 'Rigging.tension' calls 'Rigging.ease', which calls 'Rigging.trim' (MISRA C:2012 Rule 17.2)

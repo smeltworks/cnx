@@ -2,10 +2,9 @@
 // test-adr: 030
 // #2275: declaring-part-earlier.test.cnx in the other include order, with the
 // two files reached through relay.cnx. calls.cnx and values.cnx are now the
-// first parts of `DevCalls`. A function is named after its definition, and
-// provider.cnx's part is written below them, so each call of its `helperOwn`
-// is an E0422. Its register and variables are named from every part, so
-// values.cnx is silent but for the name that is not the scope's.
+// first parts of `DevCalls`. The functions, the register and the variables of
+// provider.cnx's part are named from every part, so both orders print the same
+// errors: the names that are not the scope's.
 #include "relay.cnx"
 #include "sees-direct.cnx"
 #include "sees-through.cnx"

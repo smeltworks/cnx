@@ -38,7 +38,7 @@ uint32_t runAbove(void) {
 }
 
 /* Scope: SAbove */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 void SAbove__set(void) {
     SAbove__yAbove = 30U;

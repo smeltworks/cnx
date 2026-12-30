@@ -25,11 +25,10 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // Includes nothing, and holds the first part of `DevOwn`. own-names-provider.cnx's
 // part of the scope declares these names too, and is reached after this one.
 //
-// A variable or a register of the scope is named from every part and shadows
-// the global of its name (ADR-057): the bare `LIMITOwn` is the scope's 2, and
-// the file's own is `global.LIMITOwn`. A function is named after its definition
-// (ADR-030), and a later part's is defined below this part: `helperOwn` and
-// `liftOwn` are the file's own.
+// A variable, a register or a function of the scope is named from every part
+// and shadows the global of its name (ADR-057): the bare `LIMITOwn` is the
+// scope's 2, and the bare `helperOwn` and `liftOwn` are the scope's functions.
+// The file's own are `global.LIMITOwn`, `global.helperOwn` and `global.liftOwn`.
 extern const uint8_t LIMITOwn = 70U;
 
 uint8_t helperOwn(void) {
@@ -46,10 +45,10 @@ uint8_t DevOwn__level = 1U;
 const uint8_t DevOwn__LIMITOwn = 2U;
 
 /* Scope: DevOwn */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint8_t DevOwn__ownSum(void) {
-    const uint8_t called = helperOwn();
+    const uint8_t called = DevOwn__helperOwn();
     return cnx_clamp_add_u8(called, DevOwn__LIMITOwn);
 }
 
@@ -57,7 +56,17 @@ uint8_t DevOwn__ownGlobal(void) {
     return LIMITOwn;
 }
 
+uint8_t DevOwn__ownGlobalCall(void) {
+    return helperOwn();
+}
+
 uint8_t DevOwn__ownLift(const uint8_t given) {
+    uint8_t lifted = given;
+    const uint8_t returned = DevOwn__liftOwn(lifted);
+    return cnx_clamp_add_u8(returned, lifted);
+}
+
+uint8_t DevOwn__ownGlobalLift(const uint8_t given) {
     const uint8_t lifted = liftOwn(given);
     return lifted;
 }
@@ -71,7 +80,7 @@ uint32_t DevOwn__scopeRegister(void) {
 }
 
 /* Scope: DevOwn */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint8_t DevOwn__helperOwn(void) {
     DevOwn__level = 3U;

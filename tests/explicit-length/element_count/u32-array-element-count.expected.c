@@ -58,7 +58,7 @@ uint32_t runU32Element(void) {
 }
 
 /* Scope: TestScopeU32Element */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t TestScopeU32Element__getGlobalArrayElementCount(void) {
     return 16;

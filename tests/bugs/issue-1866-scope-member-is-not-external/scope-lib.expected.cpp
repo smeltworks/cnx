@@ -11,14 +11,14 @@
 
 // Helper for the #1866 cross-file fixtures: `go` exists only as `LibScope.go`.
 /* Scope: LibScope */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 void LibScope__go(void) {
     const uint32_t x = 1U;
 }
 
 /* Scope: LibScope */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 void LibScope__run(void) {
     LibScope__go();

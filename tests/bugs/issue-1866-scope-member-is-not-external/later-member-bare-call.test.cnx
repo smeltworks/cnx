@@ -1,17 +1,34 @@
-// test-error
+// test-execution
 // test-adr: 030
-// ADR-030: define-before-use has no exceptions. A bare `helper` inside
-// `scope TestLaterBare` is `this.helper`, defined after `run`, so it is rejected exactly
-// like `this.helper()`. It used to be accepted as an external function.
+// ADR-030: a function of a scope is called from anywhere in the scope (owner,
+// 2026-12-30). A bare `helper` inside `scope TestLaterBare` is `this.helper`,
+// defined below `run`, and both spellings call it. Each was an E0422, and
+// before #1866 the bare one was accepted as an external function.
+//
+// bare-call-outside-scope.test.cnx is the call that stays an error: one from
+// outside the scope, above the function.
 scope TestLaterBare {
-    public void run() {
-        helper();
+    public u32 run() {
+        return helper();
     }
-    public void helper() {
-        u32 x <- 1;
+
+    public u32 runThis() {
+        return this.helper();
+    }
+
+    public u32 helper() {
+        return 4;
     }
 }
 
-void entryLaterBare() {
-    TestLaterBare.run();
+u32 runLaterMemberBareCall() {
+    u32 bare <- TestLaterBare.run();
+    if (bare != 4) {
+        return 1;
+    }
+    u32 qualified <- TestLaterBare.runThis();
+    if (qualified != 4) {
+        return 2;
+    }
+    return 0;
 }

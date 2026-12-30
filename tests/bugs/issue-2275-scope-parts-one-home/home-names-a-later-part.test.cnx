@@ -1,20 +1,30 @@
-// test-error
-// #2275: the parts of a scope are written into its home in the order the run
-// reaches them, and a function is named after its definition (ADR-030). So a
-// part calls the functions of the parts before it and not of the parts after
-// it, as a block does in one file: the call in `Crane`'s home is an E0422.
+// test-execution
+// #2275: a function of a scope is called from every part of the scope,
+// whichever part the run reaches first (owner, 2026-12-30). `Crane`'s home
+// calls `lower`, which only its later part declares, and that part calls
+// `ownHook` of the home. The home's call was an E0422.
 //
-// Negative controls, which must print nothing: each later part names a member
-// of its home, and `Derrick`'s home reads a private variable of its later part,
-// which every part of the scope names.
-// parts-without-includes.test.cnx is the legal order.
+// `Derrick`'s home reads a private variable of its later part, and the later
+// part reads one of the home.
+// parts-without-includes.test.cnx is the other order.
 #include "crane-hook.cnx"
 #include "crane-cable.cnx"
 #include "derrick-mast.cnx"
 #include "derrick-boom.cnx"
 
-u8 homeNamesALaterPart() {
+u32 runHomeNamesALaterPart() {
+    // `lift` of the home, `lower` of the later part, `ownHook` of the home
     u8 lifted <- Crane.lift();
+    if (lifted != 2) {
+        return 1;
+    }
     u8 tilted <- Derrick.tilt();
-    return lifted + tilted;
+    if (tilted != 3) {
+        return 2;
+    }
+    u8 swung <- Derrick.swing();
+    if (swung != 8) {
+        return 3;
+    }
+    return 0;
 }

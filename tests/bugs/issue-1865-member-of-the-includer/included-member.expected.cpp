@@ -7,8 +7,8 @@
 
 // test-execution
 // test-adr: 030
-// #1865: the direction that is legal. An includer calls the half of the scope
-// its include declares, bare and through `this.`.
+// #1865: an includer calls the half of the scope its include declares, bare
+// and through `this.`. includer-member.test.cnx is the other direction.
 #include "silent-half.hpp"
 
 #include <stdint.h>

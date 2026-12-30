@@ -17,7 +17,7 @@ void advanceNames(void) {
 uint32_t MotorNames__speed = 0;
 
 /* Scope: MotorNames */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 void MotorNames__stop(void) {
 }

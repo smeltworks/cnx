@@ -14,14 +14,14 @@
 // The first part of `MotorConfig`, and so its home. Declares `Config` inside the
 // scope. motor-later-part.cnx reopens the scope and never includes this file.
 /* Scope: MotorConfig */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint8_t MotorConfig__useMine(const MotorConfig__Config& c) {
     return c.x;
 }
 
 /* Scope: MotorConfig */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint8_t MotorConfig__useScoped(const MotorConfig__Config& c) {
     return c.x;

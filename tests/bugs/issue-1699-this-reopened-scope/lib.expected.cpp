@@ -31,7 +31,7 @@ const uint32_t LibLi__xLi = 300U;
 const uint8_t LibLi__arr[4] = {};
 
 /* Scope: LibLi */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t LibLi__bump(void) {
     const uint32_t k = cnx_clamp_add_u32(LibLi__xLi, 1U);

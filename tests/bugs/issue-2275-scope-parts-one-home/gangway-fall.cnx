@@ -1,0 +1,19 @@
+// A part of `Gangway` that includes nothing. gangway-arm.cnx's part calls `lowered` and
+// the private `eased`, and this part calls `armOnly`, which only that part
+// declares.
+scope Gangway {
+    mut u32 gangwayRuns <- 0;
+
+    public u32 lowered(u32 load) {
+        gangwayRuns <- gangwayRuns + 1;
+        return load + 1;
+    }
+
+    private u32 eased(u32 load) {
+        return load + gangwayRuns;
+    }
+
+    public u32 fromThisPart() {
+        return armOnly();
+    }
+}

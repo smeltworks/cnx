@@ -35,7 +35,7 @@ extern const uint32_t BOLLARDLIMIT = 8U;
 extern const uint32_t FAIRLEADLIMIT = 8U;
 
 /* Scope: Bollard */
-/* ADR-016: declared ahead of its definition, which follows the storage of the whole scope (storage may hold the function's address). */
+/* ADR-016: declared ahead of its definition, which follows the declarations of the whole scope (storage may hold the function's address, and a function above it may call it). */
 static uint32_t Bollard__twice(const uint32_t value);
 const uint32_t Bollard__BOLLARDLIMIT = 2U;
 static uint32_t Bollard__bollardTurns = 10U;
@@ -83,7 +83,7 @@ uint32_t runVariableBelowItsFunction(void) {
 }
 
 /* Scope: Bollard */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 static uint32_t Bollard__twice(const uint32_t value) {
     return cnx_clamp_add_u32(value, value);
@@ -116,7 +116,7 @@ void Bollard__rechoose(void) {
 }
 
 /* Scope: Fairlead */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t Fairlead__limit(void) {
     return Fairlead__FAIRLEADLIMIT;

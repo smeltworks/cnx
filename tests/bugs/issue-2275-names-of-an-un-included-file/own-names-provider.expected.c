@@ -20,6 +20,6 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-// The later part of `DevOwn`, for hides-no-global: it declares, in the scope,
-// the names own-names.cnx declares at file level. Its variable and register
-// shadow them in own-names.cnx; its functions, defined below that part, do not.
+// The later part of `DevOwn`, for later-part-hides-globals: it declares, in the
+// scope, the names own-names.cnx declares at file level. Its variable, its
+// register and its functions shadow them in own-names.cnx.

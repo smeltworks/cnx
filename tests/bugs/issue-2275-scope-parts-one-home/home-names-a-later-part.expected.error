@@ -1,1 +1,0 @@
-tests/bugs/issue-2275-scope-parts-one-home/crane-hook.cnx:5:15 error[E0422]: function 'this.lower' called before definition

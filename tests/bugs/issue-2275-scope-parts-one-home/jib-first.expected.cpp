@@ -29,7 +29,7 @@ const uint32_t Jib__JIBREACH = 2U;
 
 // The home of `Jib`: the first of its three parts.
 /* Scope: Jib */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t Jib__first(void) {
     return 1U;
@@ -39,7 +39,7 @@ uint32_t Jib__first(void) {
 // reached after this one. This file keeps `jibFromFile` in its own C, which
 // names the variable too, so its C includes that part's header.
 /* Scope: Jib */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t Jib__second(void) {
     return cnx_clamp_add_u32(Jib__JIBREACH, Jib__first());

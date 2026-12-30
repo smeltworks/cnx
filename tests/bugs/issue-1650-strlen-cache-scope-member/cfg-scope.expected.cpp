@@ -16,7 +16,7 @@
 const char CfgCfg__label[9] = "ab";
 
 /* Scope: CfgCfg */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint32_t CfgCfg__check(void) {
     uint32_t cnx_len_label = (uint32_t) strlen(CfgCfg__label);

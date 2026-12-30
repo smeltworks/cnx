@@ -40,7 +40,7 @@ uint32_t runAbovePrivate(void) {
 }
 
 /* Scope: SAbovePrivate */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 void SAbovePrivate__set(void) {
     SAbovePrivate__yAbovePrivate = 30U;

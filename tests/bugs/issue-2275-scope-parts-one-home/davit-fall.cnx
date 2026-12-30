@@ -1,0 +1,19 @@
+// A part of `Davit` that includes nothing. davit-arm.cnx's part calls `lowered` and
+// the private `eased`, and this part calls `armOnly`, which only that part
+// declares.
+scope Davit {
+    mut u32 davitRuns <- 0;
+
+    public u32 lowered(u32 load) {
+        davitRuns <- davitRuns + 1;
+        return load + 1;
+    }
+
+    private u32 eased(u32 load) {
+        return load + davitRuns;
+    }
+
+    public u32 fromThisPart() {
+        return armOnly();
+    }
+}

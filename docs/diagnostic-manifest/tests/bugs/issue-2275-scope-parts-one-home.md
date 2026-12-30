@@ -2,4 +2,6 @@
      Source: every .expected.error under tests/.
      Regenerate: npm run diagnostics:manifest -->
 
-- `tests/bugs/issue-2275-scope-parts-one-home/home-names-a-later-part.test.cnx`: E0422
+- `tests/bugs/issue-2275-scope-parts-one-home/call-cycle-across-parts.test.cnx`: E0422, E0423
+- `tests/bugs/issue-2275-scope-parts-one-home/call-cycle.test.cnx`: E0423
+- `tests/bugs/issue-2275-scope-parts-one-home/call-outside-its-scope.test.cnx`: E0422

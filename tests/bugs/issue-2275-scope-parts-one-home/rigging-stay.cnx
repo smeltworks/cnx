@@ -1,0 +1,19 @@
+// The home of `Rigging`: the first part the run reaches. Its `tension` calls
+// `ease`, which only rigging-shroud.cnx's later part declares, and a function of
+// that part calls `tension` back.
+scope Rigging {
+    public u32 tension(u32 n) {
+        return ease(n);
+    }
+
+    // Negative control: a call of the later part that leads nowhere back
+    public u32 settle(u32 n) {
+        return slacken(n);
+    }
+}
+
+// Outside the scope a function is called after its definition (ADR-030), and
+// the later part's `slacken` is defined below this file
+u32 riggingFromFile(u32 n) {
+    return Rigging.slacken(n);
+}

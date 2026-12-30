@@ -17,7 +17,7 @@
 /* Scope: MotorIncluded */
 
 /* Scope: MotorIncluded */
-/* ADR-016: the functions of this block follow the storage of the whole scope (a function names a variable wherever its scope declares it, and C declares before use). */
+/* ADR-016: the functions of this block follow the declarations of the whole scope (a function names a variable or a function wherever its scope declares it, and C declares before use). */
 
 uint8_t MotorIncluded__useShadowed(const MotorIncluded__Config* c) {
     return c->x;
