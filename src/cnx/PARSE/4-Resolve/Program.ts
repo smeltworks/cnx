@@ -1188,30 +1188,17 @@ class Program {
     const declaredBy = new Map(
       files.map((file) => [file.sourceFile, file.declaredScopeTypes]),
     );
-    // ADR-016: the types each file's part of a scope declares, by the file
-    // and the scope. A file that declares a later part of the scope sees them.
-    const declaredIn = new Map<string, Set<string>>();
-    const partKey = (sourceFile: string, scopePath: string): string =>
-      `${sourceFile}\n${scopePath}`;
-    for (const file of files) {
-      for (const symbol of file.symbols) {
-        // 1.3 stored the name the set is keyed by (#2116): read it
-        const qualified = symbol.fullyQualifiedCName;
-        if (
-          !scopeParts.has(symbol.scopePath) ||
-          !file.declaredScopeTypes.has(qualified)
-        ) {
-          continue;
-        }
-        const key = partKey(file.sourceFile, symbol.scopePath);
-        let ofPart = declaredIn.get(key);
-        if (ofPart === undefined) {
-          ofPart = new Set();
-          declaredIn.set(key, ofPart);
-        }
-        ofPart.add(qualified);
-      }
-    }
+    // ADR-016: the scope types each file's part of a scope declares. A file
+    // that declares another part of the scope sees those the part shows it,
+    // which is each type's kind's to say (`ScopeParts.filesShowing`).
+    const declaredInParts: TSymbol[] = files.flatMap((file) =>
+      file.symbols.filter(
+        (symbol) =>
+          scopeParts.has(symbol.scopePath) &&
+          // 1.3 stored the name the set is keyed by (#2116): read it
+          file.declaredScopeTypes.has(symbol.fullyQualifiedCName),
+      ),
+    );
     const visibleBy = new Map<string, ReadonlySet<string>>();
     for (const file of files) {
       const visible = new Set(file.declaredScopeTypes);
@@ -1220,18 +1207,15 @@ class Program {
           visible.add(scopeType);
         }
       }
-      for (const [scopePath, parts] of scopeParts) {
-        const showing = ScopeParts.filesShowingTypes(
+      for (const symbol of declaredInParts) {
+        const showing = ScopeParts.filesShowing(
           scopeParts,
-          scopePath,
+          symbol.scopePath,
           file.sourceFile,
+          symbol.kind,
         );
-        for (const other of parts.files) {
-          if (!showing.includes(other)) continue;
-          const ofPart = declaredIn.get(partKey(other, scopePath));
-          for (const scopeType of ofPart ?? EMPTY_NAMES) {
-            visible.add(scopeType);
-          }
+        if (showing.includes(symbol.sourceFile)) {
+          visible.add(symbol.fullyQualifiedCName);
         }
       }
       visibleBy.set(file.sourceFile, visible);

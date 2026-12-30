@@ -162,47 +162,6 @@ describe("ScopeParts", () => {
     );
   });
 
-  // A function named as a type (ADR-029) is a type here, whatever part shows
-  // it as a function to call
-  describe("filesShowingTypes", () => {
-    const parts = new Map([
-      [
-        "Winch",
-        { home: "drum.cnx", files: ["drum.cnx", "brake.cnx", "cable.cnx"] },
-      ],
-    ]);
-
-    it("shows the home the types of no part", () => {
-      expect(ScopeParts.filesShowingTypes(parts, "Winch", "drum.cnx")).toEqual(
-        [],
-      );
-    });
-
-    it("shows a middle part the types of the parts before it alone", () => {
-      expect(ScopeParts.filesShowingTypes(parts, "Winch", "brake.cnx")).toEqual(
-        ["drum.cnx"],
-      );
-    });
-
-    it("shows the last part the types of every part before it, in part order", () => {
-      expect(ScopeParts.filesShowingTypes(parts, "Winch", "cable.cnx")).toEqual(
-        ["drum.cnx", "brake.cnx"],
-      );
-    });
-
-    it("shows no types to a file that declares no part of the scope", () => {
-      expect(ScopeParts.filesShowingTypes(parts, "Winch", "other.cnx")).toEqual(
-        [],
-      );
-    });
-
-    it("shows no types of a path that names no scope", () => {
-      expect(ScopeParts.filesShowingTypes(parts, "Crane", "drum.cnx")).toEqual(
-        [],
-      );
-    });
-  });
-
   describe("earlierFilesByFile", () => {
     const reachOrder = ["mast.cnx", "drum.cnx", "brake.cnx", "cable.cnx"];
     const parts = new Map([

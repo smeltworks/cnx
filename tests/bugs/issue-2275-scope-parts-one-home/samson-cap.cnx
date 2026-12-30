@@ -1,0 +1,7 @@
+// A later part of `Samson`, which includes nothing. Its function is what the
+// home's part names `samsonTurn` for.
+scope Samson {
+    public u32 samsonTurn(u32 n) {
+        return n * 2;
+    }
+}
