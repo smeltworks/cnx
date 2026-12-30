@@ -271,7 +271,7 @@ describe("CHeaderLowering", () => {
         ["head", "first", "second", "tail"],
       ],
       [
-        "a struct inside a union, each where it stands",
+        "a struct inside a union",
         "union { struct { int lower; int upper; }; long both; }; int tail;",
         ["lower", "upper", "both", "tail"],
       ],
