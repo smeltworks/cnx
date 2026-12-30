@@ -1,6 +1,7 @@
 /**
  * ADR-030's per-file half for a scope's variables: the names each one's
- * declaration writes, in its initializer and its array sizes.
+ * declaration writes, in its initializer, its array sizes and the arguments
+ * of its constructor.
  *
  * A scope declares its variables in any order (ADR-016, #2275), so one may be
  * declared from another that is declared below it. Which declaration a name
@@ -50,7 +51,8 @@ class VariableReadCollector {
   /**
    * Each name the declaration's initializer and sizes start from, once: a
    * name that goes on (`buffer.type_element_count`) is an expression, and so
-   * is its first word, and both start where the name is written
+   * is its first word, and both start where the name is written. The
+   * arguments of a C++ constructor are names too (`Widget w(size);`).
    */
   private static namesOf(declaration: TMemberDeclaration): IWrittenName[] {
     const names: IWrittenName[] = [];
@@ -63,6 +65,16 @@ class VariableReadCollector {
         if (places.has(place)) continue;
         places.add(place);
         names.push(written);
+      }
+    }
+    if (declaration.kind === "constructorDeclaration") {
+      for (const argument of declaration.arguments) {
+        names.push({
+          root: null,
+          name: argument.name,
+          ops: [],
+          at: { line: argument.span.line, column: argument.span.column },
+        });
       }
     }
     return names;

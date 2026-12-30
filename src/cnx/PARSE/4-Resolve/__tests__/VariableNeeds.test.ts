@@ -169,6 +169,28 @@ describe("VariableNeeds", () => {
       ]);
     });
 
+    it("puts a variable that a C++ constructor builds after its arguments, declared below it", () => {
+      const program = programOf({
+        "rig.cnx": [
+          "scope Rig {",
+          "  Widget widget(size, depth);",
+          "  u32 aside <- 1;",
+          "  u32 size <- 4;",
+          "  u32 depth <- 2;",
+          "}",
+        ].join("\n"),
+      });
+
+      expect(
+        ordered(program, [
+          "Rig__widget",
+          "Rig__aside",
+          "Rig__size",
+          "Rig__depth",
+        ]),
+      ).toEqual(["Rig__size", "Rig__depth", "Rig__widget", "Rig__aside"]);
+    });
+
     it("puts the variables of a later part after the home's", () => {
       const program = programOf({
         "home.cnx": [

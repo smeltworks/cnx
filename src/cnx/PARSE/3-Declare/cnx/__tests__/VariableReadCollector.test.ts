@@ -64,6 +64,18 @@ describe("VariableReadCollector", () => {
     ).toEqual(["width: buffer", "batten: spare n"]);
   });
 
+  it("records the names of a constructor's arguments", () => {
+    expect(
+      namesIn(`
+        scope S {
+          public Widget widget(size, depth);
+          public u32 size <- 4;
+          public u32 depth <- 2;
+        }
+      `),
+    ).toEqual(["widget: size depth"]);
+  });
+
   it("records where each name is written, and the path of the scope", () => {
     const reads = readsIn(
       ["scope S {", "  public u32 M <- N;", "}"].join("\n"),
