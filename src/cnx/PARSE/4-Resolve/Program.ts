@@ -2241,9 +2241,13 @@ class Program {
    * its own scope, in the file that declares it: a scope declares its
    * variables in any order (ADR-016), and C is given them in the order their
    * initializers and sizes need (`VariableNeeds`). Its own declaration is
-   * not above it in any order, so its own name stays undefined there.
+   * not above it in any order, so its own name stays undefined there. No
+   * position outside the scope is asked about here: only a declaration of
+   * its own scope reaches a scope's variable by `name` or `this.name`, since
+   * a scope holds no scope (ADR-016).
    *
-   * A declaration of a part names the variables of the parts before it.
+   * A declaration of a part names the variables of the parts before it,
+   * whatever line a later part declares one on.
    */
   private static closesAfter(
     facts: Pick<IBindingFacts, "framesByFile" | "scopeParts">,
@@ -2259,11 +2263,10 @@ class Program {
     if (symbol.scopePath === "") return true;
     const frames = Program.framesOf(facts.framesByFile, sourceFile);
     if (LexicalFrames.isInFunction(frames, at)) return false;
-    const isBelowInItsScope =
+    const isBelowInItsFile =
       symbol.sourceFile === sourceFile &&
-      LexicalFrames.frameAt(frames, at).scopePath === symbol.scopePath &&
       SourceOrder.compare(symbol.span, at) > 0;
-    return !isBelowInItsScope;
+    return !isBelowInItsFile;
   }
 
   /**

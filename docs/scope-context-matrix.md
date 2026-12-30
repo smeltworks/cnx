@@ -1478,6 +1478,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2275-scope-parts-one-home/constructor-argument-below.test.cnx`
 - `bugs/issue-2275-scope-parts-one-home/function-below-its-caller.test.cnx`
 - `bugs/issue-2275-scope-parts-one-home/function-called-from-every-part.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/register-keeps-its-place.test.cnx`
 - `bugs/issue-2275-scope-parts-one-home/struct-holds-itself.test.cnx`
 - `bugs/issue-2275-scope-parts-one-home/type-below-its-declaration.test.cnx`
 - `bugs/issue-2275-scope-parts-one-home/variable-below-its-declaration-across-parts.test.cnx`

@@ -1,0 +1,24 @@
+// test-adr: 016
+// test-adr: 030
+// #2275: a scope's variables are written each after every variable it is
+// declared from, and a register of the scope keeps its place among them: it
+// is declared from nothing, and nothing is declared from it. `total` and
+// `count` change places round the register.
+scope Bilge {
+    public u32 total <- count + 1;
+
+    register Pump {
+        0x00 rw u32 DR,
+    }
+
+    Pump Strum(0x0040);
+    public u32 count <- 2;
+
+    public void drain() {
+        Strum.DR <- total;
+    }
+}
+
+void entryRegisterKeepsItsPlace() {
+    Bilge.drain();
+}

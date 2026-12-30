@@ -100,6 +100,33 @@ describe("the variables of a scope, each after what it is declared from (#2275)"
     ).toEqual(["Sail__spare", "Sail__aside", "Sail__batten"]);
   });
 
+  it("leaves a register where it stands among the variables that move round it", async () => {
+    const result = await transpile(
+      false,
+      "scope Board {",
+      "    public u32 total <- count + 1;",
+      "    register ControlBlock {",
+      "        0x00 rw u32 DR,",
+      "    }",
+      "    ControlBlock Control(0x40000000);",
+      "    public u32 count <- 2;",
+      "    public void set() {",
+      "        Control.DR <- total;",
+      "    }",
+      "}",
+    );
+
+    expect(messagesOf(result)).toEqual([]);
+    const code = codeOf(result);
+    const places = [
+      "Board__count =",
+      "#define Board__Control__DR",
+      "Board__total =",
+    ].map((needle) => code.indexOf(needle));
+    expect(places.every((place) => place !== -1)).toBe(true);
+    expect([...places].sort((a, b) => a - b)).toEqual(places);
+  });
+
   it("takes the scope's variable under a file's variable of that name, and gives the value of the one below", async () => {
     const result = await transpile(
       false,

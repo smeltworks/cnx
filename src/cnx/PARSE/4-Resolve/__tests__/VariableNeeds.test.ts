@@ -222,6 +222,40 @@ describe("VariableNeeds", () => {
       ]);
     });
 
+    it("lets no declaration of the home name a variable of a later part, whatever line declares it", () => {
+      const home = [
+        "scope Rig {",
+        "  public u32 fromLater <- late + 1;",
+        "  public u32 read() {",
+        "    return late;",
+        "  }",
+        "}",
+      ].join("\n");
+      // `late` is on a line below the home's use, and on one above it
+      const later = (blankLines: number) =>
+        [
+          ...Array.from({ length: blankLines }, () => ""),
+          "scope Rig {",
+          "  public u32 late <- 2;",
+          "}",
+        ].join("\n");
+
+      for (const blankLines of [0, 6]) {
+        const program = programOf({
+          "home.cnx": home,
+          "later.cnx": later(blankLines),
+        });
+
+        expect(
+          program.bindValue("home.cnx", null, "late", at(home, "late + 1")),
+        ).toBeNull();
+        // NEGATIVE CONTROL: a function of the home names it
+        expect(
+          program.bindValue("home.cnx", null, "late", at(home, "late;")),
+        ).toMatchObject({ kind: "variable" });
+      }
+    });
+
     it("has no place for a file's variable or a name it does not know", () => {
       const program = programOf({
         "rig.cnx": [
