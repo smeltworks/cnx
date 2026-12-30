@@ -1,0 +1,14 @@
+// #2275 helper: the home of `Transom`. A variable of the scope is declared
+// from a variable below it in this file.
+scope Transom {
+    public struct Plank {
+        u32 width;
+    }
+
+    public struct Pair {
+        Plank plank;
+    }
+
+    public Pair sillPair <- { plank: sillPlank };
+    public Plank sillPlank <- { width: 3 };
+}

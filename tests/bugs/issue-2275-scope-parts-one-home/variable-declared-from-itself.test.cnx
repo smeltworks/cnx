@@ -1,0 +1,41 @@
+// test-error
+// test-adr: 030
+// #2275: a scope declares its variables in any order, and the one thing no
+// order allows is a variable declared from itself: in its own initializer, or
+// through the variables it is declared from. Each name on the way round is an
+// E0427, with the variables it goes through.
+scope Keelson {
+    // Through one other variable, which is declared below
+    public u32 scarf <- bolt + 1;
+    public u32 bolt <- scarf + 1;
+
+    // Through two
+    public u32 floor <- rider + 1;
+    public u32 rider <- limber + 1;
+    public u32 limber <- floor + 1;
+
+    // Spelled with `this.` and with the scope's name
+    public u32 stem <- this.apron + 1;
+    public u32 apron <- global.Keelson.stem + 1;
+
+    // Through the size of an array
+    public mut u8[span] strakes;
+    public u32 span <- strakes.type_element_count;
+
+    // In its own initializer, where its declaration has not closed
+    public u32 heel <- this.heel + 1;
+
+    // Negative control: it is declared from a variable that is declared from
+    // itself, and nothing is declared from it
+    public u32 beside <- scarf + 1;
+
+    // Negative control: two variables reach `garboard`, and nothing leads back
+    public u32 port <- garboard + 1;
+    public u32 starboard <- garboard + port;
+    public u32 garboard <- 3;
+}
+
+// Outside a scope a variable is named after its declaration, so the first of
+// two that are declared from each other names one that is not defined yet
+u32 keelsonFirst <- keelsonSecond + 1;
+u32 keelsonSecond <- keelsonFirst + 1;
