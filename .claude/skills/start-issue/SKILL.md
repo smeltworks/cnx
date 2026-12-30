@@ -261,7 +261,7 @@ FOR bugs, follow Test-Driven Development with cnx test conventions:
   3. MUTATION-CHECK the test: presence is not proof. A fixture that cannot fail when
      the fix is reverted is not a regression test (#1222).
 
-  4. PRESENT THE PLAN:
+  4. PRESENT THE PLAN, once it passes the cnx-way test (CLAUDE.md, "The cnx-way Test"):
      "Here's the failing test that proves the bug. Here's my plan to fix it: ..."
 
   5. WAIT for user approval before implementing the fix.
@@ -287,7 +287,7 @@ FOR non-bug issues, research first (CLAUDE.md "Workflow: Research First"):
      NEVER change an ADR's Status or Decision without explicit user approval.
      An ADR must still pass the rewrite test — no src/** paths, no module lists.
 
-  4. PRESENT THE PLAN:
+  4. PRESENT THE PLAN, once it passes the cnx-way test (CLAUDE.md, "The cnx-way Test"):
      "Scope / files to modify / approach / testing strategy / ADR impact"
 
   5. WAIT for user approval before implementing.

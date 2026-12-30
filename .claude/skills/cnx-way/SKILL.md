@@ -1,6 +1,6 @@
 ---
 name: cnx-way
-description: "The cnx way — do it right, not fast; right, not easy; right, not a shortcut. Use when implementing a fix or feature in the cnx repo, when reviewing your own work before committing or opening a PR, when tempted to work around a problem instead of fixing it, or when the user says /cnx-way, 'the cnx way', 'do it right', or asks whether work meets the project's standards."
+description: "The cnx way — do it right, not fast; right, not easy; right, not a shortcut. Use before presenting any plan or question to the user and before making any change or decision in the cnx repo (CLAUDE.md, 'The cnx-way Test'), when implementing a fix or feature in the cnx repo, when reviewing your own work before committing or opening a PR, when tempted to work around a problem instead of fixing it, or when the user says /cnx-way, 'the cnx way', 'do it right', or asks whether work meets the project's standards."
 user-invocable: true
 tools: Bash, Read, Edit, Grep, Glob, Write, AskUserQuestion
 ---
@@ -220,6 +220,40 @@ more dangerous than no rule, because people trust it.
   the standard, the rule, and *why* the naive form would violate it. The
   generated C is the certification artifact; an auditor must be able to trace
   each non-obvious construct back to the rule that shaped it.
+
+---
+
+## Before a plan or a question reaches the user
+
+A plan and a question are claims. They are tested as code is, before the user sees
+them (`CLAUDE.md`, "The cnx-way Test").
+
+**A question.** Sort it with the table in rule 4 first:
+
+- "ADR says X, code does Y" is a bug. Fix it or file it. Do not ask.
+- "I did not check" is a measurement. Run it.
+- What is left is the owner's: an ADR that is silent or wrong, a `// test-error`
+  expectation that would change, an ADR's Status or Decision, the wording of a
+  definition-of-done box, a change of scope, a merge.
+
+Ask one decision at a time. Give an example small enough to read at a glance, and
+the measured result of that example.
+
+**A plan.** It is measured before it is presented:
+
+- Apply the change as a prototype, and run `npm run unit` and the whole `npm test`
+  with it. A probe on the host says nothing about the other targets' cells.
+- Run each probe before the change and after it. A result with no run from before
+  is not a comparison.
+- Read both the C path and the C++ path of what the plan touches.
+- Say everything the plan changes besides the card's title.
+
+Real example: a plan for #2766 took an earlier commit that still applied as its
+evidence. On the host every probe passed. Through `npm test`, 7 C++ cells still
+failed: GCC 10.2.1 rejected two designators into one unnamed struct that GCC 13
+accepts, and GCC 7.3 rejected every one. The run from before the fix showed that
+values written to those fields had never been checked, so the fix changed which
+programs compile. The plan had said none of it.
 
 ---
 
