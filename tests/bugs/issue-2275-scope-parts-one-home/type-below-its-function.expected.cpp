@@ -40,15 +40,14 @@ uint32_t gaffFromFile(void) {
 /* Scope: Gaff */
 /* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 
-typedef struct Gaff__Pin {
-    uint32_t size;
-} Gaff__Pin;
-
 /* Bitmap: Gaff__Lacing
  *   Tight: bit 0
  *   Rest: bits 1-7 (7 bits)
  */
 typedef uint8_t Gaff__Lacing;
+typedef struct Gaff__Pin {
+    uint32_t size;
+} Gaff__Pin;
 typedef struct Gaff__Peak {
     uint32_t height;
 } Gaff__Peak;

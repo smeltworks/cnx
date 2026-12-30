@@ -1,12 +1,14 @@
 // test-error
 // test-adr: 030
-// #2275: only the body of a function of the scope names a type of the scope
-// declared below it (type-below-its-function.test.cnx). A signature, a variable
-// of the scope, a field, a function of the file and a function of another
-// scope name a type after its definition (ADR-030), and above it is an E0426.
+// #2275: a declaration of a scope names any type of that scope, wherever the
+// file declares it (type-below-its-declaration.test.cnx). Every other use
+// names a type after its definition (ADR-030), and above it is an E0426: a
+// function of the file, a function of another scope, and a declaration of the
+// scope that names a type of the file.
 scope Tiller {
+    // Negative controls: a signature, a body, a variable of the scope and a
+    // field name `Yoke`, a type of `Tiller` declared below them
     public Yoke make() {
-        // Negative control: the body of a function of `Tiller` names the type
         Yoke yoke <- { arms: 3 };
         return yoke;
     }
@@ -19,15 +21,21 @@ scope Tiller {
 
     public struct Stock {
         Yoke first;
+        // A type of the file is named after its definition, in a scope too
+        TillerLate late;
     }
 
     public struct Yoke {
         u32 arms;
     }
 
-    // Negative control: a signature below the type names it
     public u32 after(Yoke given) {
         return given.arms + spare.arms;
+    }
+
+    // The signature of a function of the scope, and a type of the file
+    public u32 count(TillerLate late) {
+        return late.count;
     }
 }
 
@@ -45,6 +53,11 @@ scope Stanchion {
     public u32 viaOther() {
         Thwart.Knee knee <- { count: 2 };
         return knee.count;
+    }
+
+    // A declaration of another scope is no declaration of `Thwart`
+    public struct Post {
+        Thwart.Knee knee;
     }
 }
 

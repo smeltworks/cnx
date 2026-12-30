@@ -1461,6 +1461,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1312-undefined-type-position/transitive-type-resolves.test.cnx`
 - `bugs/issue-1353-undeclared-value-position/declared-value-resolves.test.cnx`
 - `bugs/issue-1353-undeclared-value-position/macro-direct-include-control.test.cnx`
+- `bugs/issue-1458-qualified-define-before-use/this-forward.test.cnx`
 - `bugs/issue-1582-undeclared-write-target/shadowed-write-resolves.test.cnx`
 - `bugs/issue-1643-self-referential-initializer/member-above-global-array.test.cnx`
 - `bugs/issue-1643-self-referential-initializer/member-above-global-private.test.cnx`
@@ -1476,6 +1477,8 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2275-names-of-an-un-included-file/included.test.cnx`
 - `bugs/issue-2275-scope-parts-one-home/function-below-its-caller.test.cnx`
 - `bugs/issue-2275-scope-parts-one-home/function-called-from-every-part.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/struct-holds-itself.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/type-below-its-declaration.test.cnx`
 
 ## ADR-030 E0422
 

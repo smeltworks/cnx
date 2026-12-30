@@ -1,0 +1,108 @@
+// test-execution
+// test-adr: 016
+// test-adr: 030
+// #2275: a declaration of a scope names any type of the scope, wherever the
+// file declares it. A signature, a variable of the scope and a field name a
+// struct, an enum or a bitmap declared below them, in their block or in a
+// block below.
+//
+// C is given each type before its use: the enums, the bitmaps, then each
+// struct after every struct it holds. `Truck` holds `Halyard` and `Luff`,
+// which are declared below it, so the header needs that order. The private
+// `Throat` holds the private `Tack` declared below it, and the private
+// `Batten` a bitmap of the block below: no header declares those, so the C
+// needs it too. In the order of the source, neither file compiles.
+scope Mizzen {
+    // A signature names types declared below it
+    public Truck raise(Halyard halyard) {
+        Truck truck <- {
+            halyards: [halyard, halyard],
+            luff: { length: 3 },
+            trim: Clew.TACKED
+        };
+        return truck;
+    }
+
+    // A variable of the scope names a type declared below it
+    public mut Halyard spare <- { strands: 5 };
+    Luff hidden <- { length: 7 };
+
+    // A field names structs and an enum declared below it
+    public struct Truck {
+        Halyard[2] halyards;
+        Luff luff;
+        Clew trim;
+    }
+
+    public struct Halyard {
+        u32 strands;
+    }
+
+    public u32 battened() {
+        mut Batten batten <- { luff: hidden, count: 2, lacing: 0 };
+        batten.lacing.Taut <- true;
+        u32 taut <- (batten.lacing.Taut = true) ? 100 : 0;
+        Throat throat <- { tack: { turns: 1 } };
+        return batten.luff.length * batten.count + taut + throat.tack.turns;
+    }
+
+    // Private, and it holds a struct and a bitmap of the block below
+    struct Batten {
+        Luff luff;
+        u32 count;
+        Leech lacing;
+    }
+
+    // Private, as is the struct it holds: only the C defines them
+    struct Throat {
+        Tack tack;
+    }
+
+    struct Tack {
+        u32 turns;
+    }
+}
+
+// A struct of the file between the two blocks, which holds a type of the first
+struct MizzenBetween {
+    Mizzen.Halyard halyard;
+}
+
+scope Mizzen {
+    struct Luff {
+        u32 length;
+    }
+
+    public enum Clew {
+        LOOSE,
+        TACKED
+    }
+
+    bitmap8 Leech {
+        Taut,
+        Rest[7]
+    }
+}
+
+u32 runTypeBelowItsDeclaration() {
+    Mizzen.Halyard halyard <- { strands: 2 };
+    Mizzen.Truck truck <- Mizzen.raise(halyard);
+    if (truck.halyards[1].strands != 2) {
+        return 1;
+    }
+    if (truck.luff.length != 3) {
+        return 2;
+    }
+    if (truck.trim != Mizzen.Clew.TACKED) {
+        return 3;
+    }
+    u32 battened <- Mizzen.battened();
+    if (battened != 115) {
+        return 4;
+    }
+    MizzenBetween between <- { halyard: Mizzen.spare };
+    if (between.halyard.strands != 5) {
+        return 5;
+    }
+    return 0;
+}
