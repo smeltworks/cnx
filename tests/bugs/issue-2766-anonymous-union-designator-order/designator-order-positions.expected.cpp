@@ -15,6 +15,11 @@
 // union stand where the union stands. Each initializer is written out of
 // declaration order. anonymous_labelled_t has a character array before its
 // union, which a string initializes.
+//
+// The `for` header's struct, anonymous_counter_t, has unsigned members: with
+// signed ones cppcheck reports the generated loop under MISRA C:2012 Rule
+// 14.2, which is #1539. This fixture covers the position, and #1539 the
+// loop's shape.
 #include "../../../../../../tests/bugs/issue-2766-anonymous-union-designator-order/anonymous-members.h"
 
 #include <stdint.h>
@@ -27,11 +32,9 @@
    the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
    uint8_t parameter would return 0 -- the opposite of saturation. */
 
-static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
-    int64_t result = (int64_t)a + b;
-    if (result > INT32_MAX) return INT32_MAX;
-    if (result < INT32_MIN) return INT32_MIN;
-    return (int32_t)result;
+static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
+    return (uint32_t)(a + (uint32_t)b);
 }
 
 anonymous_window_t anonymousPositionMade(void) {
@@ -60,9 +63,9 @@ uint32_t runDesignatorOrderPositions(void) {
     if (anonymousPositionReturned.head != 1) {
         return 6U;
     }
-    int32_t anonymousPositionTotal = 0;
-    for (anonymous_window_t anonymousPositionStep = (anonymous_window_t){ .head = 1, .high = 0, .tail = 3 }; anonymousPositionStep.high < 2; anonymousPositionStep.high = cnx_clamp_add_i32(anonymousPositionStep.high, 1)) {
-        anonymousPositionTotal = cnx_clamp_add_i32(anonymousPositionTotal, anonymousPositionStep.tail);
+    uint32_t anonymousPositionTotal = 0U;
+    for (anonymous_counter_t anonymousPositionStep = (anonymous_counter_t){ .head = 1U, .high = 0U, .tail = 3U }; anonymousPositionStep.high < 2; anonymousPositionStep.high = cnx_clamp_add_u32(anonymousPositionStep.high, 1U)) {
+        anonymousPositionTotal = cnx_clamp_add_u32(anonymousPositionTotal, anonymousPositionStep.tail);
     }
     if (anonymousPositionTotal != 6) {
         return 7U;

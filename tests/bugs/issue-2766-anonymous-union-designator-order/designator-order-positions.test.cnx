@@ -6,6 +6,11 @@
 // union stand where the union stands. Each initializer is written out of
 // declaration order. anonymous_labelled_t has a character array before its
 // union, which a string initializes.
+//
+// The `for` header's struct, anonymous_counter_t, has unsigned members: with
+// signed ones cppcheck reports the generated loop under MISRA C:2012 Rule
+// 14.2, which is #1539. This fixture covers the position, and #1539 the
+// loop's shape.
 #include "anonymous-members.h"
 
 anonymous_window_t anonymousPositionMade() {
@@ -44,8 +49,8 @@ u32 runDesignatorOrderPositions() {
         return 6;
     }
 
-    mut i32 anonymousPositionTotal <- 0;
-    for (mut anonymous_window_t anonymousPositionStep <- {
+    mut u32 anonymousPositionTotal <- 0;
+    for (mut anonymous_counter_t anonymousPositionStep <- {
         tail: 3,
         high: 0,
         head: 1

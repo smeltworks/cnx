@@ -55,6 +55,16 @@ typedef struct {
     int32_t tail;
 } anonymous_labelled_t;
 
+/* Unsigned members, for a `for` header's counter. */
+typedef struct {
+    uint32_t head;
+    union {
+        uint32_t low;
+        uint32_t high;
+    };
+    uint32_t tail;
+} anonymous_counter_t;
+
 /* Takes the struct by value, so an initializer can be its argument. */
 static inline int32_t anonymous_tail_of(anonymous_window_t window) {
     return window.tail;
