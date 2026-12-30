@@ -1,0 +1,12 @@
+// The home of `Spar`: the first part the run reaches. Its `capWidth` names
+// `Cap`, a type that only spar-cap.cnx's later part declares.
+scope Spar {
+    public struct Heel {
+        u32 depth;
+    }
+
+    public u32 capWidth() {
+        Cap cap <- { width: 4 };
+        return cap.width;
+    }
+}

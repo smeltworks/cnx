@@ -1496,7 +1496,7 @@ Linked fixtures with no derivable context:
 | global variable    | ok        | -      | -          | ok          | warn       |
 | top-level function | ok        | -      | -          | warn        | warn       |
 | scope member       | ok        | -      | -          | warn        | warn       |
-| scope method       | ok        | -      | -          | warn        | warn       |
+| scope method       | ok        | -      | -          | ok          | warn       |
 | for header         | ok        | -      | -          | warn        | warn       |
 
 ## ADR-030 E0427

@@ -1,0 +1,12 @@
+// A later part of `Spar`, which includes nothing.
+scope Spar {
+    public struct Cap {
+        u32 width;
+    }
+
+    // Negative control: `Heel` is a type of the part before this one
+    public u32 heelDepth() {
+        Heel heel <- { depth: 3 };
+        return heel.depth;
+    }
+}

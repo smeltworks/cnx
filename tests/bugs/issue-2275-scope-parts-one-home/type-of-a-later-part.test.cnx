@@ -1,0 +1,12 @@
+// test-error
+// test-adr: 030
+// #2275: a type is named after its definition (ADR-030), across the parts of a
+// scope as within one file. A part names the types of the parts before it,
+// with no include between the two files; a type of a later part is an E0426.
+// The functions and the storage of a scope are named from every part.
+#include "spar-heel.cnx"
+#include "spar-cap.cnx"
+
+u32 main() {
+    return Spar.heelDepth();
+}

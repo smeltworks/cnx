@@ -138,6 +138,7 @@ tests/bugs/issue-2275-names-of-an-un-included-file/declaring-part-later.test.cnx
 tests/bugs/issue-2275-names-of-an-un-included-file/unseen-beside-header.test.cnx
 tests/bugs/issue-2275-scope-parts-one-home/call-cycle-across-parts.test.cnx
 tests/bugs/issue-2275-scope-parts-one-home/call-outside-its-scope.test.cnx
+tests/bugs/issue-2275-scope-parts-one-home/type-of-a-later-part.test.cnx
 tests/bugs/issue-2474-header-name-own-include/helper-include-error.test.cnx
 tests/bugs/issue-2474-header-name-own-include/struct-fields-error.test.cnx
 tests/bugs/issue-2474-header-name-own-include/width-by-header-over-error.test.cnx
