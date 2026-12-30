@@ -1,3 +1,4 @@
+import type ICallbackTypedef from "../../../../types/ICallbackTypedef";
 import type IScopeTypeLines from "./IScopeTypeLines";
 
 /**
@@ -10,10 +11,12 @@ interface IScopeBlockLines {
   /** The comments that stand above the block in its source */
   readonly comments: readonly string[];
   /**
-   * The callback typedefs (ADR-029) of the file the block is in, where
-   * another file's C holds the block: they stand above the scope's types
+   * The callback typedefs (ADR-029) the block names, where another file's C
+   * holds the block: that C writes each once, under the scope's types and
+   * above its functions. Empty for a block its own file's C holds, which
+   * writes them above the scope.
    */
-  readonly typedefs: readonly string[];
+  readonly typedefs: readonly ICallbackTypedef[];
   /**
    * The block's structs, enums and bitmaps, in the order it declares them.
    * The scope's are written in the order C needs, whatever block has them.

@@ -33,6 +33,7 @@ const parts = (
   head: NO_HEAD,
   keepsDeclarations: true,
   declarations: [],
+  callbackTypedefs: [],
   heldScopes: [],
   movedParts: [],
   reachPosition: 0,
@@ -321,6 +322,58 @@ describe("SourceRenderer (2.3's source step)", () => {
     expect(order.every((at) => at > -1)).toBe(true);
     expect(order).toEqual([...order].sort((first, second) => first - second));
     expect(home.split("/* Scope: Winch */")).toHaveLength(2);
+  });
+
+  it("writes a callback typedef once in the home's C: none the home's own declarations wrote, and one for the first block that names it", () => {
+    const tally = {
+      name: "Winch__tally",
+      text: "typedef void (*Winch__tally_fp)(void);",
+    };
+    const count = {
+      name: "Crane__count",
+      text: "typedef void (*Crane__count_fp)(void);",
+    };
+    const naming = (
+      scope: string,
+      text: string,
+      ...typedefs: (typeof tally)[]
+    ): IScopeBlocks => blockOf(scope, { typedefs, publicFunctions: [text] });
+    const written = run(
+      parts("drum.cnx", {
+        declarations: [tally.text, ""],
+        callbackTypedefs: [tally.name],
+        heldScopes: [naming("Winch", "/* drum Winch */")],
+      }),
+      parts("brake.cnx", {
+        reachPosition: 1,
+        keepsDeclarations: false,
+        movedParts: [
+          {
+            home: "drum.cnx",
+            includes: [],
+            scopes: [
+              naming("Crane", "/* brake Crane */", count),
+              naming("Winch", "/* brake Winch */", tally, count),
+            ],
+          },
+        ],
+      }),
+    );
+
+    const home = codeOf(written, "drum.cnx");
+    expect(home.split(tally.text)).toHaveLength(2);
+    expect(home.split(count.text)).toHaveLength(2);
+    // `Winch` is written first, so its block is the first that names `count`
+    const order = [
+      tally.text,
+      "/* Scope: Winch */",
+      count.text,
+      "/* brake Winch */",
+      "/* Scope: Crane */",
+      "/* brake Crane */",
+    ].map((line) => home.indexOf(line));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((first, second) => first - second));
   });
 
   it("gives the home the head of each later part, each system header once", () => {

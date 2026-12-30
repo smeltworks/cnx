@@ -131,21 +131,66 @@ describe("ScopeText (the C of one scope)", () => {
     ]);
   });
 
-  it("writes the callback typedefs of a block another file's C holds above the scope's types", () => {
+  it("writes the callback typedefs of a block another file's C holds under the scope's types and above its functions (ADR-029)", () => {
+    const hold = {
+      name: "Winch__hold",
+      text: "typedef void (*Winch__hold_fp)(void);",
+    };
     const written = codeOf(
       block({ types: [type("struct", "drum")] }),
       block({
-        typedefs: ["", "typedef void (*Winch__Hold)(void);", ""],
+        typedefs: [hold],
         types: [type("enum", "brake")],
+        prototypes: ["static void Winch__hold(void);"],
+        variables: ["int Winch__turns = 0;"],
       }),
     );
 
-    expect(written.slice(2, 7)).toEqual([
-      "",
-      "typedef void (*Winch__Hold)(void);",
+    expect(written).toEqual([
+      "/* Scope: Winch */",
+      ScopeText.MERGED_NOTE,
       "",
       "/* brake enum */",
       "/* drum struct */",
+      "",
+      hold.text,
+      "",
+      ScopeText.PRIVATE_PROTOTYPES_NOTE,
+      "static void Winch__hold(void);",
+      "",
+      "int Winch__turns = 0;",
+      "",
+    ]);
+  });
+
+  it("leaves one blank line under the callback typedefs where no private declaration follows them", () => {
+    const hold = {
+      name: "Winch__hold",
+      text: "typedef void (*Winch__hold_fp)(void);",
+    };
+
+    expect(
+      codeOf(block({ typedefs: [hold], variables: ["int Winch__turns = 0;"] })),
+    ).toEqual([
+      "/* Scope: Winch */",
+      hold.text,
+      "",
+      "int Winch__turns = 0;",
+      "",
+    ]);
+    expect(
+      codeOf(
+        block({ typedefs: [hold], publicFunctions: ["", "/* run */"] }),
+        block(),
+      ),
+    ).toEqual([
+      "/* Scope: Winch */",
+      ScopeText.MERGED_NOTE,
+      "",
+      hold.text,
+      "",
+      "/* run */",
+      "",
     ]);
   });
 

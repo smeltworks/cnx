@@ -35,6 +35,7 @@ import type ILocalDeclaration from "../types/ILocalDeclaration";
 import type IVariableDeclarationSyntax from "../types/syntax/IVariableDeclarationSyntax";
 import type IBoundParameter from "./types/IBoundParameter";
 import type IFileSetup from "./types/IFileSetup";
+import type ICallbackTypedef from "../types/ICallbackTypedef";
 import type IFunctionCatalog from "./types/IFunctionCatalog";
 import type TPlanInputs from "./types/TPlanInputs";
 
@@ -91,7 +92,7 @@ class TranspileState {
    * generateAllDeclarations place the whole block after the type declarations
    * and before the first function.
    */
-  pendingCallbackTypedefs: string[] = [];
+  pendingCallbackTypedefs: ICallbackTypedef[] = [];
   /** ADR-040: For ISR function pointer type */
   needsISR: boolean = false;
 
@@ -416,6 +417,15 @@ class TranspileState {
    * writes the pointer inline, because no caller needs to name it.
    */
   publicCallbackTypeReferences: Set<string> = new Set();
+  /**
+   * #2275: the callback types each declaration of the file names, by the
+   * declaration's place in the file, as 2.2's pre-pass found them. The C that
+   * holds a declaration writes their typedefs.
+   */
+  callbackTypeReferencesByDeclaration: ReadonlyMap<
+    number,
+    ReadonlySet<string>
+  > = new Map();
   /**
    * 2.2 Plan's declaration decisions, asserted present.
    *
@@ -1056,6 +1066,8 @@ class TranspileState {
     this.publicCallbackTypeReferences = new Set(
       catalog.publicCallbackTypeReferences,
     );
+    this.callbackTypeReferencesByDeclaration =
+      catalog.callbackTypeReferencesByDeclaration;
   }
 
   /**
@@ -1096,6 +1108,8 @@ class TranspileState {
       callbackTypes: new Map(this.callbackTypes),
       callbackTypeReferences: new Set(this.callbackTypeReferences),
       publicCallbackTypeReferences: new Set(this.publicCallbackTypeReferences),
+      callbackTypeReferencesByDeclaration:
+        this.callbackTypeReferencesByDeclaration,
       parameters: decided.parameters,
     };
   }
@@ -1168,6 +1182,7 @@ class TranspileState {
     this.functionSignatures = new Map();
     this.callbackTypeReferences = new Set();
     this.publicCallbackTypeReferences = new Set();
+    this.callbackTypeReferencesByDeclaration = new Map();
     this.declarationPlanOrNull = null;
     this.emissionPlanOrNull = null;
     this.needsISR = false;

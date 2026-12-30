@@ -34,6 +34,11 @@ interface IFileSetup {
   readonly callbackTypes: ReadonlyMap<string, ICallbackTypeInfo>;
   readonly callbackTypeReferences: ReadonlySet<string>;
   readonly publicCallbackTypeReferences: ReadonlySet<string>;
+  /** As `IFunctionCatalog` has it */
+  readonly callbackTypeReferencesByDeclaration: ReadonlyMap<
+    number,
+    ReadonlySet<string>
+  >;
   /** 2.2's answer for every parameter of the file, by `TranspileState.parameterKey` */
   readonly parameters: ReadonlyMap<string, TParameterInfo>;
 }

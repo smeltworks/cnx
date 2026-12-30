@@ -482,7 +482,10 @@ export default class CodeGenerator implements IOrchestrator {
     }
     const typedef = this.generateCallbackTypedef(funcName);
     if (typedef) {
-      this.state.pendingCallbackTypedefs.push(typedef);
+      this.state.pendingCallbackTypedefs.push({
+        name: funcName,
+        text: typedef,
+      });
       this.state.emittedCallbackTypedefs.add(funcName);
     }
   }

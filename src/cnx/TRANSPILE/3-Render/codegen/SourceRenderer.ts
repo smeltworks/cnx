@@ -160,10 +160,33 @@ class SourceRenderer {
       ofScope.push(...part.blocks);
       byScope.set(part.scope, ofScope);
     }
+    // ADR-029: the C holds each callback typedef once. The file's own
+    // declarations wrote theirs above every scope written here.
+    const writtenTypedefs = new Set(source.callbackTypedefs);
     return [...byScope].map(([scope, blocks]) => {
-      const written = ScopeText.whole(scope, blocks);
+      const written = ScopeText.whole(
+        scope,
+        blocks.map((block) =>
+          SourceRenderer.withNewTypedefs(block, writtenTypedefs),
+        ),
+      );
       return [...written.comments, written.code];
     });
+  }
+
+  /**
+   * The block with the callback typedefs the C does not hold yet, which are
+   * then among those it holds
+   */
+  private static withNewTypedefs(
+    block: IScopeBlockLines,
+    held: Set<string>,
+  ): IScopeBlockLines {
+    const typedefs = block.typedefs.filter(
+      (typedef) => !held.has(typedef.name),
+    );
+    for (const typedef of typedefs) held.add(typedef.name);
+    return { ...block, typedefs };
   }
 
   private static withoutTrailingNewlines(text: string): string {

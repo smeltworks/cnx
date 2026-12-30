@@ -73,24 +73,36 @@ class ScopeText {
     const linesOf = (category: TCategory | "prototypes"): string[] =>
       placed.flatMap((block) => block[category]);
     const types = ScopeText.typesOf(placed);
+    const typedefs = placed.flatMap((block) =>
+      block.typedefs.map((typedef) => typedef.text),
+    );
     const prototypes = linesOf("prototypes");
     const variables = linesOf("variables");
     const merged = blocks.length > 1;
+    // A blank line above each run under the types, unless the banner is
+    // above it
+    const typedefLines =
+      typedefs.length === 0
+        ? []
+        : [...(types.length > 0 || merged ? [""] : []), ...typedefs];
     const declared =
       prototypes.length === 0
         ? []
         : [
-            // A blank line above the note, unless the banner is above it
-            ...(types.length > 0 || merged ? [""] : []),
+            ...(types.length > 0 || merged || typedefs.length > 0 ? [""] : []),
             ScopeText.PRIVATE_PROTOTYPES_NOTE,
             ...prototypes,
           ];
-    // One blank line under the prototypes, unless the next line is one already
-    const gap = declared.length > 0 && (variables[0] ?? "") !== "" ? [""] : [];
+    // One blank line under them, unless the next line is one already
+    const above = typedefLines.length > 0 || declared.length > 0;
+    const gap = above && (variables[0] ?? "") !== "" ? [""] : [];
     const code = [
       ScopeText.banner(scopeName),
       ...(merged ? [ScopeText.MERGED_NOTE] : []),
       ...types,
+      // ADR-029: a callback typedef names the types of its parameters, and
+      // the functions below name it
+      ...typedefLines,
       ...declared,
       ...gap,
       ...variables,
@@ -102,12 +114,11 @@ class ScopeText {
   }
 
   /**
-   * The scope's types under the callback typedefs of its moved blocks: by
-   * kind, the structs each after every struct it holds (ADR-030), and
-   * otherwise in the order the blocks declare them
+   * The scope's types under one blank line: by kind, the structs each after
+   * every struct it holds (ADR-030), and otherwise in the order the blocks
+   * declare them
    */
   private static typesOf(blocks: readonly IScopeBlockLines[]): string[] {
-    const typedefs = blocks.flatMap((block) => block.typedefs);
     const types = blocks
       .flatMap((block) => block.types)
       .sort(
@@ -116,9 +127,7 @@ class ScopeText {
             ScopeText.TYPE_KINDS.indexOf(b.kind) || a.rank - b.rank,
       )
       .flatMap((type) => type.lines);
-    // One blank line above the types, unless the typedefs end in one
-    const gap = types.length > 0 && typedefs.at(-1) !== "" ? [""] : [];
-    return [...typedefs, ...gap, ...types];
+    return types.length === 0 ? [] : ["", ...types];
   }
 
   /**

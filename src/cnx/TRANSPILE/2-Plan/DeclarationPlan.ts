@@ -36,7 +36,9 @@ class DeclarationPlan {
   /**
    * Decide this file's declaration emission.
    *
-   * @param kinds every declaration in the file, in source order
+   * @param kinds every declaration in the file, in source order; a scope
+   *   block another file's C holds (ADR-016) is "other", as this file's C
+   *   writes nothing for it
    * @param selfIncludeAdded whether this file emitted `#include "own.h"`
    * @param headerDeclares the C names the file's header declares, as 2.2
    *   decided its public interface (`IPublicInterfacePlan.declaredCNames`)

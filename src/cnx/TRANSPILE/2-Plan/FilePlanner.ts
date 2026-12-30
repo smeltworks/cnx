@@ -1890,9 +1890,14 @@ class FilePlanner {
 
     // Neither answer depends on what rendering turns out to produce, so
     // Render reads them rather than interpreting the state they came from.
+    // #2275: a scope block another file's C holds is no declaration of this
+    // file's C, so the file's callback typedefs do not stand above it
+    const homes = options.scopeHomes.homes;
     const declarationPlan = DeclarationPlan.build(
       program.declarations.map((entry) =>
-        FilePlanner.declarationKindOf(entry.declaration),
+        entry.declaration.kind === "scope" && homes.has(entry.declaration.name)
+          ? "other"
+          : FilePlanner.declarationKindOf(entry.declaration),
       ),
       selfIncludeAdded,
       headerDeclares,
@@ -5350,7 +5355,10 @@ class FilePlanner {
    */
   functionCatalog(program: IProgramSyntax): FunctionCatalog {
     const catalog = new FunctionCatalog();
-    for (const { declaration } of program.declarations) {
+    for (const [index, entry] of program.declarations.entries()) {
+      const declaration = entry.declaration;
+      // The C that holds a declaration writes the typedefs it names (#2275)
+      catalog.enterDeclaration(index);
       if (declaration.kind === "scope") {
         this._collectScopeFunctions(catalog, declaration);
       } else if (declaration.kind === "struct") {

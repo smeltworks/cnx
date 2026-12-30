@@ -1,0 +1,17 @@
+// A variable of this file, a later part of `Sheave`, written into
+// sheave-axle's C, and then a function of this file. The part and the function
+// both name the callback type `tally` in a local, so both C files need its
+// typedef. This file's stands above its first function, under the variable.
+u32 sheaveCheekStart <- 3;
+
+scope Sheave {
+    public u32 wind() {
+        tally handler <- tally;
+        return handler(2);
+    }
+}
+
+u32 sheaveCheekFromFile() {
+    Sheave.tally handler <- Sheave.tally;
+    return handler(sheaveCheekStart);
+}

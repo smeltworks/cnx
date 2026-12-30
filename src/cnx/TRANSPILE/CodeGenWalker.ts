@@ -226,18 +226,13 @@ const { processPreprocessorDirective: includeProcessPreprocessorDirective } =
 import CodeGenerator from "./3-Render/codegen/CodeGenerator";
 import FilePlanner from "./2-Plan/FilePlanner";
 import type TPlannedLazyTernary from "./2-Plan/types/TPlannedLazyTernary";
+import type ICallbackTypedef from "../types/ICallbackTypedef";
 import ParameterPassing from "./2-Plan/ParameterPassing";
 import NamedConstant from "./1-Analyze/helpers/NamedConstant";
 import ValuePositions from "./1-Analyze/helpers/ValuePositions";
 
 /** A syntax node a render-time check can name the line of */
 type TSpanned = { readonly span: { readonly line: number } };
-
-/** The lines a declaration's own C begins in, and where in them */
-interface IPlacedDeclaration {
-  readonly lines: string[];
-  readonly at: number;
-}
 
 /**
  * The C of the declarations a file writes for one file's C: the
@@ -1830,7 +1825,10 @@ class CodeGenWalker {
       }
       const typedef = this.host.generateCallbackTypedef(funcName);
       if (typedef) {
-        this.host.state.pendingCallbackTypedefs.push(typedef);
+        this.host.state.pendingCallbackTypedefs.push({
+          name: funcName,
+          text: typedef,
+        });
         this.host.state.emittedCallbackTypedefs.add(funcName);
       }
     }
@@ -2264,6 +2262,7 @@ class CodeGenWalker {
       head: emissionPlan,
       keepsDeclarations: placed.keepsDeclarations,
       declarations,
+      callbackTypedefs: placed.ownTypedefs,
       heldScopes: placed.heldScopes,
       movedParts: placed.moved.map((part) => ({
         home: part.home,
@@ -2326,6 +2325,8 @@ class CodeGenWalker {
 
   private generateAllDeclarations(program: IProgramSyntax): {
     readonly own: string[];
+    /** The functions whose callback typedefs `own` writes */
+    readonly ownTypedefs: readonly string[];
     /** The scopes this file's C holds later parts of */
     readonly heldScopes: readonly IScopeBlocks[];
     readonly moved: readonly {
@@ -2351,8 +2352,15 @@ class CodeGenWalker {
     const own = CodeGenWalker.emptyPieces();
     const movedByHome = new Map<string, IDeclarationPieces>();
     let keepsDeclarations = false;
-    let typedefTarget = own.storage;
     let firstFunctionIndex: number | null = null;
+    // ADR-029 (#2275): the C that holds a declaration writes the typedefs of
+    // the callback types it names. 2.2 found which declaration names which.
+    const named = this.host.state.callbackTypeReferencesByDeclaration;
+    const namedByOwn = new Set<string>();
+    const movedBlocks: {
+      readonly names: ReadonlySet<string>;
+      readonly typedefs: ICallbackTypedef[];
+    }[] = [];
 
     for (const [index, entry] of sourceOrder.entries()) {
       const home = this.homeOfMovedScope(entry.declaration);
@@ -2363,41 +2371,66 @@ class CodeGenWalker {
 
       const comments = this.formatLeadingComments(entry.leadingComments);
       const closesScope = home === null && lastBlocks.has(index);
-      const placed =
+      const names = named.get(index) ?? new Set<string>();
+      const blockTypedefs: ICallbackTypedef[] = [];
+      if (home === null) {
+        for (const name of names) namedByOwn.add(name);
+      } else {
+        movedBlocks.push({ names, typedefs: blockTypedefs });
+      }
+      const at =
         entry.declaration.kind === "scope"
           ? this.placeScopeBlock(
               pieces,
-              comments,
+              { comments, typedefs: blockTypedefs },
               entry.declaration,
-              CodeGenWalker.placeOf(home, closesScope),
+              closesScope,
             )
           : this.placeDeclaration(pieces, comments, entry.declaration);
 
+      // 2.2 planned a declaration of this file's own C
       if (index === precedes) {
-        typedefTarget = placed.lines;
-        firstFunctionIndex = placed.at;
+        firstFunctionIndex = at;
       }
     }
 
     this.emitTypedefsForUndeclaredCallbackTypes();
 
     const typedefs = this.host.state.pendingCallbackTypedefs;
-    if (typedefs.length > 0) {
+    this.host.state.pendingCallbackTypedefs = [];
+    for (const block of movedBlocks) {
+      block.typedefs.push(
+        ...typedefs.filter((typedef) => block.names.has(typedef.name)),
+      );
+    }
+    const ownTypedefs = typedefs.filter((typedef) =>
+      namedByOwn.has(typedef.name),
+    );
+    const unplaced = typedefs.find(
+      (typedef) =>
+        !namedByOwn.has(typedef.name) &&
+        !movedBlocks.some((block) => block.names.has(typedef.name)),
+    );
+    invariant(
+      unplaced === undefined,
+      `2.2 found the declaration that names each callback type the file typedefs (missed ${unplaced?.name})`,
+    );
+    if (ownTypedefs.length > 0) {
       // One blank line either side of the block, and none between the typedefs
       // themselves -- they are one group of related declarations, and the
       // generated C is read by people auditing it.
-      typedefTarget.splice(
-        firstFunctionIndex ?? typedefTarget.length,
+      own.storage.splice(
+        firstFunctionIndex ?? own.storage.length,
         0,
         "",
-        ...typedefs,
+        ...ownTypedefs.map((typedef) => typedef.text),
         "",
       );
-      this.host.state.pendingCallbackTypedefs = [];
     }
 
     return {
       own: own.storage,
+      ownTypedefs: ownTypedefs.map((typedef) => typedef.name),
       heldScopes: CodeGenWalker.heldScopesOf(own),
       moved: [...movedByHome].map(([home, pieces]) => ({
         home,
@@ -2405,15 +2438,6 @@ class CodeGenWalker {
       })),
       keepsDeclarations,
     };
-  }
-
-  /** Where a scope block's C goes: see `placeScopeBlock` */
-  private static placeOf(
-    home: string | null,
-    closesScope: boolean,
-  ): "last" | "held" | "moved" {
-    if (home !== null) return "moved";
-    return closesScope ? "last" : "held";
   }
 
   private static emptyPieces(): IDeclarationPieces {
@@ -2430,20 +2454,20 @@ class CodeGenWalker {
   /**
    * Write a declaration that is no scope block, under its comments.
    *
-   * @returns the lines its own C begins in, and where
+   * @returns where in the file's declarations its own C begins
    */
   private placeDeclaration(
     pieces: IDeclarationPieces,
     comments: readonly string[],
     declaration: Exclude<TDeclarationSyntax, { kind: "scope" }>,
-  ): IPlacedDeclaration {
+  ): number {
     pieces.storage.push(...comments);
     const at = pieces.storage.length;
     const code = this.generateDeclaration(declaration);
     if (code) {
       pieces.storage.push(code);
     }
-    return { lines: pieces.storage, at };
+    return at;
   }
 
   /**
@@ -2451,34 +2475,41 @@ class CodeGenWalker {
    * scope where its last declaration stands (ADR-016): its types, its
    * variables, then its functions, private before public, from every block.
    *
-   * @param place "last" where 2.2 planned the scope's C under this block,
-   *   "moved" where another file's C holds the block, "held" otherwise
-   * @returns the lines the block's own C begins in, and where: the file's
-   *   declarations, or the block's typedefs where another file's C holds it
+   * @param above what stands above the block: its comments, and the callback
+   *   typedefs it names, which the caller fills in once the file is written
+   *   and which only a C that is not the file's own writes with the scope
+   * @param closesScope whether 2.2 planned the scope's C under this block.
+   *   Any other block is held: for the scope's last block here, or for the
+   *   C of the scope's home
+   * @returns where in the declarations written here the block's own C begins
    */
   private placeScopeBlock(
     pieces: IDeclarationPieces,
-    comments: readonly string[],
+    above: {
+      readonly comments: readonly string[];
+      readonly typedefs: readonly ICallbackTypedef[];
+    },
     declaration: Extract<TDeclarationSyntax, { kind: "scope" }>,
-    place: "last" | "held" | "moved",
-  ): IPlacedDeclaration {
+    closesScope: boolean,
+  ): number {
     const name = declaration.name;
     const rendered = this.renderScopeBlock(declaration);
-    const typedefs: string[] = [];
     const blocks = pieces.held.get(name) ?? [];
-    blocks.push({ ...rendered, comments, typedefs });
-    if (place === "last") {
-      pieces.held.delete(name);
-      const written = ScopeText.whole(name, blocks);
-      pieces.storage.push(...written.comments);
-      const at = pieces.storage.length;
-      pieces.storage.push(written.code);
-      return { lines: pieces.storage, at };
+    blocks.push({
+      ...rendered,
+      comments: above.comments,
+      typedefs: above.typedefs,
+    });
+    if (!closesScope) {
+      pieces.held.set(name, blocks);
+      return pieces.storage.length;
     }
-    pieces.held.set(name, blocks);
-    return place === "moved"
-      ? { lines: typedefs, at: 0 }
-      : { lines: pieces.storage, at: pieces.storage.length };
+    pieces.held.delete(name);
+    const written = ScopeText.whole(name, blocks);
+    pieces.storage.push(...written.comments);
+    const at = pieces.storage.length;
+    pieces.storage.push(written.code);
+    return at;
   }
 
   /** A scope block as lines, which `ScopeText` writes with its scope's others */

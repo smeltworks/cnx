@@ -26,6 +26,11 @@ interface ISourceParts {
    */
   readonly declarations: readonly string[];
   /**
+   * The functions whose callback typedefs (ADR-029) `declarations` writes: a
+   * later part of a scope this file is the home of does not write them again
+   */
+  readonly callbackTypedefs: readonly string[];
+  /**
    * The blocks of each scope this file is the home of where the run writes
    * a later part into its C. The scope is written once, after the file's
    * declarations, from every part.
