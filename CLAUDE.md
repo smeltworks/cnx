@@ -3,8 +3,28 @@
 ## Critical Rules
 
 > **The cnx way** is captured as a skill: `.claude/skills/cnx-way/SKILL.md`
-> (`/cnx-way`). Read it before implementing, and again before calling work done —
-> it carries the verification discipline these rules depend on.
+> (`/cnx-way`). It carries the verification discipline these rules depend on. The
+> rule below says when it is run.
+
+### The cnx-way Test — HARD STOP, ZERO EXCEPTIONS
+
+**Nothing is presented to the user, and nothing is done, that has not passed the
+cnx-way skill test.** Run the skill each time. Do not work from recall of it.
+
+- **No plan and no question is presented to the user unless it passes.** What fails
+  is measured, fixed or filed first. Only what is left is presented.
+- **No change and no decision is made unless it passes.** A change is anything
+  written: code, a fixture, an ADR, an issue, a comment, a commit.
+
+What passing means, for a plan and for a question, is in the skill and nowhere else.
+
+**Why this is a rule and not a habit:** on 2026-12-30 a fix plan for #2766 was presented
+for approval with no cnx-way run. The owner asked whether it passed, and it did not. The
+fix had been tried on the host alone, and the ATmega328P C++ cells of the target matrix
+still failed with it. One claim had no run from before the fix, and that run showed the
+fix changes which programs compile. The code the plan touched held a bug nobody had
+read, #2913. Each was measurable before the plan was written. Nothing enforces this rule
+yet: #2914.
 
 ### Correctness Over Convenience — ZERO EXCEPTIONS
 

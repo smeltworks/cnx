@@ -7,10 +7,11 @@ interface ICStructSyntax {
   /** Whether a field is a bit-field (`uint32_t a : 3`), which C packs */
   readonly hasBitField: boolean;
   /**
-   * A member the struct holds that `fields` does not list: one with no name,
-   * `union { ... };` (#1975 review), or one the header writes through a
+   * A member the struct holds that `fields` does not list as one of its own
+   * parts: one with no name, `union { ... };` (#1975 review), whose members
+   * `fields` lists in its place (#2766); or one the header writes through a
    * macro it leaves unexpanded, or one that did not parse. Its fields are
-   * then not all of the struct's, and do not sum to its length.
+   * then not the struct's parts, and do not sum to its length.
    */
   readonly hasUnrecordedMember: boolean;
   readonly hasBody: boolean;

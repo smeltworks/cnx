@@ -222,10 +222,9 @@ class CppHeaderLowering {
   ): TCppDeclarationSyntax | null {
     const declSpecSeq = simple.declSpecifierSeq();
     if (!declSpecSeq) return null;
-    const typeSpecifiers = CppHeaderLowering.typeSpecifiers(declSpecSeq);
-    const unnamedClass = typeSpecifiers.find(
-      (spec) => spec.kind === "class" && !spec.class.name,
-    );
+    const unnamedClass = CppHeaderLowering.unnamedClassSpecifier(declSpecSeq);
+    const anonymous =
+      unnamedClass === null ? null : CppHeaderLowering.named(unnamedClass);
     return {
       kind: "simple",
       span,
@@ -235,11 +234,12 @@ class CppHeaderLowering {
         .some((spec) => spec.getText() === "typedef"),
       isConst: CppHeaderLowering.hasQualifier(declSpecSeq, "const"),
       isVolatile: CppHeaderLowering.hasQualifier(declSpecSeq, "volatile"),
-      typeSpecifiers,
-      anonymous:
-        unnamedClass?.kind === "class"
-          ? CppHeaderLowering.named(unnamedClass.class)
-          : null,
+      typeSpecifiers: CppHeaderLowering.typeSpecifiers(
+        declSpecSeq,
+        unnamedClass,
+        anonymous?.class ?? null,
+      ),
+      anonymous,
       declarators:
         simple
           .initDeclaratorList()
@@ -249,8 +249,14 @@ class CppHeaderLowering {
     };
   }
 
+  /**
+   * A declaration's class and enum specifiers. Its class with no name is
+   * lowered by the caller, which names it too, and is not lowered again here.
+   */
   private static typeSpecifiers(
     declSpecSeq: DeclSpecifierSeqContext,
+    unnamedClass: ClassSpecifierContext | null,
+    unnamedClassLowered: ICppClassSyntax | null,
   ): TCppTypeSpecifierSyntax[] {
     const specs: TCppTypeSpecifierSyntax[] = [];
     for (const spec of declSpecSeq.declSpecifier()) {
@@ -259,7 +265,10 @@ class CppHeaderLowering {
       if (classSpec) {
         specs.push({
           kind: "class",
-          class: CppHeaderLowering.classSpecifier(classSpec),
+          class:
+            classSpec === unnamedClass && unnamedClassLowered !== null
+              ? unnamedClassLowered
+              : CppHeaderLowering.classSpecifier(classSpec),
         });
       }
       const enumSpec = typeSpec?.enumSpecifier();
@@ -276,13 +285,30 @@ class CppHeaderLowering {
   private static classSpecifier(
     classSpec: ClassSpecifierContext,
   ): ICppClassSyntax {
-    const memberSpec = classSpec.memberSpecification();
+    return CppHeaderLowering.classOf(
+      classSpec,
+      CppHeaderLowering.memberList(CppHeaderLowering.memberDecls(classSpec))
+        .members,
+    );
+  }
+
+  private static memberDecls(
+    classSpec: ClassSpecifierContext,
+  ): MemberdeclarationContext[] {
+    return classSpec.memberSpecification()?.memberdeclaration() ?? [];
+  }
+
+  /** A class, given its member declarations as `memberList` lowered them */
+  private static classOf(
+    classSpec: ClassSpecifierContext,
+    members: TCppMemberSyntax[],
+  ): ICppClassSyntax {
     const head = classSpec.classHead();
-    const decls = memberSpec?.memberdeclaration() ?? [];
+    const decls = CppHeaderLowering.memberDecls(classSpec);
     return {
       name: head.classHeadName()?.className().Identifier()?.getText() ?? null,
-      members: memberSpec ? CppHeaderLowering.members(decls) : null,
-      isUnion: head.Union() !== null,
+      members: classSpec.memberSpecification() ? members : null,
+      isUnion: CppHeaderLowering.keyword(classSpec) === "union",
       hasBase: head.baseClause() !== null,
       bases: (
         head.baseClause()?.baseSpecifierList()?.baseSpecifier() ?? []
@@ -300,11 +326,7 @@ class CppHeaderLowering {
         ),
       ),
       hasUnnamedMember: decls.some(
-        (decl) =>
-          decl.memberDeclaratorList() === null &&
-          (decl.declSpecifierSeq()?.declSpecifier() ?? []).some(
-            (spec) => spec.typeSpecifier()?.classSpecifier() != null,
-          ),
+        (decl) => CppHeaderLowering.unnamedMemberClass(decl) !== null,
       ),
       hasNonPublicData: CppHeaderLowering.hasNonPublicData(classSpec),
       templateMembers: decls.flatMap(CppHeaderLowering.memberTemplates),
@@ -434,19 +456,45 @@ class CppHeaderLowering {
   }
 
   /**
-   * `memberSpecification` is `(memberdeclaration | accessSpecifier ':')+`;
-   * the access labels are not lowered, so 1.3 records every member "public"
-   * (#1475).
+   * A class's member declarations, each lowered once: the members they give
+   * the class, and what each is spelled as in the name a class with no name
+   * goes by. `memberSpecification` is `(memberdeclaration | accessSpecifier
+   * ':')+`; the access labels are not lowered, so 1.3 records every member
+   * "public" (#1475).
+   *
+   * An unnamed member is spelled by its own text and no declarator, as a C
+   * header's is, so `struct { union { int a; int b; }; }` and `struct { int
+   * a; int b; }` are two names, though `members` lists the same fields for
+   * both (#2766 review).
    */
-  private static members(
-    memberDecls: MemberdeclarationContext[],
-  ): TCppMemberSyntax[] {
+  private static memberList(memberDecls: MemberdeclarationContext[]): {
+    members: TCppMemberSyntax[];
+    spellings: IAnonymousMemberSpelling[];
+  } {
     const members: TCppMemberSyntax[] = [];
+    const spellings: IAnonymousMemberSpelling[] = [];
     for (const memberDecl of memberDecls) {
       const span = ParserUtils.getSpan(memberDecl);
       const funcDef = memberDecl.functionDefinition();
       if (funcDef) {
         members.push(CppHeaderLowering.functionDefinition(funcDef, span));
+        continue;
+      }
+      // #2766: an unnamed member's own members are this class's, where it
+      // stands (C++ [class.union.anon]), so they are lowered in its place
+      const unnamed = CppHeaderLowering.unnamedMemberClass(memberDecl);
+      if (unnamed !== null) {
+        const inner = CppHeaderLowering.memberList(
+          CppHeaderLowering.memberDecls(unnamed),
+        );
+        members.push(...inner.members);
+        spellings.push({
+          type: AnonymousStructName.spell(
+            CppHeaderLowering.keyword(unnamed),
+            inner.spellings,
+          ),
+          declarator: null,
+        });
         continue;
       }
       const declSpecSeq = memberDecl.declSpecifierSeq();
@@ -456,18 +504,36 @@ class CppHeaderLowering {
       const declarators = list
         .memberDeclarator()
         .flatMap((member) => CppHeaderLowering.memberDeclarator(member));
+      const fieldType =
+        anonymous?.name ?? CppHeaderLowering.baseType(declSpecSeq);
+      const isConst = CppHeaderLowering.hasQualifier(declSpecSeq, "const");
+      const isVolatile = CppHeaderLowering.hasQualifier(
+        declSpecSeq,
+        "volatile",
+      );
       members.push({
         kind: "declaration",
         span,
-        fieldType: anonymous?.name ?? CppHeaderLowering.baseType(declSpecSeq),
-        isConst: CppHeaderLowering.hasQualifier(declSpecSeq, "const"),
-        isVolatile: CppHeaderLowering.hasQualifier(declSpecSeq, "volatile"),
+        fieldType,
+        isConst,
+        isVolatile,
         isStatic: CppHeaderLowering.isStatic(declSpecSeq),
         declarators,
         ...(anonymous !== null && { anonymous }),
       });
+      const type = PointerLevels.qualified(fieldType, isConst, isVolatile);
+      spellings.push(
+        ...(declarators.length === 0
+          ? [{ type, declarator: null }]
+          : declarators.map((declarator) => ({ type, declarator }))),
+      );
     }
-    return members;
+    return { members, spellings };
+  }
+
+  /** The keyword a class is written with, as the name of one with no name spells it */
+  private static keyword(classSpec: ClassSpecifierContext): "struct" | "union" {
+    return classSpec.classHead().Union() === null ? "struct" : "union";
   }
 
   /** One declarator of a data member, a bit-field's included; none if neither */
@@ -501,44 +567,55 @@ class CppHeaderLowering {
   private static anonymousClass(
     declSpecSeq: DeclSpecifierSeqContext,
   ): ICppAnonymousClassSyntax | null {
+    const classSpec = CppHeaderLowering.unnamedClassSpecifier(declSpecSeq);
+    return classSpec === null ? null : CppHeaderLowering.named(classSpec);
+  }
+
+  /** The class with no name among a declaration's specifiers */
+  private static unnamedClassSpecifier(
+    declSpecSeq: DeclSpecifierSeqContext,
+  ): ClassSpecifierContext | null {
     for (const spec of declSpecSeq.declSpecifier()) {
       const classSpec = spec.typeSpecifier()?.classSpecifier();
       if (classSpec && classSpec.classHead().classHeadName() === null) {
-        return CppHeaderLowering.named(
-          CppHeaderLowering.classSpecifier(classSpec),
-        );
+        return classSpec;
       }
     }
     return null;
   }
 
-  /** A class with no name, named by its keyword and its members' declarations */
-  private static named(lowered: ICppClassSyntax): ICppAnonymousClassSyntax {
-    return {
-      name: AnonymousStructName.spell(
-        lowered.isUnion ? "union" : "struct",
-        (lowered.members ?? []).flatMap(CppHeaderLowering.anonymousMembers),
-      ),
-      class: lowered,
-    };
+  /**
+   * The class a member declaration with no declarator writes with no name,
+   * `union { int a; int b; };`: an unnamed member. A class written there with
+   * a name, `struct Pins { ... };`, declares a type and no member (#2913).
+   */
+  private static unnamedMemberClass(
+    decl: MemberdeclarationContext,
+  ): ClassSpecifierContext | null {
+    const declSpecSeq = decl.declSpecifierSeq();
+    if (declSpecSeq === null || decl.memberDeclaratorList() !== null) {
+      return null;
+    }
+    return CppHeaderLowering.unnamedClassSpecifier(declSpecSeq);
   }
 
   /**
-   * Each data member a member of a class with no name declares, its type
-   * qualified as a C struct's member's is
+   * A class with no name, named by its keyword and the member declarations it
+   * writes. Its declarations are lowered once, for the name and the class.
    */
-  private static anonymousMembers(
-    member: TCppMemberSyntax,
-  ): IAnonymousMemberSpelling[] {
-    if (member.kind !== "declaration") return [];
-    const type = PointerLevels.qualified(
-      member.fieldType,
-      member.isConst,
-      member.isVolatile,
+  private static named(
+    classSpec: ClassSpecifierContext,
+  ): ICppAnonymousClassSyntax {
+    const list = CppHeaderLowering.memberList(
+      CppHeaderLowering.memberDecls(classSpec),
     );
-    return member.declarators.length === 0
-      ? [{ type, declarator: null }]
-      : member.declarators.map((declarator) => ({ type, declarator }));
+    return {
+      name: AnonymousStructName.spell(
+        CppHeaderLowering.keyword(classSpec),
+        list.spellings,
+      ),
+      class: CppHeaderLowering.classOf(classSpec, list.members),
+    };
   }
 
   private static enumSpecifier(enumSpec: EnumSpecifierContext): ICppEnumSyntax {

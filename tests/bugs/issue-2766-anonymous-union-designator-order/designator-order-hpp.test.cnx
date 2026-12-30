@@ -1,0 +1,33 @@
+// test-cpp-only
+// test-execution
+// test-target-xfail: atmega328p cpp #1767 "non-trivial designated initializers not supported"
+// Issue #2766: a C++ header's unnamed union member, as a C header's. Its
+// fields stand where it stands in the designated initializer.
+// anonymousClassMiddle is written out of declaration order.
+#include "anonymous-members.hpp"
+
+u32 runDesignatorOrderHpp() {
+    AnonymousBusClass anonymousClassFirst <- { mosi: 1, sclk: 2, max_size: 64 };
+    mut AnonymousWindowClass anonymousClassMiddle <- {
+        tail: 3,
+        high: 2,
+        head: 1
+    };
+    if (anonymousClassFirst.mosi != 1) {
+        return 1;
+    }
+    if (anonymousClassFirst.sclk != 2) {
+        return 2;
+    }
+    if (anonymousClassMiddle.high != 2) {
+        return 3;
+    }
+    anonymousClassMiddle.high <- 7;
+    if (anonymousClassMiddle.high != 7) {
+        return 4;
+    }
+    if (anonymousClassMiddle.tail != 3) {
+        return 5;
+    }
+    return 0;
+}

@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 034
+// Issue #2766: a bit-field of a header struct's unnamed struct member has its
+// header's width, so a value written to it is checked as a named bit-field's
+// is. mode is 3 bits, which 9 does not fit: E0881, in an initializer and in a
+// write. Before the fix the field had no width; both were generated as
+// written, and C stored 1.
+#include "anonymous-bit-fields.h"
+
+void anonymousBitFieldWrites() {
+    // NEGATIVE CONTROL: each value fits its bit-field
+    mut anonymous_bits_t anonymousBitsFit <- { enabled: 1, mode: 7, tail: 3 };
+    anonymousBitsFit.mode <- 5;
+
+    anonymous_bits_t anonymousBitsOver <- { enabled: 1, mode: 9, tail: 3 };
+    anonymousBitsFit.mode <- 9;
+
+    // The named bit-field is refused in the same way, as it was before the fix
+    named_bits_t anonymousBitsNamedOver <- { enabled: 1, mode: 9, tail: 3 };
+}

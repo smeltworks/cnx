@@ -1,0 +1,95 @@
+// test-execution
+// test-target-xfail: atmega328p cpp #1767 "non-trivial designated initializers not supported"
+// Issue #2766: the fields of a header struct's unnamed union member stand
+// where that member stands. A struct initializer lists them there, in
+// the header's declaration order, which C++ requires of its designators. They
+// were listed after every named field, and g++ rejected the initializer.
+// A read or a write of such a field failed the transpile with an internal
+// error.
+//
+// Each position an initializer is written in is here: a file's variable, a
+// scope's variable, a local, a field of a cnx struct, and a write.
+// anonymousMiddle and anonymousNamed are written out of declaration order, so
+// keeping the written order does not pass.
+//
+// NEGATIVE CONTROL: named_window_t has no unnamed member, and was in
+// declaration order before the fix.
+#include "anonymous-members.h"
+
+anonymous_bus_t anonymousFileBus <- { sclk: 2, max_size: 64, mosi: 1 };
+
+struct AnonymousHolder {
+    anonymous_window_t window;
+    i32 extra;
+}
+
+scope AnonymousBoard {
+    public anonymous_bus_t bus <- { mosi: 4, sclk: 5, max_size: 6 };
+}
+
+u32 runDesignatorOrder() {
+    anonymous_bus_t anonymousFirst <- { mosi: 1, sclk: 2, max_size: 64 };
+    anonymous_window_t anonymousMiddle <- { tail: 3, high: 2, head: 1 };
+    named_window_t anonymousNamed <- { tail: 3, middle: 2, head: 1 };
+    AnonymousHolder anonymousHeld <- {
+        window: { head: 7, low: 8, tail: 9 },
+        extra: 10
+    };
+    mut anonymous_window_t anonymousWritten <- { head: 1, high: 2, tail: 3 };
+
+    if (anonymousFirst.mosi != 1) {
+        return 1;
+    }
+    if (anonymousFirst.sclk != 2) {
+        return 2;
+    }
+    if (anonymousFirst.max_size != 64) {
+        return 3;
+    }
+    if (anonymousMiddle.head != 1) {
+        return 4;
+    }
+    if (anonymousMiddle.high != 2) {
+        return 5;
+    }
+    if (anonymousMiddle.tail != 3) {
+        return 6;
+    }
+    if (anonymousNamed.middle != 2) {
+        return 7;
+    }
+    if (anonymousHeld.window.low != 8) {
+        return 8;
+    }
+    if (anonymousHeld.window.tail != 9) {
+        return 9;
+    }
+    if (anonymousFileBus.mosi != 1) {
+        return 10;
+    }
+    if (anonymousFileBus.max_size != 64) {
+        return 11;
+    }
+    if (AnonymousBoard.bus.mosi != 4) {
+        return 12;
+    }
+    if (AnonymousBoard.bus.sclk != 5) {
+        return 13;
+    }
+
+    anonymousWritten <- { tail: 6, low: 5, head: 4 };
+    if (anonymousWritten.low != 5) {
+        return 14;
+    }
+    if (anonymousWritten.tail != 6) {
+        return 15;
+    }
+    anonymousWritten.low <- 9;
+    if (anonymousWritten.low != 9) {
+        return 16;
+    }
+    if (anonymousWritten.head != 4) {
+        return 17;
+    }
+    return 0;
+}

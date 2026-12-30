@@ -21,7 +21,7 @@ Pick the next issue to work on in smeltworks/cnx and start it. The release being
 3. Present the results to the user in one question with selectable options:
    - Release used, and a one-line "not recommended yet" summary (blocked / not startable / grooming, with the reason for each).
    - Options: only issues that passed the Phase 3.5 gate. The highest-scoring one first, labeled "(recommended)", then up to 3 more by score (a question takes 2-4 options). Each option: `#<n> — <title> — <score>/120`, plus one short reason it scored where it did. If only one issue passed, offer it and "not now".
-   - Before sending, run the question through the `cnx-way` skill (the user's rule for any question in this repo).
+   - Before sending, the question passes the cnx-way test (`CLAUDE.md`, "The cnx-way Test").
 4. Wait for the choice. If the user names an issue that is not on the list, use it.
 5. Invoke the `start-issue` skill (`.claude/skills/start-issue/SKILL.md`) with the chosen issue number and follow it to the end, including its blocking wait for the board to reach `WIP`.
 

@@ -4,6 +4,8 @@
  */
 import { describe, it, expect } from "vitest";
 import HeaderParser from "../../HeaderParser";
+import AnonymousStructName from "../../../../utils/AnonymousStructName";
+import CallCount from "../../../../utils/__testUtils__/CallCount";
 import type ICppClassSyntax from "../../types/ICppClassSyntax";
 import type TCppDeclarationSyntax from "../../types/TCppDeclarationSyntax";
 
@@ -62,6 +64,71 @@ describe("CppHeaderLowering member templates", () => {
     expect(
       classOf("class W { public: void op(int a); };").templateMembers,
     ).toEqual([]);
+  });
+});
+
+describe("CppHeaderLowering an unnamed member (#2766, #2913)", () => {
+  function namedClass(source: string, name: string): ICppClassSyntax {
+    const syntax = HeaderParser.parseCpp(source).syntax;
+    expect(syntax).not.toBeNull();
+    const found: ICppClassSyntax[] = [];
+    const walk = (node: unknown): void => {
+      if (node === null || typeof node !== "object") return;
+      if ("templateMembers" in node && "name" in node && node.name === name) {
+        found.push(node as ICppClassSyntax);
+      }
+      for (const value of Object.values(node)) walk(value);
+    };
+    walk(syntax);
+    expect(found).toHaveLength(1);
+    return found[0];
+  }
+
+  function memberNames(cls: ICppClassSyntax): (string | null)[] {
+    return (cls.members ?? []).flatMap((member) =>
+      member.kind === "declaration"
+        ? member.declarators.map((declarator) => declarator.name)
+        : [],
+    );
+  }
+
+  it.each([
+    [
+      "a union before the named members",
+      "union { int mosi; int data0; }; int sclk;",
+      ["mosi", "data0", "sclk"],
+    ],
+    [
+      "a union between named members",
+      "int head; union { int low; int high; }; int tail;",
+      ["head", "low", "high", "tail"],
+    ],
+    [
+      "a struct inside a union",
+      "union { struct { int lower; int upper; }; long both; }; int tail;",
+      ["lower", "upper", "both", "tail"],
+    ],
+  ])("lists the members of %s where it stands", (_, body, expected) => {
+    const cls = namedClass(`struct Outer { ${body} };`, "Outer");
+    expect(memberNames(cls)).toEqual(expected);
+    expect(cls.hasUnnamedMember).toBe(true);
+  });
+
+  it.each([
+    [
+      "a type the class declares inside itself",
+      "struct Pins { int a; }; int b; int c;",
+      ["b", "c"],
+    ],
+    [
+      "a named member of a class with no name",
+      "struct { int x; int y; } pair; int tail;",
+      ["pair", "tail"],
+    ],
+  ])("reads %s as no unnamed member", (_, body, expected) => {
+    const cls = namedClass(`struct Outer { ${body} };`, "Outer");
+    expect(memberNames(cls)).toEqual(expected);
+    expect(cls.hasUnnamedMember).toBe(false);
   });
 });
 
@@ -427,12 +494,38 @@ describe("CppHeaderLowering a declaration's class with no name (#2602)", () => {
     expect(found!.name).toMatch(/^struct \{ uint8_t a; .*\}$/);
   });
 
-  it("spells it as the C lowering does, so both read one name", () => {
-    const cpp = anonymous("struct { uint8_t a; uint8_t b; } loose;");
-    const c = HeaderParser.parseC("struct { uint8_t a; uint8_t b; } loose;")
-      .syntax!.declarations[0];
+  it.each([
+    ["named members alone", "struct { uint8_t a; uint8_t b; } loose;"],
+    ["a union", "union { uint8_t a; uint8_t b; } loose;"],
+    [
+      "an unnamed union member",
+      "struct { union { uint8_t a; uint8_t b; }; uint8_t c; } loose;",
+    ],
+    [
+      "an unnamed struct member",
+      "struct { uint8_t a; struct { uint8_t b; uint8_t c; }; } loose;",
+    ],
+    [
+      "an unnamed struct inside an unnamed union",
+      "struct { union { struct { uint8_t a; uint8_t b; }; uint8_t c; }; } loose;",
+    ],
+  ])("spells a class of %s as the C lowering does", (_, source) => {
+    const cpp = anonymous(source);
+    const c = HeaderParser.parseC(source).syntax!.declarations[0];
     if (c.kind !== "declaration") throw new Error("expected a declaration");
     expect(cpp!.name).toBe(c.anonymous!.name);
+  });
+
+  it("names an unnamed member by its own text, apart from its fields (#2766 review)", () => {
+    const plain = anonymous("struct { uint8_t a; uint8_t b; } plain;");
+    const overlay = anonymous(
+      "struct { union { uint8_t a; uint8_t b; }; } overlay;",
+    );
+    expect(overlay!.name).toBe("struct { union { uint8_t a; uint8_t b; }; }");
+    expect(plain!.name).toBe("struct { uint8_t a; uint8_t b; }");
+    expect(overlay!.class.members?.map((member) => member.kind)).toEqual(
+      plain!.class.members?.map((member) => member.kind),
+    );
   });
 
   it.each([
@@ -440,6 +533,37 @@ describe("CppHeaderLowering a declaration's class with no name (#2602)", () => {
     ["a scalar", "int x;"],
   ])("leaves %s null", (_, source) => {
     expect(anonymous(source)).toBeNull();
+  });
+
+  it("lowers the class once, for its name and for the declaration's specifiers (#2766 review)", () => {
+    const decl = HeaderParser.parseCpp("struct { uint8_t a; } loose;").syntax!
+      .declarations[0];
+    if (decl.kind !== "simple")
+      throw new Error("expected a simple declaration");
+    expect(decl.typeSpecifiers).toEqual([
+      { kind: "class", class: decl.anonymous!.class },
+    ]);
+    const specifier = decl.typeSpecifiers[0];
+    if (specifier.kind !== "class") throw new Error("expected a class");
+    expect(specifier.class).toBe(decl.anonymous!.class);
+  });
+
+  // Lowered twice at each level, the 12 classes would be named 4095 times
+  it("lowers each nested class with no name once, however deep (#2766 review)", () => {
+    const depth = 12;
+    let source = "uint8_t x;";
+    for (let level = 0; level < depth; level += 1) {
+      source = `struct { ${source} } inner;`;
+    }
+    const { result, calls } = CallCount.during(
+      () => anonymous(source),
+      AnonymousStructName,
+      ["spell"],
+    );
+    expect(result!.name).toBe(
+      `${"struct { ".repeat(depth)}uint8_t x; ${"} inner; ".repeat(depth - 1)}}`,
+    );
+    expect(calls).toBe(depth);
   });
 });
 

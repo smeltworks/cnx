@@ -1,0 +1,30 @@
+// test-execution
+// test-target-xfail: atmega328p cpp #1767 "non-trivial designated initializers not supported"
+// Issue #2766: the header is reached through lib/anonymous-holder.cnx, two
+// includes away. A struct initializer written here, into the helper's
+// variable, lists the fields of anonymous_bus_t's unnamed union where that
+// union stands, as it does in a file that includes the header itself. It is
+// written out of declaration order. The helper's own initializer is in the
+// header's order too.
+#include "lib/anonymous-holder.cnx"
+
+u32 runDesignatorOrderTransitive() {
+    if (anonymousHelperWindow.low != 20) {
+        return 1;
+    }
+    if (anonymousHelperWindow.tail != 30) {
+        return 2;
+    }
+    anonymousHelperBus <- { max_size: 64, sclk: 2, mosi: 1 };
+    if (anonymousHelperBus.mosi != 1) {
+        return 3;
+    }
+    if (anonymousHelperBus.sclk != 2) {
+        return 4;
+    }
+    anonymousHelperBus.mosi <- 5;
+    if (anonymousHelperBus.mosi != 5) {
+        return 5;
+    }
+    return 0;
+}
