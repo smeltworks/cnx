@@ -127,9 +127,10 @@ class CallGraph {
           name.at,
           scopeParts,
         );
-        // A function of a scope is called from anywhere in that scope
+        // A function of a scope is called from anywhere in that scope: from
+        // its functions, and from a declaration of the scope itself
         const inOwnScope =
-          callee.scopePath !== "" && callee.scopePath === caller?.scopePath;
+          callee.scopePath !== "" && callee.scopePath === written.scopePath;
         bound.push({
           sourceFile: file.sourceFile,
           at: name.at,
@@ -145,8 +146,7 @@ class CallGraph {
 
   /**
    * The function whose signature or body writes the calls. Null for any other
-   * declaration: its initializer is read where it stands, so it calls a
-   * function of its own scope as code outside the scope does.
+   * declaration: no function writes its calls, so they are links of no chain.
    */
   private static callerOf(
     written: IWrittenCalls,

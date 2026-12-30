@@ -12,8 +12,10 @@
 // #2909: `Fid.pulleySelf` calls itself under a global function of its name,
 // which the call was read as, so it printed nothing.
 //
-// Negative control, which must print nothing: `idle` calls `rest`, below it,
-// and no call leads back.
+// Negative controls, which must print no E0423: `idle` calls `rest`, below it,
+// and no call leads back. `pulleyEarly` calls `pulleyLate` above its definition
+// and outside any scope, which is an E0422 and so no link of a chain: the call
+// `pulleyLate` makes back leads nowhere.
 scope Pulley {
     public u32 haul(u32 n) {
         return pay(n);
@@ -68,4 +70,12 @@ scope Fid {
     public u32 pulleySelf() {
         return pulleySelf();
     }
+}
+
+u32 pulleyEarly(u32 n) {
+    return pulleyLate(n);
+}
+
+u32 pulleyLate(u32 n) {
+    return pulleyEarly(n);
 }

@@ -133,13 +133,13 @@ describe("CallGraph", () => {
       );
     });
 
-    it("settles an initializer's call of a function below it as before its definition: it is read where it stands", () => {
+    it("settles a scope-level initializer's call of a function of its scope, below it, as one that reaches it", () => {
       const source =
         "scope S {\n  u32 held <- make();\n  u32 make() { return 1; }\n}";
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "make()")))).toBe(
-        "S.make before-definition",
+        "S.make reaches",
       );
     });
 
