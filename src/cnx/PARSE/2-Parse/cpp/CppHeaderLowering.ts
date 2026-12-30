@@ -222,10 +222,7 @@ class CppHeaderLowering {
   ): TCppDeclarationSyntax | null {
     const declSpecSeq = simple.declSpecifierSeq();
     if (!declSpecSeq) return null;
-    const typeSpecifiers = CppHeaderLowering.typeSpecifiers(declSpecSeq);
-    const unnamedClass = typeSpecifiers.find(
-      (spec) => spec.kind === "class" && !spec.class.name,
-    );
+    const unnamedClass = CppHeaderLowering.unnamedClassSpecifier(declSpecSeq);
     return {
       kind: "simple",
       span,
@@ -235,11 +232,9 @@ class CppHeaderLowering {
         .some((spec) => spec.getText() === "typedef"),
       isConst: CppHeaderLowering.hasQualifier(declSpecSeq, "const"),
       isVolatile: CppHeaderLowering.hasQualifier(declSpecSeq, "volatile"),
-      typeSpecifiers,
+      typeSpecifiers: CppHeaderLowering.typeSpecifiers(declSpecSeq),
       anonymous:
-        unnamedClass?.kind === "class"
-          ? CppHeaderLowering.named(unnamedClass.class)
-          : null,
+        unnamedClass === null ? null : CppHeaderLowering.named(unnamedClass),
       declarators:
         simple
           .initDeclaratorList()
@@ -509,9 +504,7 @@ class CppHeaderLowering {
     declSpecSeq: DeclSpecifierSeqContext,
   ): ICppAnonymousClassSyntax | null {
     const classSpec = CppHeaderLowering.unnamedClassSpecifier(declSpecSeq);
-    return classSpec === null
-      ? null
-      : CppHeaderLowering.named(CppHeaderLowering.classSpecifier(classSpec));
+    return classSpec === null ? null : CppHeaderLowering.named(classSpec);
   }
 
   /** The class with no name among a declaration's specifiers */
@@ -543,14 +536,40 @@ class CppHeaderLowering {
   }
 
   /** A class with no name, named by its keyword and its members' declarations */
-  private static named(lowered: ICppClassSyntax): ICppAnonymousClassSyntax {
+  private static named(
+    classSpec: ClassSpecifierContext,
+  ): ICppAnonymousClassSyntax {
     return {
-      name: AnonymousStructName.spell(
-        lowered.isUnion ? "union" : "struct",
-        (lowered.members ?? []).flatMap(CppHeaderLowering.anonymousMembers),
-      ),
-      class: lowered,
+      name: CppHeaderLowering.anonymousClassText(classSpec),
+      class: CppHeaderLowering.classSpecifier(classSpec),
     };
+  }
+
+  /**
+   * The text a class with no name goes by, as a C header's struct's is: its
+   * keyword and each member declaration it writes. An unnamed member is
+   * spelled by its own text and no declarator, so `struct { union { int a;
+   * int b; }; }` and `struct { int a; int b; }` are two names, though
+   * `members` lists the same fields for both (#2766 review).
+   */
+  private static anonymousClassText(classSpec: ClassSpecifierContext): string {
+    const decls = classSpec.memberSpecification()?.memberdeclaration() ?? [];
+    return AnonymousStructName.spell(
+      classSpec.classHead().Union() === null ? "struct" : "union",
+      decls.flatMap((decl): IAnonymousMemberSpelling[] => {
+        const unnamed = CppHeaderLowering.unnamedMemberClass(decl);
+        return unnamed === null
+          ? CppHeaderLowering.members([decl]).flatMap(
+              CppHeaderLowering.anonymousMembers,
+            )
+          : [
+              {
+                type: CppHeaderLowering.anonymousClassText(unnamed),
+                declarator: null,
+              },
+            ];
+      }),
+    );
   }
 
   /**

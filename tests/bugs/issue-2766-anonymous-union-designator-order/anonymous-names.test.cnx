@@ -1,0 +1,28 @@
+// test-cpp-only
+// test-execution
+// Issue #2766 review: a C++ header struct with no name is named by what it
+// writes, an unnamed member included. anonymous_plain and anonymous_overlay
+// hold the same two fields, the second through an unnamed union, and are two
+// types: anonymous_plain is 64 bits long, and a write to one field of
+// anonymous_overlay is read through the other.
+#include "anonymous-names.hpp"
+
+u32 runAnonymousNames() {
+    u32 plainBits <- anonymous_plain.type_bit_length;
+    if (plainBits != 64) {
+        return 1;
+    }
+    anonymous_plain.low <- 1;
+    anonymous_plain.high <- 2;
+    if (anonymous_plain.low != 1) {
+        return 2;
+    }
+    if (anonymous_plain.high != 2) {
+        return 3;
+    }
+    anonymous_overlay.low <- 7;
+    if (anonymous_overlay.high != 7) {
+        return 4;
+    }
+    return 0;
+}

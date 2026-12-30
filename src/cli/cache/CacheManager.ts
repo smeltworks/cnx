@@ -202,7 +202,13 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // as its own; an entry written before holds none (#1609).
 // 58: a C++ parameter that is a `T&&` says so, which tells it from a `T&` of
 // the same type; an entry written before records both alike (#2768).
-const CACHE_VERSION = 58;
+// 59: a struct holds the fields of its unnamed struct or union member, where
+// the member stands; an entry written before holds none of them, so an
+// initializer writes them after every other field and a read of one has no
+// type (#2766). A C++ class that declares a named type inside itself holds no
+// unnamed member; an entry written before says it does, and is not held to
+// E0965 or E0966 (#2913).
+const CACHE_VERSION = 59;
 
 const TRANSPILER_VERSION = packageJson.version;
 

@@ -492,12 +492,38 @@ describe("CppHeaderLowering a declaration's class with no name (#2602)", () => {
     expect(found!.name).toMatch(/^struct \{ uint8_t a; .*\}$/);
   });
 
-  it("spells it as the C lowering does, so both read one name", () => {
-    const cpp = anonymous("struct { uint8_t a; uint8_t b; } loose;");
-    const c = HeaderParser.parseC("struct { uint8_t a; uint8_t b; } loose;")
-      .syntax!.declarations[0];
+  it.each([
+    ["named members alone", "struct { uint8_t a; uint8_t b; } loose;"],
+    ["a union", "union { uint8_t a; uint8_t b; } loose;"],
+    [
+      "an unnamed union member",
+      "struct { union { uint8_t a; uint8_t b; }; uint8_t c; } loose;",
+    ],
+    [
+      "an unnamed struct member",
+      "struct { uint8_t a; struct { uint8_t b; uint8_t c; }; } loose;",
+    ],
+    [
+      "an unnamed struct inside an unnamed union",
+      "struct { union { struct { uint8_t a; uint8_t b; }; uint8_t c; }; } loose;",
+    ],
+  ])("spells a class of %s as the C lowering does", (_, source) => {
+    const cpp = anonymous(source);
+    const c = HeaderParser.parseC(source).syntax!.declarations[0];
     if (c.kind !== "declaration") throw new Error("expected a declaration");
     expect(cpp!.name).toBe(c.anonymous!.name);
+  });
+
+  it("names an unnamed member by its own text, apart from its fields (#2766 review)", () => {
+    const plain = anonymous("struct { uint8_t a; uint8_t b; } plain;");
+    const overlay = anonymous(
+      "struct { union { uint8_t a; uint8_t b; }; } overlay;",
+    );
+    expect(overlay!.name).toBe("struct { union { uint8_t a; uint8_t b; }; }");
+    expect(plain!.name).toBe("struct { uint8_t a; uint8_t b; }");
+    expect(overlay!.class.members?.map((member) => member.kind)).toEqual(
+      plain!.class.members?.map((member) => member.kind),
+    );
   });
 
   it.each([
