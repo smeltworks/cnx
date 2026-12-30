@@ -36,6 +36,7 @@ class PlanOptions {
     const publicInterface = PublicInterface.planFor(
       program.symbolsInFile(sourcePath),
       program.exportsOf(sourcePath),
+      (cName) => program.structRankOf(cName),
     );
     return {
       program,

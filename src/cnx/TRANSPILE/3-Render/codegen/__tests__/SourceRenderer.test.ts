@@ -48,6 +48,7 @@ const blockOf = (
   blocks: [
     {
       comments: [],
+      typedefs: [],
       types: [],
       prototypes: [],
       variables: [],
@@ -139,7 +140,7 @@ describe("SourceRenderer (2.3's source step)", () => {
   it("writes a scope once from every part: types, private declarations, variables, then functions, private before public", () => {
     const linesOf = (name: string): IScopeBlocks =>
       blockOf("Winch", {
-        types: [`/* ${name} type */`],
+        types: [{ kind: "enum", rank: 0, lines: [`/* ${name} type */`] }],
         prototypes: [`/* ${name} prototype */`],
         variables: [`/* ${name} variable */`],
         privateFunctions: [`/* ${name} private */`],
@@ -170,6 +171,7 @@ describe("SourceRenderer (2.3's source step)", () => {
           "",
           "/* Scope: Winch */",
           ScopeText.MERGED_NOTE,
+          "",
           "/* drum type */",
           "/* brake type */",
           "/* pawl type */",

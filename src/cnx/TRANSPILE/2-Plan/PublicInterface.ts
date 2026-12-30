@@ -60,13 +60,19 @@ class PublicInterface {
    * @param fileSymbols the file's settled symbols, in collection order
    * @param exports what 1.4 Resolve found the file makes public
    *   (`IProgram.exportsOf`); its declarations are a subset of `fileSymbols`
+   * @param structRankOf a struct's place, by C name, in the order C defines
+   *   structs in (`IProgram.structRankOf`)
    */
   static planFor(
     fileSymbols: readonly TSymbol[],
     exports: IFileExports,
+    structRankOf: (cName: string) => number | undefined,
   ): IPublicInterfacePlan {
     const declares = Object.freeze(
-      PublicInterface.forFile(fileSymbols, exports.declarations),
+      PublicInterface.inDefinitionOrder(
+        PublicInterface.forFile(fileSymbols, exports.declarations),
+        structRankOf,
+      ),
     );
     return Object.freeze({
       exists: PublicInterface.writesHeader(exports),
@@ -97,6 +103,36 @@ class PublicInterface {
         (isExported.has(symbol) && PublicInterface.isDeclarable(symbol)) ||
         reachable.has(symbol.fullyQualifiedCName),
     );
+  }
+
+  /**
+   * The header's symbols with its structs each after every struct it holds
+   * (ADR-030): a scope declares its types in any order (ADR-016), and C
+   * defines a struct before the one that holds it. 1.4 decided the order;
+   * a struct stands where a struct stood, so every other symbol keeps its
+   * place.
+   */
+  private static inDefinitionOrder(
+    symbols: readonly TSymbol[],
+    structRankOf: (cName: string) => number | undefined,
+  ): TSymbol[] {
+    const rankOf = (symbol: TSymbol): number => {
+      const rank = structRankOf(symbol.fullyQualifiedCName);
+      invariant(
+        rank !== undefined,
+        `1.4 Resolve ordered every cnx struct, '${symbol.fullyQualifiedCName}' included`,
+      );
+      return rank;
+    };
+    const structs = symbols
+      .filter((symbol) => symbol.kind === "struct")
+      .sort((a, b) => rankOf(a) - rankOf(b));
+    let next = 0;
+    return symbols.map((symbol) => {
+      if (symbol.kind !== "struct") return symbol;
+      next += 1;
+      return structs[next - 1];
+    });
   }
 
   /**

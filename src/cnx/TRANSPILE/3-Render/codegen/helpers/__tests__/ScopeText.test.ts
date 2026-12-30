@@ -6,9 +6,11 @@
 import { describe, it, expect } from "vitest";
 import ScopeText from "../ScopeText";
 import type IScopeBlockLines from "../../types/IScopeBlockLines";
+import type IScopeTypeLines from "../../types/IScopeTypeLines";
 
 const block = (over: Partial<IScopeBlockLines> = {}): IScopeBlockLines => ({
   comments: [],
+  typedefs: [],
   types: [],
   prototypes: [],
   variables: [],
@@ -17,10 +19,17 @@ const block = (over: Partial<IScopeBlockLines> = {}): IScopeBlockLines => ({
   ...over,
 });
 
+/** One type of a scope, as a line named for it */
+const type = (
+  kind: IScopeTypeLines["kind"],
+  name: string,
+  rank = 0,
+): IScopeTypeLines => ({ kind, rank, lines: [`/* ${name} ${kind} */`] });
+
 /** A block that declares one of everything, each line named for `name` */
 const full = (name: string): IScopeBlockLines =>
   block({
-    types: [`/* ${name} type */`],
+    types: [type("enum", name)],
     prototypes: [`/* ${name} prototype */`],
     variables: [`/* ${name} variable */`],
     privateFunctions: ["", `/* ${name} private */`],
@@ -38,7 +47,8 @@ describe("ScopeText (the C of one scope)", () => {
   it("writes one block as its types, its private declarations, its variables, then its functions, private before public", () => {
     expect(codeOf(full("drum"))).toEqual([
       "/* Scope: Winch */",
-      "/* drum type */",
+      "",
+      "/* drum enum */",
       "",
       ScopeText.PRIVATE_PROTOTYPES_NOTE,
       "/* drum prototype */",
@@ -56,8 +66,9 @@ describe("ScopeText (the C of one scope)", () => {
     expect(codeOf(full("drum"), full("brake"))).toEqual([
       "/* Scope: Winch */",
       ScopeText.MERGED_NOTE,
-      "/* drum type */",
-      "/* brake type */",
+      "",
+      "/* drum enum */",
+      "/* brake enum */",
       "",
       ScopeText.PRIVATE_PROTOTYPES_NOTE,
       "/* drum prototype */",
@@ -74,6 +85,81 @@ describe("ScopeText (the C of one scope)", () => {
       "",
       "/* brake public */",
       "",
+    ]);
+  });
+
+  it("writes the types of every block by kind, as a header does: enums, bitmaps, then structs", () => {
+    const written = codeOf(
+      block({ types: [type("struct", "drum"), type("bitmap", "drum")] }),
+      block({ types: [type("struct", "brake"), type("enum", "brake")] }),
+    );
+
+    expect(written.slice(2, 8)).toEqual([
+      "",
+      "/* brake enum */",
+      "/* drum bitmap */",
+      "/* drum struct */",
+      "/* brake struct */",
+      "",
+    ]);
+  });
+
+  it("writes each struct after every struct it holds, whatever block declares it (ADR-030)", () => {
+    // 1.4 ranked them: `pawl` is held by `drum`, and declared in a block below
+    const written = codeOf(
+      block({ types: [type("struct", "drum", 2), type("struct", "cable", 0)] }),
+      block({ types: [type("struct", "pawl", 1)] }),
+    );
+
+    expect(written.slice(3, 6)).toEqual([
+      "/* cable struct */",
+      "/* pawl struct */",
+      "/* drum struct */",
+    ]);
+  });
+
+  it("keeps the enums and the bitmaps in the order the blocks declare them", () => {
+    const written = codeOf(
+      block({ types: [type("enum", "drum"), type("enum", "cable")] }),
+      block({ types: [type("enum", "pawl")] }),
+    );
+
+    expect(written.slice(3, 6)).toEqual([
+      "/* drum enum */",
+      "/* cable enum */",
+      "/* pawl enum */",
+    ]);
+  });
+
+  it("writes the callback typedefs of a block another file's C holds above the scope's types", () => {
+    const written = codeOf(
+      block({ types: [type("struct", "drum")] }),
+      block({
+        typedefs: ["", "typedef void (*Winch__Hold)(void);", ""],
+        types: [type("enum", "brake")],
+      }),
+    );
+
+    expect(written.slice(2, 7)).toEqual([
+      "",
+      "typedef void (*Winch__Hold)(void);",
+      "",
+      "/* brake enum */",
+      "/* drum struct */",
+    ]);
+  });
+
+  it("writes the comments above a later block above its first type", () => {
+    const written = codeOf(
+      block({ types: [type("struct", "drum")] }),
+      block({ comments: ["// The brake"], types: [type("struct", "brake")] }),
+    );
+
+    expect(written.slice(2, 6)).toEqual([
+      "",
+      "/* drum struct */",
+      "// The brake",
+      "/* brake struct */",
     ]);
   });
 

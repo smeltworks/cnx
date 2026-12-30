@@ -1,16 +1,18 @@
 import type IScopeBlockLines from "../types/IScopeBlockLines";
+import type IScopeTypeLines from "../types/IScopeTypeLines";
 
 /** The lines of a block that are its own text, each a run of the scope's C */
-type TCategory = "types" | "variables" | "privateFunctions" | "publicFunctions";
+type TCategory = "variables" | "privateFunctions" | "publicFunctions";
 
 /**
  * ADR-016 (#2275): the C of one scope, written once from every block that
  * declares a part of it: its types, the declarations of its private
  * functions, its variables, then its functions, private before public.
  *
- * A function names any declaration of its scope, a variable may hold the
- * address of any function of it, and C declares before use. So the order is
- * the scope's, whatever order its blocks and its files declare things in.
+ * A declaration of a scope names any type of it, a function any declaration
+ * of it, a variable may hold the address of any function of it, and C
+ * declares before use. So the order is the scope's, whatever order its
+ * blocks and its files declare things in.
  */
 class ScopeText {
   /**
@@ -28,9 +30,20 @@ class ScopeText {
   static readonly PRIVATE_PROTOTYPES_NOTE =
     "/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */";
 
-  /** In the order a scope's C holds them */
+  /**
+   * The kinds of type a scope defines, in the order a generated header emits
+   * their sections (#1300). The `.c` follows it: a struct that names an enum
+   * declared below it still comes second, and the two files disagreeing on
+   * that was an exit-0 miscompile.
+   */
+  private static readonly TYPE_KINDS: ReadonlyArray<IScopeTypeLines["kind"]> = [
+    "enum",
+    "bitmap",
+    "struct",
+  ];
+
+  /** In the order a scope's C holds them, under its types */
   private static readonly CATEGORIES: readonly TCategory[] = [
-    "types",
     "variables",
     "privateFunctions",
     "publicFunctions",
@@ -59,7 +72,7 @@ class ScopeText {
     );
     const linesOf = (category: TCategory | "prototypes"): string[] =>
       placed.flatMap((block) => block[category]);
-    const types = linesOf("types");
+    const types = ScopeText.typesOf(placed);
     const prototypes = linesOf("prototypes");
     const variables = linesOf("variables");
     const merged = blocks.length > 1;
@@ -89,6 +102,26 @@ class ScopeText {
   }
 
   /**
+   * The scope's types under the callback typedefs of its moved blocks: by
+   * kind, the structs each after every struct it holds (ADR-030), and
+   * otherwise in the order the blocks declare them
+   */
+  private static typesOf(blocks: readonly IScopeBlockLines[]): string[] {
+    const typedefs = blocks.flatMap((block) => block.typedefs);
+    const types = blocks
+      .flatMap((block) => block.types)
+      .sort(
+        (a, b) =>
+          ScopeText.TYPE_KINDS.indexOf(a.kind) -
+            ScopeText.TYPE_KINDS.indexOf(b.kind) || a.rank - b.rank,
+      )
+      .flatMap((type) => type.lines);
+    // One blank line above the types, unless the typedefs end in one
+    const gap = types.length > 0 && typedefs.at(-1) !== "" ? [""] : [];
+    return [...typedefs, ...gap, ...types];
+  }
+
+  /**
    * The block with its comments above its first line, where it has one: a
    * line of a function opens with the blank line that stands above it, and
    * the comments go under that
@@ -97,6 +130,18 @@ class ScopeText {
     block: IScopeBlockLines,
   ): IScopeBlockLines {
     if (block.comments.length === 0) return block;
+    if (block.types.length > 0) {
+      const first = block.types[0];
+      const commented = {
+        ...first,
+        lines: [...block.comments, ...first.lines],
+      };
+      return {
+        ...block,
+        comments: [],
+        types: [commented, ...block.types.slice(1)],
+      };
+    }
     const first = ScopeText.CATEGORIES.find(
       (category) => block[category].length > 0,
     );

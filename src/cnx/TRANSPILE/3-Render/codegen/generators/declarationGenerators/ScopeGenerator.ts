@@ -44,6 +44,7 @@ import IGeneratorState from "../IGeneratorState";
 import IGeneratorOutput from "../IGeneratorOutput";
 import IOrchestrator from "../IOrchestrator";
 import IPlannedScope from "../../types/IPlannedScope";
+import type IScopeTypeLines from "../../types/IScopeTypeLines";
 import TGeneratorFn from "../TGeneratorFn";
 import TPlannedScopeMember from "../../types/TPlannedScopeMember";
 import TPlannedScopeVariable from "../../types/TPlannedScopeVariable";
@@ -69,7 +70,8 @@ import ReturnBuffer from "../../../../../utils/ReturnBuffer";
  * below it forward-referenced, and they had no ADR-029 callback resolution, so
  * a function-typed field came out as the bare function name.
  *
- * The ORDER is the plan's; this map only says who renders what.
+ * The ORDER is `ScopeText`'s, from the plan's facts; this map only says who
+ * renders what.
  */
 const HEADER_TYPE_EMITTERS: Readonly<
   Record<
@@ -89,7 +91,7 @@ function renderTypeDefinitions(
   plan: IPlannedScope,
   input: IGeneratorInput,
   state: TranspileState,
-): string[] {
+): IScopeTypeLines[] {
   const symbols = input.symbols;
   if (!symbols || plan.typeDefinitions.length === 0) {
     return [];
@@ -105,16 +107,17 @@ function renderTypeDefinitions(
         : SettledCallback.fieldsOf(state.program, symbols.structFields),
   };
 
-  return [
-    "",
-    ...plan.typeDefinitions.flatMap((definition) => [
+  return plan.typeDefinitions.map((definition) => ({
+    kind: definition.kind,
+    rank: definition.rank,
+    lines: [
       HEADER_TYPE_EMITTERS[definition.kind](definition.cName, typeInput),
       // ADR-049 (#1414): a load helper reads the type, so it comes after it
       ...definition.loadHelpers.flatMap((load) =>
         atomicGenerators.generateAtomicLoadHelper(load),
       ),
-    ]),
-  ];
+    ],
+  }));
 }
 
 /**
@@ -371,7 +374,7 @@ const generateScope: TGeneratorFn<IPlannedScope> = (
   // Everything below renders inside this window.
   orchestrator.setCurrentScope(plan.name);
 
-  // #1300: types first, grouped by kind, before anything that can name them.
+  // #1300: types first, before anything that can name them.
   const types = renderTypeDefinitions(plan, input, orchestrator.state);
   const prototypes: string[] = [];
   const variables: string[] = [];
@@ -396,6 +399,7 @@ const generateScope: TGeneratorFn<IPlannedScope> = (
     code: "",
     scopeBlock: {
       comments: [],
+      typedefs: [],
       types,
       prototypes,
       variables,

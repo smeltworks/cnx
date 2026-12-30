@@ -17,7 +17,10 @@ interface IPublicInterfacePlan {
    * file's includes through its header.
    */
   readonly exists: boolean;
-  /** What the header declares, in collection order */
+  /**
+   * What the header declares, in collection order, with its structs each
+   * after every struct it holds (ADR-030)
+   */
   readonly declares: readonly TSymbol[];
   /** The transpiled C names of `declares`: the `.c` does not define them again */
   readonly declaredCNames: ReadonlySet<string>;

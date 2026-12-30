@@ -36,10 +36,11 @@
  *
  * `this.T`, `global.T` and `Scope.T` are separate grammar branches that state
  * their scope outright. They resolve to the one member the qualifier names and
- * then take the same checks as a bare name (#1458): define-before-use (#1332:
- * the header defines types in source order, so a qualified use above its
- * definition is unknown to gcc), then type, register or nothing. Only the
- * spellings tried differ, so there is one path for every written form.
+ * then take the same checks as a bare name (#1458): whether the type can be
+ * named there, which 1.4 Resolve settled (ADR-030: after its definition, or
+ * anywhere in a declaration of its own scope, #2275), then type, register or
+ * nothing. Only the spellings tried differ, so there is one path for every
+ * written form.
  */
 
 import { basename } from "node:path";
@@ -61,6 +62,7 @@ import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
 import type TTypeSyntax from "../../types/syntax/TTypeSyntax";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type ISourceSpan from "../../types/ISourceSpan";
+import type TTypeNotUsable from "../../types/TTypeNotUsable";
 
 /**
  * #1991: walks 1.2's syntax, not the parse tree. Every bare type name a
@@ -291,16 +293,17 @@ class UndeclaredTypeAnalyzer {
     spellings: ReadonlyArray<string>,
     span: ISourceSpan,
   ): void {
-    // 1.4 says whether the type is defined yet where it is used
-    if (
-      bound !== undefined &&
-      this.context.program.isTypeDefinedBelow(
-        this.context.sourceFile,
-        bound,
-        span,
-      )
-    ) {
-      this.addUsedBeforeDefinitionError(written, span, bound);
+    // 1.4 says whether the type can be named where it is used
+    const notUsable =
+      bound === undefined
+        ? null
+        : this.context.program.typeNotUsableAt(
+            this.context.sourceFile,
+            bound,
+            span,
+          );
+    if (bound !== undefined && notUsable !== null) {
+      this.addNotUsableError(written, span, bound, notUsable);
       return;
     }
     const mayBeHeaderType =
@@ -357,6 +360,37 @@ class UndeclaredTypeAnalyzer {
     this._push("E0426", typeName, span, `type '${typeName}' is not defined`, {
       aboutItsPosition: true,
     });
+  }
+
+  /**
+   * E0426 for a type that cannot be named where it is written (ADR-030): a
+   * struct of a scope that holds itself through others is reported with the
+   * chain, and every other case as a use before the definition
+   */
+  private addNotUsableError(
+    typeName: string,
+    span: ISourceSpan,
+    definition: TSymbol,
+    reason: TTypeNotUsable,
+  ): void {
+    // A chain of two is the struct in its own field, which has its own words
+    if (reason.kind === "definedBelow" || reason.chain.length <= 2) {
+      this.addUsedBeforeDefinitionError(typeName, span, definition);
+      return;
+    }
+    this._push(
+      "E0426",
+      typeName,
+      span,
+      `type '${typeName}' is not defined here: ${UndeclaredTypeAnalyzer.holding(reason.chain)} (ADR-030: a type cannot hold itself)`,
+      { declaredAt: BindingSite.ofSymbol(definition) },
+    );
+  }
+
+  /** `'A' holds 'B', which holds 'A'`, for the structs of a chain */
+  private static holding(chain: readonly string[]): string {
+    const quoted = chain.map((name) => `'${name}'`);
+    return `${quoted[0]} holds ${quoted.slice(1).join(", which holds ")}`;
   }
 
   /**

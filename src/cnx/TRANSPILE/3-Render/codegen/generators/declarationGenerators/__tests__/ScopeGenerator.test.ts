@@ -175,6 +175,7 @@ describe("ScopeGenerator", () => {
       expect(result.code).toBe("");
       expect(blockOf(result)).toEqual({
         comments: [],
+        typedefs: [],
         types: [],
         prototypes: [],
         variables: [],
@@ -201,7 +202,7 @@ describe("ScopeGenerator", () => {
       const result = generateScope(
         scope({
           typeDefinitions: [
-            { kind: "enum", cName: "Driver__EState", loadHelpers: [] },
+            { kind: "enum", cName: "Driver__EState", rank: 0, loadHelpers: [] },
           ],
         }),
         createMockInput(false),
@@ -649,13 +650,18 @@ describe("ScopeGenerator", () => {
   });
 
   describe("type definitions (#1300)", () => {
-    it("emits each planned definition through its kind's emitter, in plan order", () => {
+    it("emits each planned definition through its kind's emitter, with the kind and the place the plan gave it", () => {
       const symbolTable = TestSymbolTable.of(state);
       const result = generateScope(
         scope({
           typeDefinitions: [
-            { kind: "enum", cName: "Driver__EState", loadHelpers: [] },
-            { kind: "struct", cName: "Driver__Config", loadHelpers: [] },
+            { kind: "enum", cName: "Driver__EState", rank: 0, loadHelpers: [] },
+            {
+              kind: "struct",
+              cName: "Driver__Config",
+              rank: 4,
+              loadHelpers: [],
+            },
           ],
         }),
         createMockInput(true),
@@ -663,6 +669,12 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
+      expect(
+        blockOf(result).types.map((type) => [type.kind, type.rank]),
+      ).toEqual([
+        ["enum", 0],
+        ["struct", 4],
+      ]);
       const enumAt = writtenOf(result).indexOf("Driver__EState");
       const structAt = writtenOf(result).indexOf("Driver__Config");
       expect(enumAt).toBeGreaterThan(-1);
@@ -683,6 +695,7 @@ describe("ScopeGenerator", () => {
             {
               kind: "enum",
               cName: "Driver__EState",
+              rank: 0,
               loadHelpers: [
                 {
                   helper: "cnx_atomic_load_Driver__EState",
@@ -692,7 +705,12 @@ describe("ScopeGenerator", () => {
                 },
               ],
             },
-            { kind: "struct", cName: "Driver__Config", loadHelpers: [] },
+            {
+              kind: "struct",
+              cName: "Driver__Config",
+              rank: 0,
+              loadHelpers: [],
+            },
           ],
         }),
         createMockInput(true),
@@ -802,7 +820,12 @@ describe("ScopeGenerator", () => {
         generateScope(
           scope({
             typeDefinitions: [
-              { kind: "enum", cName: "Driver__EState", loadHelpers: [] },
+              {
+                kind: "enum",
+                cName: "Driver__EState",
+                rank: 0,
+                loadHelpers: [],
+              },
             ],
             members: [
               functionMember("Driver__reset", true),
@@ -815,7 +838,10 @@ describe("ScopeGenerator", () => {
         ),
       );
 
-      expect(result.types.join("\n")).toContain("Driver__EState");
+      expect(result.types.map((type) => [type.kind, type.rank])).toEqual([
+        ["enum", 0],
+      ]);
+      expect(result.types[0].lines.join("\n")).toContain("Driver__EState");
       const others = [
         ...result.prototypes,
         ...result.variables,

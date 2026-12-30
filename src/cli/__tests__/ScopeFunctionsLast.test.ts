@@ -6,9 +6,9 @@ import type ITranspilerResult from "../types/ITranspilerResult";
 
 /**
  * #2275 (ADR-016): a scope is written once, from every block of it: its
- * types, its variables, then its functions, private before public. So the
- * body of a function names any type of its scope. Through a real run, so
- * where 2.2 planned the scope is where the C has it.
+ * types, its variables, then its functions, private before public. So a
+ * declaration of a scope names any type of it. Through a real run, so where
+ * 2.2 planned the scope is where the C has it.
  */
 describe("the functions of a scope, written last (#2275)", () => {
   function transpile(...lines: string[]): Promise<ITranspilerResult> {
@@ -237,31 +237,61 @@ describe("the functions of a scope, written last (#2275)", () => {
     ).toBe(true);
   });
 
-  it("holds a signature, a variable and a field to the types declared above them", async () => {
+  it("lets a signature, a variable and a field name a type declared below them, and writes each struct after the structs it holds", async () => {
     const result = await transpile(
       "scope Motor {",
-      "    public Gear pick() {",
+      "    private Gear pick() {",
       "        Gear gear <- { teeth: 3 };",
       "        return gear;",
       "    }",
-      "    Gear spare;",
+      "    Gear spare <- { teeth: 4 };",
       "    struct Train {",
       "        Gear first;",
       "    }",
       "    struct Gear {",
       "        u32 teeth;",
       "    }",
+      "    public u32 teeth() {",
+      "        Train train <- { first: pick() };",
+      "        return train.first.teeth + spare.teeth;",
+      "    }",
       "}",
     );
 
-    const early =
-      "type 'Gear' is not defined here: it is used before its definition at line 10 (ADR-030: define before use)";
+    expect(messagesOf(result)).toEqual([]);
+    expect(
+      inOrder(
+        placesOf(codeOf(result), [
+          "} Motor__Gear;",
+          "} Motor__Train;",
+          "static Motor__Gear Motor__pick(void);",
+          "Motor__Gear Motor__spare =",
+          "static Motor__Gear Motor__pick(void) {",
+        ]),
+      ),
+    ).toBe(true);
+  });
+
+  it("refuses the structs of a scope that hold each other, at each field on the way round", async () => {
+    const result = await transpile(
+      "scope Motor {",
+      "    struct Train {",
+      "        Gear first;",
+      "    }",
+      "    struct Gear {",
+      "        Train train;",
+      "    }",
+      "    struct Shaft {",
+      "        Train train;",
+      "    }",
+      "}",
+    );
+
     expect(messagesOf(result)).toEqual([
-      `error[E0426]: ${early}`,
-      `error[E0426]: ${early}`,
-      `error[E0426]: ${early}`,
+      "error[E0426]: type 'Gear' is not defined here: 'Motor.Train' holds 'Motor.Gear', which holds 'Motor.Train' (ADR-030: a type cannot hold itself)",
+      "error[E0426]: type 'Train' is not defined here: 'Motor.Gear' holds 'Motor.Train', which holds 'Motor.Gear' (ADR-030: a type cannot hold itself)",
     ]);
-    expect(result.errors.map((error) => error.line)).toEqual([2, 6, 8]);
+    expect(result.errors.map((error) => error.line)).toEqual([3, 6]);
   });
 
   it("holds a function outside the scope to the types declared above it", async () => {

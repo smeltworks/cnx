@@ -8,6 +8,7 @@ import TestMembers from "../../../types/__testUtils__/testMembers";
 import TestSymbolUtils from "../../../PARSE/3-Declare/cnx/__tests__/testSymbolUtils";
 import type IBitmapSymbol from "../../../types/symbols/IBitmapSymbol";
 import type IRegisterSymbol from "../../../types/symbols/IRegisterSymbol";
+import type IStructSymbol from "../../../types/symbols/IStructSymbol";
 import type TSymbol from "../../../types/symbols/TSymbol";
 import TypeResolver from "../../../utils/TypeResolver";
 import HeaderTestSymbols from "../__testUtils__/HeaderTestSymbols";
@@ -92,9 +93,23 @@ const bitmap = (
   ),
 });
 
+/** 1.4's order for structs that hold nothing declared below them: the file's */
+const rankInOrder =
+  (symbols: readonly TSymbol[]) =>
+  (cName: string): number | undefined => {
+    const at = symbols.findIndex(
+      (symbol) => symbol.fullyQualifiedCName === cName,
+    );
+    return at === -1 ? undefined : at;
+  };
+
 /** The plan 2.2 makes from a file's symbols and what 1.4 found they export */
 const planOf = (symbols: TSymbol[]) =>
-  PublicInterface.planFor(symbols, FileExports.of(symbols, []));
+  PublicInterface.planFor(
+    symbols,
+    FileExports.of(symbols, []),
+    rankInOrder(symbols),
+  );
 
 const interfaceOf = (symbols: TSymbol[]): string[] =>
   planOf(symbols).declares.map((symbol) => symbol.fullyQualifiedCName);
@@ -160,6 +175,62 @@ describe("PublicInterface -- registers (#1453)", () => {
  * is not part of the interface: counting it wrote a header of include guards
  * alone for a file whose only public symbols were C++ template instances.
  */
+describe("PublicInterface -- the order of the header's structs (ADR-030, #2275)", () => {
+  const holding = (name: string, held: string[]): IStructSymbol => ({
+    ...TestSymbolUtils.base({ kind: "struct", name, sourceFile: FILE }),
+    fields: TestMembers.asStructFields(
+      name,
+      new Map(
+        held.map((type) => [
+          type.toLowerCase(),
+          {
+            type: { kind: "struct", name: type },
+            isConst: false,
+            isAtomic: false,
+            overflowBehavior: "clamp",
+            overflowBounds: null,
+            isArray: false,
+          },
+        ]),
+      ),
+    ),
+  });
+  const counter = HeaderTestSymbols.variable("counter", {
+    kind: "primitive",
+    primitive: "u32",
+  });
+  // A scope declares its types in any order: `Mast` holds `Yard`, below it
+  const symbols = [holding("Mast", ["Yard"]), counter, holding("Yard", [])];
+  const declaredWith = (ranks: Record<string, number>): string[] =>
+    PublicInterface.planFor(
+      symbols,
+      FileExports.of(symbols, []),
+      (cName) => ranks[cName],
+    ).declares.map((symbol) => symbol.name);
+
+  it("puts each struct after every struct it holds, as 1.4 ranked them, and leaves every other symbol where it was", () => {
+    expect(declaredWith({ Yard: 0, Mast: 1 })).toEqual([
+      "Yard",
+      "counter",
+      "Mast",
+    ]);
+  });
+
+  it("keeps the order of the file where no struct holds one below it", () => {
+    expect(declaredWith({ Mast: 0, Yard: 1 })).toEqual([
+      "Mast",
+      "counter",
+      "Yard",
+    ]);
+  });
+
+  it("refuses a struct 1.4 did not rank", () => {
+    expect(() => declaredWith({ Mast: 0 })).toThrow(
+      "1.4 Resolve ordered every cnx struct, 'Yard' included",
+    );
+  });
+});
+
 describe("PublicInterface -- a variable C cannot name", () => {
   const external = (name: string): TType => ({ kind: "external", name });
 
@@ -213,7 +284,11 @@ describe("PublicInterface: whether a file writes a header (ADR-030)", () => {
   });
 
   it("writes a header for a relay, which declares nothing and gives what it includes", () => {
-    const plan = PublicInterface.planFor([], FileExports.of([], INCLUDES_BASE));
+    const plan = PublicInterface.planFor(
+      [],
+      FileExports.of([], INCLUDES_BASE),
+      rankInOrder([]),
+    );
     expect([plan.exists, plan.declares]).toEqual([true, []]);
   });
 
@@ -222,6 +297,7 @@ describe("PublicInterface: whether a file writes a header (ADR-030)", () => {
     const plan = PublicInterface.planFor(
       [main],
       FileExports.of([main], INCLUDES_BASE),
+      rankInOrder([main]),
     );
     expect([plan.exists, plan.declares]).toEqual([false, []]);
   });

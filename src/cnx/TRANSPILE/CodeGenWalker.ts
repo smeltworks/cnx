@@ -2454,7 +2454,7 @@ class CodeGenWalker {
    * @param place "last" where 2.2 planned the scope's C under this block,
    *   "moved" where another file's C holds the block, "held" otherwise
    * @returns the lines the block's own C begins in, and where: the file's
-   *   declarations, or the block's types where another file's C holds it
+   *   declarations, or the block's typedefs where another file's C holds it
    */
   private placeScopeBlock(
     pieces: IDeclarationPieces,
@@ -2464,9 +2464,9 @@ class CodeGenWalker {
   ): IPlacedDeclaration {
     const name = declaration.name;
     const rendered = this.renderScopeBlock(declaration);
-    const types = [...rendered.types];
+    const typedefs: string[] = [];
     const blocks = pieces.held.get(name) ?? [];
-    blocks.push({ ...rendered, comments, types });
+    blocks.push({ ...rendered, comments, typedefs });
     if (place === "last") {
       pieces.held.delete(name);
       const written = ScopeText.whole(name, blocks);
@@ -2477,7 +2477,7 @@ class CodeGenWalker {
     }
     pieces.held.set(name, blocks);
     return place === "moved"
-      ? { lines: types, at: 0 }
+      ? { lines: typedefs, at: 0 }
       : { lines: pieces.storage, at: pieces.storage.length };
   }
 
@@ -2579,16 +2579,6 @@ class CodeGenWalker {
   }
 
   /**
-   * The kinds a generated header can DEFINE, in the order it emits their
-   * sections (#1300). Iterating kind-outer is what gives the `.c` the header's
-   * ordering: a struct naming an enum declared below it must still come second,
-   * and the two files disagreeing on that was an exit-0 miscompile.
-   */
-  private static readonly SCOPE_TYPE_KINDS: ReadonlyArray<
-    IPlannedScope["typeDefinitions"][number]["kind"]
-  > = ["enum", "bitmap", "struct"];
-
-  /**
    * An ADR-016 scope: its members, and the types it contributes to the `.c`.
    *
    * Everything a member RENDERS is left unevaluated. `generateScope` calls
@@ -2631,18 +2621,30 @@ class CodeGenWalker {
     members: Extract<TDeclarationSyntax, { kind: "scope" }>["members"],
     declaringScopePath: string,
   ): IPlannedScope["typeDefinitions"] {
-    return CodeGenWalker.SCOPE_TYPE_KINDS.flatMap((kind) =>
-      members.flatMap(({ declaration }) => {
-        if (declaration.kind !== kind || !("name" in declaration)) return [];
-        const cName = this.scopeTypeCNameIfAbsentFromHeader(
-          declaration.name,
-          declaringScopePath,
-        );
-        return cName === null
-          ? []
-          : [{ kind, cName, loadHelpers: this.loadsFollowing(cName) }];
-      }),
-    );
+    return members.flatMap((member) => {
+      const declaration = member.declaration;
+      if (
+        declaration.kind !== "enum" &&
+        declaration.kind !== "bitmap" &&
+        declaration.kind !== "struct"
+      ) {
+        return [];
+      }
+      const cName = this.scopeTypeCNameIfAbsentFromHeader(
+        declaration.name,
+        declaringScopePath,
+      );
+      if (cName === null) return [];
+      return [
+        {
+          kind: declaration.kind,
+          cName,
+          // ADR-030: 1.4 ordered the structs; an enum and a bitmap hold nothing
+          rank: this.host.state.program?.structRankOf(cName) ?? 0,
+          loadHelpers: this.loadsFollowing(cName),
+        },
+      ];
+    });
   }
 
   /** The C name 3-Declare gave the member `name` of `scopePath` (#2116) */

@@ -638,22 +638,22 @@ describe("Program", () => {
       expect(program.scopeTypeOf("lib.cnx", "", "Point")).toBeUndefined();
       if (point === undefined) return;
 
-      // The return type, in the signature: a declaration
+      // The return type, in the signature: a declaration of an earlier part
       expect(
-        program.isTypeDefinedBelow("use.cnx", point, { line: 2, column: 9 }),
-      ).toBe(true);
+        program.typeNotUsableAt("use.cnx", point, { line: 2, column: 9 }),
+      ).toEqual({ kind: "definedBelow" });
       // The local's type, in the body
       expect(
-        program.isTypeDefinedBelow("use.cnx", point, { line: 3, column: 4 }),
-      ).toBe(false);
+        program.typeNotUsableAt("use.cnx", point, { line: 3, column: 4 }),
+      ).toBeNull();
       // The body of a function that is not the scope's
       expect(
-        program.isTypeDefinedBelow("use.cnx", point, { line: 8, column: 2 }),
-      ).toBe(true);
+        program.typeNotUsableAt("use.cnx", point, { line: 8, column: 2 }),
+      ).toEqual({ kind: "definedBelow" });
       // The later part itself, where the type is above every use below it
       expect(
-        program.isTypeDefinedBelow("lib.cnx", point, { line: 2, column: 0 }),
-      ).toBe(false);
+        program.typeNotUsableAt("lib.cnx", point, { line: 2, column: 0 }),
+      ).toBeNull();
 
       const origin = find(program.symbolsInFile("use.cnx"), "origin");
       expect(SymbolGuards.isFunction(origin)).toBe(true);
@@ -662,7 +662,7 @@ describe("Program", () => {
       }
     });
 
-    it("holds a type of the file to its definition, but for the body of a function of its scope (ADR-030, #2275)", () => {
+    it("holds a type of the file to its definition, but for a declaration of its scope (ADR-030, #2275)", () => {
       const file = declare(
         [
           "scope Lib {", // 1
@@ -692,23 +692,96 @@ describe("Program", () => {
       if (point === undefined || global === undefined || early === undefined) {
         return;
       }
-      const below = (symbol: typeof point, line: number, column: number) =>
-        program.isTypeDefinedBelow("one.cnx", symbol, { line, column });
+      const notUsable = (symbol: typeof point, line: number, column: number) =>
+        program.typeNotUsableAt("one.cnx", symbol, { line, column });
+      const below = { kind: "definedBelow" };
 
       // In the body of a function of the type's scope, above the definition
-      expect(below(point, 3, 4)).toBe(false);
-      // In that function's signature
-      expect(below(point, 2, 9)).toBe(true);
-      // Inside the definition itself
-      expect(below(point, 6, 24)).toBe(true);
-      // Below the definition, in a signature and at file scope
-      expect(below(point, 7, 9)).toBe(false);
-      expect(below(point, 12, 2)).toBe(false);
-      // A type at file scope has no scope whose functions follow it
-      expect(below(global, 3, 4)).toBe(true);
-      expect(below(global, 12, 2)).toBe(true);
+      expect(notUsable(point, 3, 4)).toBeNull();
+      // In that function's signature: a declaration of the scope
+      expect(notUsable(point, 2, 9)).toBeNull();
+      // Inside the definition itself: no order puts a struct above itself
+      expect(notUsable(point, 6, 24)).toEqual({
+        kind: "holdsItself",
+        chain: ["Lib.Point", "Lib.Point"],
+      });
+      // Below the definition, in a signature
+      expect(notUsable(point, 7, 9)).toBeNull();
+      // Outside the scope, below the definition
+      expect(notUsable(point, 12, 2)).toBeNull();
+      // A type at file scope is named after its definition, in a scope too
+      expect(notUsable(global, 3, 4)).toEqual(below);
+      expect(notUsable(global, 2, 9)).toEqual(below);
+      expect(notUsable(global, 12, 2)).toEqual(below);
       // A symbol that is no struct, enum or bitmap is not held to this rule
-      expect(below(early, 1, 0)).toBe(false);
+      expect(notUsable(early, 1, 0)).toBeNull();
+    });
+
+    it("lets a declaration of a scope name a type of it declared below, and finds the struct that holds itself (ADR-030, #2275)", () => {
+      const file = declare(
+        [
+          "scope Rig {", // 1
+          "  public struct Mast {", // 2
+          "    Yard yard;", // 3
+          "    Trim trim;", // 4
+          "  }", // 5
+          "  Yard spare;", // 6
+          "  public struct Yard {", // 7
+          "    Sail[2] sails;", // 8
+          "  }", // 9
+          "  public struct Sail {", // 10
+          "    u32 area;", // 11
+          "  }", // 12
+          "  public struct Loop {", // 13
+          "    Knot knot;", // 14
+          "  }", // 15
+          "  public struct Knot {", // 16
+          "    Loop loop;", // 17
+          "  }", // 18
+          "  public struct Beside {", // 19
+          "    Loop loop;", // 20
+          "  }", // 21
+          "}", // 22
+          "scope Rig {", // 23
+          "  public enum Trim { LOOSE, TAUT }", // 24
+          "}", // 25
+        ].join("\n"),
+        "rig.cnx",
+      );
+
+      const program = Program.build([file], { cppMode: false });
+      const typeOf = (name: string) => {
+        const type = program.scopeTypeOf("rig.cnx", "Rig", name);
+        if (type === undefined) throw new Error(`no type ${name}`);
+        return type;
+      };
+      const notUsable = (name: string, line: number, column: number) =>
+        program.typeNotUsableAt("rig.cnx", typeOf(name), { line, column });
+
+      // A field names a struct below it, and an enum of a block below
+      expect(notUsable("Yard", 3, 4)).toBeNull();
+      expect(notUsable("Trim", 4, 4)).toBeNull();
+      // A variable of the scope, and the element of an array field
+      expect(notUsable("Yard", 6, 2)).toBeNull();
+      expect(notUsable("Sail", 8, 4)).toBeNull();
+      // Two structs that hold each other, each at the field on the way round
+      expect(notUsable("Knot", 14, 4)).toEqual({
+        kind: "holdsItself",
+        chain: ["Rig.Loop", "Rig.Knot", "Rig.Loop"],
+      });
+      expect(notUsable("Loop", 17, 4)).toEqual({
+        kind: "holdsItself",
+        chain: ["Rig.Knot", "Rig.Loop", "Rig.Knot"],
+      });
+      // A struct that holds one of them, and that neither holds
+      expect(notUsable("Loop", 20, 4)).toBeNull();
+
+      // C is given each struct after every struct it holds
+      const rank = (name: string) =>
+        program.structRankOf(typeOf(name).fullyQualifiedCName) ?? -1;
+      expect(rank("Sail")).toBeLessThan(rank("Yard"));
+      expect(rank("Yard")).toBeLessThan(rank("Mast"));
+      expect(program.structRankOf("Rig__Trim")).toBeUndefined();
     });
 
     it("settles a bare name to a scope type an earlier part declares, with no include (#2275)", () => {
@@ -1890,7 +1963,6 @@ scope Motor {
         "isCallbackType",
         "isOpaqueType",
         "isScopeTypeVisibleFrom",
-        "isTypeDefinedBelow",
         "isTypeNameAt",
         "knownEnums",
         "laterPartFilesOf",
@@ -1916,11 +1988,13 @@ scope Motor {
         "seesSymbol",
         "settledConstOf",
         "sourceFiles",
+        "structRankOf",
         "symbolByCName",
         "symbolTable",
         "symbolTableFor",
         "symbolsInFile",
         "target",
+        "typeNotUsableAt",
         "typesDeclaredIn",
         "visibleSiteOf",
       ]);

@@ -28,6 +28,7 @@ import type IHeaderTypeReading from "./IHeaderTypeReading";
 import type IOverflowBounds from "./IOverflowBounds";
 import type TMacroArgumentCount from "./TMacroArgumentCount";
 import type TMacroArgumentUse from "./TMacroArgumentUse";
+import type TTypeNotUsable from "./TTypeNotUsable";
 
 /**
  * `Program` — the artifact 1.4 Resolve emits, and the only place a cross-file
@@ -132,17 +133,26 @@ interface IProgram {
   ): TSymbol | undefined;
 
   /**
-   * Whether `type`, a struct, an enum or a bitmap that `sourceFile` sees, is
-   * not defined yet at `at` (ADR-030): its definition closes below the use,
-   * or a later part of its scope declares it. The body of a function of the
-   * type's own scope names it wherever the scope declares it (ADR-016). False
-   * for any other kind of symbol.
+   * Why `type`, a struct, an enum or a bitmap that `sourceFile` sees, cannot
+   * be named at `at` (ADR-030), or null when it can. Its definition closes
+   * below the use, or a later part of its scope declares it; or the use is a
+   * field of a struct that `type` holds. A declaration of the type's own
+   * scope names it wherever the file declares it, and the body of a function
+   * of that scope wherever the scope does (ADR-016). Null for any other kind
+   * of symbol.
    */
-  isTypeDefinedBelow(
+  typeNotUsableAt(
     sourceFile: string,
     type: TSymbol,
     at: Pick<ISourceSpan, "line" | "column">,
-  ): boolean;
+  ): TTypeNotUsable | null;
+
+  /**
+   * A cnx struct's place, by its C name, in the order C defines the run's
+   * structs in: after every struct it holds (ADR-030). Undefined for a name
+   * that is no cnx struct.
+   */
+  structRankOf(cName: string): number | undefined;
 
   /**
    * The cnx symbol whose canonical identity is this transpiled C name.

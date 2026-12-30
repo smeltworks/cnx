@@ -79,6 +79,11 @@ import ForeignRedeclaration from "../../utils/ForeignRedeclaration";
 import type IConflict from "../../types/IConflict";
 import CallbackCompatibility from "./CallbackCompatibility";
 import CallGraph from "./CallGraph";
+import StructHolds from "./StructHolds";
+import SourceOrder from "../../utils/SourceOrder";
+import type IStructSymbol from "../../types/symbols/IStructSymbol";
+import type IStructHolds from "./types/IStructHolds";
+import type TTypeNotUsable from "../../types/TTypeNotUsable";
 import type ICallSite from "../../types/ICallSite";
 import SymbolTable from "../3-Declare/SymbolTable";
 import type IUnreadBitWidth from "../../types/IUnreadBitWidth";
@@ -325,6 +330,12 @@ class Program {
     // the same reason, and with every file's calls, since a chain of calls
     // crosses files
     const calls = CallGraph.derive(files, { bindValue, memberOf }, scopeParts);
+    // ADR-030: which struct holds which, from every file's settled fields,
+    // since a chain of fields crosses files as a chain of calls does
+    const structHolds = StructHolds.derive(
+      symbolsByFile,
+      visibility.reachOrder,
+    );
     // ADR-030: visibility is per file for a cnx symbol as for a header's. The
     // first is seen through the file's include closure, the second only
     // where the file includes the header itself (#1881, #2275)
@@ -425,17 +436,19 @@ class Program {
         }
         return inFile(scopePath, name);
       },
-      isTypeDefinedBelow: (
+      typeNotUsableAt: (
         sourceFile: string,
         type: TSymbol,
         at: TPosition,
-      ): boolean =>
-        Program.isTypeDefinedBelow(
-          { framesByFile, scopeParts },
+      ): TTypeNotUsable | null =>
+        Program.typeNotUsableAt(
+          { framesByFile, scopeParts, symbolsByFile, structHolds },
           type,
           sourceFile,
           at,
         ),
+      structRankOf: (cName: string): number | undefined =>
+        structHolds.rankByCName.get(cName),
       symbolsInFile: (sourceFile: string): ReadonlyArray<TSymbol> =>
         symbolsByFile.get(sourceFile) ?? [],
       exportsOf: (sourceFile: string): IFileExports => {
@@ -2254,44 +2267,78 @@ class Program {
   }
 
   /**
-   * Whether a struct, an enum or a bitmap is not defined yet at `at` in
-   * `sourceFile` (ADR-030): its definition is below the use.
+   * Why a struct, an enum or a bitmap cannot be named at `at` in
+   * `sourceFile` (ADR-030), or null when it can.
    *
-   * The body of a function of the type's own scope is the exception
-   * (#2275). The functions of a scope follow every declaration of the scope
-   * (ADR-016), so a body names a type wherever the scope declares it. A
-   * signature is a declaration, and names what is declared above it.
+   * A type is named after its definition. A scope is the exception (#2275):
+   * it declares its types in any order, and C is given them in the order
+   * their fields need (ADR-016). So a declaration of a scope names a type of
+   * that scope wherever the file declares it, and the body of a function of
+   * the scope names one that a later part declares too. The one thing no
+   * order allows is a struct that holds itself.
+   *
+   * A signature, a variable and a field of a part name the types of the
+   * parts before it: each part's header declares its own.
    */
-  private static isTypeDefinedBelow(
-    facts: Pick<IBindingFacts, "framesByFile" | "scopeParts">,
+  private static typeNotUsableAt(
+    facts: Pick<IBindingFacts, "framesByFile" | "scopeParts"> & {
+      readonly symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>;
+      readonly structHolds: IStructHolds;
+    },
     symbol: TSymbol,
     sourceFile: string,
     at: TPosition,
-  ): boolean {
+  ): TTypeNotUsable | null {
     if (
       symbol.kind !== "struct" &&
       symbol.kind !== "enum" &&
       symbol.kind !== "bitmap"
     ) {
-      return false;
+      return null;
     }
-    if (
-      !Program.isDeclaredBelow(
+    const frames = Program.framesOf(facts.framesByFile, sourceFile);
+    const inOwnScope =
+      symbol.scopePath !== "" &&
+      LexicalFrames.frameAt(frames, at).scopePath === symbol.scopePath;
+    const inAnyOrder =
+      inOwnScope &&
+      (symbol.sourceFile === sourceFile ||
+        LexicalFrames.functionBodyScopeAt(frames, at) === symbol.scopePath);
+    if (!inAnyOrder) {
+      return Program.isDeclaredBelow(
         facts,
         symbol,
         sourceFile,
         at,
         DefinitionPoint.isDefinedAt,
       )
-    ) {
-      return false;
+        ? { kind: "definedBelow" }
+        : null;
     }
-    return !(
-      symbol.scopePath !== "" &&
-      LexicalFrames.functionBodyScopeAt(
-        Program.framesOf(facts.framesByFile, sourceFile),
-        at,
-      ) === symbol.scopePath
+    const holder =
+      symbol.kind === "struct"
+        ? Program.structHolding(facts.symbolsByFile.get(sourceFile) ?? [], at)
+        : undefined;
+    if (holder === undefined) return null;
+    const chain = facts.structHolds.chainTo(
+      symbol.fullyQualifiedCName,
+      holder.fullyQualifiedCName,
+    );
+    return chain === null
+      ? null
+      : { kind: "holdsItself", chain: [holder.cnxScopedName, ...chain] };
+  }
+
+  /** The struct of a file whose definition `at` is inside */
+  private static structHolding(
+    symbols: ReadonlyArray<TSymbol>,
+    at: TPosition,
+  ): IStructSymbol | undefined {
+    return symbols.find(
+      (symbol): symbol is IStructSymbol =>
+        symbol.kind === "struct" &&
+        SourceOrder.compare(symbol.span, at) <= 0 &&
+        !DefinitionPoint.isDefinedAt(symbol, at),
     );
   }
 
