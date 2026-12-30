@@ -1337,4 +1337,45 @@ describe("FunctionCallAnalyzer", () => {
       expect(errors[0].code).toBe("E0902");
     });
   });
+
+  // #2909: 1.4 settles every call that names a cnx function, with the binder
+  // the C is written from. A call it did not settle names none, so this
+  // analyzer's own answer for one is never a cnx function of that C name.
+  describe("a call 1.4 did not settle", () => {
+    it("names no cnx function, whatever cnx function has the name", () => {
+      const { syntax, analyzer } = analyzerFor(
+        `u32 helper() {\n  return 1;\n}\nu32 main() {\n  return 0;\n}`,
+      );
+      const errors = analyzer.analyze(syntax);
+      expect(errors).toEqual([]);
+
+      // No call is written at 5:2, so 1.4 has no answer for that position
+      analyzer.checkFunctionCall("helper", "helper", TestSourceSpan.at(5, 2));
+
+      expect(errors.map((e) => [e.code, e.message])).toEqual([
+        ["E0422", "function 'helper' called before definition"],
+      ]);
+    });
+
+    it("is a header's function where a header the file sees declares it", () => {
+      const symbolTable = new SymbolTable();
+      symbolTable.addCSymbol({
+        name: "board_init",
+        kind: "function",
+        sourceLanguage: ESourceLanguage.C,
+        sourceFile: "board.h",
+        span: TestSourceSpan.at(1),
+        visibility: "public",
+        type: "void",
+        parameters: [],
+        parameterList: "void",
+      });
+      const { syntax, analyzer } = analyzerFor(
+        `void main() {\n  board_init();\n}`,
+        symbolTable,
+      );
+
+      expect(analyzer.analyze(syntax)).toEqual([]);
+    });
+  });
 });

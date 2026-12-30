@@ -10,16 +10,12 @@ interface ICallSite {
   /** The function the call reaches */
   readonly callee: IFunctionSymbol;
   /**
-   * Whether the callee is a function of the scope the call is written in. A
-   * function of a scope is called from anywhere in that scope.
+   * Whether the call is written before its callee's definition, which is an
+   * E0422: the callee is defined below the call, further down the file or in
+   * a later part of its scope, and is no function of the scope the call is
+   * written in. A function of a scope is called from anywhere in that scope.
    */
-  readonly inOwnScope: boolean;
-  /**
-   * Whether the callee is defined below the call: further down the file, or
-   * in a later part of its scope. Outside the callee's scope such a call is
-   * one before definition.
-   */
-  readonly ahead: boolean;
+  readonly beforeDefinition: boolean;
   /**
    * The functions the call leads back through to the function it is written
    * in, that function last (MISRA C:2012 Rule 17.2). A function that calls

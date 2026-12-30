@@ -434,7 +434,7 @@ class FunctionCallAnalyzer {
       });
       return;
     }
-    if (call.ahead && !call.inOwnScope) {
+    if (call.beforeDefinition) {
       this.reportUndefined(cName, writtenName, span, isGlobalCall, call.callee);
       return;
     }

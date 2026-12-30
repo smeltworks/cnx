@@ -52,13 +52,12 @@ function at(source: string, text: string, nth = 1) {
   return { line: before.length, column: before[before.length - 1].length };
 }
 
-/** A settled call as the tests read it: callee, the two facts, and the chain */
+/** A settled call as the tests read it: callee, whether it reaches it, chain */
 function read(site: ICallSite | null): string | null {
   if (site === null) return null;
   const facts = [
     site.callee.cnxScopedName,
-    site.inOwnScope ? "own" : "outside",
-    site.ahead ? "ahead" : "defined",
+    site.beforeDefinition ? "before-definition" : "reaches",
   ];
   const chain =
     site.cycle === null
@@ -69,37 +68,37 @@ function read(site: ICallSite | null): string | null {
 
 describe("CallGraph", () => {
   describe("in one file", () => {
-    it("settles a call of a function above it as defined", () => {
+    it("settles a call of a function above it as one that reaches it", () => {
       const source = "void low() { }\nvoid high() { low(); }";
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "low()", 2)))).toBe(
-        "low outside defined",
+        "low reaches",
       );
     });
 
-    it("settles a call of a function below it, outside any scope, as ahead", () => {
+    it("settles a call of a function below it, outside any scope, as before its definition", () => {
       const source = "void high() { low(); }\nvoid low() { }";
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "low()")))).toBe(
-        "low outside ahead",
+        "low before-definition",
       );
     });
 
     it.each(["helper()", "this.helper()", "S.helper()", "global.S.helper()"])(
-      "settles `%s` of a function below it in its own scope as ahead and its own",
+      "settles `%s` of a function below it in its own scope as one that reaches it",
       (call) => {
         const source = `scope S {\n  void run() { ${call}; }\n  void helper() { }\n}`;
         const program = programOf({ "a.cnx": source });
 
         expect(read(program.callAt("a.cnx", at(source, call)))).toBe(
-          "S.helper own ahead",
+          "S.helper reaches",
         );
       },
     );
 
-    it("settles a call from another scope, or from the file, as outside the callee's scope", () => {
+    it("settles a call from another scope, or from the file, of a function below it as before its definition", () => {
       const source = [
         "scope Other { void go() { S.helper(); } }",
         "void file() { S.helper(); }",
@@ -108,10 +107,10 @@ describe("CallGraph", () => {
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "S.helper()", 1)))).toBe(
-        "S.helper outside ahead",
+        "S.helper before-definition",
       );
       expect(read(program.callAt("a.cnx", at(source, "S.helper()", 2)))).toBe(
-        "S.helper outside ahead",
+        "S.helper before-definition",
       );
     });
 
@@ -127,20 +126,20 @@ describe("CallGraph", () => {
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "helper()", 2)))).toBe(
-        "S.helper own ahead",
+        "S.helper reaches",
       );
       expect(read(program.callAt("a.cnx", at(source, "global.helper()")))).toBe(
-        "helper outside defined",
+        "helper reaches",
       );
     });
 
-    it("settles an initializer's call as outside the scope: it is read where it stands", () => {
+    it("settles an initializer's call of a function below it as before its definition: it is read where it stands", () => {
       const source =
         "scope S {\n  u32 held <- make();\n  u32 make() { return 1; }\n}";
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "make()")))).toBe(
-        "S.make outside ahead",
+        "S.make before-definition",
       );
     });
 
@@ -169,7 +168,7 @@ describe("CallGraph", () => {
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "again(n)")))).toBe(
-        "again outside defined cycle:again",
+        "again reaches cycle:again",
       );
     });
 
@@ -179,7 +178,7 @@ describe("CallGraph", () => {
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "same()", 3)))).toBe(
-        "S.same own defined cycle:S.same",
+        "S.same reaches cycle:S.same",
       );
     });
 
@@ -194,13 +193,13 @@ describe("CallGraph", () => {
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "two(n)", 1)))).toBe(
-        "S.two own ahead cycle:S.two>S.three>S.one",
+        "S.two reaches cycle:S.two>S.three>S.one",
       );
       expect(read(program.callAt("a.cnx", at(source, "three(n)", 1)))).toBe(
-        "S.three own ahead cycle:S.three>S.one>S.two",
+        "S.three reaches cycle:S.three>S.one>S.two",
       );
       expect(read(program.callAt("a.cnx", at(source, "one(n)", 1)))).toBe(
-        "S.one own defined cycle:S.one>S.two>S.three",
+        "S.one reaches cycle:S.one>S.two>S.three",
       );
     });
 
@@ -213,10 +212,10 @@ describe("CallGraph", () => {
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "last(n)", 1)))).toBe(
-        "S.last own ahead cycle:S.last>between>S.first",
+        "S.last reaches cycle:S.last>between>S.first",
       );
       expect(read(program.callAt("a.cnx", at(source, "S.first(n)")))).toBe(
-        "S.first outside defined cycle:S.first>S.last>between",
+        "S.first reaches cycle:S.first>S.last>between",
       );
     });
 
@@ -231,7 +230,7 @@ describe("CallGraph", () => {
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "near(n)", 1)))).toBe(
-        "S.near own ahead cycle:S.near>S.start",
+        "S.near reaches cycle:S.near>S.start",
       );
     });
 
@@ -247,13 +246,13 @@ describe("CallGraph", () => {
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "middle(n)", 1)))).toBe(
-        "S.middle own ahead",
+        "S.middle reaches",
       );
       expect(read(program.callAt("a.cnx", at(source, "bottom(n)", 1)))).toBe(
-        "S.bottom own ahead",
+        "S.bottom reaches",
       );
       expect(read(program.callAt("a.cnx", at(source, "bottom(n)", 2)))).toBe(
-        "S.bottom own defined",
+        "S.bottom reaches",
       );
     });
 
@@ -265,10 +264,10 @@ describe("CallGraph", () => {
       const program = programOf({ "a.cnx": source });
 
       expect(read(program.callAt("a.cnx", at(source, "late(n)", 1)))).toBe(
-        "late outside ahead",
+        "late before-definition",
       );
       expect(read(program.callAt("a.cnx", at(source, "early(n)", 1)))).toBe(
-        "early outside defined",
+        "early reaches",
       );
     });
   });
@@ -279,30 +278,30 @@ describe("CallGraph", () => {
     const later =
       "scope S {\n  u32 ramp(u32 n) { return n; }\n  u32 back(u32 n) { return start(n); }\n}\nu32 fileLater(u32 n) { return S.start(n); }";
 
-    it("settles the home's call of a later part's function as ahead and its own", () => {
+    it("settles the home's call of a later part's function as one that reaches it", () => {
       const program = programOf({ "home.cnx": home, "later.cnx": later });
 
       expect(read(program.callAt("home.cnx", at(home, "ramp(n)", 1)))).toBe(
-        "S.ramp own ahead",
+        "S.ramp reaches",
       );
     });
 
-    it("settles the later part's call of the home's function as defined", () => {
+    it("settles the later part's call of the home's function as one that reaches it", () => {
       const program = programOf({ "home.cnx": home, "later.cnx": later });
 
       expect(read(program.callAt("later.cnx", at(later, "start(n)", 1)))).toBe(
-        "S.start own defined",
+        "S.start reaches",
       );
     });
 
-    it("settles a call from the home's file, outside the scope, as ahead: the later part is below it", () => {
+    it("settles a call from the home's file, outside the scope, as before its definition: the later part is below it", () => {
       const program = programOf({ "home.cnx": home, "later.cnx": later });
 
       expect(read(program.callAt("home.cnx", at(home, "S.ramp(n)")))).toBe(
-        "S.ramp outside ahead",
+        "S.ramp before-definition",
       );
       expect(read(program.callAt("later.cnx", at(later, "S.start(n)")))).toBe(
-        "S.start outside defined",
+        "S.start reaches",
       );
     });
 
@@ -313,11 +312,11 @@ describe("CallGraph", () => {
       const program = programOf({ "first.cnx": first, "second.cnx": second });
 
       expect(read(program.callAt("first.cnx", at(first, "ease(n)", 1)))).toBe(
-        "S.ease own ahead cycle:S.ease>S.trim>S.tension",
+        "S.ease reaches cycle:S.ease>S.trim>S.tension",
       );
       expect(
         read(program.callAt("second.cnx", at(second, "this.tension(n)"))),
-      ).toBe("S.tension own defined cycle:S.tension>S.ease>S.trim");
+      ).toBe("S.tension reaches cycle:S.tension>S.ease>S.trim");
     });
   });
 
