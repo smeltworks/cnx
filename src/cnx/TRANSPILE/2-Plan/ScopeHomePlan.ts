@@ -145,10 +145,8 @@ class ScopeHomePlan {
   ): ReadonlySet<number> {
     const last = new Map<string, number>();
     const file = AnalyzedFiles.fileOf(analysis, sourcePath);
-    for (const [
-      index,
-      { declaration },
-    ] of file.program.declarations.entries()) {
+    for (const [index, entry] of file.program.declarations.entries()) {
+      const declaration = entry.declaration;
       if (declaration.kind !== "scope" || homes.has(declaration.name)) continue;
       const parts = analysis.program.partsOfScope(declaration.name);
       const holdsAnotherPart =
