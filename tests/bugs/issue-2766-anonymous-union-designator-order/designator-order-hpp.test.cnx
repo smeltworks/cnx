@@ -1,5 +1,6 @@
 // test-cpp-only
 // test-execution
+// test-target-xfail: atmega328p cpp #1767 "non-trivial designated initializers not supported"
 // Issue #2766: a C++ header's unnamed union member, as a C header's. Its
 // fields stand where it stands in the designated initializer.
 // anonymousClassMiddle is written out of declaration order.

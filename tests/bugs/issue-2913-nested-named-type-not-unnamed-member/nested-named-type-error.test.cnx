@@ -1,0 +1,20 @@
+// test-cpp-only
+// test-error
+// test-adr: 015
+// Issue #2913: a C++ aggregate that declares a type inside itself
+// (`struct Pins { ... };`, with no member of that type) has every member in
+// its header's text, so it is defined by its fields (ADR-015). An initializer
+// that leaves one out is E0965, and a read-only variable with no initializer
+// is E0966. The nested type was read as a member with no name, and both were
+// generated.
+//
+// NEGATIVE CONTROL: NestedTypeUnnamed has a member with no name, a union, and
+// neither is reported for it.
+#include "nested-named-type.hpp"
+
+void nestedTypeLeavesOut() {
+    NestedTypeOuter nestedTypePartial <- { b: 1 };
+    NestedTypeOuter nestedTypeUnwritten;
+    NestedTypeUnnamed nestedTypeUnnamedPartial <- { b: 1 };
+    NestedTypeUnnamed nestedTypeUnnamedUnwritten;
+}

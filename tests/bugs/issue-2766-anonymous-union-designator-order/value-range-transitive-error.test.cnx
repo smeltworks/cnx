@@ -1,0 +1,16 @@
+// test-error
+// test-adr: 024
+// Issue #2766: the header is reached through lib/anonymous-holder.cnx, two
+// includes away. A value written here to a field of its struct's unnamed
+// union is checked against the field's type, an int32_t, as in a file that
+// includes the header itself: E0868, in a write of the field and in a write
+// of the whole struct.
+#include "lib/anonymous-holder.cnx"
+
+void anonymousRangeTransitiveWrites() {
+    // NEGATIVE CONTROL: the value fits the field
+    anonymousHelperBus.mosi <- 7;
+
+    anonymousHelperBus.mosi <- 5000000000;
+    anonymousHelperWindow <- { tail: 3, low: 5000000000, head: 1 };
+}

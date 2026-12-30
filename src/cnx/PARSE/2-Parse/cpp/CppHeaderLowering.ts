@@ -300,11 +300,7 @@ class CppHeaderLowering {
         ),
       ),
       hasUnnamedMember: decls.some(
-        (decl) =>
-          decl.memberDeclaratorList() === null &&
-          (decl.declSpecifierSeq()?.declSpecifier() ?? []).some(
-            (spec) => spec.typeSpecifier()?.classSpecifier() != null,
-          ),
+        (decl) => CppHeaderLowering.unnamedMemberClass(decl) !== null,
       ),
       hasNonPublicData: CppHeaderLowering.hasNonPublicData(classSpec),
       templateMembers: decls.flatMap(CppHeaderLowering.memberTemplates),
@@ -449,6 +445,17 @@ class CppHeaderLowering {
         members.push(CppHeaderLowering.functionDefinition(funcDef, span));
         continue;
       }
+      // #2766: an unnamed member's own members are this class's, where it
+      // stands (C++ [class.union.anon]), so they are lowered in its place
+      const unnamed = CppHeaderLowering.unnamedMemberClass(memberDecl);
+      if (unnamed !== null) {
+        members.push(
+          ...CppHeaderLowering.members(
+            unnamed.memberSpecification()?.memberdeclaration() ?? [],
+          ),
+        );
+        continue;
+      }
       const declSpecSeq = memberDecl.declSpecifierSeq();
       const list = memberDecl.memberDeclaratorList();
       if (!declSpecSeq || !list) continue;
@@ -501,15 +508,38 @@ class CppHeaderLowering {
   private static anonymousClass(
     declSpecSeq: DeclSpecifierSeqContext,
   ): ICppAnonymousClassSyntax | null {
+    const classSpec = CppHeaderLowering.unnamedClassSpecifier(declSpecSeq);
+    return classSpec === null
+      ? null
+      : CppHeaderLowering.named(CppHeaderLowering.classSpecifier(classSpec));
+  }
+
+  /** The class with no name among a declaration's specifiers */
+  private static unnamedClassSpecifier(
+    declSpecSeq: DeclSpecifierSeqContext,
+  ): ClassSpecifierContext | null {
     for (const spec of declSpecSeq.declSpecifier()) {
       const classSpec = spec.typeSpecifier()?.classSpecifier();
       if (classSpec && classSpec.classHead().classHeadName() === null) {
-        return CppHeaderLowering.named(
-          CppHeaderLowering.classSpecifier(classSpec),
-        );
+        return classSpec;
       }
     }
     return null;
+  }
+
+  /**
+   * The class a member declaration with no declarator writes with no name,
+   * `union { int a; int b; };`: an unnamed member. A class written there with
+   * a name, `struct Pins { ... };`, declares a type and no member (#2913).
+   */
+  private static unnamedMemberClass(
+    decl: MemberdeclarationContext,
+  ): ClassSpecifierContext | null {
+    const declSpecSeq = decl.declSpecifierSeq();
+    if (declSpecSeq === null || decl.memberDeclaratorList() !== null) {
+      return null;
+    }
+    return CppHeaderLowering.unnamedClassSpecifier(declSpecSeq);
   }
 
   /** A class with no name, named by its keyword and its members' declarations */

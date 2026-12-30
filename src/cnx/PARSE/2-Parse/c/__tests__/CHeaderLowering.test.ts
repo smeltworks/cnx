@@ -247,6 +247,73 @@ describe("CHeaderLowering", () => {
     });
   });
 
+  describe("an unnamed struct or union member (#2766)", () => {
+    function names(body: string): (string | null)[] {
+      return struct(`typedef struct { ${body} } R;`).fields.map(
+        (field) => field.declarator.name,
+      );
+    }
+
+    it.each([
+      [
+        "a union before the named fields",
+        "union { int mosi; int data0; }; int sclk;",
+        ["mosi", "data0", "sclk"],
+      ],
+      [
+        "a union between named fields",
+        "int head; union { int low; int high; }; int tail;",
+        ["head", "low", "high", "tail"],
+      ],
+      [
+        "a struct",
+        "int head; struct { int first; int second; }; int tail;",
+        ["head", "first", "second", "tail"],
+      ],
+      [
+        "a struct inside a union, each where it stands",
+        "union { struct { int lower; int upper; }; long both; }; int tail;",
+        ["lower", "upper", "both", "tail"],
+      ],
+    ])("lists the members of %s where it stands", (_, body, expected) => {
+      expect(names(body)).toEqual(expected);
+      expect(struct(`typedef struct { ${body} } R;`).hasUnrecordedMember).toBe(
+        true,
+      );
+    });
+
+    it("keeps each listed member's type and bit width", () => {
+      const fields = struct(
+        "typedef struct { struct { uint32_t on : 1; uint32_t mode : 3; }; } R;",
+      ).fields;
+      expect(fields.map((field) => field.type)).toEqual([
+        "uint32_t",
+        "uint32_t",
+      ]);
+      expect(fields.map((field) => field.declarator.bitWidth)).toEqual([1, 3]);
+    });
+
+    it.each([
+      [
+        "a named member of a struct with no tag",
+        "struct { int x; int y; } r; int tail;",
+        ["r", "tail"],
+      ],
+      [
+        "a macro written as a declaration",
+        "HEADER_FIELDS; int value;",
+        ["value"],
+      ],
+      [
+        "a tagged struct with no declarator",
+        "struct Inner { int x; }; int value;",
+        ["value"],
+      ],
+    ])("lists no member of %s", (_, body, expected) => {
+      expect(names(body)).toEqual(expected);
+    });
+  });
+
   describe("a declaration's struct with no name (#2602)", () => {
     function anonymous(source: string) {
       const decl = declarations(source)[0];

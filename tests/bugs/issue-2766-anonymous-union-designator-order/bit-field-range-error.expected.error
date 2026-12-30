@@ -1,0 +1,6 @@
+15:62 error[E0881]: Value 9 exceeds 3-bit field 'mode' maximum of 7
+       help: A 3-bit field holds 0 through 7; widen the bit-field in its header, or write a value that fits (ADR-034).
+16:29 error[E0881]: Value 9 exceeds 3-bit field 'mode' maximum of 7
+       help: A 3-bit field holds 0 through 7; widen the bit-field in its header, or write a value that fits (ADR-034).
+19:63 error[E0881]: Value 9 exceeds 3-bit field 'mode' maximum of 7
+       help: A 3-bit field holds 0 through 7; widen the bit-field in its header, or write a value that fits (ADR-034).

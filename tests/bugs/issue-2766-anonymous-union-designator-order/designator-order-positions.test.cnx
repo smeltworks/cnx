@@ -1,0 +1,71 @@
+// test-execution
+// test-target-xfail: atmega328p cpp #1767 "non-trivial designated initializers not supported"
+// Issue #2766: the places a struct initializer is written in besides a
+// declaration: an array's element, an argument C takes by value, a returned
+// value and a `for` header. In each, the fields of the header struct's unnamed
+// union stand where the union stands. Each initializer is written out of
+// declaration order. anonymous_labelled_t has a character array before its
+// union, which a string initializes.
+#include "anonymous-members.h"
+
+anonymous_window_t anonymousPositionMade() {
+    return { tail: 3, high: 2, head: 1 };
+}
+
+u32 runDesignatorOrderPositions() {
+    anonymous_window_t[2] anonymousPositionWindows <- [
+        { tail: 3, high: 2, head: 1 },
+        { tail: 6, low: 5, head: 4 }
+    ];
+    if (anonymousPositionWindows[0].high != 2) {
+        return 1;
+    }
+    if (anonymousPositionWindows[1].tail != 6) {
+        return 2;
+    }
+    if (anonymousPositionWindows[1].low != 5) {
+        return 3;
+    }
+
+    i32 anonymousPositionPassed <- global.anonymous_tail_of({
+        tail: 9,
+        high: 8,
+        head: 7
+    });
+    if (anonymousPositionPassed != 9) {
+        return 4;
+    }
+
+    anonymous_window_t anonymousPositionReturned <- anonymousPositionMade();
+    if (anonymousPositionReturned.high != 2) {
+        return 5;
+    }
+    if (anonymousPositionReturned.head != 1) {
+        return 6;
+    }
+
+    mut i32 anonymousPositionTotal <- 0;
+    for (mut anonymous_window_t anonymousPositionStep <- {
+        tail: 3,
+        high: 0,
+        head: 1
+    }; anonymousPositionStep.high < 2; anonymousPositionStep.high +<- 1) {
+        anonymousPositionTotal +<- anonymousPositionStep.tail;
+    }
+    if (anonymousPositionTotal != 6) {
+        return 7;
+    }
+
+    anonymous_labelled_t anonymousPositionLabelled <- {
+        tail: 3,
+        high: 2,
+        label: "abc"
+    };
+    if (anonymousPositionLabelled.high != 2) {
+        return 8;
+    }
+    if (anonymousPositionLabelled.tail != 3) {
+        return 9;
+    }
+    return 0;
+}

@@ -45,6 +45,21 @@ typedef struct {
     int32_t tail;
 } anonymous_split_t;
 
+/* A character array before the unnamed union. */
+typedef struct {
+    char label[8];
+    union {
+        int32_t low;
+        int32_t high;
+    };
+    int32_t tail;
+} anonymous_labelled_t;
+
+/* Takes the struct by value, so an initializer can be its argument. */
+static inline int32_t anonymous_tail_of(anonymous_window_t window) {
+    return window.tail;
+}
+
 /* NEGATIVE CONTROL: every member has a name. */
 typedef struct {
     int32_t head;

@@ -1,4 +1,5 @@
 // test-execution
+// test-target-xfail: atmega328p cpp #1767 "non-trivial designated initializers not supported"
 // Issue #2766: the header is reached through lib/anonymous-holder.cnx, two
 // includes away. A struct initializer written here, into the helper's
 // variable, lists the fields of anonymous_bus_t's unnamed union where that

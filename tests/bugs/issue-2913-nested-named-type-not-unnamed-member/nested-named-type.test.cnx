@@ -1,0 +1,17 @@
+// test-cpp-only
+// test-execution
+// Issue #2913: a C++ aggregate that declares a type inside itself is
+// initialized by its own fields, in declaration order. The nested type gives
+// it no field.
+#include "nested-named-type.hpp"
+
+u32 runNestedNamedType() {
+    NestedTypeOuter nestedTypeWhole <- { c: 2, b: 1 };
+    if (nestedTypeWhole.b != 1) {
+        return 1;
+    }
+    if (nestedTypeWhole.c != 2) {
+        return 2;
+    }
+    return 0;
+}

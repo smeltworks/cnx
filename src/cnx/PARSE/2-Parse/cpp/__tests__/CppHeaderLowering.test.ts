@@ -65,6 +65,71 @@ describe("CppHeaderLowering member templates", () => {
   });
 });
 
+describe("CppHeaderLowering an unnamed member (#2766, #2913)", () => {
+  function namedClass(source: string, name: string): ICppClassSyntax {
+    const syntax = HeaderParser.parseCpp(source).syntax;
+    expect(syntax).not.toBeNull();
+    const found: ICppClassSyntax[] = [];
+    const walk = (node: unknown): void => {
+      if (node === null || typeof node !== "object") return;
+      if ("templateMembers" in node && "name" in node && node.name === name) {
+        found.push(node as ICppClassSyntax);
+      }
+      for (const value of Object.values(node)) walk(value);
+    };
+    walk(syntax);
+    expect(found).toHaveLength(1);
+    return found[0];
+  }
+
+  function memberNames(cls: ICppClassSyntax): (string | null)[] {
+    return (cls.members ?? []).flatMap((member) =>
+      member.kind === "declaration"
+        ? member.declarators.map((declarator) => declarator.name)
+        : [],
+    );
+  }
+
+  it.each([
+    [
+      "a union before the named members",
+      "union { int mosi; int data0; }; int sclk;",
+      ["mosi", "data0", "sclk"],
+    ],
+    [
+      "a union between named members",
+      "int head; union { int low; int high; }; int tail;",
+      ["head", "low", "high", "tail"],
+    ],
+    [
+      "a struct inside a union, each where it stands",
+      "union { struct { int lower; int upper; }; long both; }; int tail;",
+      ["lower", "upper", "both", "tail"],
+    ],
+  ])("lists the members of %s where it stands", (_, body, expected) => {
+    const cls = namedClass(`struct Outer { ${body} };`, "Outer");
+    expect(memberNames(cls)).toEqual(expected);
+    expect(cls.hasUnnamedMember).toBe(true);
+  });
+
+  it.each([
+    [
+      "a type the class declares inside itself",
+      "struct Pins { int a; }; int b; int c;",
+      ["b", "c"],
+    ],
+    [
+      "a named member of a class with no name",
+      "struct { int x; int y; } pair; int tail;",
+      ["pair", "tail"],
+    ],
+  ])("reads %s as no unnamed member", (_, body, expected) => {
+    const cls = namedClass(`struct Outer { ${body} };`, "Outer");
+    expect(memberNames(cls)).toEqual(expected);
+    expect(cls.hasUnnamedMember).toBe(false);
+  });
+});
+
 describe("CppHeaderLowering class enums (#2510 review)", () => {
   it("records the enums a class body defines, and their enumerators", () => {
     const cls = classOf(
