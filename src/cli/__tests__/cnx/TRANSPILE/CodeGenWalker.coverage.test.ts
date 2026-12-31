@@ -2553,4 +2553,28 @@ describe("CodeGenWalker enum-typed bitmap fields (#2583)", () => {
     );
     expect(code).not.toContain("cnx_clamp_enum");
   });
+
+  it("keeps a grouped field read as a bit read and measures its width", () => {
+    const { code } = setupGenerator(
+      `
+        enum Mode { M0, M1, M2, M3 }
+        bitmap8 Small { Mode P[2], U[6] }
+        Small makeSmall() { return 1; }
+        u32 measure() {
+          bool bit <- (makeSmall().P)[0];
+          u32 width <- (makeSmall().P)[0].type_bit_length;
+          if (bit = true) {
+            return width;
+          }
+          return 0;
+        }
+      `,
+      { cppMode: false },
+    );
+    expect(code).toContain(
+      "cnx_clamp_enum((((uint32_t)makeSmall() >> 0) & 0x3U), cnx_enum_runs_Mode, 2U)",
+    );
+    expect(code).not.toContain("(Mode)cnx_clamp_enum");
+    expect(code).toContain("const uint32_t width = 1;");
+  });
 });
