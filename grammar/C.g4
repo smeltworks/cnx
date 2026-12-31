@@ -37,6 +37,19 @@ grammar C;
 import AssemblyStart from "../AssemblyStart";
 }
 
+@lexer::members {
+/** How the last token is spelled that the parser reads: no comment, white space or directive */
+private lastReadSpelling = "";
+
+public override nextToken(): Token {
+    const token = super.nextToken();
+    if (token.channel === Token.DEFAULT_CHANNEL) {
+        this.lastReadSpelling = token.text ?? "";
+    }
+    return token;
+}
+}
+
 primaryExpression
     : Identifier
     | Constant
@@ -1178,7 +1191,7 @@ Directive
 // `asm("nop");` is a statement and `asmCount` is a name: neither reaches for
 // the next brace. Nor does the tag of `struct asm { int value; };`.
 AsmBlock
-    : 'asm' {AssemblyStart.mayStartBlock(this.inputStream)}? (Whitespace | Newline | BlockComment | LineComment)* '{' ~'}'* '}' -> channel(HIDDEN)
+    : 'asm' {AssemblyStart.mayStartBlockBehind(this.lastReadSpelling)}? (Whitespace | Newline | BlockComment | LineComment)* '{' ~'}'* '}' -> channel(HIDDEN)
     ;
 
 Whitespace

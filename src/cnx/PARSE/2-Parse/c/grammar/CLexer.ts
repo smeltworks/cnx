@@ -235,6 +235,18 @@ export class CLexer extends antlr.Lexer {
     ];
 
 
+    /** How the last token is spelled that the parser reads: no comment, white space or directive */
+    private lastReadSpelling = "";
+
+    public override nextToken(): Token {
+        const token = super.nextToken();
+        if (token.channel === Token.DEFAULT_CHANNEL) {
+            this.lastReadSpelling = token.text ?? "";
+        }
+        return token;
+    }
+
+
     public constructor(input: antlr.CharStream) {
         super(input);
         this.interpreter = new antlr.LexerATNSimulator(this, CLexer._ATN, CLexer.decisionsToDFA, new antlr.PredictionContextCache());
@@ -271,7 +283,7 @@ export class CLexer extends antlr.Lexer {
     private AsmBlock_sempred(localContext: antlr.ParserRuleContext | null, predIndex: number): boolean {
         switch (predIndex) {
         case 1:
-            return AssemblyStart.mayStartBlock(this.inputStream);
+            return AssemblyStart.mayStartBlockBehind(this.lastReadSpelling);
         }
         return true;
     }

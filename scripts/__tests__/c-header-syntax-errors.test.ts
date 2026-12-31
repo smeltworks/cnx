@@ -89,6 +89,7 @@ describe("CHeaderSyntaxErrors", () => {
       ["a struct", "struct asm { int value; };"],
       ["a union", "union asm { int value; };"],
       ["an enum", "enum asm { VALUE };"],
+      ["a struct, behind a comment,", "struct /* tag */ asm { int value; };"],
     ])("%s named asm, as C99 allows, is read as a name", (_what, header) => {
       expect(CHeaderSyntaxErrors.count(header)).toBe(0);
     });
@@ -108,6 +109,12 @@ describe("CHeaderSyntaxErrors", () => {
       ["behind a tab", "asm\t{ table: .long 0 }"],
       ["behind a comment", "asm /* data */ { table: .long 0 }"],
       ["behind a comment to the line's end", "asm // data\n{ table: .long 0 }"],
+      ["below a comment that ends in struct", "// the struct\nasm { .long 0 }"],
+      ["behind a comment that ends in union", "/* union */ asm { .long 0 }"],
+      [
+        "below a directive that ends in enum",
+        "\n#define K enum\nasm { .long 0 }",
+      ],
     ])("a block of assembly %s is not read as C", (_where, block) => {
       expect(CHeaderSyntaxErrors.count(`void pause(void) { ${block} }`)).toBe(
         0,

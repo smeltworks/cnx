@@ -940,6 +940,27 @@ describe("CHeaderLowering", () => {
       },
     );
 
+    it.each([
+      ["a comment that ends in struct", "// Copy the struct\n"],
+      ["a comment that ends in union", "/* one member of the union */ "],
+      ["a directive that ends in enum", "#define KIND enum\n"],
+    ])("a block of assembly behind %s is skipped", (_what, front) => {
+      const block = "asm {\n    mov ax, bx ; copy from {source\n}";
+      const header = `static inline void copy(void) {\n${front}${block}\n}`;
+
+      expect(declared(header + rest)).toEqual(
+        declared("static inline void copy(void) { }" + rest),
+      );
+    });
+
+    it("a struct with the tag asm behind a comment is declared", () => {
+      expect(declared("struct /* tag */ asm { int value; };" + rest)).toEqual([
+        expect.objectContaining({ specifiers: ["asm"] }),
+        expect.objectContaining({ fields: [["value", "int"]] }),
+        expect.objectContaining({ names: ["next"] }),
+      ]);
+    });
+
     it("a member whose name starts with asm is a field", () => {
       expect(
         struct("struct Line { int asmLine; int after; };" + rest).fields.map(

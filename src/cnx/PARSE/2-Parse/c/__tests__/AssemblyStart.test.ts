@@ -10,13 +10,6 @@ function followsWord(behind: string): boolean {
   return AssemblyStart.follows(characters);
 }
 
-/** Whether a block of assembly may start at the word `asm` with `front` written in front of it */
-function mayStartBlock(front: string): boolean {
-  const characters = CharStream.fromString(front + "asm { nop; }");
-  characters.seek(front.length + 3);
-  return AssemblyStart.mayStartBlock(characters);
-}
-
 /** The symbolic name of each token the C lexer gives the parser for `source` */
 function tokenNames(source: string): (string | null)[] {
   const stream = new CommonTokenStream(
@@ -72,24 +65,15 @@ describe("AssemblyStart", () => {
 
   it.each([
     ["nothing", ""],
-    ["a function's brace", "void pause(void) { "],
-    ["a statement", "wait();\n"],
-    ["a word that ends as a key does", "construct "],
-    ["a key and another word", "struct other "],
-    ["a key and a mark", "struct *"],
-  ])("a block may start at the word with %s in front of it", (_what, front) => {
-    expect(mayStartBlock(front)).toBe(true);
+    ["a function's brace", "{"],
+    ["a statement's end", ";"],
+    ["a word that ends as a key does", "construct"],
+  ])("a block may start behind %s", (_what, readInFront) => {
+    expect(AssemblyStart.mayStartBlockBehind(readInFront)).toBe(true);
   });
 
-  it.each([
-    ["struct", "struct "],
-    ["union", "union "],
-    ["enum", "enum "],
-    ["a key at the header's start", "struct "],
-    ["a key behind a declaration", "int a;\nstruct "],
-    ["a key on the line above", "typedef struct\n\t"],
-  ])("no block starts at the word with %s in front of it", (_what, front) => {
-    expect(mayStartBlock(front)).toBe(false);
+  it.each(["struct", "union", "enum"])("no block starts behind %s", (key) => {
+    expect(AssemblyStart.mayStartBlockBehind(key)).toBe(false);
   });
 
   it("the lexer reads the keyword where assembly follows, and a name elsewhere", () => {

@@ -8,8 +8,6 @@ import type { CharStream } from "antlr4ng";
  * ... }`, has no key of a tagged type in front of the word.
  */
 class AssemblyStart {
-  private static readonly WORD = "asm";
-
   private static readonly TAG_KEYS: ReadonlySet<string> = new Set([
     "struct",
     "union",
@@ -43,30 +41,16 @@ class AssemblyStart {
   }
 
   /**
-   * True when a block of assembly may start at the word that ends in front of
-   * the next character of `characters`. `struct asm { int value; };` declares
-   * a type with the tag `asm`: its braces hold members.
+   * True when a block of assembly may start at the word `asm` that stands
+   * behind `readInFront`, the last token in front of it that the parser reads.
+   * `struct asm { int value; };` declares a type with the tag `asm`: its
+   * braces hold members.
    */
-  static mayStartBlock(characters: CharStream): boolean {
-    let back = -AssemblyStart.WORD.length - 1;
-    while (
-      AssemblyStart.BLANK.test(AssemblyStart.characterAt(characters, back))
-    ) {
-      back--;
-    }
-    let inFront = "";
-    while (
-      AssemblyStart.WORD_CHARACTER.test(
-        AssemblyStart.characterAt(characters, back),
-      )
-    ) {
-      inFront = AssemblyStart.characterAt(characters, back) + inFront;
-      back--;
-    }
-    return !AssemblyStart.TAG_KEYS.has(inFront);
+  static mayStartBlockBehind(readInFront: string): boolean {
+    return !AssemblyStart.TAG_KEYS.has(readInFront);
   }
 
-  /** The character `ahead` characters on, the next being 1 and the last read -1; "" past either end */
+  /** The character `ahead` characters on, the next being 1; "" past the end */
   private static characterAt(characters: CharStream, ahead: number): string {
     const code = characters.LA(ahead);
     return code < 0 ? "" : String.fromCodePoint(code);
