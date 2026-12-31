@@ -121,7 +121,7 @@ describe("CommentExtractor", () => {
 
       expect(comments).toHaveLength(1);
       expect(comments[0].type).toBe(ECommentType.Doc);
-      expect(comments[0].content).toBe("Documentation");
+      expect(comments[0].content).toBe(" Documentation");
     });
 
     it("should cache results on subsequent calls", () => {
@@ -219,7 +219,7 @@ describe("CommentExtractor", () => {
       const comments = extractor.getCommentsBefore(1);
 
       expect(comments).toHaveLength(1);
-      expect(comments[0].content).toBe("Function docs");
+      expect(comments[0].content).toBe(" Function docs");
     });
 
     it("should return empty array when no comments before", () => {
@@ -295,7 +295,7 @@ describe("CommentExtractor", () => {
         const errors = extractor.validate();
 
         expect(errors).toHaveLength(1);
-        expect(errors[0].rule).toBe("3.1");
+        expect(errors[0].code).toBe("MISRA-3.1");
         expect(errors[0].message).toContain("/*");
       });
 
@@ -317,7 +317,7 @@ describe("CommentExtractor", () => {
         const errors = extractor.validate();
 
         expect(errors).toHaveLength(1);
-        expect(errors[0].rule).toBe("3.1");
+        expect(errors[0].code).toBe("MISRA-3.1");
         expect(errors[0].message).toContain("//");
       });
 
@@ -359,7 +359,7 @@ describe("CommentExtractor", () => {
         const errors = extractor.validate();
 
         expect(errors).toHaveLength(1);
-        expect(errors[0].rule).toBe("3.1");
+        expect(errors[0].code).toBe("MISRA-3.1");
       });
 
       it("should detect nested /* in doc comment", () => {
@@ -380,7 +380,7 @@ describe("CommentExtractor", () => {
         const errors = extractor.validate();
 
         expect(errors).toHaveLength(1);
-        expect(errors[0].rule).toBe("3.1");
+        expect(errors[0].code).toBe("MISRA-3.1");
       });
     });
 
@@ -398,7 +398,7 @@ describe("CommentExtractor", () => {
 
         const errors = new CommentExtractor(comments).validate();
 
-        expect(errors.map((error) => error.rule)).toEqual(["3.2"]);
+        expect(errors.map((error) => error.code)).toEqual(["MISRA-3.2"]);
       });
 
       it.each([
@@ -435,7 +435,7 @@ describe("CommentExtractor", () => {
         const errors = extractor.validate();
 
         expect(errors).toHaveLength(1);
-        expect(errors[0].rule).toBe("3.2");
+        expect(errors[0].code).toBe("MISRA-3.2");
         expect(errors[0].message).toContain("line-splice");
         // The error points at the comment, not at its trailing backslash
         expect(errors[0].span).toEqual({
@@ -464,7 +464,7 @@ describe("CommentExtractor", () => {
         const errors = extractor.validate();
 
         expect(errors).toHaveLength(1);
-        expect(errors[0].rule).toBe("3.2");
+        expect(errors[0].code).toBe("MISRA-3.2");
       });
 
       it("should not flag block comments for Rule 3.2", () => {
@@ -485,7 +485,7 @@ describe("CommentExtractor", () => {
         const errors = extractor.validate();
 
         // Block comments can have backslash, Rule 3.2 only applies to line comments
-        expect(errors.filter((e) => e.rule === "3.2")).toHaveLength(0);
+        expect(errors.filter((e) => e.code === "MISRA-3.2")).toHaveLength(0);
       });
 
       it("should allow backslash in middle of line comment", () => {
@@ -509,6 +509,116 @@ describe("CommentExtractor", () => {
       });
     });
 
+    describe("where a marker is reported", () => {
+      it("should count the blanks a doc comment starts with", () => {
+        const { comments } = CnxSourceParser.parse(
+          "///    lead /* nested\nu8 a <- 1;\n",
+        );
+
+        const errors = new CommentExtractor(comments).validate();
+
+        expect(errors.map((error) => error.span)).toEqual([
+          { line: 1, column: 12, endLine: 1, endColumn: 14 },
+        ]);
+      });
+
+      it("should name the line of a block comment the marker is on", () => {
+        const { comments } = CnxSourceParser.parse(
+          "u8 a <- 1;\n  /* first\n   second /* nested\n*/\nu8 b <- 2;\n",
+        );
+
+        const errors = new CommentExtractor(comments).validate();
+
+        expect(errors.map((error) => error.span)).toEqual([
+          { line: 3, column: 10, endLine: 3, endColumn: 12 },
+        ]);
+      });
+    });
+
+    describe("a comment as C reads it", () => {
+      const codesOf = (source: string): string[] =>
+        new CommentExtractor(CnxSourceParser.parse(source).comments)
+          .validate()
+          .map((error) => error.code);
+
+      it.each([
+        ["a backslash", "/* a *\\\n/ b */\nu8 a <- 1;\n"],
+        ["the trigraph", "/* a *??/\n/ b */\nu8 a <- 1;\n"],
+        ["skipped blanks behind it", "/* a *\\ \t\v\f\n/ b */\nu8 a <- 1;\n"],
+        [
+          "a carriage return in the line end",
+          "/* a *\\\r\n/ b */\nu8 a <- 1;\n",
+        ],
+        ["two splices in a row", "/* a *\\\n??/\n/ b */\nu8 a <- 1;\n"],
+      ])(
+        "should reject a block comment that a splice ends early: %s",
+        (_name, source) => {
+          expect(codesOf(source)).toEqual(["E0983"]);
+        },
+      );
+
+      it.each([
+        [
+          "a backslash before the comment's own end",
+          "/* C:\\logs\\\n*/\nu8 a <- 1;\n",
+        ],
+        ["text behind the backslash", "/* a *\\ x\n/ b */\nu8 a <- 1;\n"],
+        ["a no-break space behind it", "/* a *\\\u00A0\n/ b */\nu8 a <- 1;\n"],
+        ["the star of the comment's own start", "/*\\\n/ b */\nu8 a <- 1;\n"],
+        ["no splice between the two", "/* a *\n/ b */\nu8 a <- 1;\n"],
+        [
+          "a line comment, where the terminator is text",
+          "// a */ b\nu8 a <- 1;\n",
+        ],
+        ["a doc comment, where it is text too", "/// a */ b\nu8 a <- 1;\n"],
+        ["the trigraph inside a line", "// a ??/ b\nu8 a <- 1;\n"],
+        [
+          "the trigraph before a block comment's end",
+          "/* a ??/\n*/\nu8 a <- 1;\n",
+        ],
+      ])("should accept %s", (_name, source) => {
+        expect(codesOf(source)).toEqual([]);
+      });
+
+      it.each([
+        ["a block comment's start", "/* a /\\\n* b */\nu8 a <- 1;\n"],
+        ["a line comment's start", "/* a /\\\n/ b */\nu8 a <- 1;\n"],
+      ])(
+        "should read a nested marker that a splice makes: %s",
+        (_name, source) => {
+          expect(codesOf(source)).toEqual(["MISRA-3.1"]);
+        },
+      );
+
+      it.each([
+        ["a line comment", "// a ??/\nu8 a <- 1;\n"],
+        ["a doc comment", "/// a ??/\nu8 a <- 1;\n"],
+        ["skipped blanks behind it", "// a ??/ \v\nu8 a <- 1;\n"],
+      ])(
+        "should read the trigraph as a backslash at the end of %s",
+        (_name, source) => {
+          const errors = new CommentExtractor(
+            CnxSourceParser.parse(source).comments,
+          ).validate();
+
+          expect(errors.map((error) => error.code)).toEqual(["MISRA-3.2"]);
+          expect(errors[0].message).toContain("'??/'");
+        },
+      );
+
+      it("should report the early end at the star that is written", () => {
+        const errors = new CommentExtractor(
+          CnxSourceParser.parse(
+            "u8 a <- 1;\n/* first\n  a *\\\n/ b */\nu8 b <- 2;\n",
+          ).comments,
+        ).validate();
+
+        expect(errors.map((error) => error.span)).toEqual([
+          { line: 3, column: 4, endLine: 3, endColumn: 6 },
+        ]);
+      });
+    });
+
     describe("multiple errors", () => {
       it("should report multiple violations", () => {
         const tokens = [
@@ -528,7 +638,10 @@ describe("CommentExtractor", () => {
         const errors = extractor.validate();
 
         expect(errors).toHaveLength(2);
-        expect(errors.map((e) => e.rule).sort()).toEqual(["3.1", "3.2"]);
+        expect(errors.map((e) => e.code).sort()).toEqual([
+          "MISRA-3.1",
+          "MISRA-3.2",
+        ]);
       });
     });
   });

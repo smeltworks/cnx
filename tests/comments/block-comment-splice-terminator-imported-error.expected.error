@@ -1,0 +1,2 @@
+tests/comments/block-comment-splice-terminator-lib.cnx:3:34 error[E0983]: A line splice joins '*' and '/', which ends the comment early in C
+       help: C joins a line that ends in a backslash to the line below before it reads the comment, and ends the comment at the `*/` that makes; what follows would be compiled as code. Take out the backslash.

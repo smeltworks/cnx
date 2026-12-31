@@ -1,0 +1,2 @@
+5:42 error[MISRA-3.1]: Nested comment marker '/*' found inside comment (MISRA C:2012 Rule 3.1)
+9:31 error[MISRA-3.1]: Nested comment marker '//' found inside comment (MISRA C:2012 Rule 3.1)

@@ -1,0 +1,5 @@
+// Included by block-comment-splice-terminator-imported-error.test.cnx: the
+// splice stands in this file's comment, and this file's C is what ends early
+/* a library's comment ends early *\
+/ joined */
+u32 spliceTerminatorLibValue <- 7;

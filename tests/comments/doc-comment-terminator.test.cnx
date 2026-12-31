@@ -1,0 +1,51 @@
+// test-execution
+// ADR-043: a documentation comment is written to C as it stands. C ends it at
+// the end of its line, so nothing in its text ends it early or joins a line to
+// it. Were one of these comments to swallow or end before its declaration, the
+// function below would not compile or would return its number.
+/// before an include */
+#include <stdint.h>
+
+/// before a directive */
+#define DOC_TERMINATOR_FLAG
+
+/// ends early */ here
+u32 docEndsEarly <- 1;
+
+/// first line of a group
+/// second line ends it */ here
+u32 docGroupEndsEarly <- 2;
+
+/// */ int docInjected(void){return 42;} :://
+u32 docInjectionPad <- 3;
+
+/// ends in a backslash and a no-break space \ 
+u32 docNoBreakSpace <- 4;
+
+/// ends in a scheme: https://
+u32 docSchemeAtEnd <- 5;
+
+// A line comment stays a line comment, where */ ends nothing
+u32 lineTerminatorText <- 6;
+
+u32 runDocCommentTerminator() {
+    if (docEndsEarly != 1) {
+        return 1;
+    }
+    if (docGroupEndsEarly != 2) {
+        return 2;
+    }
+    if (docInjectionPad != 3) {
+        return 3;
+    }
+    if (docNoBreakSpace != 4) {
+        return 4;
+    }
+    if (docSchemeAtEnd != 5) {
+        return 5;
+    }
+    if (lineTerminatorText != 6) {
+        return 6;
+    }
+    return 0;
+}

@@ -2211,6 +2211,17 @@ Linked fixtures with no derivable context:
 Linked fixtures with no derivable context:
 
 - `adr-037/define-nested-comment-error.test.cnx`
+- `comments/block-comment-splice-terminator-imported-error.test.cnx`
+
+## ADR-043 E0983
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | -      | -          | warn        | warn       |
+| top-level function | ok        | -      | -          | warn        | warn       |
+| scope member       | ok        | -      | -          | warn        | warn       |
+| scope method       | ok        | -      | -          | warn        | warn       |
+| for header         | ok        | -      | -          | warn        | warn       |
 
 ## ADR-044
 

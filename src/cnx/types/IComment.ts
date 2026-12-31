@@ -8,7 +8,7 @@ interface IComment {
   type: ECommentType;
   /** Raw text including comment markers */
   raw: string;
-  /** Text content without markers */
+  /** Text content without markers, as it is written: its blanks are kept */
   content: string;
   /** Line number (1-based) */
   line: number;

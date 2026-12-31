@@ -1,0 +1,17 @@
+// test-error
+// Tests: MISRA C:2012 Rule 3.1 - C joins a line that ends in a backslash to
+// the line below before it reads a comment, so a marker can stand on two lines.
+
+/* a slash, then a star on the line below /\
+* nested */
+u32 splicedOpener <- 1;
+
+/* two slashes across a splice /\
+/ nested */
+u32 splicedLineMarker <- 2;
+
+/* Silent: a slash and a star with no splice between them /
+* text */
+/* Silent: a URI across a splice https:/\
+/example.com */
+u32 splicedControl <- 3;
