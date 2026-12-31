@@ -10,6 +10,7 @@ import ResultPrinter from "./ResultPrinter";
 import ITranspilerResult from "./types/ITranspilerResult";
 import InputExpansion from "../cnx/PARSE/1-Discover/InputExpansion";
 import NodeFileSystem from "../cnx/PARSE/1-Discover/NodeFileSystem";
+import WriteTree from "./WriteTree";
 import Write from "../cnx/WRITE/1-Write/Write";
 
 /** Result of determining output path */
@@ -62,7 +63,7 @@ class Runner {
       this._printCppEntryPointResult(result, resolvedInput);
     }
 
-    this._renameOutputIfNeeded(result, explicitOutputFile);
+    this._renameOutputIfNeeded(result, explicitOutputFile, resolvedInput);
 
     ResultPrinter.print(result);
     return result.success ? 0 : 1;
@@ -108,6 +109,7 @@ class Runner {
   private static _renameOutputIfNeeded(
     result: ITranspilerResult,
     explicitOutputFile: string | null,
+    input: string,
   ): void {
     if (
       !explicitOutputFile ||
@@ -123,7 +125,10 @@ class Runner {
         NodeFileSystem.instance,
         generatedFile,
         explicitOutputFile,
-        dirname(explicitOutputFile),
+        WriteTree.of(
+          WriteTree.baseOf(input, NodeFileSystem.instance),
+          dirname(explicitOutputFile),
+        ),
       );
       result.outputFiles[0] = explicitOutputFile;
     }

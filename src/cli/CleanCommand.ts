@@ -82,7 +82,7 @@ class CleanCommand {
       },
       NodeFileSystem.instance,
     );
-    const base = dirname(resolve(input));
+    const base = WriteTree.baseOf(input, NodeFileSystem.instance);
     const resolvedOutDir = resolve(outDir);
     const resolvedHeaderDir = resolve(pathResolver.headerRoot());
 

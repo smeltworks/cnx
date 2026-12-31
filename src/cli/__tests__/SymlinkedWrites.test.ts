@@ -239,6 +239,26 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
     expect(failures.mock.calls.join("\n")).toContain("symbolic link");
   });
 
+  it("--clean examines the project, not only the entry's directory", () => {
+    mkdirSync(join(project, "src"));
+    writeFileSync(
+      join(project, "src", "main.cnx"),
+      "u32 answer() {\n    return 42;\n}\n",
+    );
+    symlinkSync(outside, join(project, "include"), "dir");
+    writeFileSync(join(outside, "main.h"), "not cnx's to delete\n");
+    const before = outsideNow();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    CleanCommand.execute(
+      join(project, "src", "main.cnx"),
+      join(project, "src"),
+      join(project, "include"),
+    );
+
+    expect(outsideNow()).toEqual(before);
+  });
+
   describe("controls: what must go on working", () => {
     it("a project with no link is transpiled, and its cache written", async () => {
       writeFileSync(join(project, "main.cnx"), WITH_C_HEADER);

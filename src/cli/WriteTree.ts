@@ -1,5 +1,8 @@
 import { dirname, relative, resolve, sep } from "node:path";
 
+import IncludeDiscovery from "../cnx/PARSE/1-Discover/IncludeDiscovery";
+import type IFileSystem from "../cnx/types/IFileSystem";
+
 /**
  * #2861: the tree a file cnx writes belongs to, which is how far up a
  * symbolic link on the way to it is examined.
@@ -10,6 +13,15 @@ import { dirname, relative, resolve, sep } from "node:path";
  * directory it is placed in, which the user named.
  */
 class WriteTree {
+  /**
+   * The project a run on the file `input` is in: its project root, or with
+   * none, the directory `input` is in. As the transpiler's own run anchors it.
+   */
+  static baseOf(input: string, fs: IFileSystem): string {
+    const directory = dirname(resolve(input));
+    return IncludeDiscovery.findProjectRoot(directory, fs) ?? directory;
+  }
+
   /** The tree of a file placed in `directory`, for a project at `base` */
   static of(base: string, directory: string): string {
     const tail = relative(resolve(base), resolve(directory));
