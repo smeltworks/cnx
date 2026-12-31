@@ -74,9 +74,41 @@ describe("CHeaderSyntaxErrors", () => {
       for (const word of assemblyWords) {
         expect([
           word,
-          CHeaderSyntaxErrors.count(`void pause(void) { ${word}(); }`) > 0,
+          CHeaderSyntaxErrors.count(
+            `void pause(void) { ${word} volatile(); }`,
+          ) > 0,
         ]).toEqual([word, true]);
       }
+    });
+
+    it.each([
+      ["a function", "int asm(void);"],
+      ["a member", "struct Line { int asm; int after; };"],
+      ["a parameter", "int twice(int asm) { return asm + asm; }"],
+      ["a function that is called", "void run(void) { asm(); }"],
+    ])("%s named asm, as C99 allows, is read as a name", (_what, header) => {
+      expect(CHeaderSyntaxErrors.count(header)).toBe(0);
+    });
+
+    it.each([
+      ["a label", 'int first(int a) other("real_first");'],
+      ["a statement", 'void pause(void) { other volatile("nop"); }'],
+      ["assembly between declarations", 'other volatile("nop");'],
+    ])("no other name starts %s", (_what, header) => {
+      expect(CHeaderSyntaxErrors.count(header)).toBeGreaterThan(0);
+      expect(CHeaderSyntaxErrors.count(header.replace("other", "asm"))).toBe(0);
+    });
+
+    it.each([
+      ["on its word's line", "asm { table: .long 0 }"],
+      ["on the next line", "asm\n{ table: .long 0 }"],
+      ["behind a tab", "asm\t{ table: .long 0 }"],
+      ["behind a comment", "asm /* data */ { table: .long 0 }"],
+      ["behind a comment to the line's end", "asm // data\n{ table: .long 0 }"],
+    ])("a block of assembly %s is not read as C", (_where, block) => {
+      expect(CHeaderSyntaxErrors.count(`void pause(void) { ${block} }`)).toBe(
+        0,
+      );
     });
 
     it("a name that starts with asm is read as a name", () => {

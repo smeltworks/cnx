@@ -33,6 +33,10 @@
 
 grammar C;
 
+@lexer::header {
+import AssemblyStart from "../AssemblyStart";
+}
+
 primaryExpression
     : Identifier
     | Constant
@@ -375,9 +379,9 @@ gccDeclaratorExtension
     | gccAttributeSpecifier
     ;
 
-// GNU C spells the keyword `asm`; `__asm__` and `__asm` are its spellings under -std=c99
+// GNU C's keyword, and its spellings under -std=c99
 assemblyWord
-    : 'asm'
+    : Asm
     | '__asm'
     | '__asm__'
     ;
@@ -950,6 +954,13 @@ Ellipsis
     : '...'
     ;
 
+// GNU C reads `asm` as its keyword. Under -std=c99 it is a name like any
+// other: `int asm(void);` declares a function. So it is the keyword only
+// where assembly follows it, and a name everywhere else.
+Asm
+    : 'asm' {AssemblyStart.follows(this.inputStream)}?
+    ;
+
 Identifier
     : IdentifierNondigit (IdentifierNondigit | Digit)*
     ;
@@ -1163,10 +1174,11 @@ Directive
         mfspr x, 286;
     }
  */
-// Only white space stands between the word and its block. `asm("nop");` is a
-// statement and `asmCount` is a name: neither reaches for the next brace.
+// Only white space and comments stand between the word and its block.
+// `asm("nop");` is a statement and `asmCount` is a name: neither reaches for
+// the next brace.
 AsmBlock
-    : 'asm' [ \t\r\n]* '{' ~'}'* '}' -> channel(HIDDEN)
+    : 'asm' (Whitespace | Newline | BlockComment | LineComment)* '{' ~'}'* '}' -> channel(HIDDEN)
     ;
 
 Whitespace

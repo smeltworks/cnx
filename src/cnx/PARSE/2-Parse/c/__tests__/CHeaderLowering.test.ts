@@ -904,6 +904,26 @@ describe("CHeaderLowering", () => {
       ]);
     });
 
+    it.each([
+      ["a variable", "extern unsigned asm;"],
+      ["a function", "int asm(void);"],
+      ["a typedef", "typedef int asm;"],
+    ])("%s named asm, as C99 allows, is declared", (_what, header) => {
+      expect(declared(header + rest)).toEqual([
+        expect.objectContaining({ names: ["asm"] }),
+        expect.objectContaining({ fields: [["value", "int"]] }),
+        expect.objectContaining({ names: ["next"] }),
+      ]);
+    });
+
+    it("a member named asm is a field", () => {
+      expect(
+        struct("struct Line { int asm; int after; };" + rest).fields.map(
+          (field) => field.declarator.name,
+        ),
+      ).toEqual(["asm", "after"]);
+    });
+
     it("a member whose name starts with asm is a field", () => {
       expect(
         struct("struct Line { int asmLine; int after; };" + rest).fields.map(
@@ -915,6 +935,7 @@ describe("CHeaderLowering", () => {
     it.each([
       ["on one line", "asm { nop; }"],
       ["over lines", "asm\n    {\n        nop;\n    }"],
+      ["behind a comment", "asm /* data */ { table: .long 0 }"],
     ])("a block of assembly %s is skipped", (_where, block) => {
       const header = `static inline void pause(void) { ${block} }`;
 
