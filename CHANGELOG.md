@@ -7,11 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-31
+
 ### Added
 
 - **`cortex-m23` is a target** (ADR-049, #1811). The ARMv8-M Baseline core has
   32-bit words, LDREX/STREX and no BASEPRI, and compiles with
   `thumbv8m.base-none-eabi` (`cortex-m23`).
+- **A function can return a callback type** (ADR-029, #1945). `helperFn choose()` with
+  `return helperFn;` compiled, but the generated C declared it `helperFn choose(void);`, with the
+  function's name as the type, which the C compiler refuses. The `.c` and the `.h` now return the
+  type's typedef: `helperFn_fp choose(void);`.
+- **`cnx serve` reports a function's parameters and locals** (#2878). `parseSymbols` sent only what
+  a file or a scope declares, so an editor could not tell that `level` in the body of
+  `u32 doubled(u32 level)` is the parameter and not a scope's `level`. Each parameter is now a
+  symbol of the kind `parameter`, and each local, a `for` loop's variable included, one of the kind
+  `local`. Each has its `type`, its `line` and `column`, and as `parentId` the function that
+  declares it. `visibleIn` is the part of the source in which the name is seen, and
+  `declarationExtent` is the whole declaration, behind which the name starts to mean it. The `id`
+  ends in the position, as in `doubled.level@6:16`, since two blocks of one function can declare the
+  same name. An array has its sizes in `arrayDimensions`.
 
 ### Changed
 
@@ -28,9 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is silent where the count is not certain, as past the fixed parameters of a variadic function, for
   a function declared with `()`, and where a macro may stand for the function or an argument;
   `docs/error-codes.md` lists every such call.
-- **An assignment to what is no variable is E0981** (#2825): a function, an enum or its member, a
-  scope. `next <- 1;` where `next` is a function stopped cnx with an internal error, and the C
-  compiler refused `Color.RED <- Color.GREEN;`.
+- **An assignment to what is no variable is E0981** (ADR-017, #1626, #2825): a function, an enum or
+  its member, a scope. `next <- 1;` where `next` is a function stopped cnx with an internal error,
+  and the C compiler refused `Color.RED <- Color.GREEN;`.
 - **An enum member or a function of a C++ header is no argument for a `mut` parameter** (#2825). It
   is E0915, as cnx's own enum member is. The parameter's write was lost without a word, and g++
   refused only an enum member passed to a `mut u32`.
@@ -84,21 +99,298 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   asked about itself only when a C or C++ header needs the answer. The generated code is the same.
 - **`engines` names the Node.js versions that cnx starts on** (#2840): `^20.19.0 || ^22.12.0 || >=23`. It
   promised Node 18.20, where cnx 0.5.0 stops at once, because its option parser needs Node 20.
+- **A function, a whole array or a string in a number's place is E0978** (ADR-024, ADR-029, #1498).
+  `u32 n <- helper;`, where `helper` is a function, compiled, and C stored the function's address in
+  the number. So did `u32 whole <- table;` for an array `table`, the casts `(u32)table` and
+  `(u32)name` for a string `name`, and `(string<16>)name`. Each is E0978 now, wherever a value
+  lands: an initializer, an assignment, a `return`, an argument, a struct's field, a list's element
+  and a ternary's arm. Call the function (`helper()`), name one element (`table[0]`), or assign the
+  value to a `string<N>` with no cast. A function in a compound assignment, `total +<- helper`, is
+  E0925.
+- **A place of a function type takes only a function** (E0978, ADR-029, ADR-040, #1498). With a
+  callback type `handler`, `handler h <- 5;` and `call(count)` for a `u32 count` compiled, and so
+  did `onTick <- 5;` for an `ISR onTick`. C made a function pointer of the number, and the C
+  compiler only warned. Each is E0978 now. A number passed for a C function's function-pointer
+  parameter, `on_done(0)`, was E0969 and is E0978 too.
+- **A C header's function pointer is a function value** (ADR-029, #2065, #2543). For a struct's
+  field `float (*read)(int32_t channel)` and a variable `uint32_t (*g_operation)(uint32_t)`,
+  `u32 x <- drv.read;` and `drv.read <- 5;` compiled. Both are E0978, for a variable whose type is
+  a typedef too. `drv.read[0, 8]` wrote `((drv.read) & 0xFFU)`, which the C compiler refuses, and is
+  E0856. `drv.read.type_bit_length` is E0867.
+- **An integer, a bool, a character or an enum value needs a cast to become a floating value**
+  (E0945, ADR-024, #1498). `f32 ratio <- count;` for a `u32 count` compiled, and cnx wrote the cast
+  itself: `(float)count`. So did a bool, an enum value and `'a'`. Write `(f32)count`. A plain number
+  still takes the floating type of its place: `f32 one <- 1;`.
+- **An `f64` value needs a cast to become an `f32`** (E0959, ADR-024, #1910). `f32 alone <- wide;`
+  for an `f64 wide` compiled, and C rounded the value with no message. It is E0959 wherever a value
+  lands, and so is an `f64` operand of an operation that runs at `f32`: `gain * wide` and
+  `total *<- wide`. A number written `2.5f64`, a header's `double` variable and a floating macro
+  whose numbers lack the `f` are `f64` too. Write `(f32)wide`, which rounds to the nearest `f32`.
+  `gain * 0.1` is accepted: a plain number takes the type of its place.
+- **A whole bitmap converts as the unsigned integer that holds it** (ADR-034, ADR-024, #1498). With
+  a `bitmap8 Byte` and a `bitmap16 Word`, `i8 s <- byte;` and `u8 n <- word;` are E0869, and so is
+  the cast `(u8)word`. `bool b <- byte;` and `f32 f <- byte;` are E0945, as is a bool written to a
+  whole bitmap. A floating value written to one is E0891. Each of these compiled. `u8 h <- byte;`,
+  `(u16)byte` and `(f32)byte` are accepted.
+- **More values are held to their category** (E0945, ADR-024, #1498). `safe_div` and `safe_mod`
+  return a bool, so `u32 divided <- safe_div(quotient, a, b, 0);` is E0945. An element count is no
+  bool: `bool full <- table.type_element_count;`. A character of a string literal is a character:
+  `u8 letter <- "hi"[0];`. Each of these compiled.
+- **A compound assignment on a `bool` is E0807, and E0806 is retired** (ADR-024, #1498).
+  `flag +<- 1` is the operation `flag <- flag + 1`, whose bool operand is E0807 like any other. The
+  message is "Operator '+<-' is not valid on a bool".
+- **`ISR` or `cstring` written in a file whose header declares that name is E0979 or E0980**
+  (ADR-040, ADR-046, #1498). Both are built-in types of cnx. With `typedef void (*ISR)(int);` in
+  an included header, cnx wrote its own `ISR` typedef beside it, and the C compiler refused the two
+  as conflicting types. A header's `cstring` replaced cnx's with no message. Rename the header's
+  declaration, or write the name only in files that do not include that header. A file that
+  includes the header and does not write the name is accepted.
+- **A function given to an `ISR` must be a `void` function with no parameter** (E0879, ADR-040,
+  #1498). `handler <- counted;` for an `ISR handler` and a `u32 counted()` compiled, and the C
+  compiler warned.
+- **An array copied or passed into an array of another element type is E0866** (ADR-014, ADR-035,
+  #1498). With two enums `Color` and `Mode`, `Mode[2] modes <- colors;` for a `Color[2] colors`
+  compiled, and so did `takesModes(colors)` and a `return` of the array. The same holds for arrays
+  of two bitmap types.
+- **A read-only array passed to a C function that may write its elements is E0900** (ADR-071,
+  #1498). For `void fill_names(const char *names[2]);`, `fill_names(fixed)` with a read-only
+  `cstring[2] fixed` got only the warning E0896, and C wrote the array. Declare the array `mut`.
+  `uint32_t count_names(const char *const names[2]);` writes no element and still takes it.
+- **The result of a call through an element of a C array of function pointers is held to its type**
+  (E0869, ADR-024, #1498). For `extern int64_t (*g_readers[2])(void);`,
+  `i32 narrowed <- g_readers[0]();` compiled and C narrowed the value with no message.
+- **A framework file's calls of a function are not credited where the file may mean something else
+  by the name** (ADR-015, #2769). cnx credits a framework's call of `setup()` only where the file
+  can mean nothing but the program's function by that name. cnx 0.5.0 credited the call in `main()`
+  also where another function of the file stores the name as a value (`whenStarted = setup;`) or
+  names it in a `try` block, where the file declares an overload and calls it by the plain name,
+  where another function calls it with another number of arguments, and where the block of the call
+  defines a class, struct, union or enum of the name first. Such a file's calls of the name are not
+  credited now, so a variable that only `setup()` defines is E0381 where `loop()` reads it. Give the
+  variable an initializer where it is declared.
+- **E0381's help names the framework call that is not credited, and the reason** (ADR-015, #2769).
+  Where a framework function calls the function that defines the variable and cnx does not credit
+  that call, the error had no help. It now reads "'main' in core/main.cpp calls 'setup', which
+  defines 'count', but that call is not credited: the call passes 1 argument, and 'setup' takes 0
+  arguments". The other reasons are that the file uses the name in a way cnx does not follow, that
+  it declares a function of its own by the name, that the call reaches a parameter or a local, and
+  that the function is private to its file. The help of a function that nothing starts names the
+  file too: "core/main.c uses its name in a way cnx does not follow", where it said "a file the
+  build compiles".
+- **A value of a function type is held to the function type of its place, wherever it lands**
+  (E0879, E0880, ADR-029, #2781, #2544). cnx judged a function's name in some places only. A
+  `return` and an array's element are judged now, and so is a value of a callback type:
+  `onAlarm fromByte <- byte;` for a `byte` of another callback type is E0879, and
+  `onAlarm fromFault <- fault;` for a `fault` of a callback type that a struct's field has is
+  E0880. The same holds across C: a C function for a C function-pointer typedef
+  (`take_handler(wrong_text)`), a cnx function for a C variable of a function-pointer type or for
+  a parameter written `void (*handler)(uint32_t code)`, a cnx callback value for a C typedef, and
+  a C function pointer for an `ISR`. Each of these compiled, and the C compiler warned. E0879
+  names a value by its type: "Value 'byte' of type 'onByte' does not match callback type
+  'onAlarm'".
+- **A C function is held to the C type of a callback that returns a `string<N>`** (E0879, ADR-029,
+  #2776). In C, a callback type that returns a `string<16>` is a function that fills a `char[17]`.
+  `labeler.name <- fill_name;` for `void fill_name(char out[17]);` was a false E0879 and is
+  accepted. `const char *other_name(void);` in its place compiled, the C compiler warned, and it is
+  E0879 now.
+- **A whole array in a struct's place and a string literal in a function's place are E0978**
+  (ADR-024, ADR-029, #1498, #2776). `Point p <- bytes;` for a `u8[2] bytes` compiled, and the C
+  compiler refused it ("invalid initializer"). `handler h <- "go";` for a callback type `handler`
+  compiled too, and so did an `ISR` given a string literal.
+- **A pointer passed to a C pointer parameter must point to the parameter's type** (E0895, #2774,
+  #2777). A C function pointer or a handle goes as it is, or by its address to a parameter one
+  pointer deeper, and is E0895 where the types differ. With
+  `typedef uint8_t (*Callback)(int32_t, const char *);` and
+  `typedef uint8_t Other(int32_t, char *);`, one `const` apart, `take_other(handler)` for
+  `void take_other(Other **slot);` compiled. So did a `Dev` handle, and a header's `Dev *` variable,
+  passed for a `Widget **`. The C compiler warned.
+- **In C++, a pointer that no overload of a function takes is E0895** (#2783). With
+  `pick(Widget *)` and `pick(Dev *)` in a header, `pick(g)` for a `Gadget` handle compiled, and g++
+  refused it ("no matching function for call to 'pick(Gadget\*&)'").
+- **An array passed for a C function's array parameter must have its shape and element type**
+  (E0866, ADR-035, #2776). For `void take8(const uint8_t data[8]);`, a `u8[4]`, a `u32[8]` and a
+  single `u8` each compiled, and C read eight bytes through what it got. Each is E0866. A parameter
+  with no size, `const uint8_t data[]`, takes an array of any size.
+- **A string passed for a C `char[N]` parameter must be stored in N bytes** (E0866, #2776). For
+  `void label_of(const char name[16]);`, C may read all 16 bytes. `label_of(brief)` for a
+  `string<7> brief`, stored in 8 bytes, and `label_of("ab")` compiled. Both are E0866. A
+  `string<15>` is accepted. A `cstring`, whose storage cnx cannot count, is left to C.
+- **A list is no argument where a C function may write the elements** (E0915, #2205).
+  `c_fill([1, 2, 3, 4])` for `void c_fill(uint8_t buf[4]);` wrote `c_fill({1U, 2U, 3U, 4U})`,
+  which the C compiler refuses. It is E0915, because the write would be lost. Pass a `mut` array.
+- **A string literal cannot land where C may write its characters** (E0900, ADR-046, ADR-071,
+  #2205). `c_poke("ab")` for `void c_poke(char *text);` got only the warning E0896. It is E0900
+  now, and so is a literal for a C struct's `char *` field and for a C `char *` variable. A
+  `const char *` takes the literal.
+- **A read-only array parameter of C strings or handles is written `const char* const names[2]`
+  and `Dev* const devices[2]`** (ADR-071, #2205). cnx wrote `const char* names[2]` and
+  `const Dev* devices[2]`, and `const const char* names[2]` in a callback type's typedef. C does
+  not convert a `Dev*` array to `const Dev* devices[2]`, so a `mut Dev[2]` array passed to such a
+  parameter got a C warning for an incompatible pointer type. The prototype and the typedef are
+  written alike now. C code that includes the generated header sees the new prototype.
+- **A subscript on a `cstring`, a struct or an opaque handle is E0925** (ADR-007, ADR-046, ADR-030,
+  #1609). cnx read each as a bit index. `text[1]` on a `cstring text` wrote `((text >> 1U) & 0x1U)`,
+  and `local[0]` on a struct or on a handle wrote `((local) & 0x1U)`. The C compiler refused all
+  three. A C string is the pointer and not its characters, and a handle has no elements: pass
+  each whole to the C functions that take it. Use one of a struct's fields.
+- **A character of a string takes no second subscript** (ADR-045, ADR-007, #2357). `name[0]` on a
+  `string<8> name` is a character, and a character has no bits to index. `name[0][1] <- 'a';` wrote
+  C that does not compile. The same write to a struct's string field set one bit of the
+  character, and the read `name[0][1]` shifted and masked it. Each is E0856. Cast the character
+  first: `((u8)name[0])[1]`.
+- **A function with a `cstring` parameter is given only to a C function pointer that takes
+  `const char *` there** (ADR-046, ADR-029, #1609). With `typedef void (*bad_cb_t)(char *);`,
+  `register_bad(onLog)` for a `void onLog(cstring msg)` passed, and the C compiler warned about
+  the pointer's type. It is E0879, which names both types. Declare the C parameter
+  `const char *`.
+- **A callback's `mut` is held to its C type where the type takes a copy, and where it spells its
+  pointer with a typedef or as an array** (ADR-071, ADR-029, #1609, #2146). A C function pointer
+  that takes `uint32_t count` gets a copy, so a `mut u32 count` has no variable of the caller to
+  write. `copy_count(bump)` for `void bump(mut u32 count)` passed, and cnx wrote a function that
+  takes a pointer. It is E0879: remove the `mut`. The check was also missing for
+  `void (*)(count_ref_t count)` with `typedef uint32_t* count_ref_t;`, and for
+  `void (*)(uint8_t data[4])`. A read-only parameter there is E0879, and so is a `mut` one where
+  the pointer is to `const`, as both were for a pointer written with its own `*`.
+- **A `mut cstring` parameter is the function's own copy of the pointer** (ADR-046, ADR-071,
+  #1609). `name <- other;` inside `void shout(mut cstring name)` changes what `name` is in
+  `shout` only. In C++ it changed the caller's variable, since cnx wrote `const char*& name`. In C
+  cnx wrote `const char** name` and passed the string itself, so the write went into the string's
+  characters. Return the new string to give it to the caller. The generated function copies the
+  parameter into a local, `cnx_copied_name`, and writes that (MISRA C:2012 Rule 17.8).
+- **A variable given to a `mut cstring` parameter must have a value** (ADR-015, ADR-046, #1609).
+  The function has a copy of the pointer and cannot give the caller's variable one. With
+  `mut cstring local;`, `retitle(local);` passed, and `local` was a null pointer after the call
+  too. It is E0381. Give the variable a value first.
+- **A header is preprocessed in one start of the compiler where it took two** (#2882). For each
+  preprocessor run that cnx keeps in its cache, it started the compiler once for the list of the
+  files the run reads and once for the run's output. One start now gives both. cnx keeps that output
+  when no file the run read was saved meanwhile, and starts the compiler once more when it cannot
+  tell, as for the first run that reads a file. With an empty cache, a program that includes one C
+  header started the compiler 14 times, and starts it 9 times. A run that fails costs one start more
+  than before: a program whose header has an include that is found nowhere started the compiler 21
+  times, and starts it 27 times. The generated C and the entries of the cache are the same.
+- **A function given to a pointer to a C function type is held to that type** (ADR-029, ADR-071,
+  #1601). A header may name a function type, `typedef void BeaconFunction(BeaconFrame *);`, and
+  take a `BeaconFunction *handler`. cnx checked no function against it: a
+  `void onFrame(BeaconFrame frame)` passed for it, and the C compiler warned about the pointer's
+  type. It is E0879, as for `typedef void (*BeaconHandler)(BeaconFrame *);`. Declare the parameter
+  `mut BeaconFrame frame`.
+- **A global function that shares its name with a scope's function type keeps the ordinary rules**
+  (ADR-057, ADR-071, #1601). Inside `scope Clock`, a parameter type `shape` names `Clock.shape`.
+  cnx also took a global `void shape(mut Reading reading)` for a callback type, so its `mut` that
+  nothing writes passed. It is E0899: remove the `mut`.
+- **A file of a framework's build is preprocessed once for all the programs of a project** (ADR-015,
+  #2884). In a project with a compile database, cnx reads every file that the build compiles, as the
+  build's own command preprocesses it. The cache kept what each program made of a file, and not what
+  the command printed, so the first run of every program started the compiler for every file of the
+  build. What the command prints is now kept once, in `.cnx/cache/preprocess/`. With a build of six
+  files, the first run of a second program started the compiler six times, and starts it not at all.
+  With an empty cache the first program starts the compiler up to twice for each file, where it
+  started it once. The cache holds the preprocessed text of each file of the build, so it is larger.
+  The generated C is the same.
+- **A number in an argument at a C++ overload set must fit the type beside it** (E0868, ADR-024,
+  #2768). With `byteOrInt(uint8_t)` and `byteOrInt(int)` in a header and a `u8 raw`,
+  `byteOrInt(raw + 300)` was accepted and written `byteOrInt(cnx_clamp_add_u8(raw, 300U))`. It is
+  "Value 300 exceeds u8 range" now, as it is behind `...`. Write the type you mean on the number:
+  `raw + 300u16`.
+- **An argument is judged by its parameter where a C++ function only looks overloaded** (ADR-024,
+  ADR-035, #2768). cnx judged no argument of a call that reaches more than one declaration. That
+  left out a function that a header declares and then defines, a pair such as `at(uint16_t)` and
+  `at(uint16_t) const` whose every overload declares the same parameter, and a function that only
+  the header of another `.cnx` file of the run overloads. For `int byteTwice(uint8_t value);` with
+  its definition below, `byteTwice(300)` was written `byteTwice(300U)`, and `store.at(70000)` was
+  `store.at(70000U)`; g++ warned. Each is E0868 now, as for a function declared once. An array of
+  the wrong shape is E0866: a `u16[2]` for `int firstOf(uint16_t values[4])`.
+- **A value written to a field of a header struct's unnamed struct or union is checked** (ADR-024,
+  ADR-034, #2766). Where a header's `bus_config_t` holds `union { int32_t mosi; int32_t data0; };`
+  with no name, `mosi: 5000000000` in an initializer and `bus.data0 <- 5000000000` were written as
+  they stand, and the C compiler warned. Both are E0868 now, as for a field of the struct itself.
+  A value too big for a bit-field of an unnamed struct is E0881: `mode: 9` for
+  `uint32_t mode : 3`, where C stored 1.
+- **An initializer that gives two alternatives of one unnamed union keeps the one declared last**
+  (ADR-015, #2766). With `a` and `b` in one unnamed union of a header struct, `{ c: 3, b: 2, a: 1 }`
+  was written in the program's order, `{ .c = 3, .b = 2, .a = 1 }`, so C kept `a`, 1. It is written
+  in the header's order now, `{ .a = 1, .b = 2, .c = 3 }`, so C keeps `b`, 2. g++ refuses both.
+  Give one alternative.
+- **A C++ header struct that declares a type inside itself is held to E0965 and E0966** (ADR-015,
+  #2913). For `struct Outer { struct Pins { int32_t a; }; int32_t b; int32_t c; };`, cnx took
+  `Pins` for a member with no name, and it does not check a struct that has one.
+  `Outer value <- { b: 1 };` is E0965 now, "leaves out 'c'", and a read-only `Outer unwritten;` is
+  E0966. Give every field a value.
+- **The parts of a scope that several files write see each other, and cnx writes them into one C
+  file** (ADR-016, #2275). When two files of one run each open `scope Dev`, a part names every
+  member of the other parts with no include: variables, registers, functions and types. In 0.5.0 a
+  variable of another part was E0427, and for a function or a register cnx wrote C that used a name
+  it never declared. The first file of the run that opens the scope is its home. cnx writes each
+  later part into the home's `.c` or `.cpp`, behind the parts before it, and the rest of a later
+  file stays in that file's own output. A later part's header includes the headers of the parts
+  before it. The home's C holds the parts of the run that wrote it, so transpile the files of such a
+  scope in one run. Two limits remain. A signature, a variable or a struct's field of an earlier
+  part does not name a type that a later part declares (E0426), and a declaration of an earlier part
+  does not name a later part's variable (E0427). The body of a function names both.
+- **In a scope, a bare name is the scope's member wherever the scope declares it** (ADR-057, #2275).
+  With a global `u32 LIMIT <- 8;` and a `public u32 LIMIT <- 2;` in `scope Motor`, `return LIMIT;`
+  in a function of `Motor` returned 8 where the member stands below the function, in a block below,
+  or in another file's part of the scope. It returns 2. A function of the scope hides a global
+  function of its name in the same way: `helper();` called the global where another file's part
+  declares `Dev.helper`, and calls the scope's. A declaration of the scope follows the same rule: in
+  `u32 N <- 4; scope S { public u32 M <- N; public u32 N <- 10; }`, `M` was 4 and is 10. cnx has no
+  message for a program that changes so. Look for a scope's member that has the name of a global,
+  and write `global.LIMIT` where the global is meant.
+- **A function of a scope calls any function of its scope, also one that is declared below it**
+  (ADR-030, #2275). `second();` in `Chock.first`, above `Chock.second`, was E0422 and compiles. Such
+  calls can lead back to where they started, so each call of a chain that does is E0423 (MISRA
+  C:2012 Rule 17.2), and its message names the chain: "recursive call to 'trim' is forbidden:
+  'Rigging.trim' calls 'Rigging.ease'". A call from outside the scope is E0422 above the definition,
+  as before. A variable of a scope whose initializer calls a function of the scope is E0909 on
+  either side of the function, where it was E0422 above it.
+- **A declaration of a scope names a type that the scope declares below it** (ADR-030, #2275): a
+  struct, an enum or a bitmap, in a function's signature or body, a variable of the scope or a
+  struct's field. `public u32 peak(Pin pin)` above `public struct Pin` was E0426. cnx writes each
+  type above its use in the C. A struct that holds itself, in its own field or through other
+  structs, is E0426 still, and the message names the structs: "'Parrel.Rib' holds 'Parrel.Rope',
+  which holds 'Parrel.Rib' (ADR-030: a type cannot hold itself)". Outside a scope a type is named
+  below its definition only, as before.
+- **A variable of a scope is declared from a variable that the scope declares below it** (ADR-030,
+  #2275). `public u32 total <- base;` above `public u32 base <- 3;` was E0427, and so was an array's
+  size, `u8[COUNT] ribs`, above `COUNT`. cnx writes the variables in the order that C needs. A
+  variable that is declared from itself through others is E0427 still, and the message names the
+  variables: "'Keelson.scarf' is declared from 'Keelson.bolt', which is declared from
+  'Keelson.scarf' (ADR-030: a variable cannot be declared from itself)".
+- **A scope is written once in the C, with its functions last** (ADR-016, #2275). cnx writes a
+  scope's types, the declarations of its private functions, its variables, and then its functions,
+  private before public. The order of the source no longer decides the order of the C. A scope of
+  several blocks was written block by block. It is written as one where its last block stands, under
+  a comment that cites ADR-016, so the file's code between two blocks is above it. The generated C
+  of a program with a scope can be in another order than 0.5.0 wrote. It does the same.
+- **A subscript on an enum value is E0925** (ADR-007, ADR-017, #2612). An enum is not a number, so
+  it has no bits to index. With a variable `m` of an `enum Mode`, `m[0]` read a bit of the
+  member's number, and `m[1] <- true;` wrote C that g++ refuses in C++. Both are errors, for a
+  variable, a parameter, a struct's field, an array's element, a scope's variable and a member
+  such as `Mode.High[0]`. Cast the value first: `u32 bits <- (u32)m;`, then `bits[0]`. A bitmap
+  field typed by an enum keeps its bit read, `pins.MODE[0]` (ADR-034).
+- **An enum of a C header and a register member typed by an enum take no subscript** (ADR-007,
+  ADR-017, #1609). For `typedef enum { TM_OFF, TM_ON, TM_AUTO } tmode_t;`, `localMode[0]` on a
+  `tmode_t` read and wrote a bit of the enum's number, and so did `DEV.EM[0]` on a register
+  member `EM` of an enum type. Both are E0925, as for a cnx enum (#2612). So is a C struct's
+  bit-field of an enum type, `pk.m[0]` for `enum mode m : 3;`, where cnx wrote `pk.m[0U]` and the
+  C compiler refused it. Cast the value first: `(u32)localMode`. A register member of an integer
+  type and an unsigned bit-field keep their bit index.
+- **A second subscript on a bit of a number literal is E0856** (ADR-007, #1609). `1[0]` is one
+  bit, and `1[0][0]` wrote `((((1) & 0x1U)) & 0x1U)`. It is an error, as `x[0][0]` on a `u32 x`
+  already was.
 
 ### Fixed
 
 - **A file no longer sees the names of a file it does not include** (ADR-030, #1865, #2275). When
-  two files of one run open the same scope, or one declares a function the other calls, a file could
-  use the other's names without including it: a function by any name, and a scope's variables,
-  constants and register instances as `Dev.item`. cnx wrote C that used a name it never declared. A
-  call by a bare name or `this.` is now E0422, and a value whose first name the file does not see is
-  E0427, as they already were when the file is compiled alone. Include the file that declares the
-  name. `Dev.item`, where the file sees `Dev` but not `item`, stops with an internal error, as any
-  missing member of a scope does (#1630).
-- **A scope member in a file that is not included does not hide a global** (ADR-057, #2275). A
-  global `item` used in `scope Dev` was taken for `Dev.item` when another file of the run gave `Dev`
-  a member `item`. That was a false E0437 for a register, a false E0900 or E0899 for the argument of
-  a function, and otherwise C that does not compile.
+  one file of a run declares a function or a scope, another file of the run could use the name
+  without including it: a function by any name, and a scope's variables, constants, functions and
+  register instances as `Dev.item`. cnx wrote C that used a name it never declared. A call by a bare
+  name is now E0422, and a value or a call whose first name the file does not see is E0427, as they
+  already were when the file is compiled alone. Include the file that declares the name. The parts
+  of one scope see each other with no include, as the entry on a scope's parts says. `Dev.item`,
+  where a file that is no part of `Dev` sees `Dev` but not `item`, stops with an internal error, as
+  any missing member of a scope does (#1630).
 - **`cnx serve` finds the include folders a CLI run finds** (#1811). Patterns
   ending in `/**` are expanded recursively, and folders created while the
   server runs are picked up on the next request.
@@ -210,6 +502,217 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **E0426 gives the right reason on the line of the definition** (ADR-030, #2841). In
   `struct Holder { Later item; } struct Later { u8 value; }` the message said that `Later` holds
   itself. It now says that `Later` is used before its definition.
+- **An array that a C function fills is defined** (ADR-015, #1498). `mut cstring[2] names;` then
+  `fill_names(names);` for `void fill_names(const char *names[2]);` was a false E0381, "use of
+  uninitialized variable", at the call and at each read behind it.
+- **A C function pointer goes by its address to a parameter that points to its type** (#1498, #2777,
+  #2786). With `typedef uint8_t Handler(int32_t);` and `void take_slot(Handler **slot);`,
+  `mut HandlerPointer handler;` then `take_slot(handler);` was a false E0381. It compiles to
+  `take_slot(&handler);`. A function pointer that already has a value was passed as
+  `take_same(handler)`, without the `&`, and the C compiler warned. `fit_slot(handler)` for
+  `void fit_slot(SameCallback *slot);` was a false E0895, where `SameCallback` and the `Callback` of
+  `handler` are two typedefs of one function-pointer type. So was `take_array_slot(other)` where the
+  one typedef writes the parameter `int32_t values[2]` and the other `int32_t *values`, which are
+  one type in C. Both compile to `fit_slot(&handler)` and `take_array_slot(&other)`. For
+  `typedef uint8_t Handler(int32_t values[2]);`, `take_slot(first)` for a `Handler **` was written
+  without the `&`.
+- **A variable whose type is a typedef of a C function-pointer typedef can be called** (ADR-029,
+  #1498). With `typedef operation_t operation_alias_t;`, `local(4)` for an
+  `operation_alias_t local` was a false E0422, "function 'local' called before definition".
+- **A header's array of function pointers can be assigned to an array** (#1498).
+  `local <- g_callbacks;` for `extern operation_t g_callbacks[2];` stopped cnx with an internal
+  error. It is copied element by element.
+- **A C function whose name begins with `c_` can be passed for a C function-pointer parameter**
+  (#1498). `take_handler(c_right)` for `void take_handler(code_handler_t handler);` stopped cnx with
+  an internal error. The same call with a function named `right` compiled.
+- **A cast to a struct in a number's place is reported once** (E0971, #1498).
+  `u32 n <- (Point)raw;` got two E0971 errors for the one cast.
+- **A framework's call of a program function is credited where a member, a parameter or a local of
+  the framework has the function's name** (ADR-015, #2769). STM32duino's `Arduino.h` reaches
+  `PluggableUSBModule::setup(USBSetup &setup)` and `HardwareTimer::setup(TIM_TypeDef *instance)`.
+  With a class that has a member function `setup`, cnx did not credit the `setup()` call in the
+  core's `main()`, so a variable that `setup()` defines was E0381 in `loop()`. No call at file scope
+  reaches a member of a class, a parameter of a C++ declaration or a local of a member function, so
+  none of them is a use of the program's function. `::setup()` is credited too: it names the
+  function at file scope, and 0.5.0 did not read it as a call.
+- **A list passed for a C function's array parameter compiles** (ADR-035, #2205).
+  `c_third([1, 2, 3, 4])` for `uint8_t c_third(const uint8_t buf[4]);` wrote
+  `c_third({1U, 2U, 3U, 4U})`, which the C compiler refuses. cnx now writes a temporary of the
+  parameter's shape, `c_third((const uint8_t[4]){1U, 2U, 3U, 4U})`, in C and in C++.
+- **A value passed whole to a read-only bitmap parameter reaches it as a bitmap** (ADR-034, #2622).
+  C takes such a parameter through a pointer. `takeWord(7)` for a `bitmap16 Word` parameter wrote
+  `takeWord(7)`, the number as the pointer, and `takeWord(narrow)` for a `u8 narrow` wrote
+  `takeWord(&narrow)`, the address of an object of another type. Each value is now written whole
+  into a temporary: `takeWord(&(Word){7})` and `takeWord(&(Word){narrow})`. An object of the
+  bitmap's own type still goes at its address.
+- **In C++, a variable passed to a `mut` parameter of a bitmap that has an enum-typed field
+  compiles** (ADR-034, #2622). `setCount(controlByte)` stopped cnx with an internal error.
+- **A cast to a callback type compiles** (ADR-029, #2776). `(helperFn)helperFn` was written to C
+  as it stands, with the function's name as the type, and the C compiler refused it. cnx writes
+  the type's typedef: `(helperFn_fp)helperFn`.
+- **In C++, a function that a `.h` header declares with two parameter lists is two overloads**
+  (#2780). cnx reads a `.h` header as C and kept one prototype. With `int32_t pick(Widget *widget);`
+  and `int32_t pick(Dev *dev);`, `pick(d)` for a `Dev` handle in a `--cpp` run was a false E0895.
+- **In C++, a C string can be written to a `const char*` member of a header's struct** (#2778).
+  `Rec r <- { name: given, count: 1 };` for a `cstring given` and
+  `struct Rec { const char* name; int count; };` in a `.hpp` header was a false E0900. cnx read
+  the member without its `const`.
+- **A read or a plain store of an `atomic` value wider than the target's word is atomic** (ADR-049,
+  #1414). Only a read-modify-write such as `ticks +<- 1` was. For an `atomic u64 ticks` on a 32-bit
+  Cortex-M, `return ticks;` and `ticks <- 0;` were written `return ticks;` and `ticks = 0ULL;`, a
+  bare `volatile` access each, which the compiler may split into several instructions with an
+  interrupt between them. The same held for an `atomic u16`, `u32` or enum on an 8-bit AVR, where
+  avr-gcc reads a `u16` with two instructions. The read is now
+  `return cnx_atomic_load_uint64_t(&ticks);`, a helper that reads the value with interrupts masked,
+  and the store stands between `__cnx_disable_irq();` and `__cnx_set_PRIMASK(__primask);`. On esp32
+  the helper calls `__atomic_load` and the store is an `__atomic_compare_exchange` loop. A value
+  that the word holds is one plain `volatile` access as before.
+- **A `cstring` parameter is `const char*`, passed by value** (ADR-046, #1609). cnx wrote
+  `const char**` in C and `const char*&` in C++, and a C call passed the string itself:
+  `note(word);` for `void note(cstring label)` compiled with a warning, and `note` read the
+  string's characters as an address. Such a function did not fit a C function pointer that takes
+  `const char *` either. A function with a `mut cstring` parameter given to a
+  `void (*)(const char *)` was a false E0879, and a `cstring` that was checked against `C_NULL`
+  was a false E0908 after it was passed to a `mut cstring` parameter. A read-only `cstring[2]`
+  parameter is written `const char* const labels[2]`.
+- **A `mut` parameter of a function type changes the caller's function** (ADR-029, ADR-006, #1609).
+  With `void choose(mut step handler) { handler <- twice; }`, `choose(local);` left `local` as it
+  was: cnx passed the function by value and wrote the parameter. It passes `&local` and writes
+  `(*handler)`, as for a `mut u32`.
+- **A function given to a C callback type takes each parameter as the type takes it, however the
+  type spells it** (ADR-029, #1609). Only a `*` in the type's own text was read as a pointer. For
+  `typedef const uint32_t* count_view_t;` and `void (*)(count_view_t count)`, a function with a
+  `u32 count` parameter was written `const uint32_t count`, and read the address as the number.
+  It is written `const uint32_t* count`. The same holds for a second name of a callback type,
+  `typedef count_view_cb_t count_alias_cb_t;`. A function that returns a `string<N>` gets its
+  result buffer as the first C parameter, and its own parameters were compared one place too
+  early: `string<8> onLabel(Point where)` given to `void (*)(char* out, const Point* where)` was
+  a false E0879.
+- **A callback's parameter is passed on to C under the name cnx gives it** (ADR-057, #1609). Where
+  a header has a `struct area`, a callback's parameter `area_t area` is written `onFlush__area`.
+  `width_of(area)` inside the function still wrote `area`, which the C compiler does not know
+  there.
+- **The subscript after an element of an array of C pointers reads what the pointer points to**
+  (ADR-007, #2498). For `const uint8_t *ptrs[2]` in a header, `ptrs[1][i]` wrote
+  `((ptrs[1U] >> i) & 0x1U)`, a bit of the pointer, and the C compiler refused it. It writes
+  `ptrs[1U][i]`. `outs[0][0] +<- 1;` through such a pointer was a false E0857. A slice written
+  through a C pointer, `outs[1][0, 4] <- value;`, is E0858, since cnx cannot check its size. It
+  wrote bit operations on the pointer.
+- **A member reached through a header's pointer is written with `->`** (#1609). Only a header's
+  own variable declared with a `*` was read as a pointer. For `typedef channel_t *channel_ref;`
+  and a `channel_ref uart`, `uart.status` wrote `uart.status`, and `head.next.next.id` wrote
+  `head->next.next.id`. The C compiler refused both. They are `uart->status` and
+  `head->next->next->id`.
+- **A subscript on a C++ class's value is the class's `operator[]`** (#1609). For a parameter
+  `Address address` of a class from a C++ header, `address[1]` wrote `((address >> 1U) & 0x1U)`.
+  Where the class converts to an integer, that compiled and read one bit of the number. It writes
+  `address[1U]`.
+- **A typedef that names a pointer to a struct with no tag, or an array of one, is read as that**
+  (#1609). For `typedef struct { ... } *uart_regs_t;` and `typedef struct { ... } sensors_t[3];`,
+  `regs[1].status` and `sensors[2].level` were E0927, "is a bool and has no member". Both compile.
+  A struct value written to one element of such an array, `first[1] <- { level: 5, gain: 6 };`,
+  is E0968, since C has no name for the element's type: write each field. A name that comes later
+  in a typedef's list is read too. For
+  `typedef struct reading_s { ... } *reading_ref_t, readings_t[3], reading_t;`, a `reading_t`
+  passed to a `const reading_t *` parameter was a false E0895. An opaque handle named second,
+  `typedef struct device *device_ref_t, device_t;`, was passed by value, in C that does not
+  compile.
+- **A C parameter typed by an array typedef is an array** (ADR-071, #1609). For
+  `typedef uint8_t mac_t[4];` and `void mac_fill(mac_t mac, uint8_t value);`, a `mut u8[4] mac`
+  passed to it was a false E0899, "never written". A read-only array passed, and the C compiler
+  warned that the call discards `const`. That is E0900, as for a parameter spelled
+  `uint8_t mac[4]`.
+- **A C pointer parameter is compared with its argument by the types their names stand for**
+  (#1609). For `typedef uint8_t byte_t;`, a `u8` passed to a `const byte_t *` parameter was a
+  false E0895. For `typedef const char const_char_t;`, a `cstring` passed to a `const_char_t *`
+  parameter was a false E0900: cnx saw no `const` in the spelling.
+- **A struct that only its tag names is written `struct tag`** (#1609). For
+  `typedef struct _widget { ... } widget_t;`, a cnx variable of type `_widget` was declared
+  `_widget widget`, a type C does not know. It is `struct _widget widget`.
+- **A plain number given to an overloaded C++ function is written as the `int` it is** (#1609).
+  For a class with `begin(uint8_t)` and `begin(int)`, `bus.begin(5)` wrote `bus.begin(5U)`, which
+  g++ refuses as ambiguous. It writes `bus.begin(5)`.
+- **A type named `toString`, `constructor` or `valueOf` no longer stops cnx** (#1609).
+  `struct toString { u32 count; }` ended with "Code generation failed" and an internal message.
+- **`cnx` no longer exits with 0 when the process that does its work is killed** (#2876). The `cnx`
+  command starts the transpiler in a process of its own. When that process was killed, as for want
+  of memory, `cnx` exited with 0, and a build went on with files that were not written. `cnx` now
+  ends by the same signal. A SIGINT or SIGTERM that is sent to `cnx` now stops that process too,
+  which went on running.
+- **The errors that cnx prints into a pipe are whole** (#2879). cnx ended as soon as it had printed,
+  and what the pipe had not taken by then was lost. A program that read 98 KiB of errors late got
+  the first 64 KiB, without the `Compilation failed` line at the end. cnx now ends when its output
+  is written. The exit code is the same.
+- **The cache of preprocessed headers keeps what every launch of cnx wrote** (#2880).
+  `.cnx/cache/preprocess/` kept the entries of the last four launches that wrote to it and deleted
+  the others. A build that starts cnx once for each of its programs lost all but the last four
+  programs' entries, and preprocessed the headers of the others again in the next build. Of seven
+  programs that were transpiled in turn, the first started the compiler 14 times when it was
+  transpiled again, and starts it twice. An entry is kept for 30 days from when it was written,
+  whatever number of launches come between. Each entry is a file that is written whole and then
+  moved into place. The index `.cnx/cache/preprocess.json`, which launches that ran at the same time
+  each wrote with no lock, is gone, and the first launch that writes an entry deletes it.
+- **A function named as a callback is the one its name stands for where it is written** (ADR-057,
+  ADR-029, #1601). cnx decided this from the spelling, and four cases were wrong.
+  `beacon_listen(global.onFrame)` was not seen as a callback use, so the `mut` parameter of
+  `onFrame` that the C type asks for was a false E0899. Inside a scope, `beacon_listen(relay)`
+  names the scope's own `relay`. cnx read it as a global `relay`: a false E0899 for the member.
+  A local `BeaconHandler held` hides a function `held`, and `beacon_listen(held)` made that
+  function a callback: a false E0879. A scope's own `beacon_listen` hides the header's, and a
+  function passed to it was held to the header's callback type: a false E0879. A parameter type
+  written `this.shape` now names the scope's function `shape` too; its `mut` parameter was a false
+  E0899.
+- **A function given to a pointer to a C function type is written as that type takes its
+  parameters** (ADR-029, #1601). For `typedef void BeaconValueFunction(BeaconFrame);` and a
+  `BeaconValueFunction *handler`, `void onFrame(BeaconFrame frame)` was written
+  `void onFrame(const BeaconFrame* frame)`, which the C type does not call. It is written
+  `void onFrame(const BeaconFrame frame)`.
+- **What cnx keeps of a build's file ends when the compiler would answer otherwise** (ADR-015,
+  #2884). cnx now also reads a file of the build again when `CPATH`, `C_INCLUDE_PATH` or
+  `CPLUS_INCLUDE_PATH` changes, when a folder that a `-I` of the command names comes to exist, when
+  a header that the file asks about with `__has_include` is added, and when the header of an
+  `-include` is added where the compiler looks first. In each case 0.5.0 went on with what it had
+  kept, and accepted a program with an E0381 until the file was saved or cnx ran with `--no-cache`.
+  A file that asks `__has_include` about a header that a macro names is kept no longer, since cnx
+  cannot tell which header is asked about. The compiler starts for such a file in every run (#2896).
+- **An argument at a C++ overload set is written with its cnx type** (ADR-024, ADR-016, #2768). C++
+  picks the overload from the type of what is written, and cnx wrote a private scope constant and
+  a typed number as a plain C number. With `begin(uint8_t)` and `begin(int)`, a private
+  `u8 ADDRESS <- 0x15` was `bus.begin(0x15U)` and `5u8` was `bus.begin(5U)`, an `unsigned int`,
+  which g++ calls ambiguous. `5u64` was `5ULL`, ambiguous between `uint32_t` and `uint64_t` on a
+  64-bit host, and `pick(5i8)` was `pick(5)`, which reached the `int` overload without a word.
+  Each is cast to its type now: `bus.begin(static_cast<uint8_t>(0x15U))`. So is an operation that
+  C computes at another type: `bus.begin(raw + 1)` with a `wrap u8 raw` is
+  `bus.begin(static_cast<uint8_t>(raw + 1U))`.
+- **A typed argument behind `...`, or of a C function declared with `()`, is written with its cnx
+  type** (ADR-024, #2768). `show("%u\n", raw + 1)` with a `wrap u8 raw` of 255 passed 256, the sum
+  that C computes as an `int`. It is `(uint8_t)(raw + 1U)` now and passes 0. `5u8` was `5` and is
+  `(uint8_t)5U`. On atmega328p, `show("%lu\n", 5u32)` passed `5`, a 16-bit `int`, where `%lu`
+  reads 32 bits; it passes `(uint32_t)5U`. The C compiler's format check sees the type the number
+  names, as it does for a variable: for `5u64` on a 64-bit host, `%lu` is right now, and `%llu`
+  gets a `-Wformat` warning that it did not get for `5ULL`.
+- **A struct initializer lists the fields of a header struct's unnamed struct or union where that
+  member stands** (ADR-014, #2766). ESP-IDF's `spi_bus_config_t` holds each pin in an unnamed
+  union. For a `bus_config_t` that starts with `union { int32_t mosi; int32_t data0; };` and goes
+  on with `sclk` and `max_size`, cnx listed the union's field after every other one:
+  `bus_config_t bus <- { mosi: 1, sclk: 2, max_size: 64 };` was
+  `{ .sclk = 2, .max_size = 64, .mosi = 1 }`, which g++ refuses, since C++ wants designators in
+  declaration order. It is `{ .mosi = 1, .sclk = 2, .max_size = 64 }` now. The same holds for an
+  unnamed struct, for an unnamed struct inside an unnamed union, and for a C++ header's struct.
+  C took the old order. avr-g++ 7.3 refuses a designator into an unnamed member in any order
+  (#1767).
+- **A bare call in a scope is the call of the scope's function, also under a global function of its
+  name** (ADR-057, #2909). With a global `grip` and a private `Cleat.grip` that is declared below
+  the call, cnx accepted `grip();` in `Cleat.hold` as a call of the global and wrote a call of
+  `Cleat__grip` above its definition, which the C compiler refused. The C now declares the private
+  function ahead. A function of a scope that calls itself under a global function of its name
+  passed, and is E0423 (MISRA C:2012 Rule 17.2).
+- **A variable of a scope holds a private function that the scope declares below it** (ADR-016,
+  #2910). For `mut Hook held <- { handler: doubled };` above `private u32 doubled(u32 value)`, cnx
+  wrote the variable above the function, and the C compiler did not know the name. The C now
+  declares each private function of a scope above the scope's variables.
+- **A function that calls itself with its name in parentheses is E0423** (MISRA C:2012 Rule 17.2,
+  #2275). `u32 value <- (again)();` in the function `again` passed and was written as it stands.
 
 ## [0.5.0] - 2026-12-18
 
@@ -3119,7 +3622,8 @@ ruling on #1933, 2026-10-17).
 
 - 38 legacy ESLint errors (non-blocking, tracked for future cleanup)
 
-[Unreleased]: https://github.com/smeltworks/cnx/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/smeltworks/cnx/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/smeltworks/cnx/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/smeltworks/cnx/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/smeltworks/cnx/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/smeltworks/cnx/compare/v0.3.1...v0.4.0
