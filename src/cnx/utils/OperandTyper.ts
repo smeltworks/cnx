@@ -59,6 +59,7 @@ import type TEssentialCategory from "../types/TEssentialCategory";
 import type TType from "../types/TType";
 import type TValueBinding from "../types/TValueBinding";
 import type TSubscriptKind from "../types/TSubscriptKind";
+import type TSubscriptRejection from "../types/TSubscriptRejection";
 import type IFieldBits from "../types/IFieldBits";
 import type TExpression from "../types/syntax/TExpression";
 import SubscriptWidth from "./SubscriptWidth";
@@ -554,7 +555,7 @@ class OperandTyper {
     for (const op of start.ops) {
       place = OperandTyper.headerPlaceOf(current, ctx) ?? place;
       const before = OperandTyper.measuredBy(current, op, ctx);
-      const { next, subscript } = OperandTyper.applyOp(
+      const { next, subscript, subscriptRejection } = OperandTyper.applyOp(
         current,
         op,
         ctx,
@@ -576,6 +577,7 @@ class OperandTyper {
           fieldBits === null ? undefined : fieldStep,
         ),
         subscript,
+        subscriptRejection,
         after: next.k === "value" ? next.t : null,
         callee,
       });
@@ -2189,19 +2191,28 @@ class OperandTyper {
     op: TPostfixOpSyntax,
     ctx: ITypingContext,
     onBitField = false,
-  ): { next: TChainValue; subscript: TSubscriptKind | null } {
+  ): {
+    next: TChainValue;
+    subscript: TSubscriptKind | null;
+    subscriptRejection: TSubscriptRejection | null;
+  } {
     switch (op.kind) {
       case "member":
         return {
           next: OperandTyper.memberOf(current, op.name, ctx, onBitField),
           subscript: null,
+          subscriptRejection: null,
         };
       case "subscript":
-        return OperandTyper.subscriptOf(current, op, ctx);
+        return OperandTyper.subscriptOf(current, op, ctx, onBitField);
       case "call":
-        return { next: OperandTyper.callOf(current, ctx), subscript: null };
+        return {
+          next: OperandTyper.callOf(current, ctx),
+          subscript: null,
+          subscriptRejection: null,
+        };
       case "missing":
-        return { next: UNKNOWN, subscript: null };
+        return { next: UNKNOWN, subscript: null, subscriptRejection: null };
     }
   }
 
@@ -2719,17 +2730,29 @@ class OperandTyper {
     );
   }
 
-  /**
-   * What the classifier is told about a subscripted value: null for one whose
-   * subscript C or C++ reads (`takesCSubscript`), an element access
-   */
-  private static subscriptedShape(
-    t: IOperandType | null,
-  ): { isArray: boolean; isString: boolean } | null {
-    if (t === null || OperandTyper.takesCSubscript(t)) return null;
+  /** What the classifier is told about a subscripted value; null if unknown */
+  private static subscriptedShape(t: IOperandType | null): {
+    isArray: boolean;
+    isString: boolean;
+    category: IOperandType["category"];
+    bitWidth: number | null;
+    baseType: string;
+    bitmapTypeName: string | null;
+    structTypeName: string | null;
+    handleTypeName: string | null;
+    cSubscript: boolean;
+  } | null {
+    if (t === null) return null;
     return {
       isArray: t.dimensions.length > 0,
       isString: OperandTyper.isString(t),
+      category: t.category,
+      bitWidth: t.bitWidth,
+      baseType: t.typeName ?? t.cType ?? "",
+      bitmapTypeName: t.bitmapTypeName,
+      structTypeName: t.structTypeName,
+      handleTypeName: t.handleTypeName,
+      cSubscript: OperandTyper.takesCSubscript(t),
     };
   }
 
@@ -2761,17 +2784,26 @@ class OperandTyper {
     current: TChainValue,
     op: Extract<TPostfixOpSyntax, { kind: "subscript" }>,
     ctx: ITypingContext,
-  ): { next: TChainValue; subscript: TSubscriptKind | null } {
+    isBitField = false,
+  ): {
+    next: TChainValue;
+    subscript: TSubscriptKind | null;
+    subscriptRejection: TSubscriptRejection | null;
+  } {
     const indices = [op.start, op.length];
     const length = SubscriptWidth.of(op.length, ctx);
     const t = current.k === "value" ? current.t : null;
-    const subscript = SubscriptClassifier.classify({
+    const decision = SubscriptClassifier.classify({
       typeInfo: OperandTyper.subscriptedShape(t),
       length,
       isRegisterAccess:
         current.k === "value" && current.registerMember !== null,
+      isBitField,
     });
-    if (t === null) return { next: UNKNOWN, subscript };
+    const { kind: subscript, rejection: subscriptRejection } = decision;
+    if (t === null) {
+      return { next: UNKNOWN, subscript, subscriptRejection };
+    }
     // An element read whose index calls, or reads a volatile, has that side
     // effect too: `arr[nextIndex()]` is not a pure read
     const keep = {
@@ -2785,6 +2817,7 @@ class OperandTyper {
         if (t.dimensions.length > 0) {
           return {
             subscript,
+            subscriptRejection,
             next: {
               k: "value",
               registerMember: null,
@@ -2803,10 +2836,11 @@ class OperandTyper {
         // value with no dimensions -- a C++ `operator[]` result, a `T*`
         // field -- is one the typer cannot see into, not a `char`
         if (!OperandTyper.isString(t)) {
-          return { subscript, next: UNKNOWN };
+          return { subscript, subscriptRejection, next: UNKNOWN };
         }
         return {
           subscript,
+          subscriptRejection,
           next: {
             k: "value",
             registerMember: null,
@@ -2822,6 +2856,7 @@ class OperandTyper {
       case "array_slice":
         return {
           subscript,
+          subscriptRejection,
           next: {
             k: "value",
             registerMember: null,
@@ -2841,6 +2876,7 @@ class OperandTyper {
         if (width === 1) {
           return {
             subscript,
+            subscriptRejection,
             next: {
               k: "value",
               registerMember: null,
@@ -2857,6 +2893,7 @@ class OperandTyper {
           width === null ? null : OperandTyper.unsignedFor(width);
         return {
           subscript,
+          subscriptRejection,
           next: {
             k: "value",
             registerMember: null,
@@ -2870,6 +2907,8 @@ class OperandTyper {
           },
         };
       }
+      case "not_indexable":
+        return { subscript, subscriptRejection, next: UNKNOWN };
     }
   }
 

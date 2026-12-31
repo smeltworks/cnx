@@ -52,6 +52,7 @@ const step = (
   member: null,
   beforeNamesType: false,
   beforeIsBitField,
+  subscriptRejection: null,
   fieldBits: null,
   enumField: null,
   beforeEnumField: null,

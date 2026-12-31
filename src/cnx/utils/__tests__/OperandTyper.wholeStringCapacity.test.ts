@@ -48,6 +48,7 @@ function step(
     callee: null,
     beforeNamesType: false,
     beforeIsBitField: false,
+    subscriptRejection: null,
     fieldBits: null,
     enumField: null,
     beforeEnumField: null,

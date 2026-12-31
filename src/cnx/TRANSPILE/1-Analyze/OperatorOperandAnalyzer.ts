@@ -47,7 +47,6 @@ import CompoundAssignmentAnalyzer from "./CompoundAssignmentAnalyzer";
 import CompoundValue from "./helpers/CompoundValue";
 import type IValueSite from "../../types/IValueSite";
 import type IValuePositions from "../../types/IValuePositions";
-import type IChainStep from "../../types/IChainStep";
 import BindingSite from "../../utils/BindingSite";
 import IOperatorOperandError from "./types/IOperatorOperandError";
 import ComparisonChain from "../../utils/ComparisonChain";
@@ -66,6 +65,7 @@ import type TEssentialCategory from "../../types/TEssentialCategory";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type TExpression from "../../types/syntax/TExpression";
+import type TSubscriptRejection from "../../types/TSubscriptRejection";
 
 type TCategories = ReadonlySet<TEssentialCategory>;
 
@@ -106,8 +106,8 @@ const UNARY: ReadonlyMap<string, TCategories> = new Map([
 /** A value with no number to compute with and no bits to index */
 type TPointerOrStruct = "cstring" | "handle" | "struct";
 
-/** A value that takes no subscript at all (#1609, #2612) */
-type TSubscriptRejection = TPointerOrStruct | "enum";
+/** A value whose subscript E0925 reports (#1609, #2612) */
+type TSubscriptError = Exclude<TSubscriptRejection, "bitmap" | "no_bits">;
 
 /** Why an operand is outside its operator's set, which picks the message */
 type TRejection =
@@ -151,7 +151,7 @@ const NO_SUBSCRIPT: Readonly<Record<TPointerOrStruct, string>> = {
 };
 
 /** Why one of them has no bits for a subscript to index (#2612) */
-const SUBSCRIPT_HELP: Readonly<Record<TSubscriptRejection, string>> = {
+const SUBSCRIPT_HELP: Readonly<Record<TSubscriptError, string>> = {
   cstring: `${NO_SUBSCRIPT.cstring} ${INSTEAD.cstring}`,
   handle: `${NO_SUBSCRIPT.handle} ${INSTEAD.handle}`,
   struct: `${NO_SUBSCRIPT.struct} ${INSTEAD.struct}`,
@@ -611,13 +611,12 @@ class OperatorOperandAnalyzer {
     const steps = OperandTyper.chainOf(chain, this.context).steps;
     for (const [at, step] of steps.entries()) {
       // A type named where a value goes is E0897's (`TypeNameValueAnalyzer`)
-      if (step.subscript === null || step.beforeNamesType) continue;
-      const kind = OperatorOperandAnalyzer.subscriptRejection(
-        step.before,
-        steps,
-        at,
-      );
-      if (kind === null) continue;
+      if (step.beforeNamesType) continue;
+      const kind = step.subscriptRejection;
+      // E0883 and E0856 report their own values; the classifier decided them
+      if (kind === null || kind === "bitmap" || kind === "no_bits") {
+        continue;
+      }
       // `this.` and `global.` take the chain's first `.name`, so the steps
       // are the chain's last operations
       const end = chain.ops.length - steps.length + at;
@@ -632,32 +631,6 @@ class OperatorOperandAnalyzer {
       };
     }
     return null;
-  }
-
-  /**
-   * Why a value takes no subscript: a C string, an opaque handle or a struct
-   * (#1609), or an enum value (ADR-017, #2612). A bitmap field typed by an
-   * enum is ADR-034's: its bit read is taken from the clamped value, and a
-   * write to its bits is E0428 elsewhere.
-   */
-  private static subscriptRejection(
-    before: IOperandType | null,
-    steps: readonly IChainStep[],
-    at: number,
-  ): TSubscriptRejection | null {
-    if (before === null) return null;
-    const kind = OperatorOperandAnalyzer.pointerOrStruct(before);
-    if (kind !== null) return kind;
-    if (
-      before.dimensions.length > 0 ||
-      before.category !== "enum" ||
-      before.enumTypeName === null
-    ) {
-      return null;
-    }
-    const field =
-      steps[at - 1]?.enumField ?? steps[at]?.beforeEnumField ?? null;
-    return field === null ? "enum" : null;
   }
 
   /**

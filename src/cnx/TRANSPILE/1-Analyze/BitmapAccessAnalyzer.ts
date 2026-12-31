@@ -230,7 +230,9 @@ class BitmapAccessCheck {
         });
         return null;
       }
-      // ADR-034 addresses a bitmap by named field, never by bit index
+      // ADR-034 addresses a bitmap by named field, never by bit index. A
+      // register member typed by a bitmap is bit_range for E0872, so this
+      // checks for any subscript rather than the classifier's rejection.
       if (step.subscript !== null) {
         this.found.push({
           code: "E0883",

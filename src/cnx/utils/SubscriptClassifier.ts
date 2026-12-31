@@ -7,8 +7,15 @@
  * the kind off the typer's step (#1668, C12 and review).
  *
  * The classification rule is:
- * 1. If isArray or isString -> array access
- * 2. Otherwise -> bit manipulation
+ * 1. A register member -> bit manipulation (ADR-004; ADR-034's E0883 still
+ *    rejects bracket indexing a bitmap when the bitmap's fields are known)
+ * 2. If isArray or isString -> array access
+ * 3. A bit-field wider than one bit -> bit manipulation (ADR-034)
+ * 4. An integer or a float -> bit manipulation
+ * 5. A value whose subscript C or C++ reads -> array access
+ * 6. Anything else -> not indexable, with the reason stored on the step
+ *    (#1609: ADR-007 gives bits only to an integer, a float and a bit-field,
+ *    not to every scalar the old default branch caught)
  *
  * This rule is identical for parameters and local variables. ADR-006 requires
  * array parameters to use explicit array syntax (`u8[8] buf`), which sets
@@ -32,15 +39,34 @@
  * documented and supported spelling — see tests/params/param-array-indexing.test.cnx.
  */
 import TSubscriptKind from "../types/TSubscriptKind";
-import TTypeInfo from "../types/TTypeInfo";
+import TSubscriptRejection from "../types/TSubscriptRejection";
+import TEssentialCategory from "../types/TEssentialCategory";
 import TypeCheckUtils from "./TypeCheckUtils";
+
+/**
+ * The facts the classifier reads, all decided by the operand typer
+ * (`OperandTyper.subscriptedShape`), so the classifier never re-derives them.
+ */
+interface ISubscriptType {
+  readonly isArray: boolean;
+  readonly isString?: boolean;
+  readonly category: TEssentialCategory;
+  readonly bitWidth: number | null;
+  /** The value's type spelling, for `cstring` */
+  readonly baseType: string;
+  readonly bitmapTypeName?: string | null;
+  readonly structTypeName?: string | null;
+  readonly handleTypeName?: string | null;
+  /** C or C++ reads this value's subscript (`takesCSubscript`) */
+  readonly cSubscript?: boolean;
+}
 
 /**
  * Context needed for subscript classification
  */
 interface ISubscriptContext {
   /** Type information for the variable being subscripted, null if unknown */
-  typeInfo: Pick<TTypeInfo, "isArray" | "isString"> | null;
+  typeInfo: ISubscriptType | null;
   /**
    * The subscript's folded length, null when it does not fold. `x[a]` is
    * `x[a, 1]` (ADR-007 §1), so it is never how many indexes were written.
@@ -48,6 +74,14 @@ interface ISubscriptContext {
   length: number | null;
   /** Whether this is a register access (registers always use bit manipulation) */
   isRegisterAccess?: boolean;
+  /** Whether the value is a bitmap field or a header bit-field */
+  isBitField?: boolean;
+}
+
+/** What the subscript is, and why it is rejected when it is not indexable */
+interface ISubscriptDecision {
+  readonly kind: TSubscriptKind;
+  readonly rejection: TSubscriptRejection | null;
 }
 
 /**
@@ -61,18 +95,71 @@ class SubscriptClassifier {
   /**
    * Classify a subscript operation.
    *
-   * A subscript on a scalar `bool` or `char` classifies as a bit here, though
-   * `depthLimit` gives neither a bit index: E0856 rejects it before codegen
-   * asks.
+   * A subscript on a scalar `bool` or `char` classifies as `not_indexable`,
+   * though `depthLimit` gives neither a bit index: E0856 rejects it before
+   * codegen asks. A bit-field wider than one bit is bit-indexed whether it is
+   * an integer or an enum-typed bitmap field (ADR-034).
    *
    * @param ctx - Classification context with type info and subscript count
-   * @returns The kind of subscript operation (array or bit access)
+   * @returns The subscript kind and, when rejected, its reason
    */
-  static classify(ctx: ISubscriptContext): TSubscriptKind {
-    if (ctx.isRegisterAccess) return "bit_range";
-    if (!SubscriptClassifier.isArrayAccess(ctx.typeInfo)) return "bit_range";
-    // An array's length of 1 is the element itself, never a one-element array
-    return ctx.length === 1 ? "array_element" : "array_slice";
+  static classify(ctx: ISubscriptContext): ISubscriptDecision {
+    // Register members are bits (ADR-004), including a member typed by a
+    // bitmap: its bits are E0872's, while BitmapAccessAnalyzer reports E0883
+    // when the bitmap's fields are known
+    if (ctx.isRegisterAccess) return { kind: "bit_range", rejection: null };
+    const arrayKind = (): ISubscriptDecision => ({
+      // An array's length of 1 is the element itself, never a one-element array
+      kind: ctx.length === 1 ? "array_element" : "array_slice",
+      rejection: null,
+    });
+    if (SubscriptClassifier.isArrayAccess(ctx.typeInfo)) {
+      return arrayKind();
+    }
+    const rejection = SubscriptClassifier.rejectionOf(
+      ctx.typeInfo,
+      ctx.isBitField === true,
+    );
+    if (rejection !== null) return { kind: "not_indexable", rejection };
+    if (ctx.typeInfo?.cSubscript === true) return arrayKind();
+    return { kind: "bit_range", rejection: null };
+  }
+
+  /**
+   * Why a non-array value takes no subscript, or null when it is bit-indexed.
+   * ADR-007 gives bits only to an integer, a float, a register member and a
+   * bit-field wider than one bit; ADR-034 allows an enum-typed bitmap field's
+   * bit read. A whole bitmap is E0883's; a bool, char or one-bit field is
+   * E0856's, so both are reported by their own rules.
+   */
+  private static rejectionOf(
+    t: ISubscriptType | null,
+    isBitField: boolean,
+  ): TSubscriptRejection | null {
+    if (t === null) return null;
+    if (isBitField) {
+      const width = t.bitWidth ?? 1;
+      return SubscriptClassifier.fieldDepthLimit(width) > 0 ? null : "no_bits";
+    }
+    if (
+      t.category === "signed" ||
+      t.category === "unsigned" ||
+      t.category === "floating"
+    ) {
+      return null;
+    }
+    if (t.category === "boolean" || t.category === "character") {
+      return "no_bits";
+    }
+    if (t.category === "enum") return "enum";
+    if (t.bitmapTypeName != null) return "bitmap";
+    if (t.baseType === "cstring") return "cstring";
+    if (t.handleTypeName != null) return "handle";
+    if (t.structTypeName != null) return "struct";
+    // ADR-024: a header macro may name an integer cnx cannot read
+    // (`typedef VENDOR_INT count_t`), so a category-none value with no known
+    // non-integer shape keeps its bit index
+    return null;
   }
 
   /**
@@ -92,7 +179,7 @@ class SubscriptClassifier {
    * @returns true if subscript should be treated as array access
    */
   static isArrayAccess(
-    typeInfo: Pick<TTypeInfo, "isArray" | "isString"> | null,
+    typeInfo: Pick<ISubscriptType, "isArray" | "isString"> | null,
   ): boolean {
     if (!typeInfo) {
       // Unknown type - default to array access for safety
@@ -105,7 +192,7 @@ class SubscriptClassifier {
       return true;
     }
 
-    // Otherwise it's a scalar - use bit access
+    // Otherwise it is a scalar; classify asks whether it is bit-indexable
     return false;
   }
 

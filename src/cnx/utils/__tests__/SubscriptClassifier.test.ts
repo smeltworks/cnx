@@ -1,76 +1,91 @@
 import { describe, it, expect } from "vitest";
 import SubscriptClassifier from "../SubscriptClassifier";
-import TTypeInfo from "../../types/TTypeInfo";
+import type TEssentialCategory from "../../types/TEssentialCategory";
+
+interface ITestType {
+  baseType: string;
+  bitWidth: number | null;
+  isArray: boolean;
+  isString?: boolean;
+  category: TEssentialCategory;
+  bitmapTypeName?: string | null;
+  structTypeName?: string | null;
+  handleTypeName?: string | null;
+}
+
+const scalar = (
+  baseType: string,
+  category: TEssentialCategory,
+  extra: Partial<ITestType> = {},
+): ITestType => ({
+  baseType,
+  bitWidth: 8,
+  isArray: false,
+  category,
+  ...extra,
+});
 
 describe("SubscriptClassifier", () => {
   describe("classify", () => {
     describe("register access", () => {
-      it("returns bit_range for a one-bit register access", () => {
-        const result = SubscriptClassifier.classify({
-          typeInfo: null,
-          length: 1,
-          isRegisterAccess: true,
-        });
-        expect(result).toBe("bit_range");
-      });
+      it.each([1, 4])(
+        "returns bit_range for a %i-bit register access",
+        (length) => {
+          expect(
+            SubscriptClassifier.classify({
+              typeInfo: null,
+              length,
+              isRegisterAccess: true,
+            }),
+          ).toEqual({ kind: "bit_range", rejection: null });
+        },
+      );
 
-      it("returns bit_range for four-bit register access", () => {
-        const result = SubscriptClassifier.classify({
-          typeInfo: null,
-          length: 4,
-          isRegisterAccess: true,
-        });
-        expect(result).toBe("bit_range");
+      it("returns bit_range for a register member typed by a bitmap", () => {
+        expect(
+          SubscriptClassifier.classify({
+            typeInfo: scalar("Ctrl", "none", { bitmapTypeName: "Ctrl" }),
+            length: 1,
+            isRegisterAccess: true,
+          }),
+        ).toEqual({ kind: "bit_range", rejection: null });
       });
     });
 
     describe("array types", () => {
       it("returns array_element for array type with length 1", () => {
-        const typeInfo: TTypeInfo = {
-          baseType: "u8",
-          bitWidth: 8,
-          isArray: true,
-          isConst: false,
-        };
-        const result = SubscriptClassifier.classify({
-          typeInfo,
-          length: 1,
-          isRegisterAccess: false,
-        });
-        expect(result).toBe("array_element");
+        const typeInfo = scalar("u8", "unsigned", { isArray: true });
+        expect(
+          SubscriptClassifier.classify({
+            typeInfo,
+            length: 1,
+            isRegisterAccess: false,
+          }),
+        ).toEqual({ kind: "array_element", rejection: null });
       });
 
       it("returns array_slice for array type with length 4", () => {
-        const typeInfo: TTypeInfo = {
-          baseType: "u8",
-          bitWidth: 8,
-          isArray: true,
-          isConst: false,
-        };
-        const result = SubscriptClassifier.classify({
-          typeInfo,
-          length: 4,
-          isRegisterAccess: false,
-        });
-        expect(result).toBe("array_slice");
+        const typeInfo = scalar("u8", "unsigned", { isArray: true });
+        expect(
+          SubscriptClassifier.classify({
+            typeInfo,
+            length: 4,
+            isRegisterAccess: false,
+          }),
+        ).toEqual({ kind: "array_slice", rejection: null });
       });
     });
 
     describe("string types", () => {
       it("returns array_element for string type with length 1", () => {
-        const typeInfo: TTypeInfo = {
-          baseType: "string",
-          bitWidth: 0,
-          isArray: false,
-          isConst: false,
-          isString: true,
-        };
-        const result = SubscriptClassifier.classify({
-          typeInfo,
-          length: 1,
-          isRegisterAccess: false,
-        });
-        expect(result).toBe("array_element");
+        const typeInfo = scalar("string", "none", { isString: true });
+        expect(
+          SubscriptClassifier.classify({
+            typeInfo,
+            length: 1,
+            isRegisterAccess: false,
+          }),
+        ).toEqual({ kind: "array_element", rejection: null });
       });
     });
 
@@ -82,100 +97,135 @@ describe("SubscriptClassifier", () => {
       // bit-indexing for scalar parameters; the flag itself is gone (#1668
       // review: written for every parameter, read by nothing).
       it("returns bit_range for non-array parameter with [a], which is [a, 1]", () => {
-        const typeInfo: TTypeInfo = {
-          baseType: "u8",
-          bitWidth: 8,
-          isArray: false,
-          isConst: false,
-        };
-        const result = SubscriptClassifier.classify({
-          typeInfo,
-          length: 1,
-          isRegisterAccess: false,
-        });
-        expect(result).toBe("bit_range");
+        const typeInfo = scalar("u8", "unsigned");
+        expect(
+          SubscriptClassifier.classify({
+            typeInfo,
+            length: 1,
+            isRegisterAccess: false,
+          }),
+        ).toEqual({ kind: "bit_range", rejection: null });
       });
 
       it("returns bit_range for non-array parameter with length 4", () => {
-        const typeInfo: TTypeInfo = {
-          baseType: "u8",
-          bitWidth: 8,
-          isArray: false,
-          isConst: false,
-        };
-        const result = SubscriptClassifier.classify({
-          typeInfo,
-          length: 4,
-          isRegisterAccess: false,
-        });
-        expect(result).toBe("bit_range");
+        const typeInfo = scalar("u8", "unsigned");
+        expect(
+          SubscriptClassifier.classify({
+            typeInfo,
+            length: 4,
+            isRegisterAccess: false,
+          }),
+        ).toEqual({ kind: "bit_range", rejection: null });
       });
 
       it("returns array_element for array parameter with length 1", () => {
-        const typeInfo: TTypeInfo = {
-          baseType: "u8",
-          bitWidth: 8,
-          isArray: true,
-          isConst: false,
-        };
-        const result = SubscriptClassifier.classify({
-          typeInfo,
-          length: 1,
-          isRegisterAccess: false,
-        });
-        expect(result).toBe("array_element");
+        const typeInfo = scalar("u8", "unsigned", { isArray: true });
+        expect(
+          SubscriptClassifier.classify({
+            typeInfo,
+            length: 1,
+            isRegisterAccess: false,
+          }),
+        ).toEqual({ kind: "array_element", rejection: null });
       });
     });
 
     describe("scalar types (bit manipulation)", () => {
-      it("returns bit_range for scalar integer with [a], which is [a, 1]", () => {
-        const typeInfo: TTypeInfo = {
-          baseType: "u8",
-          bitWidth: 8,
-          isArray: false,
-          isConst: false,
-        };
-        const result = SubscriptClassifier.classify({
-          typeInfo,
-          length: 1,
-          isRegisterAccess: false,
-        });
-        expect(result).toBe("bit_range");
+      it.each([
+        ["u8", "unsigned", 1],
+        ["u16", "unsigned", 4],
+        ["i32", "signed", 1],
+        ["f32", "floating", 1],
+      ] as const)(
+        "returns bit_range for scalar %s with length %i",
+        (baseType, category, length) => {
+          const typeInfo = scalar(baseType, category);
+          expect(
+            SubscriptClassifier.classify({
+              typeInfo,
+              length,
+              isRegisterAccess: false,
+            }),
+          ).toEqual({ kind: "bit_range", rejection: null });
+        },
+      );
+    });
+
+    describe("non-integer types (#1609)", () => {
+      it.each([
+        ["an enum value", scalar("EColor", "enum"), "enum"],
+        ["a C string", scalar("cstring", "none"), "cstring"],
+        [
+          "a struct",
+          scalar("Point", "none", { structTypeName: "Point" }),
+          "struct",
+        ],
+        [
+          "an opaque handle",
+          scalar("Port", "none", { handleTypeName: "Port" }),
+          "handle",
+        ],
+        [
+          "a whole bitmap",
+          scalar("Ctrl", "none", { bitmapTypeName: "Ctrl" }),
+          "bitmap",
+        ],
+        ["a bool", scalar("bool", "boolean"), "no_bits"],
+        ["a char", scalar("char", "character"), "no_bits"],
+      ])("does not bit-index %s", (_why, typeInfo, rejection) => {
+        expect(
+          SubscriptClassifier.classify({
+            typeInfo,
+            length: 1,
+            isRegisterAccess: false,
+          }),
+        ).toEqual({ kind: "not_indexable", rejection });
       });
 
-      it("returns bit_range for scalar integer with length 4", () => {
-        const typeInfo: TTypeInfo = {
-          baseType: "u16",
-          bitWidth: 16,
-          isArray: false,
-          isConst: false,
-        };
-        const result = SubscriptClassifier.classify({
-          typeInfo,
-          length: 4,
-          isRegisterAccess: false,
-        });
-        expect(result).toBe("bit_range");
+      it("bit-indexes an enum field of a bitmap (ADR-034)", () => {
+        const typeInfo = scalar("EColor", "enum", { bitWidth: 3 });
+        expect(
+          SubscriptClassifier.classify({
+            typeInfo,
+            length: 1,
+            isRegisterAccess: false,
+            isBitField: true,
+          }),
+        ).toEqual({ kind: "bit_range", rejection: null });
+      });
+
+      it("does not bit-index a one-bit enum field (E0856)", () => {
+        const typeInfo = scalar("EColor", "enum", { bitWidth: 1 });
+        expect(
+          SubscriptClassifier.classify({
+            typeInfo,
+            length: 1,
+            isRegisterAccess: false,
+            isBitField: true,
+          }),
+        ).toEqual({ kind: "not_indexable", rejection: "no_bits" });
       });
     });
 
     describe("null type info", () => {
       it("returns array_element for null type with length 1 (safety default)", () => {
-        const result = SubscriptClassifier.classify({
-          typeInfo: null,
-          length: 1,
-          isRegisterAccess: false,
-        });
-        expect(result).toBe("array_element");
+        expect(
+          SubscriptClassifier.classify({
+            typeInfo: null,
+            length: 1,
+            isRegisterAccess: false,
+          }),
+        ).toEqual({ kind: "array_element", rejection: null });
       });
 
       it("returns array_slice for null type with length 4 (safety default)", () => {
-        const result = SubscriptClassifier.classify({
-          typeInfo: null,
-          length: 4,
-          isRegisterAccess: false,
-        });
-        expect(result).toBe("array_slice");
+        expect(
+          SubscriptClassifier.classify({
+            typeInfo: null,
+            length: 4,
+            isRegisterAccess: false,
+          }),
+        ).toEqual({ kind: "array_slice", rejection: null });
       });
     });
   });
@@ -186,54 +236,39 @@ describe("SubscriptClassifier", () => {
     });
 
     it("returns true for array type", () => {
-      const typeInfo: TTypeInfo = {
-        baseType: "u8",
-        bitWidth: 8,
-        isArray: true,
-        isConst: false,
-      };
-      expect(SubscriptClassifier.isArrayAccess(typeInfo)).toBe(true);
+      expect(
+        SubscriptClassifier.isArrayAccess(
+          scalar("u8", "unsigned", { isArray: true }),
+        ),
+      ).toBe(true);
     });
 
     it("returns true for string type", () => {
-      const typeInfo: TTypeInfo = {
-        baseType: "string",
-        bitWidth: 0,
-        isArray: false,
-        isConst: false,
-        isString: true,
-      };
-      expect(SubscriptClassifier.isArrayAccess(typeInfo)).toBe(true);
+      expect(
+        SubscriptClassifier.isArrayAccess(
+          scalar("string", "none", { isString: true }),
+        ),
+      ).toBe(true);
     });
 
     it("returns false for non-array parameter type (Issue #1100)", () => {
-      const typeInfo: TTypeInfo = {
-        baseType: "u8",
-        bitWidth: 8,
-        isArray: false,
-        isConst: false,
-      };
-      expect(SubscriptClassifier.isArrayAccess(typeInfo)).toBe(false);
+      expect(SubscriptClassifier.isArrayAccess(scalar("u8", "unsigned"))).toBe(
+        false,
+      );
     });
 
     it("returns true for array parameter type", () => {
-      const typeInfo: TTypeInfo = {
-        baseType: "u8",
-        bitWidth: 8,
-        isArray: true,
-        isConst: false,
-      };
-      expect(SubscriptClassifier.isArrayAccess(typeInfo)).toBe(true);
+      expect(
+        SubscriptClassifier.isArrayAccess(
+          scalar("u8", "unsigned", { isArray: true }),
+        ),
+      ).toBe(true);
     });
 
     it("returns false for scalar non-parameter type", () => {
-      const typeInfo: TTypeInfo = {
-        baseType: "u8",
-        bitWidth: 8,
-        isArray: false,
-        isConst: false,
-      };
-      expect(SubscriptClassifier.isArrayAccess(typeInfo)).toBe(false);
+      expect(SubscriptClassifier.isArrayAccess(scalar("u8", "unsigned"))).toBe(
+        false,
+      );
     });
   });
 
