@@ -46,6 +46,7 @@ import TypeNameLadder from "./TypeNameLadder";
 import type THeaderMacro from "../types/THeaderMacro";
 import type IChainStep from "../types/IChainStep";
 import type IChainTyping from "../types/IChainTyping";
+import type IEnumFieldUse from "../types/IEnumFieldUse";
 import type IOperandType from "../types/IOperandType";
 import type INamedTypeResolution from "../types/INamedTypeResolution";
 import type TOverflowBehavior from "../types/TOverflowBehavior";
@@ -530,7 +531,7 @@ class OperandTyper {
     ctx: ITypingContext,
   ): { typing: IChainTyping; last: IOperandType | null } {
     const start = OperandTyper.chainStart(chain, ctx);
-    const steps: Array<Omit<IChainStep, "enumField">> = [];
+    const steps: Array<Omit<IChainStep, "enumField" | "beforeEnumField">> = [];
     let current = start.value;
     let bitField = false;
     let place =
@@ -570,6 +571,7 @@ class OperandTyper {
       place = OperandTyper.headerPlaceAfter(place, op, callee, ctx);
     }
     // A field typed by an enum is judged by the steps after it (#2583)
+    const grouped = OperandTyper.groupedEnumField(chain, steps, ctx);
     const typed = steps.map(
       (step, index): IChainStep => ({
         ...step,
@@ -578,6 +580,7 @@ class OperandTyper {
           index,
           ctx.symbols.bitmapFields,
         ),
+        beforeEnumField: index === 0 ? grouped : null,
       }),
     );
     return {
@@ -593,6 +596,31 @@ class OperandTyper {
       },
       last: OperandTyper.chainValue(current, ctx),
     };
+  }
+
+  /**
+   * ADR-034 (#2583): the enum-typed bitmap field a parenthesized chain ends
+   * on, used as the rest of this chain uses it. Parentheses hide that
+   * field's `.field` step from this chain's steps; carrying the fact here lets
+   * grouping leave bit reads and subscript rejection unchanged.
+   */
+  private static groupedEnumField(
+    chain: TExpression,
+    following: ReadonlyArray<Omit<IChainStep, "enumField" | "beforeEnumField">>,
+    ctx: ITypingContext,
+  ): IEnumFieldUse | null {
+    if (following.length === 0) return null;
+    const head = ExpressionShape.headOf(chain);
+    if (head.primary.kind !== "parenthesized") return null;
+    const inner = ExpressionShape.unparenthesized(head.primary);
+    if (inner.kind !== "postfix") return null;
+    const fieldStep = OperandTyper.chainOf(inner, ctx).steps.at(-1);
+    if (fieldStep?.enumField == null) return null;
+    return BitmapFieldStep.enumFieldUse(
+      [fieldStep, ...following],
+      0,
+      ctx.symbols.bitmapFields,
+    );
   }
 
   /**
@@ -625,7 +653,7 @@ class OperandTyper {
   private static registerFacts(
     current: TChainValue,
     next: TChainValue,
-    fieldStep: Omit<IChainStep, "enumField"> | undefined,
+    fieldStep: Omit<IChainStep, "enumField" | "beforeEnumField"> | undefined,
   ): Pick<
     IChainStep,
     "beforeRegisterMember" | "beforeRegister" | "registerMember" | "register"
@@ -2424,7 +2452,7 @@ class OperandTyper {
    * or any other subscript
    */
   private static fieldBitsOf(
-    fieldStep: Omit<IChainStep, "enumField"> | undefined,
+    fieldStep: Omit<IChainStep, "enumField" | "beforeEnumField"> | undefined,
     subscript: TSubscriptKind | null,
     ctx: ITypingContext,
   ): IFieldBits | null {

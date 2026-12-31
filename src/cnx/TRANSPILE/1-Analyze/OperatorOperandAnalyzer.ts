@@ -655,7 +655,9 @@ class OperatorOperandAnalyzer {
     ) {
       return null;
     }
-    return steps[at - 1]?.enumField?.use === "bits" ? null : "enum";
+    const field =
+      steps[at - 1]?.enumField ?? steps[at]?.beforeEnumField ?? null;
+    return field === null ? "enum" : null;
   }
 
   /**

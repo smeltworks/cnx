@@ -65,11 +65,21 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // two bits, so 0b10 is clamped to High (1) as it is written whole, and its bit
 // 1 is 0: the bit comes out of the clamped value. The generated C shifts the
 // clamp helper's unsigned result, never the enum (MISRA C:2012 Rule 10.1).
+// A type-length query measures a subscripted bit (#2612), and grouping the
+// field chain before its subscript keeps both the clamp and the bit read.
 // A pattern known only at run time. Written whole, it is clamped into each
 // typed field's enum (ADR-034), so the field reads back that member and the
 // read's own clamp, which a register's hardware value needs, changes nothing.
 uint8_t atRunTimeIndex(const uint8_t bits) {
     return bits;
+}
+
+SmallIndex groupedSmallIndex(void) {
+    return 1;
+}
+
+LinesIndex groupedLinesIndex(void) {
+    return cnx_clamp_enum_field_u8(atRunTimeIndex(0b10U), 0x3U, 0U, cnx_enum_runs_PolarityIndex, 2U);
 }
 
 uint32_t runIndex(void) {
@@ -91,6 +101,30 @@ uint32_t runIndex(void) {
     const uint8_t range = (uint8_t)((cnx_clamp_enum((((uint32_t)lines >> 0) & 0x3U), cnx_enum_runs_PolarityIndex, 2U)) & 0x3U);
     if (range != 1) {
         return 4U;
+    }
+    const uint32_t bitWidth = 1;
+    if (bitWidth != 1) {
+        return 5U;
+    }
+    const uint32_t bitValueWidth = 1;
+    if (bitValueWidth != 1) {
+        return 6U;
+    }
+    const bool groupedBit = (((((cnx_clamp_enum((((uint32_t)groupedSmallIndex() >> 0) & 0x3U), cnx_enum_runs_ModeIndex, 2U))) & 0x1U)) != 0U);
+    if (groupedBit != true) {
+        return 7U;
+    }
+    const uint32_t groupedWidth = 1;
+    if (groupedWidth != 1) {
+        return 8U;
+    }
+    const bool groupedClamped = (((((cnx_clamp_enum((((uint32_t)groupedLinesIndex() >> 0) & 0x3U), cnx_enum_runs_PolarityIndex, 2U)) >> 1U) & 0x1U)) != 0U);
+    if (groupedClamped != false) {
+        return 9U;
+    }
+    const uint8_t groupedRange = (uint8_t)(((cnx_clamp_enum((((uint32_t)groupedLinesIndex() >> 0) & 0x3U), cnx_enum_runs_PolarityIndex, 2U))) & 0x3U);
+    if (groupedRange != 1) {
+        return 10U;
     }
     return 0U;
 }

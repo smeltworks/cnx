@@ -1,0 +1,2 @@
+18:16 error[E0925]: Subscript '(readMode2612())[0]' is not valid on an enum: '(readMode2612())' is a 'ModeGrouped2612'
+       help: ADR-017: an enum is not a number, so a subscript has no bits to index. Cast it to an unsigned type first, e.g. (u32)value.

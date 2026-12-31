@@ -7,6 +7,8 @@
 // two bits, so 0b10 is clamped to High (1) as it is written whole, and its bit
 // 1 is 0: the bit comes out of the clamped value. The generated C shifts the
 // clamp helper's unsigned result, never the enum (MISRA C:2012 Rule 10.1).
+// A type-length query measures a subscripted bit (#2612), and grouping the
+// field chain before its subscript keeps both the clamp and the bit read.
 
 enum ModeIndex {
     Off,
@@ -36,6 +38,14 @@ u8 atRunTimeIndex(u8 bits) {
     return bits;
 }
 
+SmallIndex groupedSmallIndex() {
+    return 1;
+}
+
+LinesIndex groupedLinesIndex() {
+    return atRunTimeIndex(0b10);
+}
+
 u32 runIndex() {
     mut SmallIndex s <- 0;
     s.R <- ModeIndex.Low;
@@ -57,6 +67,33 @@ u32 runIndex() {
     u8 range <- lines.WIDE[0, 2];
     if (range != 1) {
         return 4;
+    }
+    // A type-length query on a bit read is valid on the enum-typed field
+    u32 bitWidth <- s.R[0].type_bit_length;
+    if (bitWidth != 1) {
+        return 5;
+    }
+    u32 bitValueWidth <- s.R[0].value_bit_length;
+    if (bitValueWidth != 1) {
+        return 6;
+    }
+    // Grouping the field chain before the subscript changes neither the
+    // clamped read nor the bit extraction
+    bool groupedBit <- (groupedSmallIndex().R)[0];
+    if (groupedBit != true) {
+        return 7;
+    }
+    u32 groupedWidth <- (groupedSmallIndex().R)[0].type_bit_length;
+    if (groupedWidth != 1) {
+        return 8;
+    }
+    bool groupedClamped <- (groupedLinesIndex().WIDE)[1];
+    if (groupedClamped != false) {
+        return 9;
+    }
+    u8 groupedRange <- (groupedLinesIndex().WIDE)[0, 2];
+    if (groupedRange != 1) {
+        return 10;
     }
     return 0;
 }

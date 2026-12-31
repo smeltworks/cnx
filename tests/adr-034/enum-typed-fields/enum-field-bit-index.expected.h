@@ -38,6 +38,8 @@ typedef uint8_t LinesIndex;
 
 /* Function prototypes */
 uint8_t atRunTimeIndex(const uint8_t bits);
+SmallIndex groupedSmallIndex(void);
+LinesIndex groupedLinesIndex(void);
 uint32_t runIndex(void);
 
 #ifdef __cplusplus
