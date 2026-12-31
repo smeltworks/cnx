@@ -111,6 +111,19 @@ header defines (ADR-030). Each is E0925. A struct's members are named, not index
 count. A C string takes none either
 ([ADR-046](adr-046-nullable-c-interop.md#operators-on-a-c-string)).
 
+**An enum is not a number, so a value of an enum takes no subscript either: `m[0]` and
+`m[0] <- true` are E0925** ([ADR-017](adr-017-enums.md)), whether the enum is a variable,
+a field, an array element or a member, and whether it was declared in this file or an
+included one. Cast it to an integer first to reach the bits:
+
+```cnx
+u32 bits <- (u32)m;
+bool low <- bits[0];
+```
+
+A bitmap field typed by an enum keeps [ADR-034](adr-034-bit-fields.md)'s rules: its bit
+read is taken from the field's clamped value, and a write to its bits is E0428.
+
 **A compound operator** (`+<-` and the others) takes an array subscript of length 1, which is
 one element (ADR-036). On a bit subscript of any length, on an array subscript longer than 1 and
 on a string, it is E0857. A whole array is [ADR-035](adr-035-array-initializers.md)'s case.
@@ -978,13 +991,6 @@ an out-of-bounds slice on an imported buffer pass the check entirely.
 
 A subscript is an expression, so one can be written on a struct in every context an E0856 can. The
 imported columns are `error` because the subscripted struct may be declared in another file.
-
-## Open Questions
-
-### Bits of an enum value
-
-Whether a subscript can read or write a bit of an enum value is not decided. A bitmap field typed by
-an enum has [ADR-034](adr-034-bit-fields.md)'s rules.
 
 ## References
 

@@ -47,6 +47,7 @@ import CompoundAssignmentAnalyzer from "./CompoundAssignmentAnalyzer";
 import CompoundValue from "./helpers/CompoundValue";
 import type IValueSite from "../../types/IValueSite";
 import type IValuePositions from "../../types/IValuePositions";
+import type IChainStep from "../../types/IChainStep";
 import BindingSite from "../../utils/BindingSite";
 import IOperatorOperandError from "./types/IOperatorOperandError";
 import ComparisonChain from "../../utils/ComparisonChain";
@@ -105,6 +106,9 @@ const UNARY: ReadonlyMap<string, TCategories> = new Map([
 /** A value with no number to compute with and no bits to index */
 type TPointerOrStruct = "cstring" | "handle" | "struct";
 
+/** A value that takes no subscript at all (#1609, #2612) */
+type TSubscriptRejection = TPointerOrStruct | "enum";
+
 /** Why an operand is outside its operator's set, which picks the message */
 type TRejection =
   | "bool"
@@ -144,6 +148,14 @@ const NO_SUBSCRIPT: Readonly<Record<TPointerOrStruct, string>> = {
   handle:
     "ADR-030: no header defines the struct an opaque handle points to, so it has no elements.",
   struct: "ADR-007: a struct's members are named, not indexed.",
+};
+
+/** Why one of them has no bits for a subscript to index (#2612) */
+const SUBSCRIPT_HELP: Readonly<Record<TSubscriptRejection, string>> = {
+  cstring: `${NO_SUBSCRIPT.cstring} ${INSTEAD.cstring}`,
+  handle: `${NO_SUBSCRIPT.handle} ${INSTEAD.handle}`,
+  struct: `${NO_SUBSCRIPT.struct} ${INSTEAD.struct}`,
+  enum: "ADR-017: an enum is not a number, so a subscript has no bits to index. Cast it to an unsigned type first, e.g. (u32)value.",
 };
 
 const HELP: Readonly<
@@ -584,8 +596,8 @@ class OperatorOperandAnalyzer {
 
   /**
    * E0925 for a subscript on a C string, an opaque handle or a struct (#1609),
-   * read or written: the first of each chain, since it leaves no value to
-   * index further
+   * or an enum value (#2612), read or written: the first of each chain, since
+   * it leaves no value to index further
    */
   public analyzeSubscripts(program: IProgramSyntax): IOperatorOperandError[] {
     return ExpressionNodes.ofProgram(program)
@@ -600,9 +612,12 @@ class OperatorOperandAnalyzer {
     for (const [at, step] of steps.entries()) {
       // A type named where a value goes is E0897's (`TypeNameValueAnalyzer`)
       if (step.subscript === null || step.beforeNamesType) continue;
-      const kind =
-        step.before && OperatorOperandAnalyzer.pointerOrStruct(step.before);
-      if (!kind) continue;
+      const kind = OperatorOperandAnalyzer.subscriptRejection(
+        step.before,
+        steps,
+        at,
+      );
+      if (kind === null) continue;
       // `this.` and `global.` take the chain's first `.name`, so the steps
       // are the chain's last operations
       const end = chain.ops.length - steps.length + at;
@@ -613,10 +628,34 @@ class OperatorOperandAnalyzer {
         span: chain.span,
         declaredAt: BindingSite.ofChain(chain, this.context),
         message: `Subscript '${written}' is not valid on ${NOUNS[kind]}${this.typeClause(value, step.before?.typeName ?? null)}`,
-        helpText: `${NO_SUBSCRIPT[kind]} ${INSTEAD[kind]}`,
+        helpText: SUBSCRIPT_HELP[kind],
       };
     }
     return null;
+  }
+
+  /**
+   * Why a value takes no subscript: a C string, an opaque handle or a struct
+   * (#1609), or an enum value (ADR-017, #2612). A bitmap field typed by an
+   * enum is ADR-034's: its bit read is taken from the clamped value, and a
+   * write to its bits is E0428 elsewhere.
+   */
+  private static subscriptRejection(
+    before: IOperandType | null,
+    steps: readonly IChainStep[],
+    at: number,
+  ): TSubscriptRejection | null {
+    if (before === null) return null;
+    const kind = OperatorOperandAnalyzer.pointerOrStruct(before);
+    if (kind !== null) return kind;
+    if (
+      before.dimensions.length > 0 ||
+      before.category !== "enum" ||
+      before.enumTypeName === null
+    ) {
+      return null;
+    }
+    return steps[at - 1]?.enumField?.use === "bits" ? null : "enum";
   }
 
   /**

@@ -1,0 +1,6 @@
+enum RemoteMode2612 {
+    Off,
+    Low,
+    High,
+    Max
+}
