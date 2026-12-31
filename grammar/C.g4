@@ -1176,9 +1176,9 @@ Directive
  */
 // Only white space and comments stand between the word and its block.
 // `asm("nop");` is a statement and `asmCount` is a name: neither reaches for
-// the next brace.
+// the next brace. Nor does the tag of `struct asm { int value; };`.
 AsmBlock
-    : 'asm' (Whitespace | Newline | BlockComment | LineComment)* '{' ~'}'* '}' -> channel(HIDDEN)
+    : 'asm' {AssemblyStart.mayStartBlock(this.inputStream)}? (Whitespace | Newline | BlockComment | LineComment)* '{' ~'}'* '}' -> channel(HIDDEN)
     ;
 
 Whitespace

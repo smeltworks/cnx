@@ -4,9 +4,18 @@ import type { CharStream } from "antlr4ng";
  * Tells GNU C's keyword `asm` from the name `asm`, which C99 allows: `int
  * asm(void);` declares a function there. The C lexer asks as it reads the
  * word. Assembly has a qualifier behind the word, or `(` and its template, a
- * string. A name has anything else behind it.
+ * string. A name has anything else behind it. A block of assembly, `asm {
+ * ... }`, has no key of a tagged type in front of the word.
  */
 class AssemblyStart {
+  private static readonly WORD = "asm";
+
+  private static readonly TAG_KEYS: ReadonlySet<string> = new Set([
+    "struct",
+    "union",
+    "enum",
+  ]);
+
   private static readonly QUALIFIERS: ReadonlySet<string> = new Set([
     "volatile",
     "__volatile",
@@ -33,7 +42,31 @@ class AssemblyStart {
     return AssemblyStart.characterAt(characters, behindBracket) === '"';
   }
 
-  /** The character `ahead` characters on, the next being 1; "" past the end */
+  /**
+   * True when a block of assembly may start at the word that ends in front of
+   * the next character of `characters`. `struct asm { int value; };` declares
+   * a type with the tag `asm`: its braces hold members.
+   */
+  static mayStartBlock(characters: CharStream): boolean {
+    let back = -AssemblyStart.WORD.length - 1;
+    while (
+      AssemblyStart.BLANK.test(AssemblyStart.characterAt(characters, back))
+    ) {
+      back--;
+    }
+    let inFront = "";
+    while (
+      AssemblyStart.WORD_CHARACTER.test(
+        AssemblyStart.characterAt(characters, back),
+      )
+    ) {
+      inFront = AssemblyStart.characterAt(characters, back) + inFront;
+      back--;
+    }
+    return !AssemblyStart.TAG_KEYS.has(inFront);
+  }
+
+  /** The character `ahead` characters on, the next being 1 and the last read -1; "" past either end */
   private static characterAt(characters: CharStream, ahead: number): string {
     const code = characters.LA(ahead);
     return code < 0 ? "" : String.fromCodePoint(code);

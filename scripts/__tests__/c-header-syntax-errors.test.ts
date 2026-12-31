@@ -86,6 +86,9 @@ describe("CHeaderSyntaxErrors", () => {
       ["a member", "struct Line { int asm; int after; };"],
       ["a parameter", "int twice(int asm) { return asm + asm; }"],
       ["a function that is called", "void run(void) { asm(); }"],
+      ["a struct", "struct asm { int value; };"],
+      ["a union", "union asm { int value; };"],
+      ["an enum", "enum asm { VALUE };"],
     ])("%s named asm, as C99 allows, is read as a name", (_what, header) => {
       expect(CHeaderSyntaxErrors.count(header)).toBe(0);
     });

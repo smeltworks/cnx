@@ -924,6 +924,22 @@ describe("CHeaderLowering", () => {
       ).toEqual(["asm", "after"]);
     });
 
+    it.each([
+      ["a struct", "struct asm { int value; };", "asm"],
+      ["a struct on the next line", "struct\nasm\n{ int value; };", "asm"],
+      ["a union", "union asm { int value; };", "asm"],
+      ["an enum", "enum asm { VALUE };", "enum asm"],
+    ])(
+      "%s with the tag asm is declared, not skipped",
+      (_what, header, specifier) => {
+        expect(declared(header + rest)).toEqual([
+          expect.objectContaining({ specifiers: [specifier] }),
+          expect.objectContaining({ fields: [["value", "int"]] }),
+          expect.objectContaining({ names: ["next"] }),
+        ]);
+      },
+    );
+
     it("a member whose name starts with asm is a field", () => {
       expect(
         struct("struct Line { int asmLine; int after; };" + rest).fields.map(
