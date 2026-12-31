@@ -193,4 +193,21 @@ describe("SubscriptDepth.overIndexed", () => {
       ]),
     ).toEqual([]);
   });
+
+  it("reports a later no_bits step when the leading value has no limit", () => {
+    const runs = SubscriptDepth.overIndexed(ops("subscript", "subscript"), [
+      step(value("int", { category: "none" })),
+      step(value("bool", { category: "boolean" }), false, "no_bits"),
+    ]);
+    expect(runs).toMatchObject([{ start: 1, count: 1, allowed: 0 }]);
+  });
+
+  it("does not duplicate a run its leading depth check already reported", () => {
+    const runs = SubscriptDepth.overIndexed(ops("subscript", "subscript"), [
+      step(value("u8")),
+      step(value("bool", { category: "boolean" }), false, "no_bits"),
+    ]);
+    expect(runs).toMatchObject([{ start: 0, count: 2, allowed: 1 }]);
+    expect(runs).toHaveLength(1);
+  });
 });

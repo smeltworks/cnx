@@ -73,7 +73,10 @@ class SubscriptDepth {
 
   /**
    * Every over-indexed run in a chain whose last `steps.length` ops the
-   * typer typed (the ones before them name its head)
+   * typer typed (the ones before them name its head). A later `no_bits`
+   * rejection is reported when the run's leading value has no depth limit of
+   * its own -- `1[0]` is a bool, so `1[0][0]` is E0856 -- but not when the
+   * leading check already found the same run over-indexed.
    */
   static overIndexed(
     ops: ReadonlyArray<{ readonly kind: string }>,
@@ -89,14 +92,27 @@ class SubscriptDepth {
         index += 1;
         continue;
       }
-      const step = steps[start - first];
       if (SubscriptDepth.takesSubstring(steps, start - first)) continue;
-      const limit = SubscriptDepth.limitOf(step);
       const count = index - start;
-      if (limit === null || step.before === null || count <= limit.allowed) {
+      const step = steps[start - first];
+      const limit = SubscriptDepth.limitOf(step);
+      if (limit !== null && step.before !== null && count > limit.allowed) {
+        found.push({ start, count, indexed: step.before, ...limit });
         continue;
       }
-      found.push({ start, count, indexed: step.before, ...limit });
+      for (let offset = 1; offset < count; offset += 1) {
+        const later = steps[start - first + offset];
+        if (later?.subscriptRejection !== "no_bits") continue;
+        const laterLimit = SubscriptDepth.limitOf(later);
+        if (laterLimit === null || later.before === null) break;
+        found.push({
+          start: start + offset,
+          count: count - offset,
+          indexed: later.before,
+          ...laterLimit,
+        });
+        break;
+      }
     }
     return found;
   }
