@@ -587,7 +587,7 @@ class CHeaderLowering {
       ),
       hasUnrecordedMember:
         declList !== null && CHeaderLowering.hasUnrecordedMember(declList),
-      fields: decls.flatMap((decl) => CHeaderLowering.fields(decl)),
+      fields: decls.flatMap((decl) => CHeaderLowering.memberFields(decl)),
       enums: CHeaderLowering.memberEnums(decls),
     };
   }
@@ -615,6 +615,34 @@ class CHeaderLowering {
       }
     }
     return enums;
+  }
+
+  /**
+   * The fields one member declaration gives its struct, in declaration order.
+   * An unnamed struct or union member (`union { int mosi; int data0; };`)
+   * declares no field of its own: its members are the enclosing struct's,
+   * where it stands (C11 6.7.2.1p13). They are listed in its place, and the
+   * members of an unnamed member inside it in theirs (#2766).
+   */
+  private static memberFields(decl: StructDeclarationContext): ICFieldSyntax[] {
+    const unnamed = CHeaderLowering.unnamedMember(decl);
+    if (unnamed === null) return CHeaderLowering.fields(decl);
+    return (unnamed.structDeclarationList()?.structDeclaration() ?? []).flatMap(
+      (inner) => CHeaderLowering.memberFields(inner),
+    );
+  }
+
+  /**
+   * The struct or union a member declaration with no declarator writes with
+   * no tag: an unnamed member. A macro that writes members (`HEADER_FIELDS;`)
+   * has no declarator and no such struct, and is none.
+   */
+  private static unnamedMember(
+    decl: StructDeclarationContext,
+  ): StructOrUnionSpecifierContext | null {
+    const list = decl.specifierQualifierList();
+    if (list === null || decl.structDeclaratorList() !== null) return null;
+    return CHeaderLowering.unnamedStructSpecifier(list);
   }
 
   private static fields(decl: StructDeclarationContext): ICFieldSyntax[] {
@@ -649,13 +677,22 @@ class CHeaderLowering {
   private static anonymousStruct(
     list: SpecifierQualifierListContext,
   ): ICAnonymousStructSyntax | null {
+    const structSpec = CHeaderLowering.unnamedStructSpecifier(list);
+    if (structSpec === null) return null;
+    return {
+      name: CHeaderLowering.anonymousStructText(structSpec),
+      struct: CHeaderLowering.struct(structSpec),
+    };
+  }
+
+  /** The struct or union with no tag and a body among a member's specifiers */
+  private static unnamedStructSpecifier(
+    list: SpecifierQualifierListContext,
+  ): StructOrUnionSpecifierContext | null {
     for (const typeSpec of list.typeSpecifier()) {
       const structSpec = typeSpec.structOrUnionSpecifier();
       if (structSpec && CHeaderLowering.isUnnamed(structSpec)) {
-        return {
-          name: CHeaderLowering.anonymousStructText(structSpec),
-          struct: CHeaderLowering.struct(structSpec),
-        };
+        return structSpec;
       }
     }
     return null;
@@ -670,11 +707,13 @@ class CHeaderLowering {
   }
 
   /**
-   * Whether a struct's body holds a member `fields` does not list. The body
-   * is read as the header wrote it, macros unexpanded, so a member can be
-   * there and not be read:
+   * Whether a struct's body holds a member `fields` does not list as one of
+   * the struct's own parts. The body is read as the header wrote it, macros
+   * unexpanded, so a member can be there and not be read:
    *
-   * - one with no name, `union { ... };` (#1975 review);
+   * - one with no name, `union { ... };` (#1975 review). `fields` lists its
+   *   members in its place (`memberFields`), and they are not each a part of
+   *   the struct: a union's share one storage;
    * - a macro that writes members, `HEADER_FIELDS;`, read as a declaration
    *   with no declarator;
    * - a macro beside a member's type, `TRACE_FIELD uint32_t count;`: a

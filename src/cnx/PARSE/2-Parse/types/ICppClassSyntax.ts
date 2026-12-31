@@ -16,7 +16,10 @@ interface ICppClassSyntax {
   /** A virtual member function, so C++ adds a vtable pointer */
   readonly hasVirtual: boolean;
   readonly hasBitField: boolean;
-  /** `union { ... };`, a member whose fields `members` does not list */
+  /**
+   * `union { ... };`, a member with no name. `members` lists its members in
+   * its place (#2766), and they are not each a part of the class
+   */
   readonly hasUnnamedMember: boolean;
   /**
    * A data member a designated initializer cannot name: one under

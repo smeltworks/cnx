@@ -1,0 +1,21 @@
+// test-error
+// test-adr: 024
+// Issue #2766: a field of a header struct's unnamed union member has its
+// header's type, so a value written to it is checked as a named field's is.
+// mosi is an int32_t, which 5000000000 does not fit: E0868, in an initializer
+// and in a write. Before the fix the field had no type, and both were
+// generated as written.
+#include "anonymous-members.h"
+
+void anonymousRangeWrites() {
+    // NEGATIVE CONTROL: each value fits its field
+    mut anonymous_bus_t anonymousRangeFits <- { mosi: 1, sclk: 2, max_size: 3 };
+    anonymousRangeFits.mosi <- 2147483647;
+
+    anonymous_bus_t anonymousRangeOver <- {
+        mosi: 5000000000,
+        sclk: 2,
+        max_size: 3
+    };
+    anonymousRangeFits.data0 <- 5000000000;
+}

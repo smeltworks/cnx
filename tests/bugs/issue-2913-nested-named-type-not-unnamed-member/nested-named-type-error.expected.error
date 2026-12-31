@@ -1,0 +1,4 @@
+16:41 error[E0965]: struct initializer for 'NestedTypeOuter' leaves out 'c'
+       help: Give every field of 'NestedTypeOuter' a value: b, c. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+17:20 error[E0966]: read-only 'nestedTypeUnwritten' has no initializer, so its fields 'b' and 'c' of 'NestedTypeOuter' are never written
+       help: Give every field a value where 'nestedTypeUnwritten' is declared, or declare it `mut` and write each field before it is used (ADR-015).

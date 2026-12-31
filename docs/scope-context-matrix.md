@@ -3482,12 +3482,12 @@ ADR declares a position table.
 | declaration initializer   | error    | ok (15)  |
 | assignment                | error    | ok (3)   |
 | array element assignment  | error    | ok (3)   |
-| struct field assignment   | error    | ok (1)   |
+| struct field assignment   | error    | ok (3)   |
 | compound assignment       | error    | ok (3)   |
 | return statement          | error    | ok (3)   |
 | call argument             | error    | ok (11)  |
 | array element initializer | error    | ok (2)   |
-| struct field initializer  | error    | ok (5)   |
+| struct field initializer  | error    | ok (7)   |
 | ternary branch            | error    | ok (4)   |
 | cast operand              | warn     | warn     |
 | range write               | warn     | warn     |

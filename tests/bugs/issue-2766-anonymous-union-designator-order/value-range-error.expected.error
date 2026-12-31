@@ -1,0 +1,4 @@
+16:14 error[E0868]: Value 5000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: Widen the target type, or narrow the value.
+20:32 error[E0868]: Value 5000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: Widen the target type, or narrow the value.

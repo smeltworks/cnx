@@ -522,7 +522,7 @@ two cleared fields from, and `git show 21823602` still carries them.
 ### Phase 5: User Decision
 
 ```
-ASK the user:
+ASK the user, once the question passes the cnx-way test (CLAUDE.md, "The cnx-way Test"):
   "Want to start on #<recommended>? Or pick a different one from the list?"
 
   Options:
