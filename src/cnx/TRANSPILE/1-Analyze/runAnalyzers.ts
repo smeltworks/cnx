@@ -348,23 +348,26 @@ function runAnalyzers(
         ),
     },
     {
+      // Before the subscript rule: a target that names an enum member, an
+      // enum or a scope is E0981's, and a later rule reporting its subscript
+      // would report the consequence instead (#2612). Before initialization
+      // too, which reads what each write defines and holds each function
+      // named as a value to what its handover needs: a function written is
+      // neither
+      label:
+        "assignment targets that are no variable: a function, an enum or its member, a scope (E0981)",
+      run: () => new AssignmentTargetAnalyzer(context).analyze(parsed.program),
+    },
+    {
       // #1609: such a subscript is typed as the bit or bit range ADR-007 gives
       // a value that is no array, so every later rule that reads it would
       // report a consequence (E0971, E0869, E0857, E0890). Before
       // initialization too: a write through one defines no part of its value,
       // so the read after it would be E0381
       label:
-        "a subscript on a C string, an opaque handle or a struct (ADR-046/030/007, E0925)",
+        "a subscript on a C string, an opaque handle, a struct or an enum (ADR-046/030/007/017, E0925)",
       run: () =>
         new OperatorOperandAnalyzer(context).analyzeSubscripts(parsed.program),
-    },
-    {
-      // Before initialization, which reads what each write defines and holds
-      // each function named as a value to what its handover needs: a function
-      // written is neither
-      label:
-        "assignment targets that are no variable: a function, an enum or its member, a scope (E0981)",
-      run: () => new AssignmentTargetAnalyzer(context).analyze(parsed.program),
     },
     {
       // Before initialization too, which reads what each argument is passed

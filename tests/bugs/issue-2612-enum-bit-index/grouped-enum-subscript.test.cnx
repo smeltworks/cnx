@@ -1,0 +1,23 @@
+// test-error
+// test-adr: 017
+// #2612: grouping does not make an enum value indexable. The grouped chain
+// carries a bitmap field's exception only when that field is what it ends on.
+
+enum ModeGrouped2612 {
+    Off,
+    Low,
+    High,
+    Max
+}
+
+ModeGrouped2612 readMode2612() {
+    return ModeGrouped2612.Low;
+}
+
+u32 runGroupedEnum2612() {
+    bool bit <- (readMode2612())[0];
+    if (bit = true) {
+        return 1;
+    }
+    return 0;
+}

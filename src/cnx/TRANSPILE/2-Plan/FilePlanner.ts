@@ -48,6 +48,7 @@ import CastRequirement from "./CastRequirement";
 import type TNegativeMinimum from "./types/TNegativeMinimum";
 import LengthProperty from "../../utils/LengthProperty";
 import type IChainStep from "../../types/IChainStep";
+import type IEnumFieldUse from "../../types/IEnumFieldUse";
 import type ILengthName from "../../utils/types/ILengthName";
 import type TLengthRule from "../../utils/types/TLengthRule";
 import LengthSubject from "../../utils/LengthSubject";
@@ -4286,6 +4287,36 @@ class FilePlanner {
   }
 
   /**
+   * ADR-034 (#2583): a parenthesized enum-typed bitmap field read is planned
+   * by how the outer chain uses it -- a bit read is indexed out of the
+   * clamped value. The inner expression's own plan reads the field whole, so
+   * this replaces its field step's narrowing with the grouped use.
+   */
+  private planGroupedEnumFieldRead(
+    expression: TExpressionOf<"postfix">,
+    fieldUse: IEnumFieldUse,
+    typing: ITypingContext,
+    narrowings: Map<TExpression, Map<number, TPlannedNarrowing>>,
+    requirements: PlannedRequirements,
+  ): void {
+    if (expression.primary.kind !== "parenthesized") return;
+    const inner = ExpressionShape.unparenthesized(expression.primary);
+    if (inner.kind !== "postfix") return;
+    const steps = OperandTyper.chainOf(inner, typing).steps;
+    const index = steps.length - 1;
+    const fieldStep = steps[index];
+    if (fieldStep === undefined) return;
+    const read = this.planEnumFieldRead(
+      { ...fieldStep, enumField: fieldUse },
+      requirements,
+    );
+    if (read === null) return;
+    const planned = narrowings.get(inner) ?? new Map();
+    planned.set(index, read);
+    narrowings.set(inner, planned);
+  }
+
+  /**
    * MISRA 10.3: how 2.3 writes each value C promotes to `int` -- a bit read, a
    * bitmap field read or a character literal -- against the type 2.2 planned
    * for the value it sits in, keyed by its typer step; and the C types of the
@@ -4309,7 +4340,8 @@ class FilePlanner {
       return steps.flatMap((step, index): Array<[number, string]> => {
         // #2583: a subscript of a field typed by an enum indexes the clamp
         // helper's `uint32_t` result, not the enum
-        const ofEnumField = steps[index - 1]?.enumField?.use === "bits";
+        const ofEnumField =
+          steps[index - 1]?.enumField != null || step.beforeEnumField != null;
         const from = ofEnumField ? "u32" : (step.before?.typeName ?? null);
         if (step.subscript === "bit_range") {
           // A float's bits are read through a union's integer member, which
@@ -4370,6 +4402,10 @@ class FilePlanner {
     // that is read, wherever it stands in the chain: in `s.MODE[0]` the bit
     // is indexed out of the enum, so out of the clamped value. A write of it
     // reads nothing: the reads are 2.1's (`ProgramAccesses.reads`).
+    const groupedReads: Array<{
+      readonly expression: TExpressionOf<"postfix">;
+      readonly fieldUse: IEnumFieldUse;
+    }> = [];
     for (const expression of written) {
       if (
         expression.kind !== "postfix" ||
@@ -4377,13 +4413,27 @@ class FilePlanner {
       ) {
         continue;
       }
-      OperandTyper.chainOf(expression, typing).steps.forEach((step, index) => {
+      const chain = OperandTyper.chainOf(expression, typing);
+      chain.steps.forEach((step, index) => {
         const read = this.planEnumFieldRead(step, requirements);
         if (read === null) return;
         const planned = narrowings.get(expression) ?? new Map();
         planned.set(index, read);
         narrowings.set(expression, planned);
       });
+      const fieldUse = chain.steps[0]?.beforeEnumField ?? null;
+      if (fieldUse !== null) groupedReads.push({ expression, fieldUse });
+    }
+    // A grouped field read is planned as the outer chain uses it, not as the
+    // parenthesized inner expression alone reads it.
+    for (const { expression, fieldUse } of groupedReads) {
+      this.planGroupedEnumFieldRead(
+        expression,
+        fieldUse,
+        typing,
+        narrowings,
+        requirements,
+      );
     }
     for (const expression of written) {
       const read =

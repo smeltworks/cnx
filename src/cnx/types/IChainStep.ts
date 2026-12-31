@@ -44,6 +44,14 @@ interface IChainStep {
    */
   readonly enumField: IEnumFieldUse | null;
   /**
+   * ADR-034 (#2583): for the first step of a chain whose parenthesized prefix
+   * is a chain ending on a bitmap field typed by an enum, that field and what
+   * the rest of this chain does with it; null otherwise. Grouping hides the
+   * field's `.field` step from this chain's steps, so the typer carries the
+   * fact here.
+   */
+  readonly beforeEnumField: IEnumFieldUse | null;
+  /**
    * ADR-004: the prefix is a register member -- its C name, however the
    * register was spelled (`R`, a scope's own bare `R`, `this.R`, `S.R`) -- so
    * a field of it is written per the member's access. Null otherwise.

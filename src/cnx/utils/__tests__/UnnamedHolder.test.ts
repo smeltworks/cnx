@@ -43,6 +43,7 @@ const step = (before: IOperandType | null): IChainStep => ({
   beforeIsBitField: false,
   fieldBits: null,
   enumField: null,
+  beforeEnumField: null,
   beforeRegisterMember: null,
   beforeRegister: null,
   register: null,

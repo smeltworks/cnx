@@ -411,4 +411,32 @@ describe("BitAccessAnalyzer -- E0856 help and bitmap fields (#1114 review)", () 
       ],
     ]);
   });
+
+  it("measures a grouped enum-typed bitmap field by its declared width (#2612)", () => {
+    expect(
+      errors(
+        [
+          "enum Mode { Off, On }",
+          "bitmap8 Status { Mode One[1], Mode Wide[2], Rest[5] }",
+          "Status getStatus() { return 1; }",
+          "void f() {",
+          "    bool a <- (getStatus().One)[0];",
+          "    bool b <- (getStatus().Wide)[0][0];",
+          "    bool c <- (getStatus().Wide)[0];",
+          "}",
+        ].join("\n"),
+      ).map((e) => [e.code, e.span.line, e.message]),
+    ).toEqual([
+      [
+        "E0856",
+        5,
+        "too many subscripts on '(getStatus().One)': it is a 1-bit field, so it allows at most 0",
+      ],
+      [
+        "E0856",
+        6,
+        "too many subscripts on '(getStatus().Wide)': it is a 2-bit field, so it allows at most 1",
+      ],
+    ]);
+  });
 });

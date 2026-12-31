@@ -12,10 +12,9 @@ import OperandTyper from "./OperandTyper";
  * this, on the one typer's chain.
  *
  * A value the typer gives no type -- a C pointer (#2358) -- is not measured,
- * nor is one another rule decides: a C string, an opaque handle and a struct
- * take no subscript at all (E0925, `OperatorOperandAnalyzer`), a bitmap takes
- * no bracket index (E0883), and whether an enum has bits to index is open
- * (#2612), so its subscript is lowered as an integer's is.
+ * nor is one another rule decides: a C string, an opaque handle, a struct and
+ * an enum value take no subscript at all (E0925, `OperatorOperandAnalyzer`),
+ * and a bitmap takes no bracket index (E0883).
  */
 class SubscriptDepth {
   /** How many subscripts the run starting at `step` may take, or null */

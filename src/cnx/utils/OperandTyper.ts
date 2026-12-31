@@ -46,6 +46,7 @@ import TypeNameLadder from "./TypeNameLadder";
 import type THeaderMacro from "../types/THeaderMacro";
 import type IChainStep from "../types/IChainStep";
 import type IChainTyping from "../types/IChainTyping";
+import type IEnumFieldUse from "../types/IEnumFieldUse";
 import type IOperandType from "../types/IOperandType";
 import type INamedTypeResolution from "../types/INamedTypeResolution";
 import type TOverflowBehavior from "../types/TOverflowBehavior";
@@ -125,11 +126,22 @@ const UNKNOWN: TChainValue = { k: "unknown" };
 /** The operations a chain applies after its head */
 type TChainOps = readonly TPostfixOpSyntax[];
 
+/**
+ * A parenthesized postfix prefix, typed once with the facts its outer chain
+ * cannot see: its final step, and whether it ends on a bit-field.
+ */
+interface IChainPrefix {
+  readonly lastStep: IChainStep | undefined;
+  readonly endsOnBitField: boolean;
+}
+
 /** A chain's head, typed, and the operations left to apply to it */
 interface IChainStart {
   binding: TValueBinding | null;
   value: TChainValue;
   ops: TChainOps;
+  /** Present when the head is a parenthesized postfix chain */
+  readonly prefix?: IChainPrefix;
 }
 
 /** How an operand came to have its type */
@@ -530,9 +542,11 @@ class OperandTyper {
     ctx: ITypingContext,
   ): { typing: IChainTyping; last: IOperandType | null } {
     const start = OperandTyper.chainStart(chain, ctx);
-    const steps: Array<Omit<IChainStep, "enumField">> = [];
+    const steps: Array<Omit<IChainStep, "enumField" | "beforeEnumField">> = [];
     let current = start.value;
-    let bitField = false;
+    // Grouping leaves the prefix's terminal bit-field status on the first outer
+    // step, so subscript depth still measures the field it stood on.
+    let bitField = start.prefix?.endsOnBitField ?? false;
     let place =
       start.binding?.kind === "foreign"
         ? HeaderPlace.ofVariable(start.binding.name, ctx.symbolTable)
@@ -570,6 +584,7 @@ class OperandTyper {
       place = OperandTyper.headerPlaceAfter(place, op, callee, ctx);
     }
     // A field typed by an enum is judged by the steps after it (#2583)
+    const grouped = OperandTyper.groupedEnumField(start.prefix, steps, ctx);
     const typed = steps.map(
       (step, index): IChainStep => ({
         ...step,
@@ -578,6 +593,7 @@ class OperandTyper {
           index,
           ctx.symbols.bitmapFields,
         ),
+        beforeEnumField: index === 0 ? grouped : null,
       }),
     );
     return {
@@ -593,6 +609,28 @@ class OperandTyper {
       },
       last: OperandTyper.chainValue(current, ctx),
     };
+  }
+
+  /**
+   * ADR-034 (#2583): the enum-typed bitmap field a parenthesized chain ends
+   * on, used as the rest of this chain uses it. Parentheses hide that
+   * field's `.field` step from this chain's steps; the prefix's final step is
+   * the one its initial walk already typed, so grouping leaves bit reads and
+   * subscript rejection unchanged without typing the prefix again.
+   */
+  private static groupedEnumField(
+    prefix: IChainPrefix | undefined,
+    following: ReadonlyArray<Omit<IChainStep, "enumField" | "beforeEnumField">>,
+    ctx: ITypingContext,
+  ): IEnumFieldUse | null {
+    if (following.length === 0) return null;
+    const fieldStep = prefix?.lastStep;
+    if (fieldStep?.enumField == null) return null;
+    return BitmapFieldStep.enumFieldUse(
+      [fieldStep, ...following],
+      0,
+      ctx.symbols.bitmapFields,
+    );
   }
 
   /**
@@ -625,7 +663,7 @@ class OperandTyper {
   private static registerFacts(
     current: TChainValue,
     next: TChainValue,
-    fieldStep: Omit<IChainStep, "enumField"> | undefined,
+    fieldStep: Omit<IChainStep, "enumField" | "beforeEnumField"> | undefined,
   ): Pick<
     IChainStep,
     "beforeRegisterMember" | "beforeRegister" | "registerMember" | "register"
@@ -1744,34 +1782,59 @@ class OperandTyper {
     if (head.identifier !== null) {
       return OperandTyper.namedStart(head.identifier.name, rest, at, ctx);
     }
-    const t = OperandTyper.primaryType(head.primary, rest, ctx);
-    return {
-      binding: null,
-      value: t ? { k: "value", t, registerMember: null } : UNKNOWN,
-      ops: rest,
-    };
+    return OperandTyper.primaryStart(head.primary, rest, ctx);
   }
 
   /**
-   * A chain's primary that is not a name. A string literal standing alone is
-   * the untyped value ADR-045 lands by its own rules, but one the chain goes
-   * on from, `"hi"[0]`, is read as the string it is: a `string<N>` of its own
-   * length, so its character is typed as any string's is
+   * A chain's primary that is not a name, and its parenthesized postfix facts
+   * when it is one. A string literal standing alone is the untyped value
+   * ADR-045 lands by its own rules, but one the chain goes on from,
+   * `"hi"[0]`, is read as the string it is: a `string<N>` of its own length,
+   * so its character is typed as any string's is. A parenthesized postfix
+   * prefix is typed once here, and its final step and bit-field status travel
+   * with the start so the outer walk reads them instead of typing it again.
    */
-  private static primaryType(
+  private static primaryStart(
     primary: TExpression,
     ops: TChainOps,
     ctx: ITypingContext,
-  ): IOperandType | null {
+  ): IChainStart {
     if (
       ops.length > 0 &&
       primary.kind === "literal" &&
       primary.text.startsWith('"')
     ) {
       const length = StringUtils.literalLength(primary.text);
-      return OperandTyper.fromType(TTypeUtils.createString(length), [], ctx);
+      const t = OperandTyper.fromType(TTypeUtils.createString(length), [], ctx);
+      return {
+        binding: null,
+        value: t ? { k: "value", t, registerMember: null } : UNKNOWN,
+        ops,
+      };
     }
-    return OperandTyper.typeOf(primary, ctx);
+    if (primary.kind === "parenthesized") {
+      const inner = ExpressionShape.unparenthesized(primary);
+      if (inner.kind === "postfix") {
+        const walked = OperandTyper.walkChain(inner, ctx);
+        return {
+          binding: null,
+          value: walked.last
+            ? { k: "value", t: walked.last, registerMember: null }
+            : UNKNOWN,
+          ops,
+          prefix: {
+            lastStep: walked.typing.steps.at(-1),
+            endsOnBitField: walked.typing.endsOnBitField,
+          },
+        };
+      }
+    }
+    const t = OperandTyper.typeOf(primary, ctx);
+    return {
+      binding: null,
+      value: t ? { k: "value", t, registerMember: null } : UNKNOWN,
+      ops,
+    };
   }
 
   /** `this.name` or `global.name`, with that first member consumed */
@@ -2424,7 +2487,7 @@ class OperandTyper {
    * or any other subscript
    */
   private static fieldBitsOf(
-    fieldStep: Omit<IChainStep, "enumField"> | undefined,
+    fieldStep: Omit<IChainStep, "enumField" | "beforeEnumField"> | undefined,
     subscript: TSubscriptKind | null,
     ctx: ITypingContext,
   ): IFieldBits | null {

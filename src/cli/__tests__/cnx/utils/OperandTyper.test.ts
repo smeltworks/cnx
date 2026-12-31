@@ -4,7 +4,7 @@
  */
 import SyntaxLowering from "../../../../cnx/PARSE/2-Parse/SyntaxLowering";
 import ForeignTypeFacts from "../../../../cnx/utils/ForeignTypeFacts";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { ParserRuleContext, ParseTreeWalker } from "antlr4ng";
 import { CnxListener } from "../../../../cnx/PARSE/2-Parse/grammar/CnxListener";
 import * as Parser from "../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
@@ -23,6 +23,7 @@ import type ITypingContext from "../../../../cnx/types/ITypingContext";
 import type TExpression from "../../../../cnx/types/syntax/TExpression";
 import type TSubscriptKind from "../../../../cnx/types/TSubscriptKind";
 import ExpressionUnwrapper from "../../../../cnx/PARSE/2-Parse/ExpressionUnwrapper";
+import ExpressionShape from "../../../../cnx/utils/ExpressionShape";
 
 /** Register a C symbol, as Stage 2 would from a header */
 function withC(
@@ -201,6 +202,29 @@ void f() {
       typeOf(inMain("volatile u8 a <- 1;\nu8 r <- a;"))?.hasSideEffect,
     ).toBe(true);
     expect(typeOf(inMain("u8 a <- 1;\nu8 r <- a;"))?.hasSideEffect).toBe(false);
+  });
+});
+
+describe("OperandTyper.typeOf: grouped chains (#2612)", () => {
+  it("types a nested parenthesized chain in bounded work", () => {
+    const depth = 12;
+    let text = "x[0, 8]";
+    for (let i = 0; i < depth; i++) text = `(${text})[0, 8]`;
+    const { node, ctx, nodeOf } = initializerOf(
+      inMain(`u8 x <- 1;\nu8 r <- ${text};`),
+      "r",
+    );
+    const chainOf = vi.spyOn(OperandTyper, "chainOf");
+    const headOf = vi.spyOn(ExpressionShape, "headOf");
+    try {
+      const typing = OperandTyper.chainOf(nodeOf(node), ctx);
+      expect(typing.steps.at(-1)?.after?.typeName).toBe("u8");
+      expect(chainOf.mock.calls.length).toBeLessThanOrEqual(depth + 1);
+      expect(headOf.mock.calls.length).toBeLessThanOrEqual(depth + 1);
+    } finally {
+      chainOf.mockRestore();
+      headOf.mockRestore();
+    }
   });
 });
 
