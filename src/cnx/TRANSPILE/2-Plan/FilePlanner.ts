@@ -2157,7 +2157,8 @@ class FilePlanner {
       program,
       unwritten,
       argumentPlans,
-      headerDeclares,
+      options.declaredByHeader,
+      options.scopeHomes.homes,
       decidedCTypes,
       requirements,
     );
@@ -4946,7 +4947,8 @@ class FilePlanner {
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
     argumentPlans: ReadonlyMap<TExpression, IPlannedArgument>,
-    headerDeclares: ReadonlySet<string>,
+    declaredByHeader: (cName: string) => boolean,
+    scopeHomes: ReadonlyMap<string, string>,
     cTypes: Set<string>,
     requirements: PlannedRequirements,
   ): ReadonlyMap<TAtomicReadSite, IPlannedAtomicLoad> {
@@ -4962,18 +4964,31 @@ class FilePlanner {
       [...places, ...objectArguments],
       expressions,
     );
-    // A helper reads its C type, so one for a type the .c itself defines --
-    // not its header, nor one it includes -- comes after that definition
-    const definedHere = new Set(
-      [...typing.program.typesDeclaredIn(typing.sourceFile)].filter(
-        (cName) => !headerDeclares.has(cName),
-      ),
+    // A helper reads its C type, so one for a type the final C itself
+    // defines -- not a header, nor one it includes -- comes after that
+    // definition. A later part's block is written in its scope's home, whose
+    // C holds the scope's types from every part.
+    const homesByScopePath = new Map(
+      [...scopeHomes].map(([scopeName, home]) => [
+        typing.program.scopePathOf(scopeName),
+        home,
+      ]),
     );
     const loads = new Map<TAtomicReadSite, IPlannedAtomicLoad>();
     for (const expression of expressions) {
       if (skipped.has(expression)) continue;
+      const targetFile = FilePlanner.holdingFileOf(
+        expression,
+        typing,
+        homesByScopePath,
+      );
       for (const read of FilePlanner.valuesRead(expression, typing)) {
-        const load = this.atomicLoadOf(read.value, typing, definedHere);
+        const load = this.atomicLoadOf(
+          read.value,
+          typing,
+          targetFile,
+          declaredByHeader,
+        );
         if (load === null) continue;
         loads.set(read.site, load);
         requirements.atomicLoad(load, read.site.span.line);
@@ -5018,17 +5033,59 @@ class FilePlanner {
   private atomicLoadOf(
     value: IOperandType | null,
     typing: ITypingContext,
-    definedHere: ReadonlySet<string>,
+    targetFile: string,
+    declaredByHeader: (cName: string) => boolean,
   ): IPlannedAtomicLoad | null {
     const access = AtomicOwner.ofValue(value, typing);
     const form = access === null ? null : this.wideAtomicForm(access);
     if (access === null || form === null) return null;
+    const symbol = typing.program.symbolByCName(access.cType);
+    const definedInFinalC =
+      symbol !== undefined &&
+      !declaredByHeader(access.cType) &&
+      FilePlanner.typeWrittenTo(typing.program, symbol, targetFile);
     return {
       helper: ReservedCnxName.atomicLoadHelper(access.cType),
       cType: access.cType,
       masked: form === "interrupt-mask",
-      follows: definedHere.has(access.cType) ? access.cType : null,
+      follows: definedInFinalC ? access.cType : null,
+      followsIn:
+        definedInFinalC && symbol.sourceFile !== typing.sourceFile
+          ? targetFile
+          : null,
     };
+  }
+
+  /** The file whose C holds the expression: its scope's home, or its own */
+  private static holdingFileOf(
+    expression: TExpression,
+    typing: ITypingContext,
+    homesByScopePath: ReadonlyMap<string, string>,
+  ): string {
+    const frame = typing.program.lexicalFrameAt(
+      typing.sourceFile,
+      expression.span,
+    );
+    return homesByScopePath.get(frame.scopePath) ?? typing.sourceFile;
+  }
+
+  /** Whether `symbol`'s definition is written into `targetFile`'s C */
+  private static typeWrittenTo(
+    program: IProgram,
+    symbol: TSymbol,
+    targetFile: string,
+  ): boolean {
+    if (
+      symbol.kind !== "enum" &&
+      symbol.kind !== "bitmap" &&
+      symbol.kind !== "struct"
+    ) {
+      return false;
+    }
+    if (symbol.scopePath !== "") {
+      return program.partsOfScope(symbol.scopePath)?.home === targetFile;
+    }
+    return symbol.sourceFile === targetFile;
   }
 
   /**

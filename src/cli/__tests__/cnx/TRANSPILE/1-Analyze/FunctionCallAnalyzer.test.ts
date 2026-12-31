@@ -70,6 +70,26 @@ describe("FunctionCallAnalyzer", () => {
         calls(`enum EMode { A <- later() }\nu32 later() { return 0; }`),
       ).toEqual([["E0422", "later", 1]]);
     });
+
+    it("checks a cycle whose callees are parenthesized", () => {
+      expect(
+        calls(
+          [
+            "scope S {",
+            "  public void one() {",
+            "    (this.two)();",
+            "  }",
+            "  public void two() {",
+            "    ((one))();",
+            "  }",
+            "}",
+          ].join("\n"),
+        ),
+      ).toEqual([
+        ["E0423", "S__two", 3],
+        ["E0423", "S__one", 6],
+      ]);
+    });
   });
 
   // ========================================================================

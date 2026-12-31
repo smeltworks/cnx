@@ -703,6 +703,7 @@ describe("ScopeGenerator", () => {
                   cType: "Driver__EState",
                   masked: true,
                   follows: "Driver__EState",
+                  followsIn: null,
                 },
               ],
             },

@@ -4,6 +4,8 @@
  */
 interface IScopeTypeLines {
   readonly kind: "enum" | "bitmap" | "struct";
+  /** The type's transpiled C name, which its helpers follow */
+  readonly cName: string;
   /**
    * A struct's place in the order C defines structs in, after every struct
    * it holds (2.2 reads it from 1.4). An enum and a bitmap hold nothing, and

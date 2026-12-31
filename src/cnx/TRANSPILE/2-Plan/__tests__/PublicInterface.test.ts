@@ -231,6 +231,57 @@ describe("PublicInterface -- the order of the header's structs (ADR-030, #2275)"
   });
 });
 
+describe("PublicInterface -- a private type named by a later part's export (#2275)", () => {
+  const packet = (): IStructSymbol => ({
+    ...TestSymbolUtils.base({
+      kind: "struct",
+      name: "Packet",
+      sourceFile: FILE,
+      span: TestSourceSpan.at(1),
+      sourceLanguage: ESourceLanguage.Cnx,
+      visibility: "private",
+    }),
+    fields: TestMembers.asStructFields("Chronometer__Packet", new Map()),
+  });
+  const later = (name: string, parameterType: TType): TSymbol => ({
+    ...HeaderTestSymbols.function(name, parameterType),
+    sourceFile: "later.cnx",
+  });
+
+  it("drags the private type into this file's header when a later part exports a signature naming it", () => {
+    const symbol = packet();
+    const plan = PublicInterface.planFor(
+      [symbol],
+      FileExports.of([symbol], []),
+      rankInOrder([symbol]),
+      [later("getId", { kind: "struct", name: "Packet" })],
+    );
+
+    expect(plan.declares.map((declared) => declared.name)).toContain("Packet");
+    expect(plan.declaredCNames).toContain("Packet");
+  });
+
+  it("writes a header for the private type alone, with no export of this file's own", () => {
+    const symbol = packet();
+    const plan = PublicInterface.planFor(
+      [symbol],
+      FileExports.of([symbol], []),
+      rankInOrder([symbol]),
+      [later("getId", { kind: "struct", name: "Packet" })],
+    );
+
+    expect(plan.exists).toBe(true);
+  });
+
+  it("leaves the private type out when no later part's export names it", () => {
+    const symbol = packet();
+    const plan = planOf([symbol]);
+
+    expect(plan.exists).toBe(false);
+    expect(plan.declares).toEqual([]);
+  });
+});
+
 describe("PublicInterface -- a variable C cannot name", () => {
   const external = (name: string): TType => ({ kind: "external", name });
 

@@ -15,6 +15,7 @@
  */
 import { basename } from "node:path";
 import type IEmissionPlan from "../../../types/IEmissionPlan";
+import type IPlannedAtomicLoad from "../../../types/IPlannedAtomicLoad";
 import GeneratedBanner from "../../../utils/GeneratedBanner";
 import invariant from "../../../utils/invariant";
 import ToolchainRequirementUtils from "../../../utils/ToolchainRequirementUtils";
@@ -125,7 +126,13 @@ class SourceRenderer {
 
     const banner = SourceRenderer.banner(source, requirements);
     // Each scope the file holds later parts of, once, from every part
-    const pieces = SourceRenderer.heldScopes(source, adopted);
+    const pieces = SourceRenderer.heldScopes(
+      source,
+      adopted,
+      head.atomicLoads.filter(
+        (load) => load.follows !== null && load.followsIn === source.sourcePath,
+      ),
+    );
     let code = [...banner, ...output].join("\n");
     for (const lines of pieces) {
       if (lines.length === 0) continue;
@@ -149,6 +156,7 @@ class SourceRenderer {
   private static heldScopes(
     source: ISourceParts,
     adopted: readonly IAdopted[],
+    loads: readonly IPlannedAtomicLoad[],
   ): readonly (readonly string[])[] {
     const byScope = new Map<string, IScopeBlockLines[]>();
     const held = [
@@ -163,15 +171,48 @@ class SourceRenderer {
     // ADR-029: the C holds each callback typedef once. The file's own
     // declarations wrote theirs above every scope written here.
     const writtenTypedefs = new Set(source.callbackTypedefs);
+    const placedHelpers = new Set<string>();
     return [...byScope].map(([scope, blocks]) => {
       const written = ScopeText.whole(
         scope,
         blocks.map((block) =>
-          SourceRenderer.withNewTypedefs(block, writtenTypedefs),
+          SourceRenderer.withFollowingHelpers(
+            SourceRenderer.withNewTypedefs(block, writtenTypedefs),
+            loads,
+            placedHelpers,
+          ),
         ),
       );
       return [...written.comments, written.code];
     });
+  }
+
+  /**
+   * #2275: a wide atomic helper planned by a file whose expression is written
+   * into this home's C follows the type it reads in the home's scope block,
+   * even when that block or that expression came from another part.
+   */
+  private static withFollowingHelpers(
+    block: IScopeBlockLines,
+    loads: readonly IPlannedAtomicLoad[],
+    placed: Set<string>,
+  ): IScopeBlockLines {
+    if (block.types.length === 0 || loads.length === 0) return block;
+    let changed = false;
+    const types = block.types.map((type) => {
+      const helpers = loads
+        .filter((load) => load.follows === type.cName)
+        .flatMap((load) => {
+          if (placed.has(load.helper)) return [];
+          placed.add(load.helper);
+          if (type.lines.some((line) => line.includes(load.helper))) return [];
+          return atomicGenerators.generateAtomicLoadHelper(load);
+        });
+      if (helpers.length === 0) return type;
+      changed = true;
+      return { ...type, lines: [...type.lines, ...helpers] };
+    });
+    return changed ? { ...block, types } : block;
   }
 
   /**

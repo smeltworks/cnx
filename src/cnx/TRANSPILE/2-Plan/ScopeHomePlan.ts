@@ -15,7 +15,6 @@ import type IFileIncludes from "../../PARSE/1-Discover/types/IFileIncludes";
 import FileFacts from "../../utils/FileFacts";
 import IncludeDirectiveText from "../../utils/IncludeDirectiveText";
 import IncludePath from "../../utils/IncludePath";
-import PublicInterface from "./PublicInterface";
 import type IScopeHomeFacts from "../types/IScopeHomeFacts";
 import type IScopeHomePlan from "./types/IScopeHomePlan";
 
@@ -24,12 +23,12 @@ class ScopeHomePlan {
    * The homes of the scopes `sourcePath` declares a later part of, where the
    * run writes the home, and where the files involved are written.
    *
-   * @param writesHeader whether the file has a public interface, so a header
+   * @param writesHeader whether a file has a public interface, so a header
    */
   static factsOf(
     sourcePath: string,
     analysis: IAnalysis,
-    writesHeader: boolean,
+    writesHeader: (file: string) => boolean,
   ): IScopeHomeFacts {
     const own = FileFacts.outputsOf(analysis.discovery, sourcePath);
     const homes = ScopeHomePlan.homesOf(sourcePath, analysis);
@@ -52,8 +51,9 @@ class ScopeHomePlan {
         analysis,
         analysis.program.laterPartFilesOf(sourcePath),
         dirname(own.source),
+        writesHeader,
       ),
-      ownHeader: writesHeader ? own.header : null,
+      ownHeader: writesHeader(sourcePath) ? own.header : null,
       reachPosition: reached === -1 ? reachOrder.length : reached,
     };
   }
@@ -69,6 +69,7 @@ class ScopeHomePlan {
   static earlierPartHeaders(
     sourcePath: string,
     analysis: IAnalysis,
+    writesHeader: (file: string) => boolean,
   ): readonly string[] {
     return ScopeHomePlan.partHeaders(
       sourcePath,
@@ -76,6 +77,7 @@ class ScopeHomePlan {
       analysis.program.earlierPartFilesOf(sourcePath),
       FileFacts.includesOf(analysis.discovery, sourcePath)
         .generatedHeaderDirectory,
+      writesHeader,
     );
   }
 
@@ -89,15 +91,13 @@ class ScopeHomePlan {
     analysis: IAnalysis,
     partFiles: readonly string[],
     directory: string,
+    writesHeader: (file: string) => boolean,
   ): readonly string[] {
     const includes = FileFacts.includesOf(analysis.discovery, sourcePath);
     const included = new Set(includes.resolutions.values());
     const lines: string[] = [];
     for (const part of partFiles) {
-      if (
-        included.has(part) ||
-        !PublicInterface.writesHeader(analysis.program.exportsOf(part))
-      ) {
+      if (included.has(part) || !writesHeader(part)) {
         continue;
       }
       const header = FileFacts.outputsOf(analysis.discovery, part).header;

@@ -86,7 +86,16 @@ describe("CallGraph", () => {
       );
     });
 
-    it.each(["helper()", "this.helper()", "S.helper()", "global.S.helper()"])(
+    it.each([
+      "helper()",
+      "this.helper()",
+      "S.helper()",
+      "global.S.helper()",
+      "(helper)()",
+      "((helper))()",
+      "(this.helper)()",
+      "(S.helper)()",
+    ])(
       "settles `%s` of a function below it in its own scope as one that reaches it",
       (call) => {
         const source = `scope S {\n  void run() { ${call}; }\n  void helper() { }\n}`;
@@ -179,6 +188,23 @@ describe("CallGraph", () => {
 
       expect(read(program.callAt("a.cnx", at(source, "same()", 3)))).toBe(
         "S.same reaches cycle:S.same",
+      );
+    });
+
+    it("names a cycle through parenthesized calls", () => {
+      const source = [
+        "scope S {",
+        "  u32 one() { return (two)(); }",
+        "  u32 two() { return ((one))(); }",
+        "}",
+      ].join("\n");
+      const program = programOf({ "a.cnx": source });
+
+      expect(read(program.callAt("a.cnx", at(source, "(two)()")))).toBe(
+        "S.two reaches cycle:S.two>S.one",
+      );
+      expect(read(program.callAt("a.cnx", at(source, "((one))()")))).toBe(
+        "S.one reaches cycle:S.one>S.two",
       );
     });
 

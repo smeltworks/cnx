@@ -1,0 +1,36 @@
+// test-error
+// test-adr: 030
+// #2275: a call to a function of a scope can be written with its callee
+// parenthesized. 1.3 and 1.4 must read `(first)(n)` as the call of `first`
+// that it is, or a cycle through a parenthesized call is missed and no E0423
+// is printed.
+//
+// `first` calls `second` below it, and `second` calls `(first)` back:
+// both calls of the cycle are E0423. `throughThis` and `direct` call into
+// the cycle through parenthesized callees but are not called back, and `safe`
+// calls `(rest)` and leads nowhere back, so none of them prints an E0423.
+scope Parrel {
+    public u32 first() {
+        return second();
+    }
+
+    public u32 second() {
+        return (first)();
+    }
+
+    public u32 throughThis() {
+        return (this.second)();
+    }
+
+    public u32 direct() {
+        return ((first))();
+    }
+
+    public u32 safe() {
+        return (rest)();
+    }
+
+    public u32 rest() {
+        return 7;
+    }
+}

@@ -25,7 +25,12 @@ const type = (
   kind: IScopeTypeLines["kind"],
   name: string,
   rank = 0,
-): IScopeTypeLines => ({ kind, rank, lines: [`/* ${name} ${kind} */`] });
+): IScopeTypeLines => ({
+  kind,
+  cName: name,
+  rank,
+  lines: [`/* ${name} ${kind} */`],
+});
 
 /** One variable of a scope as a line, with its place among the variables */
 const variable = (

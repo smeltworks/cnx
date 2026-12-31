@@ -1478,6 +1478,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2275-scope-parts-one-home/constructor-argument-below.test.cnx`
 - `bugs/issue-2275-scope-parts-one-home/function-below-its-caller.test.cnx`
 - `bugs/issue-2275-scope-parts-one-home/function-called-from-every-part.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/private-type-in-later-public-signature.test.cnx`
 - `bugs/issue-2275-scope-parts-one-home/register-keeps-its-place.test.cnx`
 - `bugs/issue-2275-scope-parts-one-home/struct-holds-itself.test.cnx`
 - `bugs/issue-2275-scope-parts-one-home/type-below-its-declaration.test.cnx`
@@ -2638,7 +2639,7 @@ Linked fixtures with no derivable context:
 | global variable    | -         | -      | -          | -           | -          |
 | top-level function | ok        | ok     | ok         | warn        | warn       |
 | scope member       | -         | -      | -          | -           | -          |
-| scope method       | ok        | ok     | ok         | warn        | warn       |
+| scope method       | ok        | ok     | ok         | ok          | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-049 E0510

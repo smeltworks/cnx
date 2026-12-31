@@ -1,0 +1,7 @@
+// A later part of `Chronometer` whose public signature takes the home's
+// private `Packet`.
+scope Chronometer {
+    public u32 getId(Packet packet) {
+        return packet.id;
+    }
+}

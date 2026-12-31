@@ -63,20 +63,28 @@ class PublicInterface {
    *   (`IProgram.exportsOf`); its declarations are a subset of `fileSymbols`
    * @param structRankOf a struct's place, by C name, in the order C defines
    *   structs in (`IProgram.structRankOf`)
+   * @param laterPartExports the declarations later parts of the file's scopes
+   *   make public: a later part's signature names a private type this file
+   *   declares, so this file's header must define it (#2275)
    */
   static planFor(
     fileSymbols: readonly TSymbol[],
     exports: IFileExports,
     structRankOf: (cName: string) => number | undefined,
+    laterPartExports: readonly TSymbol[] = [],
   ): IPublicInterfacePlan {
     const declares = Object.freeze(
       PublicInterface.inDefinitionOrder(
-        PublicInterface.forFile(fileSymbols, exports.declarations),
+        PublicInterface.forFile(
+          fileSymbols,
+          exports.declarations,
+          laterPartExports,
+        ),
         structRankOf,
       ),
     );
     return Object.freeze({
-      exists: PublicInterface.writesHeader(exports),
+      exists: PublicInterface.writesHeader(exports) || declares.length > 0,
       declares,
       declaredCNames: new Set(
         declares.map((symbol) => symbol.fullyQualifiedCName),
@@ -95,9 +103,13 @@ class PublicInterface {
   private static forFile(
     fileSymbols: readonly TSymbol[],
     exported: readonly TSymbol[],
+    laterPartExports: readonly TSymbol[],
   ): TSymbol[] {
     const isExported = new Set(exported);
-    const reachable = PublicInterface.typeClosure(fileSymbols, exported);
+    const reachable = PublicInterface.typeClosure(fileSymbols, [
+      ...exported,
+      ...laterPartExports,
+    ]);
 
     return fileSymbols.filter(
       (symbol) =>

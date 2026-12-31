@@ -5,6 +5,7 @@
 import type IAnalysis from "../1-Analyze/types/IAnalysis";
 import type IFileIncludes from "../../PARSE/1-Discover/types/IFileIncludes";
 import type IHeaderIncludePlan from "../../types/IHeaderIncludePlan";
+import type IPublicInterfacePlan from "../../types/IPublicInterfacePlan";
 import type IProgram from "../../types/IProgram";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
 import type TSymbol from "../../types/symbols/TSymbol";
@@ -33,25 +34,47 @@ class PlanOptions {
     // later site. 1.3 Declare used to answer whether the file writes a
     // header, which put an emission decision in the parse layer. Which
     // declarations the file makes public is 1.4's answer, read here.
-    const publicInterface = PublicInterface.planFor(
-      program.symbolsInFile(sourcePath),
-      program.exportsOf(sourcePath),
-      (cName) => program.structRankOf(cName),
-    );
+    const plans = new Map<string, IPublicInterfacePlan>();
+    const planOf = (file: string): IPublicInterfacePlan => {
+      const known = plans.get(file);
+      if (known !== undefined) return known;
+      // #2275: a later part's public signature can name a private type this
+      // earlier file declares, so this file's header is planned with the
+      // exports of the later parts that can see it.
+      const laterPartExports = program
+        .laterPartFilesOf(file)
+        .filter((part) => analysis.files.has(part))
+        .flatMap((part) => program.exportsOf(part).declarations);
+      const plan = PublicInterface.planFor(
+        program.symbolsInFile(file),
+        program.exportsOf(file),
+        (cName) => program.structRankOf(cName),
+        laterPartExports,
+      );
+      plans.set(file, plan);
+      return plan;
+    };
+    const publicInterface = planOf(sourcePath);
+    const writesHeader = (file: string): boolean => planOf(file).exists;
+    const declaredByHeader = (cName: string): boolean => {
+      const symbol = program.symbolByCName(cName);
+      return (
+        symbol !== undefined &&
+        analysis.files.has(symbol.sourceFile) &&
+        planOf(symbol.sourceFile).declaredCNames.has(cName)
+      );
+    };
     return {
       program,
       debugMode: discovery.run.debugMode,
       targetDescription: target.description,
       sourcePath,
+      declaredByHeader,
       symbolInfo,
       selfInclude: outputs.selfInclude,
       includeRewrites: includes.includeRewrites,
       includeKinds: includes.kinds,
-      scopeHomes: ScopeHomePlan.factsOf(
-        sourcePath,
-        analysis,
-        publicInterface.exists,
-      ),
+      scopeHomes: ScopeHomePlan.factsOf(sourcePath, analysis, writesHeader),
       header: {
         anchor: discovery.anchor,
         includes: discovery.includes,
@@ -60,7 +83,7 @@ class PlanOptions {
         headerIncludes: PlanOptions.headerIncludesOf(
           publicInterface.declares,
           includes,
-          ScopeHomePlan.earlierPartHeaders(sourcePath, analysis),
+          ScopeHomePlan.earlierPartHeaders(sourcePath, analysis, writesHeader),
           view,
           program,
         ),

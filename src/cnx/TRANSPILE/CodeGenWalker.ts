@@ -407,7 +407,9 @@ class CodeGenWalker {
   private loadsFollowing(cName: string): IPlannedAtomicLoad[] {
     const loads = this.host.state
       .emissionPlan()
-      .atomicLoads.filter((load) => load.follows === cName);
+      .atomicLoads.filter(
+        (load) => load.follows === cName && load.followsIn === null,
+      );
     for (const load of loads) this.rendering.atomicLoadHelpers.add(load.helper);
     return loads;
   }
@@ -2246,6 +2248,7 @@ class CodeGenWalker {
     const unplaced = emissionPlan.atomicLoads.find(
       (load) =>
         load.follows !== null &&
+        load.followsIn === null &&
         !this.rendering.atomicLoadHelpers.has(load.helper),
     );
     invariant(

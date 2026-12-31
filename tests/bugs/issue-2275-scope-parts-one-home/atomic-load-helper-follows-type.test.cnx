@@ -1,0 +1,8 @@
+// test-no-warnings
+// test-adr: 016, 049
+// #2275: a later part of a scope reads an atomic enum its home declares
+// privately. The helper 2.2 planned for the part's read is written into the
+// home's C, and must follow the enum's definition there, not precede it.
+#pragma target atmega328p
+#include "striker-clock.cnx"
+#include "striker-escape.cnx"

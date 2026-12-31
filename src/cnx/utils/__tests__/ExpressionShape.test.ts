@@ -229,6 +229,11 @@ describe("ExpressionShape", () => {
       ["global.f()", "global.f/0"],
       ["S.f(1)", "S.f/1"],
       ["global.S.f()", "global.S.f/0"],
+      ["(f)()", "f/0"],
+      ["((f))()", "f/0"],
+      ["(this.f)()", "this.f/0"],
+      ["((S.f))(1, 2)", "S.f/2"],
+      ["(global.S.f)()", "global.S.f/0"],
     ])(
       "reads what `%s` calls, as written before its arguments",
       (source, read) => {
@@ -251,6 +256,13 @@ describe("ExpressionShape", () => {
     it("holds where the call is written", () => {
       const call = ExpressionShape.writtenCall(lowered("this.f(1)"));
 
+      expect(call?.callee.at).toEqual({ line: 1, column: 23 });
+    });
+
+    it("holds the outer call's span when the callee is parenthesized", () => {
+      const call = ExpressionShape.writtenCall(lowered("((this.f))()"));
+
+      expect(call?.callee.name).toBe("f");
       expect(call?.callee.at).toEqual({ line: 1, column: 23 });
     });
   });

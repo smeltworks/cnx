@@ -67,13 +67,15 @@ class FunctionCallWalk {
     expr: Extract<TExpression, { kind: "postfix" }>,
     scope: string,
   ): void {
-    const baseName = CalleeNameResolver.baseName(expr.primary);
+    const view = ExpressionShape.callView(expr);
+    if (view === null) return;
+    const baseName = CalleeNameResolver.baseName(view.primary);
     if (!baseName) return;
     if (this.analyzer.callsCallableValue(expr)) return;
     if (this.analyzer.rejectsVariable(expr)) return;
     if (this.analyzer.callsMemberOfValue(expr)) return;
     const target = CalleeNameResolver.resolveCallTarget(
-      expr.ops,
+      view.ops,
       baseName,
       scope,
       (name) => this.analyzer.isScope(name),

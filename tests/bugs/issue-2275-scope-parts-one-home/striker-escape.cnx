@@ -1,0 +1,11 @@
+// A later part of `Striker`: it reads the home's private enum through the
+// atomic member, so the helper planned for this part's expression is written
+// after the enum in the home's C.
+scope Striker {
+    public bool running() {
+        if (this.state = State.RUNNING) {
+            return true;
+        }
+        return false;
+    }
+}

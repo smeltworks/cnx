@@ -50,6 +50,12 @@ interface ICodeGeneratorOptions {
   includeKinds: ReadonlyMap<string, EFileType>;
   /** ADR-016 (#2275): the homes of the scopes this file declares a later part of */
   scopeHomes: IScopeHomeFacts;
+  /**
+   * #2275: whether a generated header declares the C type named. A wide
+   * atomic helper follows a type its final C defines, never one a header
+   * already defines, wherever a later part's moved block is written.
+   */
+  declaredByHeader: (cName: string) => boolean;
 }
 
 export default ICodeGeneratorOptions;

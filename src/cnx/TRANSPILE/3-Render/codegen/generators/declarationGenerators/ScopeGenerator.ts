@@ -110,6 +110,7 @@ function renderTypeDefinitions(
 
   return plan.typeDefinitions.map((definition) => ({
     kind: definition.kind,
+    cName: definition.cName,
     rank: definition.rank,
     lines: [
       HEADER_TYPE_EMITTERS[definition.kind](definition.cName, typeInput),

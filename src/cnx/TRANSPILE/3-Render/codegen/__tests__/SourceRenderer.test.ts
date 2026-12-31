@@ -147,7 +147,14 @@ describe("SourceRenderer (2.3's source step)", () => {
   it("writes a scope once from every part: types, private declarations, variables, then functions, private before public", () => {
     const linesOf = (name: string): IScopeBlocks =>
       blockOf("Winch", {
-        types: [{ kind: "enum", rank: 0, lines: [`/* ${name} type */`] }],
+        types: [
+          {
+            kind: "enum",
+            cName: `${name}__Type`,
+            rank: 0,
+            lines: [`/* ${name} type */`],
+          },
+        ],
         prototypes: [`/* ${name} prototype */`],
         variables: [variable(`/* ${name} variable */`)],
         privateFunctions: [`/* ${name} private */`],
@@ -384,6 +391,61 @@ describe("SourceRenderer (2.3's source step)", () => {
     ].map((line) => home.indexOf(line));
     expect(order.every((at) => at > -1)).toBe(true);
     expect(order).toEqual([...order].sort((first, second) => first - second));
+  });
+
+  it("writes a cross-file atomic load helper after the type it follows in the home's C, once", () => {
+    const load = {
+      helper: "Striker__load_state",
+      cType: "Striker__State",
+      masked: true,
+      follows: "Striker__State",
+      followsIn: "drum.cnx",
+    };
+    const stateBlock = blockOf("Striker", {
+      types: [
+        {
+          kind: "enum",
+          cName: "Striker__State",
+          rank: 0,
+          lines: [
+            "typedef enum Striker__State {",
+            "    Striker__STOPPED = 0,",
+            "    Striker__RUNNING = 1",
+            "} Striker__State;",
+          ],
+        },
+      ],
+      publicFunctions: ["/* home */"],
+    });
+    const written = run(
+      parts("drum.cnx", { heldScopes: [stateBlock] }),
+      parts("brake.cnx", {
+        reachPosition: 1,
+        keepsDeclarations: false,
+        cTypes: new Set(["uint8_t"]),
+        head: head({
+          systemIncludes: ["<stdint.h>"],
+          atomicLoads: [load],
+        }),
+        movedParts: [
+          {
+            home: "drum.cnx",
+            includes: [],
+            scopes: [publicOf("/* brake reads state */")],
+          },
+        ],
+      }),
+    );
+
+    const home = codeOf(written, "drum.cnx");
+    expect(home.split(load.helper)).toHaveLength(2);
+    expect(home.indexOf(load.helper)).toBeGreaterThan(
+      home.indexOf("} Striker__State;"),
+    );
+    expect(home.indexOf("} Striker__State;")).toBeGreaterThan(-1);
+    expect(home.indexOf("/* brake reads state */")).toBeGreaterThan(
+      home.indexOf(load.helper),
+    );
   });
 
   it("gives the home the head of each later part, each system header once", () => {
