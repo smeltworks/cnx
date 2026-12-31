@@ -201,6 +201,7 @@ describe("TranspileState", () => {
         cppMode: false,
         registry,
         visibility: {
+          reachOrder: [],
           cnxIncludesByFile: new Map([
             ["includer.cnx", [{ path: "declares.cnx" }]],
           ]),

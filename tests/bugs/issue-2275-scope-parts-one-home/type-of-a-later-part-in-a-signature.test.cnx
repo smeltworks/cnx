@@ -1,0 +1,12 @@
+// test-error
+// test-adr: 030
+// #2275: type-before-its-definition.test.cnx across the parts of a scope. Only
+// the body of a function of the scope names a type that a later part declares
+// (type-of-a-later-part.test.cnx). In a signature, a variable of the scope, a
+// field or a function of the home's file, it is an E0426 that names the part.
+#include "strake-plank.cnx"
+#include "strake-seam.cnx"
+
+u32 main() {
+    return Strake.inBody();
+}

@@ -1,20 +1,39 @@
 // test-execution
-// #1760 second review: the binder found a scope member by its C name in the
-// whole run, so a member declared in a file this one never includes beat the
-// global it does see. `u8[N]` was sized 2 by the sibling's `SMemb.N`, and
-// `loc[7]` was a false E0854. A member binds only where its file is visible.
+// A bare name in one part of a scope binds a variable that another part of the
+// scope declares, with no include between the two files, whichever of the two
+// the run reaches first (ADR-057, #2275). The member shadows the global `NN`
+// that both parts include.
+//
+// `SMemb`: scope-member.cnx declares `NN`, and later-part.cnx is reached after
+// it. `SEarly`: earlier-part.cnx is reached before later-member.cnx declares
+// `NN`. In both, `u8[NN]` has the member's 2 elements and not the global's 8.
+// sees-member.cnx is the control that includes the declaring file.
 #include "scope-member.cnx"
-#include "sees-global.cnx"
+#include "later-part.cnx"
 #include "sees-member.cnx"
+#include "earlier-part.cnx"
+#include "later-member.cnx"
 
 u32 runSiblingMember() {
-    u32 fromGlobal <- SMemb.sized();
-    if (fromGlobal != 7) {
+    u32 fromEarlierPart <- SMemb.sized();
+    if (fromEarlierPart != 2) {
         return 1;
     }
     u32 fromMember <- SMemb.count();
     if (fromMember != 2) {
         return 2;
+    }
+    u32 fromLaterPart <- SEarly.sized();
+    if (fromLaterPart != 2) {
+        return 3;
+    }
+    if (SEarly.NN != 2) {
+        return 4;
+    }
+    // Negative control: `global.` still names the global in that part
+    u32 theGlobal <- SEarly.theGlobal();
+    if (theGlobal != 8) {
+        return 5;
     }
     return 0;
 }

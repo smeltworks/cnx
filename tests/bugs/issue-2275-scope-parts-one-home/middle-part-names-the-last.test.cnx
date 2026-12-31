@@ -1,0 +1,20 @@
+// test-execution
+// #2275: a scope in three files. The middle part is neither the home nor the
+// last: it calls a function of the part before it and reads a variable of the
+// part after it. The code it keeps in its own C reads that variable too, with
+// no include of the last part in the source.
+#include "jib-first.cnx"
+#include "jib-middle.cnx"
+#include "jib-last.cnx"
+
+u32 runMiddlePartNamesTheLast() {
+    u32 second <- Jib.second();
+    if (second != 3) {
+        return 1;
+    }
+    u32 fromFile <- jibFromFile();
+    if (fromFile != 2) {
+        return 2;
+    }
+    return 0;
+}

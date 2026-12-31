@@ -22,9 +22,13 @@ extern const uint8_t LIMITOwn;
 /* Function prototypes */
 uint8_t helperOwn(void);
 uint8_t liftOwn(const uint8_t value);
-uint8_t DevCalls__ownSum(void);
-uint8_t DevCalls__ownLift(const uint8_t given);
-uint32_t DevCalls__ownRegister(void);
+uint8_t DevOwn__ownSum(void);
+uint8_t DevOwn__ownGlobal(void);
+uint8_t DevOwn__ownGlobalCall(void);
+uint8_t DevOwn__ownLift(const uint8_t given);
+uint8_t DevOwn__ownGlobalLift(const uint8_t given);
+uint32_t DevOwn__ownRegister(void);
+uint32_t DevOwn__scopeRegister(void);
 
 #ifdef __cplusplus
 }

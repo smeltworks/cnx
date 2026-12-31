@@ -1,35 +1,38 @@
 // test-execution
 // test-adr: 030
 // test-adr: 057
-// #1643 review: in a method above a member's declaration, the bare name means
-// the global of that name -- the member is not defined yet (ADR-030) -- and
-// the C writes and reads the global too. Returns a distinct code if the C
-// touches the member instead.
+// #2275: in a method above a member's declaration, the bare name means the
+// member, which shadows the global of that name (owner ruling, 2026-12-29), and
+// the C writes and reads the member too. Returns a distinct code if the C
+// touches the global instead.
+//
+// member-above-global-array.test.cnx is the other half: an initializer above
+// the member's declaration is read where it stands, and means the global.
 
 mut u32 yAbove <- 5;
 
 scope SAbove {
     public void set() {
-        yAbove <- 300;
+        yAbove <- 30;
     }
 
     public u32 get() {
         return yAbove;
     }
 
-    public u8 yAbove <- 1;
+    public mut u8 yAbove <- 1;
 }
 
 u32 runAbove() {
     SAbove.set();
-    if (yAbove != 300) {
+    if (yAbove != 5) {
         return 1;
     }
     u32 got <- SAbove.get();
-    if (got != 300) {
+    if (got != 30) {
         return 2;
     }
-    if (SAbove.yAbove != 1) {
+    if (SAbove.yAbove != 30) {
         return 3;
     }
     return 0;

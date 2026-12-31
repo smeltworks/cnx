@@ -13,12 +13,6 @@
 
 #include <stdint.h>
 
-/* Scope: Lib1740Lib */
-
-uint32_t Lib1740Lib__run(void) {
-    return Lib1740Lib__getU();
-}
-
 uint32_t runFiles(void) {
     const uint32_t result = Lib1740Lib__run();
     if (result != 300) {

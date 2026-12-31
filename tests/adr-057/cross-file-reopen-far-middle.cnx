@@ -1,0 +1,12 @@
+// Middle link for cross-file-reopen-transitive. Not a test itself.
+//
+// Includes the provider, so the fixture including THIS file sits two hops from
+// `cross-file-reopen-far-provider.cnx`.
+
+#include "cross-file-reopen-far-provider.cnx"
+
+scope RelayReopenedFar {
+    public u32 pass(u32 sample) {
+        return sample;
+    }
+}

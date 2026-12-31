@@ -1,0 +1,5 @@
+// The home of `Hoist`: the first part the run reaches. It declares the scope's
+// `HOISTLIMIT`, which hoist-speed.cnx's later part reads.
+scope Hoist {
+    public u32 HOISTLIMIT <- 2;
+}

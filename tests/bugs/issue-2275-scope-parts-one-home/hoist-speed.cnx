@@ -1,0 +1,13 @@
+// A later part of `Hoist`, with a global of the name of the scope's
+// `HOISTLIMIT`. It does not include hoist-limits.cnx, which declares the member.
+u32 HOISTLIMIT <- 8;
+
+scope Hoist {
+    public u32 limit() {
+        return HOISTLIMIT;
+    }
+
+    public u32 theGlobal() {
+        return global.HOISTLIMIT;
+    }
+}

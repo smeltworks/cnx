@@ -20,9 +20,12 @@ import TestSymbolTable from "../../../../../__tests__/TestSymbolTable";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import generateScope from "../ScopeGenerator";
 import IGeneratorInput from "../../IGeneratorInput";
+import IGeneratorOutput from "../../IGeneratorOutput";
 import IGeneratorState from "../../IGeneratorState";
 import IOrchestrator from "../../IOrchestrator";
 import IPlannedScope from "../../../types/IPlannedScope";
+import IScopeBlockLines from "../../../types/IScopeBlockLines";
+import ScopeText from "../../../helpers/ScopeText";
 import TPlannedScopeMember from "../../../types/TPlannedScopeMember";
 import TPlannedScopeVariable from "../../../types/TPlannedScopeVariable";
 import TestGeneratorState from "../../__tests__/testGeneratorState";
@@ -108,6 +111,7 @@ function member(
   return {
     kind: "variable",
     adrLine: 3,
+    rank: 0,
     variable: regular(),
     ...overrides,
   } as TPlannedScopeMember;
@@ -123,9 +127,25 @@ function scope(overrides: Partial<IPlannedScope> = {}): IPlannedScope {
   };
 }
 
+/** The lines a scope block rendered, by what they are */
+function blockOf(result: IGeneratorOutput): IScopeBlockLines {
+  const block = result.scopeBlock;
+  if (block === undefined) {
+    throw new Error("a scope renders a block");
+  }
+  return block;
+}
+
+/** The block's C when it is the only block of its scope in the file */
+function writtenOf(result: IGeneratorOutput): string {
+  return ScopeText.whole("Driver", [blockOf(result)]).code;
+}
+
 /** The declaration lines of a scope's rendered output, blank lines dropped. */
-function declarationsOf(code: string): string[] {
-  return code.split("\n").filter((line) => line.trim() !== "");
+function declarationsOf(result: IGeneratorOutput): string[] {
+  return writtenOf(result)
+    .split("\n")
+    .filter((line) => line.trim() !== "");
 }
 
 let state = new TranspileState();
@@ -143,7 +163,7 @@ describe("ScopeGenerator", () => {
   });
 
   describe("basic scope structure", () => {
-    it("emits the scope comment and enters then clears the scope", () => {
+    it("returns the block as lines and no text of its own, and enters then clears the scope", () => {
       const orchestrator = createMockOrchestrator();
 
       const result = generateScope(
@@ -153,7 +173,16 @@ describe("ScopeGenerator", () => {
         orchestrator,
       );
 
-      expect(result.code).toContain("/* Scope: Driver */");
+      expect(result.code).toBe("");
+      expect(blockOf(result)).toEqual({
+        comments: [],
+        typedefs: [],
+        types: [],
+        prototypes: [],
+        variables: [],
+        privateFunctions: [],
+        publicFunctions: [],
+      });
       expect(orchestrator.setCurrentScope).toHaveBeenNthCalledWith(1, "Driver");
       expect(orchestrator.setCurrentScope).toHaveBeenNthCalledWith(2, null);
       expect(result.effects).toEqual([]);
@@ -167,14 +196,14 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toEqual(["/* Scope: Driver */"]);
+      expect(declarationsOf(result)).toEqual(["/* Scope: Driver */"]);
     });
 
     it("emits no type definitions when the file has no symbol info", () => {
       const result = generateScope(
         scope({
           typeDefinitions: [
-            { kind: "enum", cName: "Driver__EState", loadHelpers: [] },
+            { kind: "enum", cName: "Driver__EState", rank: 0, loadHelpers: [] },
           ],
         }),
         createMockInput(false),
@@ -182,7 +211,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toEqual(["/* Scope: Driver */"]);
+      expect(declarationsOf(result)).toEqual(["/* Scope: Driver */"]);
     });
   });
 
@@ -225,9 +254,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toContain(
-        "uint32_t Driver__counter = 0;",
-      );
+      expect(declarationsOf(result)).toContain("uint32_t Driver__counter = 0;");
     });
 
     it("emits a private variable as static", () => {
@@ -240,7 +267,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toContain(
+      expect(declarationsOf(result)).toContain(
         "static uint32_t Driver__counter = 0;",
       );
     });
@@ -255,7 +282,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toContain(
+      expect(declarationsOf(result)).toContain(
         "volatile uint32_t Driver__counter = 0;",
       );
     });
@@ -278,7 +305,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toContain(
+      expect(declarationsOf(result)).toContain(
         "static volatile const uint32_t Driver__counter = 0;",
       );
     });
@@ -293,7 +320,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toEqual(["/* Scope: Driver */"]);
+      expect(declarationsOf(result)).toEqual(["/* Scope: Driver */"]);
     });
 
     it("appends array-type, C-style and string-capacity dimensions in order", () => {
@@ -317,7 +344,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toContain(
+      expect(declarationsOf(result)).toContain(
         "uint32_t Driver__counter[4][2][33] = {0};",
       );
     });
@@ -330,7 +357,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator({ queued: "/* note */" }),
       );
 
-      expect(result.code).toContain(
+      expect(writtenOf(result)).toContain(
         "/* note */\nuint32_t Driver__counter = 0;",
       );
     });
@@ -349,7 +376,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(result.code).not.toContain("[");
+      expect(writtenOf(result)).not.toContain("[");
     });
 
     // Issue #1200: a callback-typed member is its `_fp` typedef, which 2.2
@@ -369,7 +396,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toContain(
+      expect(declarationsOf(result)).toContain(
         "onTick_fp Driver__counter = 0;",
       );
     });
@@ -397,7 +424,7 @@ describe("ScopeGenerator", () => {
         orchestrator,
       );
 
-      expect(declarationsOf(result.code)).toContain(
+      expect(declarationsOf(result)).toContain(
         "Handle* Driver__counter = NULL;",
       );
     });
@@ -421,9 +448,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toContain(
-        "char* Driver__counter = 0;",
-      );
+      expect(declarationsOf(result)).toContain("char* Driver__counter = 0;");
       expect(
         AdrProvenance.collect().filter((site) => site.adr === "030"),
       ).toEqual([]);
@@ -452,7 +477,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toContain(
+      expect(declarationsOf(result)).toContain(
         "Handle* Driver__counter[4] = {0};",
       );
     });
@@ -526,7 +551,7 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toContain(expected);
+      expect(declarationsOf(result)).toContain(expected);
     });
   });
 
@@ -558,7 +583,14 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toContain(expected);
+      const block = blockOf(result);
+      const functions = isPrivate
+        ? block.privateFunctions
+        : block.publicFunctions;
+      expect(functions).toEqual(["", expected]);
+      expect(
+        isPrivate ? block.publicFunctions : block.privateFunctions,
+      ).toEqual([]);
     });
 
     // Issue #281: the body renders FIRST so parameter modifications are tracked,
@@ -619,13 +651,18 @@ describe("ScopeGenerator", () => {
   });
 
   describe("type definitions (#1300)", () => {
-    it("emits each planned definition through its kind's emitter, in plan order", () => {
+    it("emits each planned definition through its kind's emitter, with the kind and the place the plan gave it", () => {
       const symbolTable = TestSymbolTable.of(state);
       const result = generateScope(
         scope({
           typeDefinitions: [
-            { kind: "enum", cName: "Driver__EState", loadHelpers: [] },
-            { kind: "struct", cName: "Driver__Config", loadHelpers: [] },
+            { kind: "enum", cName: "Driver__EState", rank: 0, loadHelpers: [] },
+            {
+              kind: "struct",
+              cName: "Driver__Config",
+              rank: 4,
+              loadHelpers: [],
+            },
           ],
         }),
         createMockInput(true),
@@ -633,8 +670,14 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      const enumAt = result.code.indexOf("Driver__EState");
-      const structAt = result.code.indexOf("Driver__Config");
+      expect(
+        blockOf(result).types.map((type) => [type.kind, type.rank]),
+      ).toEqual([
+        ["enum", 0],
+        ["struct", 4],
+      ]);
+      const enumAt = writtenOf(result).indexOf("Driver__EState");
+      const structAt = writtenOf(result).indexOf("Driver__Config");
       expect(enumAt).toBeGreaterThan(-1);
       expect(structAt).toBeGreaterThan(-1);
       expect(enumAt).toBeLessThan(structAt);
@@ -653,16 +696,23 @@ describe("ScopeGenerator", () => {
             {
               kind: "enum",
               cName: "Driver__EState",
+              rank: 0,
               loadHelpers: [
                 {
                   helper: "cnx_atomic_load_Driver__EState",
                   cType: "Driver__EState",
                   masked: true,
                   follows: "Driver__EState",
+                  followsIn: null,
                 },
               ],
             },
-            { kind: "struct", cName: "Driver__Config", loadHelpers: [] },
+            {
+              kind: "struct",
+              cName: "Driver__Config",
+              rank: 0,
+              loadHelpers: [],
+            },
           ],
         }),
         createMockInput(true),
@@ -670,11 +720,11 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      const enumAt = result.code.indexOf("} Driver__EState;");
-      const helperAt = result.code.indexOf(
+      const enumAt = writtenOf(result).indexOf("} Driver__EState;");
+      const helperAt = writtenOf(result).indexOf(
         "static inline Driver__EState cnx_atomic_load_Driver__EState(",
       );
-      const structAt = result.code.indexOf("Driver__Config");
+      const structAt = writtenOf(result).indexOf("Driver__Config");
       expect(enumAt).toBeGreaterThan(-1);
       expect(helperAt).toBeGreaterThan(enumAt);
       expect(structAt).toBeGreaterThan(helperAt);
@@ -694,7 +744,170 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(declarationsOf(result.code)).toEqual(["/* Scope: Driver */"]);
+      expect(declarationsOf(result)).toEqual(["/* Scope: Driver */"]);
+    });
+  });
+
+  // #2275 (ADR-016): a scope is written once from every block of it, so a
+  // block is returned as lines by what they are, and the caller writes them
+  describe("a block's lines, by what they are", () => {
+    function functionMember(
+      fullName: string,
+      isPrivate: boolean,
+    ): Extract<TPlannedScopeMember, { kind: "function" }> {
+      return {
+        kind: "function",
+        adrLine: 5,
+        fullName,
+        isPrivate,
+        renderReturnType: () => "void",
+        renderReturnBuffer: () => null,
+        planParameters: () => null,
+        renderBody: () => "{ }",
+        renderParameterList: () => "void",
+      };
+    }
+
+    const block = () =>
+      blockOf(
+        generateScope(
+          scope({
+            members: [
+              functionMember("Driver__init", false),
+              member({ variable: regular({ fullName: "Driver__counter" }) }),
+              functionMember("Driver__reset", true),
+              member({
+                rank: 3,
+                variable: regular({ fullName: "Driver__last" }),
+              } as TPlannedScopeMember),
+              functionMember("Driver__clear", true),
+              functionMember("Driver__stop", false),
+            ],
+          }),
+          createMockInput(),
+          STATE,
+          createMockOrchestrator(),
+        ),
+      );
+
+    it("returns the variables apart from the functions, in member order, each with its rank", () => {
+      expect(block().variables).toEqual([
+        { rank: 0, lines: ["uint32_t Driver__counter = 0;"] },
+        { rank: 3, lines: ["uint32_t Driver__last = 0;"] },
+      ]);
+    });
+
+    it("returns the private functions apart from the public ones, each in member order", () => {
+      expect(block().privateFunctions).toEqual([
+        "",
+        "static void Driver__reset(void) { }",
+        "",
+        "static void Driver__clear(void) { }",
+      ]);
+      expect(block().publicFunctions).toEqual([
+        "",
+        "void Driver__init(void) { }",
+        "",
+        "void Driver__stop(void) { }",
+      ]);
+    });
+
+    it("declares each private function, and no public one: the header does", () => {
+      expect(block().prototypes).toEqual([
+        "static void Driver__reset(void);",
+        "static void Driver__clear(void);",
+      ]);
+    });
+
+    it("returns the types apart from every member", () => {
+      TestSymbolTable.of(state);
+      const result = blockOf(
+        generateScope(
+          scope({
+            typeDefinitions: [
+              {
+                kind: "enum",
+                cName: "Driver__EState",
+                rank: 0,
+                loadHelpers: [],
+              },
+            ],
+            members: [
+              functionMember("Driver__reset", true),
+              member({ variable: regular({ fullName: "Driver__counter" }) }),
+            ],
+          }),
+          createMockInput(true),
+          STATE,
+          createMockOrchestrator(),
+        ),
+      );
+
+      expect(result.types.map((type) => [type.kind, type.rank])).toEqual([
+        ["enum", 0],
+      ]);
+      expect(result.types[0].lines.join("\n")).toContain("Driver__EState");
+      const others = [
+        ...result.prototypes,
+        ...result.variables,
+        ...result.privateFunctions,
+        ...result.publicFunctions,
+      ];
+      expect(others.join("\n")).not.toContain("Driver__EState");
+    });
+
+    it("returns no comments: the caller knows what stands above the block", () => {
+      expect(block().comments).toEqual([]);
+    });
+
+    it("returns no function and no declaration of one for a block that has none", () => {
+      const result = blockOf(
+        generateScope(
+          scope({ members: [member()] }),
+          createMockInput(),
+          STATE,
+          createMockOrchestrator(),
+        ),
+      );
+
+      expect(result.prototypes).toEqual([]);
+      expect(result.privateFunctions).toEqual([]);
+      expect(result.publicFunctions).toEqual([]);
+      expect(result.variables).toEqual([
+        { rank: 0, lines: ["uint32_t Driver__counter = 0;"] },
+      ]);
+    });
+
+    it("renders the members in plan order whichever lines theirs go to", () => {
+      const order: string[] = [];
+      const orchestrator = createMockOrchestrator();
+
+      generateScope(
+        scope({
+          members: [
+            {
+              ...functionMember("Driver__init", false),
+              renderBody: () => {
+                order.push("init");
+                return "{ }";
+              },
+            },
+            member({
+              variable: regular({
+                renderInitializer: () => {
+                  order.push("counter");
+                  return " = 0";
+                },
+              }),
+            }),
+          ],
+        }),
+        createMockInput(),
+        STATE,
+        orchestrator,
+      );
+
+      expect(order).toEqual(["init", "counter"]);
     });
   });
 
@@ -716,8 +929,8 @@ describe("ScopeGenerator", () => {
         createMockOrchestrator(),
       );
 
-      expect(result.code.indexOf("Driver__first")).toBeLessThan(
-        result.code.indexOf("Driver__second"),
+      expect(writtenOf(result).indexOf("Driver__first")).toBeLessThan(
+        writtenOf(result).indexOf("Driver__second"),
       );
     });
   });

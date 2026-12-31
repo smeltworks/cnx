@@ -1,0 +1,23 @@
+// The home of `Samson`: the first part the run reaches. It names `samsonTurn`,
+// a function that only samson-cap.cnx's later part declares, as a type
+// (ADR-029) and as a value. A global function of that name, of another shape,
+// is above it: the scope's function hides it in every part (ADR-057).
+u32 samsonTurn(u32 a, u32 b) {
+    return a + b;
+}
+
+scope Samson {
+    public struct Line {
+        samsonTurn handler;
+    }
+
+    public u32 run(samsonTurn handler, u32 n) {
+        samsonTurn local <- handler;
+        Line line <- { handler: local };
+        return line.handler(n);
+    }
+
+    public u32 wound() {
+        return run(samsonTurn, 5);
+    }
+}

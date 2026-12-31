@@ -7,8 +7,8 @@
  */
 
 #include <stdint.h>
-#include "motor-uses-ext.h"
-#include "motor-config.h"
+#include "motor-typedef-first.h"
+#include "motor-config-later.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -1,5 +1,7 @@
 // test-error
-// #2339: two structs of one scope holding each other through `this.T`.
+// #2339: two structs of one scope holding each other through `this.T`. A
+// scope declares its types in any order (#2275), and no order puts each of
+// these ahead of the other: both fields are reported, with the way round.
 scope SThisMutual {
     public struct A {
         this.B b;

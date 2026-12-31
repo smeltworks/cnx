@@ -1,12 +1,15 @@
 /**
  * Function Call Analyzer
- * Enforces define-before-use for functions (ADR-030)
+ * Reports where a call may not reach its function (ADR-030): E0422 for a call
+ * above the definition, E0423 for a call that leads back to its own function.
  *
- * cnx requires functions to be defined before they can be called.
- * This catches errors at cnx compile time rather than deferring to
- * the C compiler or runtime.
+ * Which cnx function a call names, and both of those facts about it, are
+ * 1.4's (`IProgram.callAt`), settled once with the binder the C is written
+ * from. This analyzer reports them, and decides only what is left: a call
+ * that names no cnx function is a built-in's, a header's, or nothing's.
  */
 
+import ChainText from "./helpers/ChainText";
 import type ISourceSpan from "../../types/ISourceSpan";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
@@ -19,8 +22,6 @@ import type TType from "../../types/TType";
 import TTypeUtils from "../../utils/TTypeUtils";
 import IFunctionCallError from "./types/IFunctionCallError";
 import BindingSite from "../../utils/BindingSite";
-import VisibleMembers from "../../utils/VisibleMembers";
-import type ISourceSite from "../../types/ISourceSite";
 import AdrProvenance from "../../instrumentation/AdrProvenance";
 import DynamicAllocation from "./DynamicAllocation";
 import StdlibFunctions from "./StdlibFunctions";
@@ -29,7 +30,8 @@ import IncludeDirective from "./helpers/IncludeDirective";
 import WrittenBinding from "../../utils/WrittenBinding";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type TSymbol from "../../types/symbols/TSymbol";
-import invariant from "../../utils/invariant";
+import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
+import type ICallSite from "../../types/ICallSite";
 import ESourceLanguage from "../../utils/types/ESourceLanguage";
 import CCallee from "./helpers/CCallee";
 import CPointerParameter from "../../utils/CPointerParameter";
@@ -43,38 +45,16 @@ import ISR_TYPE_NAME from "../../utils/constants/ISR_TYPE_NAME";
 const CNX_BUILTINS: Set<string> = new Set(StdlibFunctions.builtinNames());
 
 /**
- * #1991: walks 1.2's syntax, not the parse tree, in source order -- a function
- * is defined from its own declaration onward (ADR-030), so each call is
- * checked against only what precedes it. A callable variable (ADR-040) is
- * bound where it is called, not collected here (#2005).
+ * #1991: walks 1.2's syntax, not the parse tree, in source order. Which cnx
+ * function a call names, and whether it is defined where the call may reach
+ * it (ADR-030), is 1.4's answer for the call's position. A callable variable
+ * (ADR-040) is bound where it is called, not collected here (#2005).
  */
 class FunctionCallWalk {
   constructor(private readonly analyzer: FunctionCallAnalyzer) {}
 
   declaration(declaration: TMemberDeclaration, scope: string): void {
-    if (declaration.kind === "function") {
-      this.function(declaration, scope);
-      return;
-    }
     for (const part of DeclarationParts.of(declaration)) this.part(part, scope);
-  }
-
-  private function(
-    fn: Extract<TMemberDeclaration, { kind: "function" }>,
-    scope: string,
-  ): void {
-    const symbol = this.analyzer.memberOf(scope, fn.name);
-    invariant(
-      symbol !== undefined,
-      "3-Declare declares every function defined",
-    );
-    const fullName = symbol.fullyQualifiedCName;
-    this.analyzer.enterFunction(fullName);
-    this.analyzer.defineFunction(fullName);
-    // Its signature, then its body's statements, as `DeclarationParts` walks
-    // them (#2726 review: the walk was copied here)
-    for (const part of DeclarationParts.of(fn)) this.part(part, scope);
-    this.analyzer.exitFunction();
   }
 
   private part(part: TSyntaxPart, scope: string): void {
@@ -87,12 +67,15 @@ class FunctionCallWalk {
     expr: Extract<TExpression, { kind: "postfix" }>,
     scope: string,
   ): void {
-    const baseName = CalleeNameResolver.baseName(expr.primary);
+    const view = ExpressionShape.callView(expr);
+    if (view === null) return;
+    const baseName = CalleeNameResolver.baseName(view.primary);
     if (!baseName) return;
     if (this.analyzer.callsCallableValue(expr)) return;
     if (this.analyzer.rejectsVariable(expr)) return;
+    if (this.analyzer.callsMemberOfValue(expr)) return;
     const target = CalleeNameResolver.resolveCallTarget(
-      expr.ops,
+      view.ops,
       baseName,
       scope,
       (name) => this.analyzer.isScope(name),
@@ -103,23 +86,17 @@ class FunctionCallWalk {
       target.resolvedName,
       target.writtenName,
       expr.span,
-      scope,
       target.isGlobalCall,
     );
   }
 }
 
 /**
- * Analyzes cnx AST for function calls before definition
+ * Reports the calls of one file that reach no definition, or their own
+ * function
  */
 class FunctionCallAnalyzer {
   private errors: IFunctionCallError[] = [];
-
-  /** Functions that have been defined (in order of appearance) */
-  private definedFunctions: Set<string> = new Set();
-
-  /** All functions that will be defined in this file (for distinguishing local vs cross-file) */
-  private allLocalFunctions: Set<string> = new Set();
 
   /** Known scopes (for Scope.member -> Scope_member resolution) */
   private knownScopes: Set<string> = new Set();
@@ -127,16 +104,8 @@ class FunctionCallAnalyzer {
   /** Included headers (for stdlib function lookup) */
   private includedHeaders: Set<string> = new Set();
 
-  /** Current function being defined (for self-recursion detection) */
-  private currentFunctionName: string | null = null;
-
   /** #1456: the 2.1 context is the one channel to the symbol table (#1659). */
   public constructor(private readonly context: IAnalysisContext) {}
-
-  /** #1402: where the function a bare call resolved to is declared */
-  private declarationOf(cName: string): ISourceSite | undefined {
-    return BindingSite.ofCName(cName, this.context);
-  }
 
   /**
    * Analyze a parsed program for function call errors
@@ -146,16 +115,12 @@ class FunctionCallAnalyzer {
    */
   public analyze(program: IProgramSyntax): IFunctionCallError[] {
     this.errors = [];
-    this.definedFunctions = new Set();
-    this.allLocalFunctions = new Set();
     this.knownScopes = new Set();
     this.includedHeaders = new Set();
-    this.currentFunctionName = null;
 
-    // First pass: collect scope names, includes, and all local functions
+    // First pass: collect scope names and includes
     this.collectScopes(program);
     this.collectIncludes(program);
-    this.collectAllLocalFunctions(program);
     const walk = new FunctionCallWalk(this);
     for (const member of program.members) {
       walk.declaration(member.declaration, member.scope ?? "");
@@ -212,27 +177,6 @@ class FunctionCallAnalyzer {
   }
 
   /**
-   * Issue #786: Pre-collect all function names defined in this file.
-   * Used to distinguish between local functions (subject to define-before-use)
-   * and cross-file functions from includes (allowed without local definition).
-   *
-   * Scope members are keyed by their transpiled C name. #1472: the set that
-   * preceded this one walked `tree.declaration()` alone and silently omitted
-   * every scope member.
-   */
-  private collectAllLocalFunctions(program: IProgramSyntax): void {
-    for (const { declaration, scope } of program.members) {
-      if (declaration.kind !== "function") continue;
-      const symbol = this.memberOf(scope ?? "", declaration.name);
-      invariant(
-        symbol !== undefined,
-        "3-Declare declares every function defined",
-      );
-      this.allLocalFunctions.add(symbol.fullyQualifiedCName);
-    }
-  }
-
-  /**
    * The symbol 3-Declare made for `name` in `scope` ("" for file scope), so a
    * site reads its `fullyQualifiedCName` instead of encoding one (#2116).
    */
@@ -274,6 +218,23 @@ class FunctionCallAnalyzer {
       binding?.kind === "variable" &&
       !binding.symbol.isArray &&
       this.isCallableType(binding.symbol.type)
+    );
+  }
+
+  /**
+   * Whether the call is of a member of a value, `motor.get()` where `motor`
+   * is a local, a parameter or a variable. A value hides a scope of its name
+   * (ADR-057), so the call names no function, and what a value's members are
+   * is the member rules' to say (ADR-058).
+   */
+  public callsMemberOfValue(
+    expr: Extract<TExpression, { kind: "postfix" }>,
+  ): boolean {
+    const written = WrittenBinding.ofExpression(expr, this.context);
+    const binding = written?.binding ?? null;
+    return (
+      (binding?.kind === "local" || binding?.kind === "variable") &&
+      written?.ops[0]?.kind === "member"
     );
   }
 
@@ -382,27 +343,6 @@ class FunctionCallAnalyzer {
   }
 
   /**
-   * Register a function as defined
-   */
-  public defineFunction(name: string): void {
-    this.definedFunctions.add(name);
-  }
-
-  /**
-   * Track entering a function definition (for self-recursion detection)
-   */
-  public enterFunction(name: string): void {
-    this.currentFunctionName = name;
-  }
-
-  /**
-   * Track exiting a function definition
-   */
-  public exitFunction(): void {
-    this.currentFunctionName = null;
-  }
-
-  /**
    * Check if a function name is a known scope
    */
   public isScope(name: string): boolean {
@@ -410,102 +350,35 @@ class FunctionCallAnalyzer {
   }
 
   /**
-   * Whether `name` resolves to something DEFINED IN cnx at this call site.
-   *
-   * This is the boundary ADR-003's diagnostic keys on. A name answering true
-   * here is the author's own code and cannot have been imported from anywhere,
-   * so the "importing ... from C/C++" message must never reach it.
-   *
-   * The branches are grouped rather than left inline so that claim is
-   * STRUCTURAL. Spread through `checkFunctionCall` they were four returns among
-   * seven, correct only while nobody inserted a check between them -- and the
-   * regression this fixes came from a second analyzer asking the ADR-003
-   * question with none of this context at all, so a cnx `pool_free` was told
-   * it came from a header (#1306 review).
-   */
-  private resolvesToCnxDefinition(
-    name: string,
-    line: number,
-    currentScopePath: string,
-    isGlobalCall: boolean,
-  ): boolean {
-    if (this.definedFunctions.has(name)) {
-      return true; // defined before use
-    }
-    if (CNX_BUILTINS.has(name)) {
-      return true;
-    }
-    // ADR-057: an unqualified call to a member of the enclosing scope --
-    // `helper()` for `this.helper()`. Skipped for `global.` calls, which
-    // explicitly mean global scope.
-    const qualifiedName = CalleeNameResolver.scopeQualifiedCandidate(
-      name,
-      currentScopePath,
-      isGlobalCall,
-      VisibleMembers.of(this.context),
-    );
-    if (qualifiedName !== null) {
-      if (this.definedFunctions.has(qualifiedName)) {
-        // #1241: the enclosing scope resolved a bare call -- ADR-057's rule
-        // firing at a position. Recorded HERE, where the candidate is
-        // CONFIRMED, not at `scopeQualifiedCandidate`, which only proposes one:
-        // recording the proposal would credit a cell for a name that went on to
-        // resolve somewhere else entirely.
-        AdrProvenance.record(
-          "057",
-          line,
-          "binds-scope",
-          this.declarationOf(qualifiedName),
-        );
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  /**
    * Check if a function call is valid (function is defined or external)
    * @param name The function name being called
    * @param writtenName The callee as the author wrote it, for the diagnostic
    * @param span Where the call is written
-   * @param currentScopePath Path of the scope enclosing the call; `""` at file scope
    * @param isGlobalCall Whether the call used global. prefix
    */
   public checkFunctionCall(
     name: string | null,
     writtenName: string,
     span: ISourceSpan,
-    currentScopePath: string,
     isGlobalCall: boolean = false,
   ): void {
+    // ADR-030: 1.4 settled every call that reaches a cnx function, once, with
+    // the binder the C is written from. Asked first, so the function a
+    // diagnostic is about and the function the C calls are one (#2909).
+    const settled = this.context.program.callAt(this.context.sourceFile, span);
+    if (settled !== null) {
+      this.checkSettledCall(settled, name, writtenName, span, isGlobalCall);
+      return;
+    }
+
     if (name === null) {
-      this.reportUndefined(name, writtenName, span, isGlobalCall);
+      this.reportUndefined(name, writtenName, span, isGlobalCall, null);
       return;
     }
 
-    // Check for self-recursion (MISRA C:2012 Rule 17.2)
-    if (this.currentFunctionName && name === this.currentFunctionName) {
-      this.errors.push({
-        code: "E0423",
-        functionName: name,
-        span,
-        declaredAt: BindingSite.ofCName(name, this.context),
-        message: `recursive call to '${writtenName}' is forbidden (MISRA C:2012 Rule 17.2)`,
-      });
+    // A cnx function was settled above, and a built-in is cnx's own.
+    if (CNX_BUILTINS.has(name)) {
       return;
-    }
-
-    // Everything the author wrote themselves, in one group -- see the method.
-    if (
-      this.resolvesToCnxDefinition(
-        name,
-        span.line,
-        currentScopePath,
-        isGlobalCall,
-      )
-    ) {
-      return; // OK - the author's own code
     }
 
     // ADR-003. THE place this is decided. Below this line the callee is a C or
@@ -534,51 +407,100 @@ class FunctionCallAnalyzer {
       return; // OK - standard library function
     }
 
-    // Check if function is external (from symbol table)
-    if (
-      this.isExternalFunction(name, span.line, currentScopePath, isGlobalCall)
-    ) {
-      return; // OK - external C/C++ function
+    if (this.isHeaderFunction(name)) {
+      return; // OK - a C/C++ function of a header this file sees
     }
 
-    this.reportUndefined(name, writtenName, span, isGlobalCall);
+    this.reportUndefined(name, writtenName, span, isGlobalCall, null);
   }
 
   /**
-   * E0422 for a call nothing defines. `name` is null for a scope member
-   * 3-Declare never declared: no C name exists to look anything up by.
+   * A call to a cnx function, as 1.4 settled it (`ICallSite`): E0423 where it
+   * leads back to the function it is written in, E0422 where the callee is
+   * defined below it and is no function of the scope the call is written in.
+   */
+  private checkSettledCall(
+    call: ICallSite,
+    name: string | null,
+    writtenName: string,
+    span: ISourceSpan,
+    isGlobalCall: boolean,
+  ): void {
+    const cName = call.callee.fullyQualifiedCName;
+    if (call.cycle !== null) {
+      this.errors.push({
+        code: "E0423",
+        functionName: cName,
+        span,
+        declaredAt: BindingSite.ofSymbol(call.callee),
+        message: `recursive call to '${writtenName}' is forbidden${FunctionCallAnalyzer.chainText(call.cycle)} (MISRA C:2012 Rule 17.2)`,
+      });
+      return;
+    }
+    if (call.beforeDefinition) {
+      this.reportUndefined(cName, writtenName, span, isGlobalCall, call.callee);
+      return;
+    }
+    // #1241: a bare name the enclosing scope resolved -- ADR-057's rule firing
+    // at a position. A spelling that states its scope is the C name already.
+    if (name !== cName && call.callee.scopePath !== "") {
+      AdrProvenance.record(
+        "057",
+        span.line,
+        "binds-scope",
+        BindingSite.ofSymbol(call.callee),
+      );
+    }
+  }
+
+  /**
+   * How a recursive call leads back to its function, for the diagnostic: the
+   * functions after the callee, as the author names them (#2116). Nothing for
+   * a function that calls itself.
+   */
+  private static chainText(cycle: ReadonlyArray<IFunctionSymbol>): string {
+    if (cycle.length < 2) return "";
+    return `: ${ChainText.of(
+      cycle.map((fn) => fn.cnxScopedName),
+      "calls",
+    )}`;
+  }
+
+  /**
+   * E0422 for a call that reaches no definition. `callee` is the cnx function
+   * 1.4 settled the call to, defined below the call or in a later part of its
+   * scope; null where the call names no cnx function. `name` is null for a
+   * scope member 3-Declare never declared: no C name exists to look anything
+   * up by.
    */
   private reportUndefined(
     name: string | null,
     writtenName: string,
     span: ISourceSpan,
     isGlobalCall: boolean,
+    callee: IFunctionSymbol | null,
   ): void {
-    // Not defined - report error with optional hint
-    // If the function is local (defined later in this file), it's a
-    // define-before-use error regardless of global. prefix
-    const isLocalFunction = name !== null && this.allLocalFunctions.has(name);
-    // A function this file defines below the call is its own, whatever C
-    // library function shares the name: including that library's header
-    // would declare the name twice.
+    // A cnx function is the author's own, whatever C library function shares
+    // its name: including that library's header would declare the name twice.
     const header =
-      name === null || isLocalFunction ? null : this.findStdlibHeader(name);
+      name === null || callee !== null ? null : this.findStdlibHeader(name);
     const message = this.buildUndefinedFunctionMessage(
       name ?? writtenName,
       writtenName,
       header,
-      (isGlobalCall && !isLocalFunction) ||
-        (name !== null && this.namesOtherFilesHeaderFunction(name)),
+      callee === null &&
+        (isGlobalCall ||
+          (name !== null && this.namesOtherFilesHeaderFunction(name))),
     );
 
     this.errors.push({
       code: "E0422",
       functionName: name ?? writtenName,
       span,
-      // a function this file defines later, or one nothing declares
-      ...(isLocalFunction
-        ? { declaredAt: BindingSite.ofCName(name, this.context) }
-        : { aboutItsPosition: true }),
+      // a cnx function the call cannot reach, or a name nothing declares
+      ...(callee === null
+        ? { aboutItsPosition: true }
+        : { declaredAt: BindingSite.ofSymbol(callee) }),
       message,
     });
   }
@@ -610,81 +532,29 @@ class FunctionCallAnalyzer {
   }
 
   /**
-   * Check if a function is defined externally (from included files)
-   * This includes C/C++ headers AND cnx includes.
-   *
-   * Issue #786: Only considers a function "external" if it's NOT defined
-   * in the current file. Functions defined locally are subject to
-   * define-before-use checking, even if they exist in the SymbolTable.
+   * Whether a header this file sees declares the function, by its C name. A
+   * cnx function is no answer here: 1.4 settled every call that names one
+   * (`IProgram.callAt`), so a call that reaches this far names none, whatever
+   * cnx function has the name elsewhere (ADR-057, #2909).
    */
-  private isExternalFunction(
-    name: string,
-    line: number,
-    currentScopePath: string,
-    isGlobalCall: boolean,
-  ): boolean {
-    // If the function is defined in this file, it's not external
-    // (even if it's also in the SymbolTable from symbol collection)
-    if (this.allLocalFunctions.has(name)) {
-      return false;
-    }
-
-    // Looked up by C name, so a bare `helper` never matches `Test__helper`.
-    // ADR-057: a bare call inside a scope may name a member of that scope
-    // declared in an included file -- the same rule `resolvesToCnxDefinition`
-    // applies to this file's members.
-    const scoped = CalleeNameResolver.scopeQualifiedCandidate(
-      name,
-      currentScopePath,
-      isGlobalCall,
-      VisibleMembers.of(this.context),
-    );
-    if (scoped !== null) {
-      // ADR-030: this file's own member, defined later, is not external (#786)
-      if (this.allLocalFunctions.has(scoped)) {
-        return false;
-      }
-      if (this.namesExternalFunction(scoped)) {
-        AdrProvenance.record(
-          "057",
-          line,
-          "binds-scope",
-          this.declarationOf(scoped),
-        );
-        return true;
-      }
-    }
-    if (this.namesExternalFunction(name)) {
-      return true;
-    }
-
+  private isHeaderFunction(name: string): boolean {
+    const declared = this.context.symbolTable
+      .getOverloadsByCName(name)
+      .some(
+        (sym) =>
+          sym.kind === "function" &&
+          sym.sourceLanguage !== ESourceLanguage.Cnx &&
+          this.context.program.seesSymbol(this.context.sourceFile, sym),
+      );
     // Issue #985 recovery: a function-like MACRO recovered by translation-unit
     // preprocessing (e.g. FreeRTOS pdMS_TO_TICKS). Recovered functions are
     // registered as full symbols (found above by C name); macros have no
     // declaration to parse, so only their name is known. #1881: and only a
     // header this file includes itself defines one it may call.
-    if (this.context.program.seesHeaderMacro(this.context.sourceFile, name)) {
-      return true;
-    }
-
-    return false;
-  }
-
-  /**
-   * Whether a file this one sees declares a function with this C name
-   * (`IProgram.seesSymbol`). The table is run-wide, so it also holds this
-   * file's own functions, which callers rule out first (#786), and those of
-   * its includer and of files it never includes, which are not visible here
-   * (#1865, #2275).
-   */
-  private namesExternalFunction(cName: string): boolean {
-    return this.context.symbolTable
-      .getOverloadsByCName(cName)
-      .some(
-        (sym) =>
-          sym.kind === "function" &&
-          this.context.program.seesSymbol(this.context.sourceFile, sym),
-      );
+    return (
+      declared ||
+      this.context.program.seesHeaderMacro(this.context.sourceFile, name)
+    );
   }
 
   /**
@@ -693,9 +563,6 @@ class FunctionCallAnalyzer {
    * it is worded as a missing include, not as a call before definition.
    */
   private namesOtherFilesHeaderFunction(cName: string): boolean {
-    if (this.allLocalFunctions.has(cName)) {
-      return false;
-    }
     return this.context.symbolTable
       .getOverloadsByCName(cName)
       .some(

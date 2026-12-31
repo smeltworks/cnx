@@ -5,4 +5,14 @@
 
 #include "scope-types-lib.h"
 
+#include "global-above.test.h"
+
+#include <stdint.h>
+
 /* Scope: STypes */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
+
+uint32_t STypes__go(void) {
+    const STypes__H h = { .t = { .x = 4U } };
+    return h.t.x;
+}

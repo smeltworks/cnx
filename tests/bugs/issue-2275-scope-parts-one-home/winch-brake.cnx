@@ -1,0 +1,18 @@
+// A later part of `Winch`. It includes nothing: the function and the private
+// variable it names are the scope's, declared by winch-drum.cnx's part.
+scope Winch {
+    public u8 windTwice() {
+        u8 first <- this.wind();
+        u8 second <- wind();
+        return first + second;
+    }
+
+    public u8 readTurns() {
+        return this.turns;
+    }
+
+    // Negative control: a member of this file's own part
+    public u8 ownPart() {
+        return 7;
+    }
+}

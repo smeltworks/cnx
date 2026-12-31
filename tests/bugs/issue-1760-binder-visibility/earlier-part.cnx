@@ -1,0 +1,18 @@
+// The first part of `SEarly`, and so its home. The member `SEarly.NN` is in a
+// part reached after this one. A scope's variable is named from every part of
+// the scope and shadows a global of its name there (ADR-057, #2275), so the bare
+// `NN` is the member and not the global this file includes: `loc` has 2
+// elements.
+#include "global-n.cnx"
+
+scope SEarly {
+    public u32 sized() {
+        u8[NN] loc <- [0*];
+        return loc.type_element_count;
+    }
+
+    // The global, by its own name
+    public u32 theGlobal() {
+        return global.NN;
+    }
+}

@@ -44,6 +44,8 @@ import IGeneratorState from "../IGeneratorState";
 import IGeneratorOutput from "../IGeneratorOutput";
 import IOrchestrator from "../IOrchestrator";
 import IPlannedScope from "../../types/IPlannedScope";
+import type IScopeTypeLines from "../../types/IScopeTypeLines";
+import type IScopeStorageLines from "../../types/IScopeStorageLines";
 import TGeneratorFn from "../TGeneratorFn";
 import TPlannedScopeMember from "../../types/TPlannedScopeMember";
 import TPlannedScopeVariable from "../../types/TPlannedScopeVariable";
@@ -69,7 +71,8 @@ import ReturnBuffer from "../../../../../utils/ReturnBuffer";
  * below it forward-referenced, and they had no ADR-029 callback resolution, so
  * a function-typed field came out as the bare function name.
  *
- * The ORDER is the plan's; this map only says who renders what.
+ * The ORDER is `ScopeText`'s, from the plan's facts; this map only says who
+ * renders what.
  */
 const HEADER_TYPE_EMITTERS: Readonly<
   Record<
@@ -89,7 +92,7 @@ function renderTypeDefinitions(
   plan: IPlannedScope,
   input: IGeneratorInput,
   state: TranspileState,
-): string[] {
+): IScopeTypeLines[] {
   const symbols = input.symbols;
   if (!symbols || plan.typeDefinitions.length === 0) {
     return [];
@@ -105,16 +108,18 @@ function renderTypeDefinitions(
         : SettledCallback.fieldsOf(state.program, symbols.structFields),
   };
 
-  return [
-    "",
-    ...plan.typeDefinitions.flatMap((definition) => [
+  return plan.typeDefinitions.map((definition) => ({
+    kind: definition.kind,
+    cName: definition.cName,
+    rank: definition.rank,
+    lines: [
       HEADER_TYPE_EMITTERS[definition.kind](definition.cName, typeInput),
       // ADR-049 (#1414): a load helper reads the type, so it comes after it
       ...definition.loadHelpers.flatMap((load) =>
         atomicGenerators.generateAtomicLoadHelper(load),
       ),
-    ]),
-  ];
+    ],
+  }));
 }
 
 /**
@@ -218,13 +223,20 @@ function renderRegularVariable(
   return decl + ";";
 }
 
+/** A scope function as rendered: its definition, and its declaration */
+interface IRenderedScopeFunction {
+  readonly lines: string[];
+  /** The function's declaration, where it is private: no header declares it */
+  readonly privatePrototype: string | null;
+}
+
 /**
  * Render a scope function: its definition, and any callback typedef it records.
  */
 function renderScopeFunction(
   plan: Extract<TPlannedScopeMember, { kind: "function" }>,
   orchestrator: IOrchestrator,
-): string[] {
+): IRenderedScopeFunction {
   const returnType = plan.renderReturnType();
   const prefix = plan.isPrivate ? "static " : "";
 
@@ -254,16 +266,29 @@ function renderScopeFunction(
   const signature = ReturnBuffer.signature(returnType, params, returnBuffer);
   const lowered =
     returnBuffer === null ? "" : `${ReturnBuffer.SIGNATURE_COMMENT}\n`;
+  const declared = `${prefix}${signature.returnType} ${plan.fullName}(${signature.params})`;
   const lines: string[] = [];
-  lines.push(
-    "",
-    `${moveComments}${lowered}${prefix}${signature.returnType} ${plan.fullName}(${signature.params}) ${body}`,
-  );
+  lines.push("", `${moveComments}${lowered}${declared} ${body}`);
 
   // ADR-029: Generate callback typedef only if used as a type
   orchestrator.recordCallbackTypedef(plan.fullName);
 
-  return lines;
+  return { lines, privatePrototype: plan.isPrivate ? `${declared};` : null };
+}
+
+/** The lines a scope member contributes, and to which piece of the block */
+interface IRenderedScopeMember {
+  /** Everything but a function's definition */
+  readonly storage: string[];
+  /** A private function's definition */
+  readonly privateFunction: string[];
+  /** A public function's definition */
+  readonly publicFunction: string[];
+  /**
+   * A private function's declaration: no header declares it, storage may
+   * hold its address, and any function of the scope may call it
+   */
+  readonly prototype: string[];
 }
 
 /**
@@ -274,7 +299,7 @@ function renderScopeMember(
   input: IGeneratorInput,
   state: IGeneratorState,
   orchestrator: IOrchestrator,
-): string[] {
+): IRenderedScopeMember {
   // #1241: ADR-016's rule -- a scope member is emitted at file scope under a
   // scope-qualified C name, with visibility deciding linkage -- fires once per
   // member, here. Recorded for EVERY member, including the ones nothing is
@@ -285,11 +310,19 @@ function renderScopeMember(
   switch (member.kind) {
     case "variable": {
       const code = renderScopeVariable(member.variable, orchestrator);
-      return code === null ? [] : [code];
+      return storageOnly(code === null ? [] : [code]);
     }
 
-    case "function":
-      return renderScopeFunction(member, orchestrator);
+    case "function": {
+      const rendered = renderScopeFunction(member, orchestrator);
+      const isPrivate = rendered.privatePrototype !== null;
+      return {
+        storage: [],
+        privateFunction: isPrivate ? rendered.lines : [],
+        publicFunction: isPrivate ? [] : rendered.lines,
+        prototype: isPrivate ? [rendered.privatePrototype] : [],
+      };
+    }
 
     case "register": {
       const result = generateRegister(
@@ -306,17 +339,23 @@ function renderScopeMember(
       // backing type, say) would have been emitted at file scope and silently
       // dropped inside a scope.
       orchestrator.applyEffects(result.effects);
-      return ["", result.code];
+      // A register whose C its header holds has no line here
+      return storageOnly(result.code === "" ? [] : ["", result.code]);
     }
 
     case "registerLayout": {
       const code = member.render();
-      return code === "" ? [] : ["", code];
+      return storageOnly(code === "" ? [] : ["", code]);
     }
 
     case "other":
-      return [];
+      return storageOnly([]);
   }
+}
+
+/** A member that is no function: all its lines are storage */
+function storageOnly(storage: string[]): IRenderedScopeMember {
+  return { storage, privateFunction: [], publicFunction: [], prototype: [] };
 }
 
 /**
@@ -337,23 +376,43 @@ const generateScope: TGeneratorFn<IPlannedScope> = (
   // Everything below renders inside this window.
   orchestrator.setCurrentScope(plan.name);
 
-  const lines: string[] = [
-    `/* Scope: ${plan.name} */`,
-    // #1300: types first, grouped by kind, before anything that can name them.
-    ...renderTypeDefinitions(plan, input, orchestrator.state),
-  ];
+  // #1300: types first, before anything that can name them.
+  const types = renderTypeDefinitions(plan, input, orchestrator.state);
+  const prototypes: string[] = [];
+  const variables: IScopeStorageLines[] = [];
+  const privateFunctions: string[] = [];
+  const publicFunctions: string[] = [];
 
+  // Members render in source order whichever lines they contribute: a
+  // temporary's name is counted as it is rendered
   for (const member of plan.members) {
-    lines.push(...renderScopeMember(member, input, state, orchestrator));
+    const rendered = renderScopeMember(member, input, state, orchestrator);
+    if (rendered.storage.length > 0) {
+      variables.push({
+        rank: member.kind === "variable" ? member.rank : null,
+        lines: rendered.storage,
+      });
+    }
+    prototypes.push(...rendered.prototype);
+    privateFunctions.push(...rendered.privateFunction);
+    publicFunctions.push(...rendered.publicFunction);
   }
-
-  lines.push("");
 
   // Clear scope at end
   orchestrator.setCurrentScope(null);
 
   return {
-    code: lines.join("\n"),
+    // The caller writes the scope once, from every block of it (ADR-016)
+    code: "",
+    scopeBlock: {
+      comments: [],
+      typedefs: [],
+      types,
+      prototypes,
+      variables,
+      privateFunctions,
+      publicFunctions,
+    },
     effects: [],
   };
 };

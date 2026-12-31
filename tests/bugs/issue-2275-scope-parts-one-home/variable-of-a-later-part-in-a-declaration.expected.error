@@ -1,0 +1,1 @@
+tests/bugs/issue-2275-scope-parts-one-home/rudder-stock.cnx:5:28 error[E0427]: 'pintle' is not defined

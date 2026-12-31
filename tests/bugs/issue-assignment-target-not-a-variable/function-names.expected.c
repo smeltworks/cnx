@@ -14,7 +14,7 @@ void advanceNames(void) {
 }
 
 /* Scope: MotorNames */
+uint32_t MotorNames__speed = 0;
 
 void MotorNames__stop(void) {
 }
-uint32_t MotorNames__speed = 0;

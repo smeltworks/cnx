@@ -1,0 +1,13 @@
+// #2275 helper: a later part of `Rudder`, which includes nothing. `pintle`
+// is on a line below the one the home names it on, and `gudgeon` on one
+// above: which part declares a variable decides whether a declaration of
+// another part names it, and its line does not.
+scope Rudder {
+    public u32 gudgeon <- 1;
+
+    public u32 braced() {
+        return gudgeon;
+    }
+
+    public u32 pintle <- 2;
+}

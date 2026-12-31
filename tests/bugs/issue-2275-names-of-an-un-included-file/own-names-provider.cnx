@@ -1,0 +1,22 @@
+// The later part of `DevOwn`, for later-part-hides-globals: it declares, in the
+// scope, the names own-names.cnx declares at file level. Its variable, its
+// register and its functions shadow them in own-names.cnx.
+register PortOwnProvider {
+    0x00 rw u32 DATA,
+}
+
+scope DevOwn {
+    public mut u8 level <- 1;
+    public u8 LIMITOwn <- 2;
+    public PortOwnProvider CTRLOwn(0x40);
+
+    public u8 helperOwn() {
+        level <- 3;
+        return level;
+    }
+
+    public u8 liftOwn(mut u8 value) {
+        value <- value + 1;
+        return value;
+    }
+}

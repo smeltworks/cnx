@@ -1,0 +1,34 @@
+// test-execution
+// test-adr: 030
+// #2275: a function of a scope is called from every part of the scope (owner,
+// 2026-12-30). The two parts include nothing and each calls a function only
+// the other declares, one of them private.
+//
+// `Davit` is reached calling part first, and `Gangway` declaring part first:
+// the same files in the other order. The first was an E0422 at each call of
+// the later part's functions.
+#include "davit-arm.cnx"
+#include "davit-fall.cnx"
+#include "gangway-fall.cnx"
+#include "gangway-arm.cnx"
+
+u32 runFunctionCalledFromEveryPart() {
+    // `lowered` returns 5 and counts one run, `eased` returns 4 and that 1
+    u32 davit <- Davit.swing(4);
+    if (davit != 10) {
+        return 1;
+    }
+    u32 davitBack <- Davit.fromThisPart();
+    if (davitBack != 6) {
+        return 2;
+    }
+    u32 gangway <- Gangway.swing(4);
+    if (gangway != 10) {
+        return 3;
+    }
+    u32 gangwayBack <- Gangway.fromThisPart();
+    if (gangwayBack != 6) {
+        return 4;
+    }
+    return 0;
+}

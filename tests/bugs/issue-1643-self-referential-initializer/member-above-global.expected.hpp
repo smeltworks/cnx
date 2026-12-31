@@ -14,7 +14,7 @@ extern "C" {
 
 /* External variables */
 extern uint32_t yAbove;
-extern const uint8_t SAbove__yAbove;
+extern uint8_t SAbove__yAbove;
 
 /* Function prototypes */
 void SAbove__set(void);

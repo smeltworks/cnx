@@ -133,11 +133,13 @@ tests/bugs/issue-1582-undeclared-write-target/undeclared-write-sibling-source-fi
 tests/bugs/issue-1609-callback-parameter-taking/mut-match-imported-error.test.cnx
 tests/bugs/issue-1724-sibling-scope-type-not-included/frames-see-own-closure-error.test.cnx
 tests/bugs/issue-1724-sibling-scope-type-not-included/typer-sees-own-closure-error.test.cnx
-tests/bugs/issue-1865-member-of-the-includer/includer-member-cpp.test.cnx
-tests/bugs/issue-1865-member-of-the-includer/includer-member.test.cnx
-tests/bugs/issue-2275-names-of-an-un-included-file/provider-first.test.cnx
+tests/bugs/issue-2275-names-of-an-un-included-file/declaring-part-earlier.test.cnx
+tests/bugs/issue-2275-names-of-an-un-included-file/declaring-part-later.test.cnx
 tests/bugs/issue-2275-names-of-an-un-included-file/unseen-beside-header.test.cnx
-tests/bugs/issue-2275-names-of-an-un-included-file/user-first.test.cnx
+tests/bugs/issue-2275-scope-parts-one-home/call-cycle-across-parts.test.cnx
+tests/bugs/issue-2275-scope-parts-one-home/call-outside-its-scope.test.cnx
+tests/bugs/issue-2275-scope-parts-one-home/type-of-a-later-part-in-a-signature.test.cnx
+tests/bugs/issue-2275-scope-parts-one-home/variable-of-a-later-part-in-a-declaration.test.cnx
 tests/bugs/issue-2474-header-name-own-include/helper-include-error.test.cnx
 tests/bugs/issue-2474-header-name-own-include/struct-fields-error.test.cnx
 tests/bugs/issue-2474-header-name-own-include/width-by-header-over-error.test.cnx

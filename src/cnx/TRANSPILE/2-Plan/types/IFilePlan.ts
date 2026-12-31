@@ -43,6 +43,7 @@ import type IPlannedBoundsNarrowing from "./IPlannedBoundsNarrowing";
 import type IPlannedEntryLocal from "./IPlannedEntryLocal";
 import type TStructInitializerForm from "./TStructInitializerForm";
 import type IFileSetup from "../../types/IFileSetup";
+import type IScopeHomePlan from "./IScopeHomePlan";
 import type IHeaderSetup from "../../types/IHeaderSetup";
 
 /**
@@ -59,6 +60,9 @@ interface IFilePlan {
 
   /** Each of the file's own `#include`s as the C writes it */
   readonly includeDirectives: readonly string[];
+
+  /** ADR-016 (#2275): the scope blocks whose C another file holds, and what that file includes for them */
+  readonly scopeHomes: IScopeHomePlan;
 
   /** Which private scope consts are inlined, not declared (#282) */
   readonly inlinedConsts: ReadonlySet<TDeclarationSyntax>;

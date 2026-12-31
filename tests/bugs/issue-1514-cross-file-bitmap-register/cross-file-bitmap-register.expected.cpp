@@ -52,17 +52,6 @@ void BusCrossBitmap__go(void) {
     BusCrossBitmap__G__C = (uint8_t)((BusCrossBitmap__G__C & ~(1U << 0)) | (1U << 0));
 }
 
-/* Scope: ChipCrossBitmap */
-
-/* Register: ChipCrossBitmap__R @ 0x40003000U */
-#define ChipCrossBitmap__R__DR (*(volatile ChipCrossBitmap__Flags*)(0x40003000U))
-
-
-void ChipCrossBitmap__set(void) {
-    ChipCrossBitmap__R__DR = (uint8_t)((ChipCrossBitmap__R__DR & ~(1U << 0)) | (1U << 0));
-    ChipCrossBitmap__R__DR = (uint8_t)((ChipCrossBitmap__R__DR & ~(0x7FU << 1)) | (5U << 1));
-}
-
 void entryCrossBitmap(void) {
     LREGCrossBitmap__RW = (uint8_t)((LREGCrossBitmap__RW & ~(1U << 0)) | (1U << 0));
     LREGCrossBitmap__RW = (uint8_t)((LREGCrossBitmap__RW & ~(0x7U << 1)) | (5U << 1));

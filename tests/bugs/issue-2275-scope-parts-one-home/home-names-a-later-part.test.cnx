@@ -1,0 +1,30 @@
+// test-execution
+// #2275: a function of a scope is called from every part of the scope,
+// whichever part the run reaches first (owner, 2026-12-30). `Crane`'s home
+// calls `lower`, which only its later part declares, and that part calls
+// `ownHook` of the home. The home's call was an E0422.
+//
+// `Derrick`'s home reads a private variable of its later part, and the later
+// part reads one of the home.
+// parts-without-includes.test.cnx is the other order.
+#include "crane-hook.cnx"
+#include "crane-cable.cnx"
+#include "derrick-mast.cnx"
+#include "derrick-boom.cnx"
+
+u32 runHomeNamesALaterPart() {
+    // `lift` of the home, `lower` of the later part, `ownHook` of the home
+    u8 lifted <- Crane.lift();
+    if (lifted != 2) {
+        return 1;
+    }
+    u8 tilted <- Derrick.tilt();
+    if (tilted != 3) {
+        return 2;
+    }
+    u8 swung <- Derrick.swing();
+    if (swung != 8) {
+        return 3;
+    }
+    return 0;
+}

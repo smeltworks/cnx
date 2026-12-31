@@ -1,0 +1,12 @@
+// The home of `Windlass`: the first part the run reaches. `chosen` is a
+// variable of windlass-pawl.cnx's later part, and it holds this part's private
+// `twice`.
+scope Windlass {
+    private u32 twice(u32 value) {
+        return value + value;
+    }
+
+    public u32 turn(u32 value) {
+        return chosen(value);
+    }
+}

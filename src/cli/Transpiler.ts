@@ -15,6 +15,8 @@ import IFileSystem from "../cnx/types/IFileSystem";
 
 import CodeGenWalker from "../cnx/TRANSPILE/CodeGenWalker";
 import invariant from "../cnx/utils/invariant";
+import SourceRenderer from "../cnx/TRANSPILE/3-Render/codegen/SourceRenderer";
+import type ISourceParts from "../cnx/TRANSPILE/3-Render/codegen/types/ISourceParts";
 import FileFacts from "../cnx/utils/FileFacts";
 import AdrProvenance from "../cnx/instrumentation/AdrProvenance";
 import HeaderRenderer from "../cnx/TRANSPILE/3-Render/headers/HeaderRenderer";
@@ -317,18 +319,22 @@ class Transpiler {
     const rejected = diagnostics.hasErrors();
     Transpiler._reportWarnings(input.cnxFiles, diagnostics, result);
     const pendingWrites: IRenderedOutput[] = [];
-    for (const file of input.cnxFiles) {
-      if (!Transpiler._producesOutput(file)) {
-        continue;
-      }
-
-      const fileResult = rejected
+    const sourcesByPath = new Map<string, ISourceParts>();
+    const emitted = input.cnxFiles.filter((file) =>
+      Transpiler._producesOutput(file),
+    );
+    const transpiled = emitted.map((file) =>
+      rejected
         ? this._rejectedFileResult(file, analysis)
-        : this._transpileFile(file, analysis, headerFactsByPath);
+        : this._transpileFile(file, analysis, headerFactsByPath, sourcesByPath),
+    );
+    // Stage 5.4: every file's C, written once all of them are rendered
+    const fileResults = this._renderSources(transpiled, sourcesByPath);
+    for (const [index, file] of emitted.entries()) {
       this._recordFileResult(
         file.discoveredFile,
         analysis.discovery,
-        fileResult,
+        fileResults[index],
         result,
         input.writeOutputToDisk,
         pendingWrites,
@@ -690,6 +696,7 @@ class Transpiler {
     file: IPipelineFile,
     analysis: IAnalysis,
     headerFactsByPath: Map<string, IHeaderEmissionFacts>,
+    sourcesByPath: Map<string, ISourceParts>,
   ): IFileResult {
     const sourcePath = file.path;
 
@@ -720,20 +727,55 @@ class Transpiler {
       const plan = walker.plan(sourcePath, analysis);
       // #1323: 2.3 returns the header's input; HeaderRenderer renders every
       // file's header in one step, after this per-file loop finishes.
+      // #2275: and the C in parts, which SourceRenderer writes the same way,
+      // since a scope's home holds the blocks other files rendered.
       const rendered = walker.render(plan);
       if (rendered.headerFacts) {
         headerFactsByPath.set(sourcePath, rendered.headerFacts);
       }
+      sourcesByPath.set(sourcePath, rendered.source);
 
-      return this.buildSuccessResult(
-        sourcePath,
-        rendered.code,
-        declarationCount,
-        rendered.requirements,
-      );
+      // Stage 5.4 fills in `code` and `requirements`
+      return this.buildSuccessResult(sourcePath, "", declarationCount);
     } catch (err) {
       return this.buildCatchResult(sourcePath, err);
     }
+  }
+
+  /**
+   * Stage 5.4: write every file's C, in one batch, from what each file's
+   * render returned (#2275).
+   *
+   * A scope's home holds the blocks of every later part, which other files
+   * rendered (ADR-016), so no file's text is complete until all are rendered.
+   * `SourceRenderer.render()` takes only those records, as
+   * `HeaderRenderer.render()` reads the headers' (#1323).
+   *
+   * A file whose text fails here is failed as `_transpileFile` fails one:
+   * through `buildCatchResult`. A file that never rendered has no record and
+   * keeps its result.
+   */
+  private _renderSources(
+    results: readonly IFileResult[],
+    sourcesByPath: ReadonlyMap<string, ISourceParts>,
+  ): IFileResult[] {
+    const rendered = SourceRenderer.render(sourcesByPath);
+    return results.map((result) => {
+      const source = rendered.sourcesBySourcePath.get(result.sourcePath);
+      if (source !== undefined) {
+        return {
+          ...result,
+          code: source.code,
+          requirements: source.requirements,
+        };
+      }
+      return rendered.errorsBySourcePath.has(result.sourcePath)
+        ? this.buildCatchResult(
+            result.sourcePath,
+            rendered.errorsBySourcePath.get(result.sourcePath),
+          )
+        : result;
+    });
   }
 
   // ===========================================================================

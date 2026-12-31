@@ -1,0 +1,5 @@
+// The later part of `SEarly`: it declares the member `SEarly.NN`, which the
+// first part, earlier-part.cnx, names with no include of this file.
+scope SEarly {
+    public u32 NN <- 2;
+}

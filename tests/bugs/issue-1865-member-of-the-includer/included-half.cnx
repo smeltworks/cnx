@@ -1,5 +1,6 @@
-// Includes nothing. `store` is a member of `MeterIncluded` only in the file that
-// includes this one, so the two calls to it name nothing here.
+// Includes nothing. `store` is a function of `MeterIncluded` that only the file
+// that includes this one declares, and each part of a scope calls the functions
+// of every part.
 scope MeterIncluded {
     mut u32 total <- 0;
 
@@ -11,7 +12,7 @@ scope MeterIncluded {
         this.store(amount);
     }
 
-    // Negative control: this half's own member
+    // This half's own member
     public u32 add(u32 amount) {
         total <- total + amount;
         return total;

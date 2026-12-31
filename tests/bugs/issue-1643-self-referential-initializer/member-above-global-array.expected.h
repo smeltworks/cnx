@@ -14,7 +14,8 @@ extern "C" {
 
 /* External variables */
 extern const uint32_t NAboveArray;
-extern const uint8_t SAboveArray__buf[4];
+extern const uint8_t SAboveArray__buf[10];
+extern const uint8_t SAboveArray__fromFile[4];
 
 /* Function prototypes */
 uint32_t SAboveArray__own(void);

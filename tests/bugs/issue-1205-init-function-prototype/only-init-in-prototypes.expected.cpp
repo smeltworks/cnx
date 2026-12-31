@@ -17,6 +17,8 @@
 // with every other fixture still green, because no other fixture reaches a
 // header whose only external definition is a generated one.
 /* Scope: SOnly */
+/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */
+static void SOnly__onTick(const MessageOnly& m);
 
 static void SOnly__onTick(const MessageOnly& m) {
 }

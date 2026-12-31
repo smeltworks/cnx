@@ -1,0 +1,17 @@
+// test-error
+// #2275: a function of a scope is called from anywhere in its scope, and a
+// declaration of the scope is in it. So the call of `turns`, declared below the
+// initializer that writes it, is no call before definition (E0422). What cnx
+// reports is what is wrong with it: a scope variable's initializer is a value
+// fixed at compile time (ADR-044), which no call is.
+scope Sheave {
+    u32 seed <- turns();
+
+    public u32 turns() {
+        return 3;
+    }
+
+    public u32 seeded() {
+        return seed;
+    }
+}

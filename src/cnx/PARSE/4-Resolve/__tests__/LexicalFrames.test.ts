@@ -37,7 +37,10 @@ function constantAt(
 }
 
 /** Build a program from path -> source, in dependency order */
-function build(files: Record<string, string>) {
+function build(
+  files: Record<string, string>,
+  reachOrder: readonly string[] = [],
+) {
   const registry = new SymbolRegistry();
   const declared = Object.entries(files).map(([path, source]) =>
     CnxResolver.resolve(
@@ -61,7 +64,7 @@ function build(files: Record<string, string>) {
   return Program.build(declared, {
     cppMode: false,
     registry,
-    visibility: { cnxIncludesByFile },
+    visibility: { cnxIncludesByFile, reachOrder },
   });
 }
 
@@ -551,18 +554,107 @@ describe("binding against the include closure", () => {
     ].join("\n"),
   };
 
-  it("binds the visible global where the member's file is not included", () => {
-    const program = build(files);
-    const use = at(files["b.cnx"], "N;");
-    expect(program.bindValue("b.cnx", null, "N", use)).toMatchObject({
+  // #2275: b.cnx includes nothing of a.cnx, which declares the member.
+  // Inside a function, a scope's variable is named from every part of the
+  // scope and shadows a global of its name (ADR-057), whichever part the run
+  // reaches first. The array size at scope level is read where it stands
+  // (ADR-030): it names the member a part above it declares, and the global
+  // where the member's part is written below.
+  it.each([
+    ["an earlier part", ["a.cnx", "c.cnx", "b.cnx", "d.cnx"], 2],
+    ["a later part", ["c.cnx", "b.cnx", "a.cnx", "d.cnx"], 8],
+  ])(
+    "binds, in a function, the member %s of the scope declares, with no include and ahead of the visible global",
+    (_which, reachOrder, sizedBy) => {
+      const program = build(files, reachOrder);
+      const use = at(files["b.cnx"], "N;");
+      expect(program.bindValue("b.cnx", null, "N", use)).toMatchObject({
+        kind: "variable",
+        symbol: { fullyQualifiedCName: "S__N" },
+      });
+      expect(constantAt(program, "b.cnx", "N", use)?.value).toBe(2);
+      // A declaration folds against what is declared above it
+      expect(program.symbolByCName("S__buf")).toMatchObject({
+        arrayDimensions: [sizedBy],
+      });
+    },
+  );
+
+  // #2275: the same rule in one file. The function above the member's
+  // declaration names the member; the array size above it names the global
+  // (ADR-030, owner ruling 2026-10-12).
+  it("binds the member its scope declares below, in a function and in a declaration of the scope, and sizes an array above it by the member", () => {
+    const source = [
+      "const u32 N <- 8;",
+      "scope S {",
+      "    u8[N] buf;",
+      "    public u32 g() {",
+      "        u32 v <- N;",
+      "        return v;",
+      "    }",
+      "    public const u32 N <- 2;",
+      "}",
+    ].join("\n");
+    const program = build({ "a.cnx": source });
+    const use = at(source, "N;");
+    expect(program.bindValue("a.cnx", null, "N", use)).toMatchObject({
+      kind: "variable",
+      symbol: { fullyQualifiedCName: "S__N" },
+    });
+    expect(program.bindValue("a.cnx", "this", "N", use)).toMatchObject({
+      kind: "variable",
+      symbol: { fullyQualifiedCName: "S__N" },
+    });
+    expect(constantAt(program, "a.cnx", "N", use)?.value).toBe(2);
+    // #2275: a scope declares its variables in any order, so the size is
+    // the member's, which shadows the global above its declaration too
+    const size = at(source, "N] buf");
+    expect(program.bindValue("a.cnx", null, "N", size)).toMatchObject({
+      kind: "variable",
+      symbol: { fullyQualifiedCName: "S__N" },
+    });
+    expect(program.symbolByCName("S__buf")).toMatchObject({
+      arrayDimensions: [2],
+    });
+    // Negative control: `global.` names the global there
+    expect(program.bindValue("a.cnx", "global", "N", use)).toMatchObject({
       kind: "variable",
       symbol: { fullyQualifiedCName: "N" },
     });
-    expect(constantAt(program, "b.cnx", "N", use)?.value).toBe(8);
-    // A declaration folds against what its own file sees, too
-    expect(program.symbolByCName("S__buf")).toMatchObject({
-      arrayDimensions: [8],
+  });
+
+  // Negative controls for the rule above: it is a scope's variable alone
+  it("binds nothing, in a function, for a global declared below it", () => {
+    const source = [
+      "u32 f() {",
+      "    u32 v <- late;",
+      "    return v;",
+      "}",
+      "const u32 late <- 2;",
+    ].join("\n");
+    const program = build({ "a.cnx": source });
+    expect(
+      program.bindValue("a.cnx", null, "late", at(source, "late;")),
+    ).toBeNull();
+  });
+
+  it("binds nothing for a scope's variable in its own initializer, and binds it in the initializer of one above it", () => {
+    const source = [
+      "scope S {",
+      "    u32 first <- second + 1;",
+      "    u32 second <- this.second + 1;",
+      "}",
+    ].join("\n");
+    const program = build({ "a.cnx": source });
+    expect(
+      program.bindValue("a.cnx", null, "second", at(source, "second + 1")),
+    ).toMatchObject({
+      kind: "variable",
+      symbol: { fullyQualifiedCName: "S__second" },
     });
+    expect(
+      program.bindValue("a.cnx", "this", "second", at(source, "second + 1", 2)),
+    ).toBeNull();
   });
 
   it("still binds the member where its file is included", () => {

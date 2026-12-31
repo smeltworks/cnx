@@ -38,8 +38,6 @@
 // the type was still wrong, which is the "presence is not proof" trap (#1222).
 /* Scope: ChipVs */
 
-
-
 void entryVs(void) {
     ChipVs__CTRL__GLOBAL_STATUS = (uint8_t)((ChipVs__CTRL__GLOBAL_STATUS & ~(1U << 0)) | (1U << 0));
     ChipVs__CTRL__LOCAL_STATUS = (uint16_t)((ChipVs__CTRL__LOCAL_STATUS & ~(1U << 9)) | (1U << 9));

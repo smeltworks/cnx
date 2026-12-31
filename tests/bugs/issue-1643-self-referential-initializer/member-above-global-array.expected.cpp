@@ -10,22 +10,30 @@
 // test-execution
 // test-adr: 030
 // test-adr: 057
-// #1643 review: a scope member named above its declaration, under a global of
-// that name, means the global -- ADR-057's local -> scope -> global priority
-// over what is defined at the use (owner ruling, 2026-10-12). So `M` is the
-// global `NAboveArray`, 4, and `buf` has 4 elements rather than S's own `NAboveArray`, 10.
+// #2275: a scope declares its variables in any order, so a scope member named
+// above its declaration in an initializer is still the scope's, under a global
+// of that name too (ADR-057's local -> scope -> global priority). So `M` is S's
+// own `NAboveArray`, 10, and `buf` has 10 elements. `fromFile` says `global.`
+// and is the file's, 4.
+//
+// A function names the scope's variable wherever the scope declares it as
+// well, which member-above-global.test.cnx pins.
 extern const uint32_t NAboveArray = 4U;
 
 /* Scope: SAboveArray */
-const uint8_t SAboveArray__buf[4] = {};
+const uint8_t SAboveArray__buf[10] = {};
+const uint8_t SAboveArray__fromFile[4] = {};
 
 uint32_t SAboveArray__own(void) {
     return 10U;
 }
 
 uint32_t runAboveArray(void) {
-    if (4 != 4) {
+    if (10 != 10) {
         return 1U;
+    }
+    if (4 != 4) {
+        return 3U;
     }
     const uint32_t own = SAboveArray__own();
     if (own != 10) {

@@ -1,0 +1,10 @@
+// A later part of `Capstan`: it declares the `CAPSTANLIMIT` and the private
+// `capstanTurns` that the home, capstan-speed.cnx, names.
+scope Capstan {
+    public u32 CAPSTANLIMIT <- 2;
+    mut u32 capstanTurns <- 10;
+
+    public void rewind() {
+        capstanTurns <- 10;
+    }
+}

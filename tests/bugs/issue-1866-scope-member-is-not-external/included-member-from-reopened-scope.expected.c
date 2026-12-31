@@ -13,12 +13,6 @@
 
 #include <stdint.h>
 
-/* Scope: LibScope */
-
-void LibScope__run(void) {
-    LibScope__go();
-}
-
 uint32_t runIncludedReopened(void) {
     LibScope__run();
     return 0U;

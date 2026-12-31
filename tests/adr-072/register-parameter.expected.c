@@ -53,8 +53,6 @@ _Static_assert(offsetof(BoardParameter__Port, DR) == 0x00U, "BoardParameter__Por
 _Static_assert(sizeof(((BoardParameter__Port*)0)->DR) == 4U, "BoardParameter__Port.DR is 4 byte(s)");
 
 
-
-
 void BoardParameter__bare(BoardParameter__Port* p) {
     p->DR = 1U;
 }

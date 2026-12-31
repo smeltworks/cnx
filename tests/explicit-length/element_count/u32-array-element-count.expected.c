@@ -13,16 +13,16 @@
 uint32_t globalArrU32Element[16] = {0};
 
 /* Scope: TestScopeU32Element */
+static const uint32_t TestScopeU32Element__scopeArr[16] = {0};
+const uint32_t TestScopeU32Element__publicArr[16] = {0};
 
 uint32_t TestScopeU32Element__getGlobalArrayElementCount(void) {
     return 16;
 }
-static const uint32_t TestScopeU32Element__scopeArr[16] = {0};
 
 uint32_t TestScopeU32Element__getScopeArrayElementCount(void) {
     return 16;
 }
-const uint32_t TestScopeU32Element__publicArr[16] = {0};
 
 uint32_t checkArrayElementCount(const uint32_t arr[16]) {
     return 16;

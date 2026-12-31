@@ -1,0 +1,8 @@
+// The first part of `MotorIncluded`, for included-sibling-qualifies. Declares
+// `Config` inside the scope. A home holds the parts of the run it is in, so
+// this file has one includer.
+scope MotorIncluded {
+    public struct Config {
+        u8 x;
+    }
+}

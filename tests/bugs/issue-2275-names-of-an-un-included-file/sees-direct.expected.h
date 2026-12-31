@@ -8,6 +8,7 @@
 
 #include <stdint.h>
 #include "provider.h"
+#include "first-part.h"
 
 #ifdef __cplusplus
 extern "C" {

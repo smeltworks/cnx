@@ -1,0 +1,27 @@
+// test-execution
+// test-cpp-only
+// test-adr: 016
+// test-adr: 030
+// #2275: a variable of a scope that a C++ constructor builds is declared from
+// its arguments, so it names a variable of the scope declared below it, and
+// the C++ defines it after them. The arguments are private: no header
+// declares them, so in the order of the source the C++ does not compile.
+#include "scupper-cleat.hpp"
+
+scope Scupper {
+    ScupperCleat cleat(turns, slack);
+    u32 turns <- 4;
+    u32 slack <- 2;
+
+    public u32 held() {
+        return this.cleat.get();
+    }
+}
+
+u32 runConstructorArgumentBelow() {
+    u32 held <- Scupper.held();
+    if (held != 6) {
+        return 1;
+    }
+    return 0;
+}

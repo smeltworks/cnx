@@ -1,0 +1,16 @@
+// The home of `Spar`: the first part the run reaches. The body of `capWidth`
+// names `Cap`, `Band` and `Trim`, types that only spar-cap.cnx's later part
+// declares.
+scope Spar {
+    public struct Heel {
+        u32 depth;
+    }
+
+    public u32 capWidth() {
+        Cap cap <- { width: 4 };
+        Band band <- { turns: 2 };
+        Trim trim <- Trim.FLUSH;
+        u32 extra <- (trim = Trim.FLUSH) ? 1 : 0;
+        return cap.width + band.turns + extra;
+    }
+}

@@ -1461,6 +1461,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1312-undefined-type-position/transitive-type-resolves.test.cnx`
 - `bugs/issue-1353-undeclared-value-position/declared-value-resolves.test.cnx`
 - `bugs/issue-1353-undeclared-value-position/macro-direct-include-control.test.cnx`
+- `bugs/issue-1458-qualified-define-before-use/this-forward.test.cnx`
 - `bugs/issue-1582-undeclared-write-target/shadowed-write-resolves.test.cnx`
 - `bugs/issue-1643-self-referential-initializer/member-above-global-array.test.cnx`
 - `bugs/issue-1643-self-referential-initializer/member-above-global-private.test.cnx`
@@ -1468,10 +1469,21 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1643-self-referential-initializer/outer-bare-name.test.cnx`
 - `bugs/issue-1643-self-referential-initializer/shadow-enclosing-local.test.cnx`
 - `bugs/issue-1865-member-of-the-includer/included-member.test.cnx`
+- `bugs/issue-1865-member-of-the-includer/includer-member.test.cnx`
 - `bugs/issue-1866-scope-member-is-not-external/included-member-from-reopened-scope.test.cnx`
+- `bugs/issue-1866-scope-member-is-not-external/later-member-bare-call.test.cnx`
 - `bugs/issue-1953-block-shadow-rename-ends/block-shadow-constructor-reads-outer.test.cnx`
 - `bugs/issue-2019-header-unclosed-name/declared-elsewhere.test.cnx`
 - `bugs/issue-2275-names-of-an-un-included-file/included.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/constructor-argument-below.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/function-below-its-caller.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/function-called-from-every-part.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/private-type-in-later-public-signature.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/register-keeps-its-place.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/struct-holds-itself.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/type-below-its-declaration.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/variable-below-its-declaration-across-parts.test.cnx`
+- `bugs/issue-2275-scope-parts-one-home/variable-below-its-declaration.test.cnx`
 
 ## ADR-030 E0422
 
@@ -1490,7 +1502,7 @@ Linked fixtures with no derivable context:
 | global variable    | -         | -      | -          | -           | -          |
 | top-level function | ok        | -      | -          | warn        | warn       |
 | scope member       | -         | -      | -          | -           | -          |
-| scope method       | ok        | -      | -          | warn        | warn       |
+| scope method       | ok        | -      | -          | ok          | warn       |
 | for header         | ok        | -      | -          | warn        | warn       |
 
 ## ADR-030 E0426
@@ -1498,9 +1510,9 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | ok        | -      | -          | ok          | warn       |
-| top-level function | ok        | -      | -          | warn        | warn       |
-| scope member       | ok        | -      | -          | warn        | warn       |
-| scope method       | ok        | -      | -          | warn        | warn       |
+| top-level function | ok        | -      | -          | ok          | warn       |
+| scope member       | ok        | -      | -          | ok          | warn       |
+| scope method       | ok        | -      | -          | ok          | warn       |
 | for header         | ok        | -      | -          | warn        | warn       |
 
 ## ADR-030 E0427
@@ -2627,7 +2639,7 @@ Linked fixtures with no derivable context:
 | global variable    | -         | -      | -          | -           | -          |
 | top-level function | ok        | ok     | ok         | warn        | warn       |
 | scope member       | -         | -      | -          | -           | -          |
-| scope method       | ok        | ok     | ok         | warn        | warn       |
+| scope method       | ok        | ok     | ok         | ok          | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-049 E0510
@@ -2867,6 +2879,16 @@ Linked fixtures with no derivable context:
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-057 E0426
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | ok          | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-057 E0428
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -2887,16 +2909,6 @@ Linked fixtures with no derivable context:
 | scope method       | ok        | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
-## ADR-057 E0810
-
-| Context            | same file | direct | transitive | from 1 away | thru chain |
-| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | -         | -      | -          | -           | -          |
-| top-level function | -         | -      | -          | -           | -          |
-| scope member       | -         | -      | -          | -           | -          |
-| scope method       | -         | -      | -          | ok          | -          |
-| for header         | -         | -      | -          | -           | -          |
-
 ## ADR-057 E0927
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -2913,7 +2925,7 @@ Linked fixtures with no derivable context:
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | ok        | warn   | warn       | warn        | warn       |
 | top-level function | ok        | ok     | ok         | ok          | ok         |
-| scope member       | ok        | warn   | warn       | warn        | warn       |
+| scope member       | ok        | warn   | warn       | ok          | warn       |
 | scope method       | ok        | warn   | ok         | ok          | warn       |
 | for header         | -         | -      | -          | -           | -          |
 

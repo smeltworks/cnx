@@ -9,6 +9,16 @@ interface IFunctionCatalog {
   readonly functionSignatures: ReadonlyMap<string, IFunctionSignature>;
   readonly callbackTypeReferences: ReadonlySet<string>;
   readonly publicCallbackTypeReferences: ReadonlySet<string>;
+  /**
+   * The callback types each declaration of the file names, by the
+   * declaration's place in the file: the C that holds the declaration writes
+   * their typedefs, and a scope block may be held by another file's C
+   * (ADR-016, #2275)
+   */
+  readonly callbackTypeReferencesByDeclaration: ReadonlyMap<
+    number,
+    ReadonlySet<string>
+  >;
 }
 
 export default IFunctionCatalog;

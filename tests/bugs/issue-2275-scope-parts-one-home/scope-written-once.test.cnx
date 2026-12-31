@@ -1,0 +1,72 @@
+// test-execution
+// test-adr: 016
+// #2275: a scope is written once in the C, from every block that declares a
+// part of it: its types, its variables, then its functions, private before
+// public (owner, 2026-12-30: "Transpiling should reorder then so function are
+// always last, private then public"). It stands where its last block does, so
+// the code of the file above that block is above it in the C.
+//
+// `binnacleBetween` calls `Binnacle.read` from above the scope's C, through the
+// declaration in the header. `steady` is private: the C declares it above the
+// variables, and defines it above the public functions that call it.
+
+// The first block of `Binnacle`
+scope Binnacle {
+    public u32 read() {
+        Card card <- { points: heading };
+        return steady(card.points);
+    }
+
+    public mut u32 heading <- 32;
+
+    private u32 steady(u32 points) {
+        return points + damping;
+    }
+}
+
+u32 binnacleBetween() {
+    return Binnacle.read();
+}
+
+// The second block of `Binnacle`
+scope Binnacle {
+    struct Card {
+        u32 points;
+    }
+
+    public mut u32 damping <- 1;
+
+    public u32 swing() {
+        heading <- heading + 1;
+        return settle();
+    }
+
+    private u32 settle() {
+        return steady(heading);
+    }
+}
+
+u32 binnacleAfter() {
+    return Binnacle.swing();
+}
+
+u32 runScopeWrittenOnce() {
+    u32 read <- Binnacle.read();
+    if (read != 33) {
+        return 1;
+    }
+    u32 between <- binnacleBetween();
+    if (between != 33) {
+        return 2;
+    }
+    u32 swung <- binnacleAfter();
+    if (swung != 34) {
+        return 3;
+    }
+    Binnacle.damping <- 4;
+    u32 damped <- Binnacle.read();
+    if (damped != 37) {
+        return 4;
+    }
+    return 0;
+}

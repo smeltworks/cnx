@@ -15,13 +15,6 @@
 
 #include <stdint.h>
 
-/* Scope: STypes */
-
-uint32_t STypes__go(void) {
-    const STypes__H h = { .t = { .x = 4U } };
-    return h.t.x;
-}
-
 uint32_t runGlobalAbove(void) {
     const uint32_t got = STypes__go();
     if (got != 4) {

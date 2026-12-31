@@ -1,0 +1,44 @@
+// test-execution
+// test-adr: 057
+// #2275: ADR-057 looks a bare name up in the enclosing scope first, and the
+// scope's members are those of every part. own-names.cnx holds the first part
+// of `DevOwn` and includes nothing. A later part declares `helperOwn`,
+// `liftOwn`, `LIMITOwn` and `CTRLOwn` in the scope.
+//
+// Each hides the global of its name in own-names.cnx, the functions as the
+// variable does (owner, 2026-12-29 and 2026-12-30): `helperOwn` there is the
+// scope's, which returns 3, and `liftOwn` the scope's, which writes its
+// argument. `global.` names the file's own.
+#include "own-names.cnx"
+#include "own-names-provider.cnx"
+
+u32 runLaterPartHidesGlobals() {
+    // The scope's `helperOwn`, 3, and the scope's `LIMITOwn`, 2
+    u8 own <- DevOwn.ownSum();
+    if (own != 5) {
+        return 1;
+    }
+    u8 scoped <- DevOwn.helperOwn();
+    if (scoped != 3) {
+        return 2;
+    }
+    // The scope's `liftOwn` returns 11 and leaves 11 in its argument
+    u8 lifted <- DevOwn.ownLift(10);
+    if (lifted != 22) {
+        return 3;
+    }
+    // Negative controls: `global.` names the file's own
+    u8 theGlobal <- DevOwn.ownGlobal();
+    if (theGlobal != 70) {
+        return 4;
+    }
+    u8 globalCall <- DevOwn.ownGlobalCall();
+    if (globalCall != 30) {
+        return 5;
+    }
+    u8 globalLift <- DevOwn.ownGlobalLift(10);
+    if (globalLift != 15) {
+        return 6;
+    }
+    return 0;
+}

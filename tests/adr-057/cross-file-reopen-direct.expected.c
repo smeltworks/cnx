@@ -8,10 +8,10 @@
 // test-execution
 // test-adr: 057
 // #1402: ADR-057's scope-first resolution of names DECLARED one include(s) away.
-// The fixture reopens the provider's `SensorProvider`, so a bare `offset` in a member
+// The fixture reopens the provider's `SensorReopened`, so a bare `offset` in a member
 // initializer and a bare `raw()` in a method bind declarations in
-// cross-file-provider.cnx -- the binds-scope cells of the imported columns.
-#include "cross-file-provider.h"
+// cross-file-reopen-provider.cnx -- the binds-scope cells of the imported columns.
+#include "cross-file-reopen-provider.h"
 
 #include <stdint.h>
 
@@ -28,17 +28,8 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-/* Scope: SensorProvider */
-/* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-static uint32_t SensorProvider__shifted = 3U;
-
-uint32_t SensorProvider__doubled(void) {
-    SensorProvider__shifted = cnx_clamp_add_u32(SensorProvider__shifted, 1U);
-    return cnx_clamp_add_u32(SensorProvider__raw(), SensorProvider__raw());
-}
-
 uint32_t runReopen(void) {
-    const uint32_t v = SensorProvider__doubled();
+    const uint32_t v = SensorReopened__doubled();
     if (v != 14) {
         return 1U;
     }

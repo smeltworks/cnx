@@ -1,5 +1,7 @@
 import type TSymbol from "./symbols/TSymbol";
 import type ILexicalFrame from "./ILexicalFrame";
+import type IWrittenCalls from "./IWrittenCalls";
+import type IVariableReads from "./IVariableReads";
 import type TCallbackUse from "./TCallbackUse";
 import type IOverflowBounds from "./IOverflowBounds";
 
@@ -79,6 +81,20 @@ interface IFileSymbols {
    * functions (#1544).
    */
   readonly callbackUses: ReadonlyArray<TCallbackUse>;
+  /**
+   * What each of this file's declarations calls, as written: ADR-030's per-file
+   * half. Which function a callee is, and whether a chain of calls leads back
+   * to its start, is 1.4's, since both need every file.
+   */
+  readonly writtenCalls: ReadonlyArray<IWrittenCalls>;
+  /**
+   * The names the declaration of each of this file's scope variables writes,
+   * in its initializer and its array sizes: ADR-030's per-file half for a
+   * scope's variables (#2275). Which declaration a name is, the order that
+   * puts each variable after those it is declared from, and whether a chain
+   * of them leads back to its start, is 1.4's, since each needs every file.
+   */
+  readonly variableReads: ReadonlyArray<IVariableReads>;
   /**
    * #2116: each `Scope.T` / `Ns.T` this file writes at a type position, by its
    * written text, spelled once here (`QualifiedTypeNames`): `Ns::T` for a C++

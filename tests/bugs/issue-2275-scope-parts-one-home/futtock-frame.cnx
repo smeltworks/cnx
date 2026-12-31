@@ -1,0 +1,13 @@
+// The home of `Futtock`: the first part the run reaches. `chosen` holds
+// `thrice`, a private function of futtock-rib.cnx's later part.
+scope Futtock {
+    mut thrice chosen <- thrice;
+
+    public u32 brace(u32 value) {
+        return chosen(value);
+    }
+
+    public void rebrace() {
+        chosen <- thrice;
+    }
+}

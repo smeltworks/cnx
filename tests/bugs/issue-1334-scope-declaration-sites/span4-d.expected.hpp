@@ -8,6 +8,8 @@
 
 #include <stdint.h>
 #include "span4-c.hpp"
+#include "span4-a.hpp"
+#include "span4-b.hpp"
 
 #ifdef __cplusplus
 extern "C" {

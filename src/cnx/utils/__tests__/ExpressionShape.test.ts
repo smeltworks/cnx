@@ -209,4 +209,61 @@ describe("ExpressionShape", () => {
       expect(ExpressionShape.headOf(lowered("(a).b")).identifier).toBeNull();
     });
   });
+
+  describe("writtenCall", () => {
+    /** The callee as the source spells it, and how many arguments the call takes */
+    const called = (source: string): string | null => {
+      const call = ExpressionShape.writtenCall(lowered(source));
+      if (call === null) return null;
+      const root = call.callee.root === null ? "" : `${call.callee.root}.`;
+      const rest = call.callee.ops.map((op) =>
+        op.kind === "member" ? `.${op.name}` : `<${op.kind}>`,
+      );
+      return `${root}${call.callee.name}${rest.join("")}/${call.args.length}`;
+    };
+
+    it.each([
+      ["f()", "f/0"],
+      ["f(1, 2)", "f/2"],
+      ["this.f(1)", "this.f/1"],
+      ["global.f()", "global.f/0"],
+      ["S.f(1)", "S.f/1"],
+      ["global.S.f()", "global.S.f/0"],
+      ["(f)()", "f/0"],
+      ["((f))()", "f/0"],
+      ["(this.f)()", "this.f/0"],
+      ["((S.f))(1, 2)", "S.f/2"],
+      ["(global.S.f)()", "global.S.f/0"],
+    ])(
+      "reads what `%s` calls, as written before its arguments",
+      (source, read) => {
+        expect(called(source)).toBe(read);
+      },
+    );
+
+    it("reads the first call of a chain, and what is written before it", () => {
+      expect(called("make(1).run(2, 3)")).toBe("make/1");
+      expect(called("table[0](1)")).toBe("table<subscript>/1");
+    });
+
+    it("has no call for a name, a member, a subscript or a literal", () => {
+      expect(called("f")).toBeNull();
+      expect(called("S.f")).toBeNull();
+      expect(called("table[0]")).toBeNull();
+      expect(called("5")).toBeNull();
+    });
+
+    it("holds where the call is written", () => {
+      const call = ExpressionShape.writtenCall(lowered("this.f(1)"));
+
+      expect(call?.callee.at).toEqual({ line: 1, column: 23 });
+    });
+
+    it("holds the outer call's span when the callee is parenthesized", () => {
+      const call = ExpressionShape.writtenCall(lowered("((this.f))()"));
+
+      expect(call?.callee.name).toBe("f");
+      expect(call?.callee.at).toEqual({ line: 1, column: 23 });
+    });
+  });
 });

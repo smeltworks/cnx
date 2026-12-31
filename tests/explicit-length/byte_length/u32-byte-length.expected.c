@@ -13,6 +13,7 @@
 const uint32_t globalVarU32Byte = 100000U;
 
 /* Scope: TestScopeU32Byte */
+const uint32_t TestScopeU32Byte__publicMember = 100000U;
 
 uint32_t TestScopeU32Byte__getGlobalByteLength(void) {
     return 4;
@@ -21,7 +22,6 @@ uint32_t TestScopeU32Byte__getGlobalByteLength(void) {
 uint32_t TestScopeU32Byte__getMemberByteLength(void) {
     return 4;
 }
-const uint32_t TestScopeU32Byte__publicMember = 100000U;
 
 uint32_t checkParamByteLength(const uint32_t param) {
     return 4;

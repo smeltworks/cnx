@@ -47,15 +47,6 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-/* Scope: Span */
-
-uint32_t Span__runAll(void) {
-    const Span__Point p = { .x = 3U, .y = 4U };
-    const Span__Mode m = Span__Mode__BETA;
-    const uint32_t viaC = Span__fromC(&p);
-    return cnx_clamp_add_u32(viaC, (uint32_t)m);
-}
-
 uint32_t runD(void) {
     const uint32_t result = Span__runAll();
     if (result != 9) {

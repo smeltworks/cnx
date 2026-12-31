@@ -1,0 +1,17 @@
+// The home part of `Striker`: its private enum and atomic state are read by
+// the later part, whose C is written into this file. On AVR the enum is wider
+// than a byte, so the reads need a masked atomic load helper after the enum's
+// definition.
+#pragma target atmega328p
+scope Striker {
+    enum State {
+        STOPPED,
+        RUNNING
+    }
+
+    atomic State state <- State.STOPPED;
+
+    public void start() {
+        this.state <- State.RUNNING;
+    }
+}

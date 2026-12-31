@@ -1,0 +1,93 @@
+// test-execution
+// test-target-xfail: atmega328p c #2923 "initializer element is not constant"
+// test-adr: 016
+// test-adr: 030
+// test-adr: 057
+// #2275: a scope declares its variables in any order. An initializer or an
+// array size of a scope's variable names a variable of the scope declared
+// below it, in its block or in a block below. The name is the scope's, under
+// a global of that name too (ADR-057).
+//
+// C is given each variable after every variable it is declared from. A number
+// is folded to its value, so only a value that is not folded shows the order:
+// `batten` is a struct declared from the struct `spare` below it, and in the
+// order of the source the C does not compile.
+//
+// #2923: a struct declared from a struct is written as its name, which is not
+// a constant in C, and avr-gcc 7 refuses it in either order. That cell is
+// marked until the value is folded.
+
+u32 gunwaleLimit <- 4;
+u32 gunwaleBase <- 1;
+
+scope Gunwale {
+    public struct Luff {
+        u32 length;
+    }
+
+    public struct Batten {
+        Luff luff;
+    }
+
+    // Under a global of its name, the scope's, which is declared below
+    public u32 fromLimit <- gunwaleLimit;
+    public u32 viaThis <- this.gunwaleLimit + 1;
+    // Negative control: `global.` says the file's
+    public u32 fromFile <- global.gunwaleLimit;
+    public u32 gunwaleLimit <- 10;
+
+    // Each of three is declared from the one below it, and so is the size of
+    // an array
+    public u32 total <- part + 2;
+    public mut u8[count] buffer;
+    public u32 part <- count * 3;
+    public u32 count <- gunwaleBase + 3;
+
+    // Not folded: the C needs `spare` above `batten`
+    public Batten batten <- { luff: spare };
+    // The same variable, spelled with its scope's name
+    public Batten viaScope <- { luff: global.Gunwale.spare };
+    public Luff spare <- { length: 7 };
+
+    // The elements of an array, from a variable that is declared from one in
+    // the block below
+    public u32[2] pair <- [later, later];
+    public u32 later <- second + 1;
+}
+
+u32 gunwaleBetween <- 5;
+
+scope Gunwale {
+    public u32 second <- 2;
+}
+
+u32 runVariableBelowItsDeclaration() {
+    if (Gunwale.fromLimit != 10) {
+        return 1;
+    }
+    if (Gunwale.viaThis != 11) {
+        return 2;
+    }
+    if (Gunwale.fromFile != 4) {
+        return 3;
+    }
+    if (Gunwale.total != 14) {
+        return 4;
+    }
+    if (Gunwale.buffer.type_element_count != 4) {
+        return 5;
+    }
+    if (Gunwale.batten.luff.length != 7) {
+        return 6;
+    }
+    if (Gunwale.pair[0] + Gunwale.pair[1] != 6) {
+        return 7;
+    }
+    if (gunwaleBetween != 5) {
+        return 8;
+    }
+    if (Gunwale.viaScope.luff.length != 7) {
+        return 9;
+    }
+    return 0;
+}

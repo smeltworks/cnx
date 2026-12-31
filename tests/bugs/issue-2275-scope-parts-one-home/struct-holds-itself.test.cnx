@@ -1,0 +1,61 @@
+// test-error
+// test-adr: 030
+// #2275: a scope declares its types in any order, and the one thing no order
+// allows is a struct that holds itself: in its own field, or through the
+// fields of other structs. Each field on the way round is an E0426, with the
+// structs it goes through.
+scope Parrel {
+    // In its own field
+    public struct Bead {
+        Bead next;
+    }
+
+    // Through one other struct, which is declared below
+    public struct Rib {
+        Rope rope;
+    }
+    public struct Rope {
+        Rib rib;
+    }
+
+    // Through two, and through the elements of an array
+    public struct Gudgeon {
+        Pintle pintle;
+    }
+    public struct Pintle {
+        Throat[2] throats;
+    }
+    public struct Throat {
+        Gudgeon gudgeon;
+    }
+
+    // Negative control: it holds a struct that holds itself, and no struct
+    // holds it
+    public struct Beside {
+        Rib rib;
+    }
+
+    // Negative control: two fields reach `Tack`, and nothing leads back
+    public struct Batten {
+        Luff luff;
+        Leech leech;
+    }
+    public struct Luff {
+        Tack tack;
+    }
+    public struct Leech {
+        Tack tack;
+    }
+    public struct Tack {
+        u32 length;
+    }
+}
+
+// Outside a scope a type is named after its definition, so the first of two
+// structs that hold each other names a type that is not defined yet
+struct ParrelFirst {
+    ParrelSecond second;
+}
+struct ParrelSecond {
+    ParrelFirst first;
+}

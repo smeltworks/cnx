@@ -1,0 +1,11 @@
+// The home of `Crane`: the first part the run reaches. It calls `lower`,
+// which only crane-cable.cnx's later part declares.
+scope Crane {
+    public u8 lift() {
+        return this.lower();
+    }
+
+    public u8 ownHook() {
+        return 2;
+    }
+}

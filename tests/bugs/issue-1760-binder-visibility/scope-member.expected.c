@@ -5,10 +5,27 @@
 
 #include "scope-member.h"
 
+#include "later-part.h"
+#include "sees-member.h"
+
+#include "global-n.h"
+
 #include <stdint.h>
 
-// The scope member `SMemb.NN`, declared in a file `sees-global.cnx` never includes.
+// The first part of `SMemb`: the scope member `SMemb.NN`. later-part.cnx reopens
+// the scope and never includes this file.
 // Public so this file has a header: a file with nothing public has none while
 // its includers still include it (#1810).
 /* Scope: SMemb */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 const uint32_t SMemb__NN = 2U;
+
+uint32_t SMemb__sized(void) {
+    const uint8_t held[2] = {0U, 0U};
+    return 2;
+}
+
+uint32_t SMemb__count(void) {
+    const uint8_t held[2] = {0U, 0U};
+    return 2;
+}

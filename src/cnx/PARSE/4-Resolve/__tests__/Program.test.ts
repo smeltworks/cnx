@@ -81,9 +81,13 @@ describe("Program", () => {
    * graph, so a test about one file reading another's must say that it
    * includes it, as the program it models would.
    */
-  const including = (graph: Record<string, string[]>) => ({
+  const including = (
+    graph: Record<string, string[]>,
+    reachOrder: readonly string[] = [],
+  ) => ({
     cppMode: false,
     visibility: {
+      reachOrder,
       cnxIncludesByFile: new Map(
         Object.entries(graph).map(([file, includes]) => [
           file,
@@ -603,12 +607,187 @@ describe("Program", () => {
       }
     });
 
-    it("does not settle a bare name to a scope type from a file it does not include (#1724)", () => {
-      // The same two files as the positive case, both in the program, and the
-      // ONLY difference is the missing include. `Lib.Point` exists in the run
-      // but not where `use.cnx` can see it, so the bare `Point` binds the
-      // global type -- a C typedef, in #1724 -- and not `Lib__Point`, which
-      // `use.cnx`'s generated C has no declaration of.
+    it("settles a bare name to a scope type a later part declares, which is not defined yet outside a function's body (#1724, #2275)", () => {
+      // The same two files as the positive case, both in the program, with no
+      // include between them, and `use.cnx` the first the run reaches: it is
+      // the scope's home, and `lib.cnx`'s part is written below it. The parts
+      // of a scope are one scope, so the bare `Point` binds `Lib.Point` and
+      // shadows a global of that name (ADR-057). It is defined below every
+      // declaration of `use.cnx`, and the body of a function of `Lib` names it
+      // all the same: the scope's functions follow all its declarations.
+      const lib = declare(
+        `scope Lib { public struct Point { u32 x; u32 y; } }`,
+        "lib.cnx",
+      );
+      const use = declare(
+        `scope Lib {\n  public Point origin() {\n    Point made;\n    return made;\n  }\n}\nu32 outside() {\n  return 1;\n}`,
+        "use.cnx",
+      );
+
+      const program = Program.build(
+        [lib, use],
+        including({}, ["use.cnx", "lib.cnx"]),
+      );
+
+      expect(program.isScopeTypeVisibleFrom("use.cnx", "Lib__Point")).toBe(
+        true,
+      );
+      // #2116: the same answer found by identity, carrying the stored C name
+      const point = program.scopeTypeOf("use.cnx", "Lib", "Point");
+      expect(point?.fullyQualifiedCName).toBe("Lib__Point");
+      expect(program.scopeTypeOf("lib.cnx", "", "Point")).toBeUndefined();
+      if (point === undefined) return;
+
+      // The return type, in the signature: a declaration of an earlier part
+      expect(
+        program.typeNotUsableAt("use.cnx", point, { line: 2, column: 9 }),
+      ).toEqual({ kind: "definedBelow" });
+      // The local's type, in the body
+      expect(
+        program.typeNotUsableAt("use.cnx", point, { line: 3, column: 4 }),
+      ).toBeNull();
+      // The body of a function that is not the scope's
+      expect(
+        program.typeNotUsableAt("use.cnx", point, { line: 8, column: 2 }),
+      ).toEqual({ kind: "definedBelow" });
+      // The later part itself, where the type is above every use below it
+      expect(
+        program.typeNotUsableAt("lib.cnx", point, { line: 2, column: 0 }),
+      ).toBeNull();
+
+      const origin = find(program.symbolsInFile("use.cnx"), "origin");
+      expect(SymbolGuards.isFunction(origin)).toBe(true);
+      if (SymbolGuards.isFunction(origin)) {
+        expect(TypeResolver.getTypeName(origin.returnType)).toBe("Lib__Point");
+      }
+    });
+
+    it("holds a type of the file to its definition, but for a declaration of its scope (ADR-030, #2275)", () => {
+      const file = declare(
+        [
+          "scope Lib {", // 1
+          "  public u32 early() {", // 2
+          "    Point made;", // 3
+          "    return 1;", // 4
+          "  }", // 5
+          "  public struct Point { u32 x; }", // 6
+          "  public u32 late() {", // 7
+          "    return 2;", // 8
+          "  }", // 9
+          "}", // 10
+          "u32 outside() {", // 11
+          "  return 3;", // 12
+          "}", // 13
+          "struct Global { u32 n; }", // 14
+        ].join("\n"),
+        "one.cnx",
+      );
+
+      const program = Program.build([file], { cppMode: false });
+      const point = program.scopeTypeOf("one.cnx", "Lib", "Point");
+      const global = program.memberOf("one.cnx", "", "Global");
+      const early = program.memberOf("one.cnx", "Lib", "early");
+      expect(point?.kind).toBe("struct");
+      expect(global?.kind).toBe("struct");
+      if (point === undefined || global === undefined || early === undefined) {
+        return;
+      }
+      const notUsable = (symbol: typeof point, line: number, column: number) =>
+        program.typeNotUsableAt("one.cnx", symbol, { line, column });
+      const below = { kind: "definedBelow" };
+
+      // In the body of a function of the type's scope, above the definition
+      expect(notUsable(point, 3, 4)).toBeNull();
+      // In that function's signature: a declaration of the scope
+      expect(notUsable(point, 2, 9)).toBeNull();
+      // Inside the definition itself: no order puts a struct above itself
+      expect(notUsable(point, 6, 24)).toEqual({
+        kind: "holdsItself",
+        chain: ["Lib.Point", "Lib.Point"],
+      });
+      // Below the definition, in a signature
+      expect(notUsable(point, 7, 9)).toBeNull();
+      // Outside the scope, below the definition
+      expect(notUsable(point, 12, 2)).toBeNull();
+      // A type at file scope is named after its definition, in a scope too
+      expect(notUsable(global, 3, 4)).toEqual(below);
+      expect(notUsable(global, 2, 9)).toEqual(below);
+      expect(notUsable(global, 12, 2)).toEqual(below);
+      // A symbol that is no struct, enum or bitmap is not held to this rule
+      expect(notUsable(early, 1, 0)).toBeNull();
+    });
+
+    it("lets a declaration of a scope name a type of it declared below, and finds the struct that holds itself (ADR-030, #2275)", () => {
+      const file = declare(
+        [
+          "scope Rig {", // 1
+          "  public struct Mast {", // 2
+          "    Yard yard;", // 3
+          "    Trim trim;", // 4
+          "  }", // 5
+          "  Yard spare;", // 6
+          "  public struct Yard {", // 7
+          "    Sail[2] sails;", // 8
+          "  }", // 9
+          "  public struct Sail {", // 10
+          "    u32 area;", // 11
+          "  }", // 12
+          "  public struct Loop {", // 13
+          "    Knot knot;", // 14
+          "  }", // 15
+          "  public struct Knot {", // 16
+          "    Loop loop;", // 17
+          "  }", // 18
+          "  public struct Beside {", // 19
+          "    Loop loop;", // 20
+          "  }", // 21
+          "}", // 22
+          "scope Rig {", // 23
+          "  public enum Trim { LOOSE, TAUT }", // 24
+          "}", // 25
+        ].join("\n"),
+        "rig.cnx",
+      );
+
+      const program = Program.build([file], { cppMode: false });
+      const typeOf = (name: string) => {
+        const type = program.scopeTypeOf("rig.cnx", "Rig", name);
+        if (type === undefined) throw new Error(`no type ${name}`);
+        return type;
+      };
+      const notUsable = (name: string, line: number, column: number) =>
+        program.typeNotUsableAt("rig.cnx", typeOf(name), { line, column });
+
+      // A field names a struct below it, and an enum of a block below
+      expect(notUsable("Yard", 3, 4)).toBeNull();
+      expect(notUsable("Trim", 4, 4)).toBeNull();
+      // A variable of the scope, and the element of an array field
+      expect(notUsable("Yard", 6, 2)).toBeNull();
+      expect(notUsable("Sail", 8, 4)).toBeNull();
+      // Two structs that hold each other, each at the field on the way round
+      expect(notUsable("Knot", 14, 4)).toEqual({
+        kind: "holdsItself",
+        chain: ["Rig.Loop", "Rig.Knot", "Rig.Loop"],
+      });
+      expect(notUsable("Loop", 17, 4)).toEqual({
+        kind: "holdsItself",
+        chain: ["Rig.Knot", "Rig.Loop", "Rig.Knot"],
+      });
+      // A struct that holds one of them, and that neither holds
+      expect(notUsable("Loop", 20, 4)).toBeNull();
+
+      // C is given each struct after every struct it holds
+      const rank = (name: string) =>
+        program.structRankOf(typeOf(name).fullyQualifiedCName) ?? -1;
+      expect(rank("Sail")).toBeLessThan(rank("Yard"));
+      expect(rank("Yard")).toBeLessThan(rank("Mast"));
+      expect(program.structRankOf("Rig__Trim")).toBeUndefined();
+    });
+
+    it("settles a bare name to a scope type an earlier part declares, with no include (#2275)", () => {
+      // The files of the test above, and the ONLY difference is the order the
+      // run reaches them in: `lib.cnx`'s part is the home, so its types are
+      // above `use.cnx`'s part in the one C file that holds the scope.
       const lib = declare(
         `scope Lib { public struct Point { u32 x; u32 y; } }`,
         "lib.cnx",
@@ -618,25 +797,22 @@ describe("Program", () => {
         "use.cnx",
       );
 
-      const program = Program.build([lib, use], { cppMode: false });
+      const program = Program.build(
+        [lib, use],
+        including({}, ["lib.cnx", "use.cnx"]),
+      );
 
       expect(program.isScopeTypeVisibleFrom("use.cnx", "Lib__Point")).toBe(
-        false,
-      );
-      expect(program.isScopeTypeVisibleFrom("lib.cnx", "Lib__Point")).toBe(
         true,
       );
-      // #2116: the same answer found by identity, carrying the stored C name
-      expect(program.scopeTypeOf("use.cnx", "Lib", "Point")).toBeUndefined();
       expect(
-        program.scopeTypeOf("lib.cnx", "Lib", "Point")?.fullyQualifiedCName,
+        program.scopeTypeOf("use.cnx", "Lib", "Point")?.fullyQualifiedCName,
       ).toBe("Lib__Point");
-      expect(program.scopeTypeOf("lib.cnx", "", "Point")).toBeUndefined();
 
       const origin = find(program.symbolsInFile("use.cnx"), "origin");
       expect(SymbolGuards.isFunction(origin)).toBe(true);
       if (SymbolGuards.isFunction(origin)) {
-        expect(TypeResolver.getTypeName(origin.returnType)).toBe("Point");
+        expect(TypeResolver.getTypeName(origin.returnType)).toBe("Lib__Point");
       }
     });
 
@@ -1050,18 +1226,26 @@ describe("Program", () => {
       ).toEqual([UNRESOLVED_DIMENSION]);
     });
 
-    it("folds a scope const with its own scope's names once they are declared (#1664 review, #1643)", () => {
+    it("folds a scope const with its own scope's names, wherever the scope declares them (#1664 review, #2275)", () => {
       expect(
         dimensionsOf(
           `const u32 N <- 4;\nscope S {\nconst u32 N <- 10;\nconst u32 M <- N;\npublic u8[M] buf;\n}`,
           "buf",
         ),
       ).toEqual([10]);
-      // Above the scope's `N`, a bare `N` is the file's: the member is not
-      // defined yet (ADR-030), and `S__M = N` is what C reads too
+      // #2275: a scope declares its variables in any order, so above the
+      // scope's `N` a bare `N` is still the scope's, and C is given `S__N`
+      // above `S__M`
       expect(
         dimensionsOf(
           `const u32 N <- 4;\nscope S {\nconst u32 M <- N;\nconst u32 N <- 10;\npublic u8[M] buf;\n}`,
+          "buf",
+        ),
+      ).toEqual([10]);
+      // NEGATIVE CONTROL: `global.` names the file's
+      expect(
+        dimensionsOf(
+          `const u32 N <- 4;\nscope S {\nconst u32 M <- global.N;\nconst u32 N <- 10;\npublic u8[M] buf;\n}`,
           "buf",
         ),
       ).toEqual([4]);
@@ -1471,7 +1655,9 @@ scope Gauge {
     });
   });
 
-  // #2275: an unseen part of a scope hides no global from the file's own part
+  // #2275: a later part of a scope hides no global from the scope's home
+  // #2275: a function of a scope is called from every part, so the first part
+  // sees `get` of the later one, and it hides the file's own (ADR-057)
   it("resolves a call among the functions the calling file sees", () => {
     const program = Program.build(
       [
@@ -1480,19 +1666,122 @@ scope Gauge {
         declare("u8 other() { return 3; }", "includer.cnx"),
       ],
       {
-        ...including({ "includer.cnx": ["part.cnx"] }),
+        ...including({ "includer.cnx": ["part.cnx"] }, [
+          "user.cnx",
+          "part.cnx",
+          "includer.cnx",
+        ]),
         symbolTable: new SymbolTable(),
         registry,
       },
     );
 
     expect(program.resolveFunction("user.cnx", "get", "Dev")?.scopePath).toBe(
-      "",
+      "Dev",
     );
+    expect(program.resolveFunction("user.cnx", "get", "")?.scopePath).toBe("");
     expect(
       program.resolveFunction("includer.cnx", "get", "Dev")?.scopePath,
     ).toBe("Dev");
     expect(program.resolveFunction("includer.cnx", "get", "")).toBeNull();
+  });
+
+  // #2275: the parts of a scope see the parts before them with no include
+  it("resolves a call to a function an earlier part of the scope declares", () => {
+    const program = Program.build(
+      [
+        declare("scope Dev { public u8 get() { return 1; } }", "part.cnx"),
+        declare("u8 get() { return 2; }\nscope Dev { }", "user.cnx"),
+      ],
+      {
+        ...including({}, ["part.cnx", "user.cnx"]),
+        symbolTable: new SymbolTable(),
+        registry,
+      },
+    );
+
+    expect(program.resolveFunction("user.cnx", "get", "Dev")?.scopePath).toBe(
+      "Dev",
+    );
+    // The home does not see itself through a later part
+    expect(program.resolveFunction("part.cnx", "get", "")).toBeNull();
+  });
+
+  it("names the files of a scope's earlier parts for a later part, and none for the home (#2275)", () => {
+    const program = Program.build(
+      [
+        declare("scope Dev { public u8 get() { return 1; } }", "part.cnx"),
+        declare("scope Dev { public u8 more() { return 2; } }", "user.cnx"),
+      ],
+      {
+        ...including({}, ["part.cnx", "user.cnx"]),
+        symbolTable: new SymbolTable(),
+        registry,
+      },
+    );
+
+    expect(program.earlierPartFilesOf("user.cnx")).toEqual(["part.cnx"]);
+    expect(program.earlierPartFilesOf("part.cnx")).toEqual([]);
+    expect(program.earlierPartFilesOf("other.cnx")).toEqual([]);
+  });
+
+  it("names the files of a scope's later parts for an earlier part, and none for the last (#2275)", () => {
+    const program = Program.build(
+      [
+        declare("scope Dev { public u8 get() { return 1; } }", "part.cnx"),
+        declare("scope Dev { public u8 level <- 2; }", "user.cnx"),
+      ],
+      {
+        ...including({}, ["part.cnx", "user.cnx"]),
+        symbolTable: new SymbolTable(),
+        registry,
+      },
+    );
+
+    expect(program.laterPartFilesOf("part.cnx")).toEqual(["user.cnx"]);
+    expect(program.laterPartFilesOf("user.cnx")).toEqual([]);
+    expect(program.laterPartFilesOf("other.cnx")).toEqual([]);
+  });
+
+  // #2275: a scope's variable shadows a global of its name in every part of
+  // the scope (ADR-057), whichever part the run reaches first
+  describe.each([
+    ["an earlier part", ["limits.cnx", "speed.cnx"]],
+    ["a later part", ["speed.cnx", "limits.cnx"]],
+  ])("a scope variable that %s declares", (_which, reachOrder) => {
+    const speed = `u32 LIMIT <- 8;
+scope Motor {
+    public u32 limit() { return LIMIT; }
+}`;
+    const build = (): ReturnType<typeof Program.build> =>
+      Program.build(
+        [
+          declare("scope Motor { public u32 LIMIT <- 2; }", "limits.cnx"),
+          declare(speed, "speed.cnx"),
+        ],
+        {
+          ...including({}, reachOrder),
+          symbolTable: new SymbolTable(),
+          registry,
+        },
+      );
+    const use = { line: 3, column: speed.split("\n")[2].indexOf("LIMIT;") };
+
+    it("binds a bare name in the other part, ahead of a global of the name", () => {
+      expect(build().bindValue("speed.cnx", null, "LIMIT", use)).toMatchObject({
+        kind: "variable",
+        symbol: { fullyQualifiedCName: "Motor__LIMIT" },
+      });
+    });
+
+    it("leaves `global.` naming the global", () => {
+      expect(
+        build().bindValue("speed.cnx", "global", "LIMIT", use),
+      ).toMatchObject({
+        kind: "variable",
+        symbol: { fullyQualifiedCName: "LIMIT" },
+      });
+    });
   });
 
   describe("ADR-006 and ADR-029 facts (#1825)", () => {
@@ -1658,6 +1947,7 @@ scope Gauge {
       expect(keys).toEqual([
         "bindValue",
         "cTypeNameAt",
+        "callAt",
         "callbackCompatibleFunctions",
         "callbackFunctions",
         "codeGenSymbolsFor",
@@ -1667,6 +1957,8 @@ scope Gauge {
         "constantValueOf",
         "cppMode",
         "declarationOf",
+        "declaredFromItselfAt",
+        "earlierPartFilesOf",
         "enumBits",
         "enumMemberValues",
         "exportsOf",
@@ -1682,6 +1974,7 @@ scope Gauge {
         "isScopeTypeVisibleFrom",
         "isTypeNameAt",
         "knownEnums",
+        "laterPartFilesOf",
         "lexicalDeclarationAt",
         "lexicalFrameAt",
         "macroArgumentCount",
@@ -1692,21 +1985,25 @@ scope Gauge {
         "nominalCallbackTypes",
         "opaqueTypes",
         "overflowBoundsAt",
+        "partsOfScope",
         "passByValueParams",
         "qualifiedTypeName",
         "resolveFunction",
         "scope",
         "scopePathOf",
         "scopeTypeOf",
+        "scopeVariableRankOf",
         "seesHeaderMacro",
         "seesSymbol",
         "settledConstOf",
         "sourceFiles",
+        "structRankOf",
         "symbolByCName",
         "symbolTable",
         "symbolTableFor",
         "symbolsInFile",
         "target",
+        "typeNotUsableAt",
         "typesDeclaredIn",
         "visibleSiteOf",
       ]);

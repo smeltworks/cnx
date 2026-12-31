@@ -1,0 +1,13 @@
+// test-error
+// test-adr: 030
+// #2275: a scope declares its variables in any order in one file
+// (variable-below-its-declaration.test.cnx). Across the parts of a scope, a
+// declaration of a part names the variables of the parts before it: one that
+// a later part declares is an E0427, whatever line it is on. A function of
+// the scope names it, and stays silent.
+#include "rudder-stock.cnx"
+#include "rudder-blade.cnx"
+
+u32 main() {
+    return Rudder.turned();
+}

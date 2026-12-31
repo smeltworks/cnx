@@ -1,0 +1,23 @@
+// Provider for cross-file-reopen-direct. Not a test itself.
+//
+// The home of `SensorReopened`: the fixture reopens the scope, and its part is
+// written into this file's C. A home holds the parts of the run it is in, so
+// this file has one includer. A second fixture adding a part would make this
+// file's C depend on which fixtures a run holds.
+
+scope SensorReopened {
+    mut u32 reading <- 0;
+    u32 offset <- 3;
+
+    u32 raw() {
+        return 7;
+    }
+
+    public void refresh() {
+        reading <- raw() + offset;
+    }
+
+    public u32 value() {
+        return reading;
+    }
+}

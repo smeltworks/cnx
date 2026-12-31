@@ -14,16 +14,16 @@
 uint32_t globalArrArrayByte[16] = {};
 
 /* Scope: TestScopeArrayByte */
+static const uint32_t TestScopeArrayByte__scopeArr[16] = {};
+const uint32_t TestScopeArrayByte__publicArr[16] = {};
 
 uint32_t TestScopeArrayByte__getGlobalArrayByteLength(void) {
     return 64;
 }
-static const uint32_t TestScopeArrayByte__scopeArr[16] = {};
 
 uint32_t TestScopeArrayByte__getScopeArrayByteLength(void) {
     return 64;
 }
-const uint32_t TestScopeArrayByte__publicArr[16] = {};
 
 uint32_t checkArrayByteLength(const uint32_t arr[16]) {
     return 64;

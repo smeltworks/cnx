@@ -9,12 +9,3 @@
 // the global, as ADR-057 orders them.
 #include "scope-member.hpp"
 #include "global-n.hpp"
-
-#include <stdint.h>
-
-/* Scope: SMemb */
-
-uint32_t SMemb__count(void) {
-    const uint8_t held[2] = {0U, 0U};
-    return 2;
-}

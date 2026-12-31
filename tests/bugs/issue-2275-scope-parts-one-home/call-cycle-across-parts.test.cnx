@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 030
+// #2275: call-cycle.test.cnx across the parts of a scope. Each part includes
+// nothing and calls a function of the other, and the chain of calls leads back
+// to `tension`: each call of it is an E0423, in the file that writes it.
+//
+// A function of a scope is called from anywhere in the scope, and from
+// nowhere else before its definition: `riggingFromFile`, a function of the
+// home's file, calls `slacken` of the later part, which is an E0422.
+#include "rigging-stay.cnx"
+#include "rigging-shroud.cnx"
+
+u32 main() {
+    return 0;
+}

@@ -1,0 +1,13 @@
+// A later part of `MotorConfig`. It includes the C header that declares a
+// `Config` typedef and does NOT include motor-config.cnx, which holds the first
+// part and its `MotorConfig.Config`. The parts of one scope see the parts before
+// them without an include, and ADR-057 puts the scope before the global names:
+// the bare `Config` is `MotorConfig.Config`, as it is when both blocks are in
+// one file. `c.x` is a field only that struct has.
+#include "ext_config.h"
+
+scope MotorConfig {
+    public u8 useScoped(Config c) {
+        return c.x;
+    }
+}

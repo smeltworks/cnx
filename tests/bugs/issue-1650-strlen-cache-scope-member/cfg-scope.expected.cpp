@@ -5,9 +5,24 @@
 
 #include "cfg-scope.hpp"
 
+#include "strlen-cache-scope-member-reopened.test.hpp"
+
 #include <string.h>
+#include <stdint.h>
 
 // Helper for #1650's reopened-scope fixture. Declares scope Cfg's string
 // member; strlen-cache-scope-member-reopened.test.cnx reopens Cfg and reads it.
 /* Scope: CfgCfg */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 const char CfgCfg__label[9] = "ab";
+
+uint32_t CfgCfg__check(void) {
+    uint32_t cnx_len_label = (uint32_t) strlen(CfgCfg__label);
+    if (cnx_len_label != 2 || cnx_len_label < 1) {
+        return 1U;
+    }
+    if ((uint32_t) strlen(CfgCfg__label) != 2) {
+        return 2U;
+    }
+    return 0U;
+}

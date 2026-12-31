@@ -1,0 +1,73 @@
+// test-execution
+// test-adr: 030
+// #2275: function-called-from-every-part.test.cnx in one file. A function of a
+// scope is called from anywhere in the scope: above the function in its block,
+// or in a block above (owner, 2026-12-30). Each call was an E0422.
+//
+// `cleatGrip` and `slack` are private, so no header declares them. The C
+// declares each above the functions of the scope, and without that it does not
+// compile.
+//
+// #2909: a global function has the name of the scope's `cleatGrip`. The bare
+// call in the scope is the scope's (ADR-057), and `global.` names the file's.
+
+u32 cleatGrip() {
+    return 80;
+}
+
+scope Cleat {
+    public u32 hold(u32 load) {
+        u32 grip <- cleatGrip();
+        u32 loose <- this.slack(load);
+        return grip + loose;
+    }
+
+    private u32 cleatGrip() {
+        return 2;
+    }
+
+    private u32 slack(u32 load) {
+        return load + 1;
+    }
+
+    public u32 theGlobal() {
+        return global.cleatGrip();
+    }
+}
+
+scope Chock {
+    public u32 first() {
+        return second();
+    }
+}
+
+// Code of the file between the two blocks of `Chock`
+u32 chockFromFile() {
+    return Chock.first();
+}
+
+scope Chock {
+    public u32 second() {
+        return wedge();
+    }
+
+    private u32 wedge() {
+        return 7;
+    }
+}
+
+u32 runFunctionBelowItsCaller() {
+    u32 held <- Cleat.hold(4);
+    if (held != 7) {
+        return 1;
+    }
+    u32 theGlobal <- Cleat.theGlobal();
+    if (theGlobal != 80) {
+        return 2;
+    }
+    u32 fromFile <- chockFromFile();
+    if (fromFile != 7) {
+        return 3;
+    }
+    return 0;
+}

@@ -1,0 +1,10 @@
+// #2275 helper: a later part of `Transom`, which includes nothing. A variable
+// of the scope is declared from a variable below it in this file, and another
+// from a variable of the home.
+scope Transom {
+    public Pair kneePair <- { plank: kneePlank };
+    public u32 kneeWidth <- kneeLate + 3;
+    public Pair kneeFromSill <- { plank: sillPlank };
+    public Plank kneePlank <- { width: 4 };
+    public u32 kneeLate <- 1;
+}

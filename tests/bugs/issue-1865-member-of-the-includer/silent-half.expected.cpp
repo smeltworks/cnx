@@ -5,6 +5,8 @@
 
 #include "silent-half.hpp"
 
+#include "included-member.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -21,9 +23,20 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 }
 
 /* Scope: MeterSilent */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 static uint32_t MeterSilent__total = 0U;
 
 uint32_t MeterSilent__add(const uint32_t amount) {
     MeterSilent__total = cnx_clamp_add_u32(MeterSilent__total, amount);
     return MeterSilent__total;
+}
+
+uint32_t MeterSilent__useBare(void) {
+    const uint32_t sum = MeterSilent__add(2U);
+    return sum;
+}
+
+uint32_t MeterSilent__useThis(void) {
+    const uint32_t sum = MeterSilent__add(3U);
+    return sum;
 }

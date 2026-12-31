@@ -1,0 +1,30 @@
+// The home of `Strake`: the first part the run reaches. `Seam` is a type that
+// only strake-seam.cnx's later part declares.
+scope Strake {
+    public Seam makeSeam() {
+        Seam seam <- { width: 4 };
+        return seam;
+    }
+
+    public u32 widthOf(Seam given) {
+        return given.width;
+    }
+
+    Seam spare <- { width: 1 };
+
+    public struct Holder {
+        Seam held;
+    }
+
+    // Negative control: the body of a function of `Strake` names the type
+    public u32 inBody() {
+        Seam seam <- { width: 4 };
+        return seam.width + spare.width;
+    }
+}
+
+// A function of the file is no function of the scope
+u32 strakeFromFile() {
+    Strake.Seam seam <- { width: 2 };
+    return seam.width;
+}

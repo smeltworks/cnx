@@ -13,6 +13,13 @@ interface IVisibilityInput {
     string,
     ReadonlyArray<{ path: string }>
   >;
+
+  /**
+   * The files' paths in the order the run reaches their text, as 1.1
+   * discovery decided it. ADR-016: a scope's home is its first part in this
+   * order.
+   */
+  readonly reachOrder: readonly string[];
 }
 
 export default IVisibilityInput;

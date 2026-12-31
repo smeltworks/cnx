@@ -21,19 +21,6 @@
 #include <stdint.h>
 #include <string.h>
 
-/* Scope: CfgCfg */
-
-uint32_t CfgCfg__check(void) {
-    uint32_t cnx_len_label = (uint32_t) strlen(CfgCfg__label);
-    if (cnx_len_label != 2 || cnx_len_label < 1) {
-        return 1U;
-    }
-    if ((uint32_t) strlen(CfgCfg__label) != 2) {
-        return 2U;
-    }
-    return 0U;
-}
-
 uint32_t runReopened(void) {
     const uint32_t result = CfgCfg__check();
     return result;

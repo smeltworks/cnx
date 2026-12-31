@@ -1,16 +1,17 @@
-// Helper for typer-sees-own-closure-error. Reopens scope Motor and declares
-// locals of a bare `ModeModes`: the global enum from modes.cnx is the only `ModeModes`
-// this file can see.
+// Helper for typer-sees-own-closure-error. The first part of `MotorBad`: it
+// declares locals of a bare `ModeModes`, which is `MotorBad.ModeModes`,
+// declared in motor-mode-decl.cnx, a part reached after this one. The global
+// enum of that name from modes.cnx is `global.ModeModes`.
 #include "modes.cnx"
 
 scope MotorBad {
     public u8 pick() {
-        // Control: a Mode member into a Mode, which must stay silent
-        ModeModes ok <- global.ModeModes.FAST;
-        // E0428: a Speed member into a Mode
-        ModeModes bad <- global.SpeedModes.HIGH;
+        // Control: a member of the scope's own enum, which must stay silent
+        ModeModes ok <- ModeModes.RUN;
+        // E0428: a member of the global enum into the scope's own
+        ModeModes bad <- global.ModeModes.FAST;
         u8 r <- 0;
-        if (ok = global.ModeModes.FAST) {
+        if (ok = ModeModes.RUN) {
             r <- 1;
         }
         return r;

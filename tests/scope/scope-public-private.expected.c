@@ -26,6 +26,11 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // Verifies public members are accessible from outside scope and private are only internal
 // NEW DEFAULTS: Functions are public by default, variables are private by default
 /* Scope: Visibility */
+/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */
+static uint8_t Visibility__getPrivateCounterInternal(void);
+static void Visibility__incrementPrivateCounter(void);
+static bool Visibility__checkPrivateFlag(void);
+
 static uint8_t Visibility__privateCounter = 0U;
 static bool Visibility__privateFlag = !true;
 uint8_t Visibility__publicCounter = 10U;

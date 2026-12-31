@@ -1,3 +1,5 @@
+import type ICallSite from "./ICallSite";
+import type IScopeParts from "./IScopeParts";
 import type ICallbackWiring from "./ICallbackWiring";
 import type IFunctionSymbol from "./symbols/IFunctionSymbol";
 import type IFoldedConstant from "./IFoldedConstant";
@@ -26,6 +28,7 @@ import type IHeaderTypeReading from "./IHeaderTypeReading";
 import type IOverflowBounds from "./IOverflowBounds";
 import type TMacroArgumentCount from "./TMacroArgumentCount";
 import type TMacroArgumentUse from "./TMacroArgumentUse";
+import type TTypeNotUsable from "./TTypeNotUsable";
 
 /**
  * `Program` — the artifact 1.4 Resolve emits, and the only place a cross-file
@@ -66,6 +69,42 @@ interface IProgram {
   isScopeTypeVisibleFrom(sourceFile: string, qualifiedName: string): boolean;
 
   /**
+   * The files that declare a part of the scope at `scopePath`, and the one
+   * whose C holds them all: 1.4 decides it once, from the order 1.1 reached
+   * the files in (ADR-016, #2275). Undefined for a path that names no scope.
+   */
+  partsOfScope(scopePath: string): IScopeParts | undefined;
+
+  /**
+   * The files that declare an earlier part of any scope `sourceFile` declares
+   * a part of, each once, in the order the run reaches them (ADR-016, #2275).
+   * The file sees those parts' members with no include of its own, so its
+   * header includes theirs. Empty for a file that declares no later part.
+   */
+  earlierPartFilesOf(sourceFile: string): readonly string[];
+
+  /**
+   * The files that declare a later part of any scope `sourceFile` declares a
+   * part of, each once, in the order the run reaches them (ADR-016). The file
+   * names their variables, calls their functions and, in the body of a
+   * function, names their types, with no include of its own. So its C
+   * includes their headers. Its header names nothing of theirs. Empty for a
+   * file that declares no part another part follows.
+   */
+  laterPartFilesOf(sourceFile: string): readonly string[];
+
+  /**
+   * ADR-030: what 1.4 settled of the call written at `at` in `sourceFile`:
+   * the cnx function it reaches, whether that is defined below the call, and
+   * whether the call leads back to the function it is written in. Null for a
+   * call that reaches no cnx function.
+   */
+  callAt(
+    sourceFile: string,
+    at: Pick<ISourceSpan, "line" | "column">,
+  ): ICallSite | null;
+
+  /**
    * The spelling 1.3 gave a `Scope.T` / `Ns.T` written at a type position,
    * by the file that writes it and its written text (#2116): read it, never
    * re-derive it. Every one a file writes was spelled, so there is no miss to
@@ -92,6 +131,48 @@ interface IProgram {
     scopePath: string,
     name: string,
   ): TSymbol | undefined;
+
+  /**
+   * Why `type`, a struct, an enum or a bitmap that `sourceFile` sees, cannot
+   * be named at `at` (ADR-030), or null when it can. Its definition closes
+   * below the use, or a later part of its scope declares it; or the use is a
+   * field of a struct that `type` holds. A declaration of the type's own
+   * scope names it wherever the file declares it, and the body of a function
+   * of that scope wherever the scope does (ADR-016). Null for any other kind
+   * of symbol.
+   */
+  typeNotUsableAt(
+    sourceFile: string,
+    type: TSymbol,
+    at: Pick<ISourceSpan, "line" | "column">,
+  ): TTypeNotUsable | null;
+
+  /**
+   * A cnx struct's place, by its C name, in the order C defines the run's
+   * structs in: after every struct it holds (ADR-030). Undefined for a name
+   * that is no cnx struct.
+   */
+  structRankOf(cName: string): number | undefined;
+
+  /**
+   * A scope variable's place, by its C name, in the order C defines the
+   * run's scope variables in: after every variable of its scope that its
+   * initializer or an array size names (ADR-030). Undefined for a name that
+   * is no variable of a cnx scope.
+   */
+  scopeVariableRankOf(cName: string): number | undefined;
+
+  /**
+   * ADR-030: the variables that the name written at `at` in `sourceFile`
+   * leads back through to the scope variable whose declaration writes it, as
+   * their authors name them, that variable first and last. A scope declares
+   * its variables in any order (ADR-016), and no order declares one from
+   * itself. Null for a name on no such chain.
+   */
+  declaredFromItselfAt(
+    sourceFile: string,
+    at: Pick<ISourceSpan, "line" | "column">,
+  ): ReadonlyArray<string> | null;
 
   /**
    * The cnx symbol whose canonical identity is this transpiled C name.

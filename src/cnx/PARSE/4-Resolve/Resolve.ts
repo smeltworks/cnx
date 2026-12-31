@@ -225,6 +225,7 @@ class Resolve {
           cnxIncludesByFile: new Map(
             declared.map((entry) => [entry.file.path, entry.file.cnxIncludes]),
           ),
+          reachOrder: input.discovery.reachOrder,
         },
         // #1713: ADR-049's one target, which 1.2 chose
         target: input.target,

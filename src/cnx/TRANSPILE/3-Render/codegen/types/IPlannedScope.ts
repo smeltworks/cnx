@@ -27,10 +27,12 @@ interface IPlannedScope {
   readonly declaringScopePath: string;
 
   /**
-   * #1300: the types this scope contributes to the `.c`, in the order the
-   * HEADER emits them -- grouped by kind, so a struct naming an enum declared
-   * below it still comes second. The `.c` and the `.h` disagreeing on that
-   * ordering was an exit-0 miscompile.
+   * #1300: the types this block of the scope contributes to the `.c`, in the
+   * order it declares them. The scope's are written in the order the HEADER
+   * emits its own -- by kind, then each struct after the structs it holds
+   * (`ScopeText`) -- so a struct naming an enum declared below it still comes
+   * second. The `.c` and the `.h` disagreeing on that ordering was an exit-0
+   * miscompile.
    *
    * The set is the complement of what the header defines, asked per symbol
    * rather than re-derived from visibility: those two answers agree only until
@@ -48,6 +50,12 @@ interface IPlannedScopeTypeDefinition {
   readonly kind: "enum" | "bitmap" | "struct";
   /** The transpiled C name, already scope-qualified. */
   readonly cName: string;
+  /**
+   * A struct's place in the order C defines structs in, after every struct
+   * it holds: 1.4's answer (ADR-030). 0 for an enum and a bitmap, which hold
+   * nothing.
+   */
+  readonly rank: number;
   /** ADR-049 (#1414): the atomic load helpers that read it, written after it */
   readonly loadHelpers: readonly IPlannedAtomicLoad[];
 }
