@@ -76,6 +76,16 @@ Linked fixtures with no derivable context:
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-004 E0925
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-006
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |

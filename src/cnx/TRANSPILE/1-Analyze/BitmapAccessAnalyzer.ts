@@ -217,8 +217,23 @@ class BitmapAccessCheck {
     const steps = OperandTyper.chainOf(node, this.context).steps;
     for (const [i, step] of steps.entries()) {
       const bitmap = step.before?.bitmapTypeName;
-      const fields = bitmap ? bitmaps.get(bitmap) : undefined;
-      if (!bitmap || fields === undefined) continue;
+      if (!bitmap) continue;
+      // ADR-034 addresses a bitmap by named field, never by bit index. The
+      // classifier's rejection is the one answer, including for a register
+      // member typed by a bitmap.
+      if (step.subscriptRejection === "bitmap") {
+        this.found.push({
+          code: "E0883",
+          span: node.span,
+          // #1402: about the bitmap type, wherever it is declared
+          declaredAt: BindingSite.ofCName(bitmap, this.context),
+          message: `Cannot use bracket indexing on bitmap type '${bitmap}'`,
+          helpText: `A bitmap is addressed by named field, not by bit index -- write ${BitmapAccessCheck.spellingBefore(node, steps.length, i)}.FIELD_NAME (ADR-034).`,
+        });
+        return null;
+      }
+      const fields = bitmaps.get(bitmap);
+      if (fields === undefined) continue;
       if (step.before!.dimensions.length > 0) {
         if (step.member === null || step.property !== null) continue;
         this.found.push({
@@ -227,20 +242,6 @@ class BitmapAccessCheck {
           declaredAt: BindingSite.ofChain(node, this.context),
           message: `Field '${step.member}' of an array of '${bitmap}' names no element`,
           helpText: `A field belongs to one '${bitmap}' value; index every dimension first, e.g. NAME[i].${step.member} (ADR-034).`,
-        });
-        return null;
-      }
-      // ADR-034 addresses a bitmap by named field, never by bit index. A
-      // register member typed by a bitmap is bit_range for E0872, so this
-      // checks for any subscript rather than the classifier's rejection.
-      if (step.subscript !== null) {
-        this.found.push({
-          code: "E0883",
-          span: node.span,
-          // #1402: about the bitmap type, wherever it is declared
-          declaredAt: BindingSite.ofCName(bitmap, this.context),
-          message: `Cannot use bracket indexing on bitmap type '${bitmap}'`,
-          helpText: `A bitmap is addressed by named field, not by bit index -- write ${BitmapAccessCheck.spellingBefore(node, steps.length, i)}.FIELD_NAME (ADR-034).`,
         });
         return null;
       }

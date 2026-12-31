@@ -1,0 +1,10 @@
+11:23 error[E0925]: Subscript 'localMode[0]' is not valid on an enum: 'localMode' is a 'tmode_t'
+       help: ADR-017: an enum is not a number, so a subscript has no bits to index. Cast it to an unsigned type first, e.g. (u32)value.
+12:4 error[E0925]: Subscript 'localMode[0]' is not valid on an enum: 'localMode' is a 'tmode_t'
+       help: ADR-017: an enum is not a number, so a subscript has no bits to index. Cast it to an unsigned type first, e.g. (u32)value.
+13:24 error[E0925]: Subscript 'hmode[0]' is not valid on an enum: 'hmode' is a 'mode'
+       help: ADR-017: an enum is not a number, so a subscript has no bits to index. Cast it to an unsigned type first, e.g. (u32)value.
+14:20 error[E0925]: Subscript 'anon_mode[0]' is not valid on an enum: 'anon_mode' is a 'enum {ANON_A,ANON_B}'
+       help: ADR-017: an enum is not a number, so a subscript has no bits to index. Cast it to an unsigned type first, e.g. (u32)value.
+15:25 error[E0925]: Subscript 'pk.m[0]' is not valid on an enum: 'pk.m' is a 'mode'
+       help: ADR-017: an enum is not a number, so a subscript has no bits to index. Cast it to an unsigned type first, e.g. (u32)value.

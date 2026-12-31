@@ -1018,6 +1018,10 @@ class CodeGenWalker {
         // The typer types every subscript it walks, an untyped value's
         // included (the classifier's default for an unknown type)
         invariant(typedAs !== null, "the typer typed this subscript");
+        invariant(
+          typedAs !== "not_indexable",
+          "a rejected subscript never reaches render (E0925/E0883/E0856)",
+        );
         return {
           kind: "subscript",
           renderIndexes: () =>

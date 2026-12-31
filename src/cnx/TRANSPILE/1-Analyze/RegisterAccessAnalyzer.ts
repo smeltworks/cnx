@@ -125,7 +125,11 @@ class RegisterAccessCheck {
       step,
       this.context.symbols.bitmapFields,
     );
-    if (!BitmapFieldStep.writesBits(step, field)) return;
+    // A bitmap-typed register member's subscript is rejected as `bitmap` by
+    // the classifier (E0883 owns it later); E0872 still judges its ignored
+    // value, as for a register integer's bit write.
+    const bitmapRegisterBit = step.subscriptRejection === "bitmap";
+    if (!BitmapFieldStep.writesBits(step, field) && !bitmapRegisterBit) return;
     const access = this.context.symbols.registerMemberAccess.get(member);
     const ignored = RegisterAccessMode.ignoredBit(access);
     if (ignored === null) return;
@@ -146,7 +150,9 @@ class RegisterAccessCheck {
     ) {
       return;
     }
-    const single = BitmapFieldStep.writesOneBit(step, field);
+    const single =
+      BitmapFieldStep.writesOneBit(step, field) ||
+      (bitmapRegisterBit && width === 1);
     // The bits judged: the written ones, or the member's over a runtime width
     const judged = width ?? storageWidth;
     const stored =

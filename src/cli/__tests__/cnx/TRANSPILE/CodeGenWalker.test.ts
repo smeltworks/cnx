@@ -9842,8 +9842,10 @@ describe("CodeGenWalker", () => {
     });
 
     describe("bitmap operations", () => {
-      it("should generate bit extraction for bitmap indexing", () => {
-        // bitmap8 requires exactly 8 bits - using comma-separated field names
+      it("rejects bitmap bracket indexing that reached render", () => {
+        // ADR-034: a bitmap is addressed by named field, never by bit index.
+        // Pass 2.1 reports E0883; a direct walk that bypasses it must hit the
+        // read-path invariant instead of rendering a bit mask.
         const source = `
           bitmap8 Flags { bit0, bit1, bit2, bit3, bit4, bit5, bit6, bit7 }
           void test() {
@@ -9860,14 +9862,13 @@ describe("CodeGenWalker", () => {
         const tSymbols = declareAndResolve(tree);
         const symbols = TSymbolInfoAdapter.convert(tSymbols);
 
-        const code = generateWithProgram(generator, tree, program, {
-          cppMode: false,
-          symbolInfo: symbols,
-          sourcePath: "test.cnx",
-        });
-
-        // Bitmap indexing generates bit extraction (no shift for position 0)
-        expect(code).toContain("((flags) & 0x1U)");
+        expect(() =>
+          generateWithProgram(generator, tree, program, {
+            cppMode: false,
+            symbolInfo: symbols,
+            sourcePath: "test.cnx",
+          }),
+        ).toThrow(/a rejected subscript never reaches render/);
       });
     });
 
@@ -11617,8 +11618,8 @@ describe("CodeGenWalker", () => {
       it("should not dereference enum parameter (pass by value)", () => {
         const source = `
           enum State { OFF, ON }
-          u8 getEnumBit(State s) {
-            return s[0, 1];
+          u8 getEnumValue(State s) {
+            return (u8)s;
           }
         `;
         const { tree, program } = CnxSourceParser.parse(source);
@@ -13467,7 +13468,7 @@ describe("CodeGenWalker", () => {
         const source = `
           bitmap8 Flags { ready, active, error, done, reserved1, reserved2, reserved3, reserved4 }
           void checkFlags(Flags f) {
-            u8 ready <- f[0];
+            bool ready <- f.ready;
           }
         `;
         const { tree, program } = CnxSourceParser.parse(source);

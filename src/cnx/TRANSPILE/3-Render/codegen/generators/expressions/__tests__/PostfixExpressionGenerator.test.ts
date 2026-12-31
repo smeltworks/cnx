@@ -285,7 +285,7 @@ function createMockPostfixOp(options?: {
   /** #1994: the chain head's `rootOp` -- the member on the root */
   appliesToRoot?: boolean;
   /** #1668: the typer's kind for a subscript; the unknown-type default */
-  typedAs?: TSubscriptKind;
+  typedAs?: Exclude<TSubscriptKind, "not_indexable">;
   expressions?: { getText: () => string }[];
   argumentList?: { expression: () => { getText: () => string }[] } | null;
   /** The type of the value a call op calls -- `peek` for `h.onPeek(...)`. */

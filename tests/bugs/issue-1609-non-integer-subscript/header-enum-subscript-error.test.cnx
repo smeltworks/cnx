@@ -1,0 +1,23 @@
+// test-error
+// test-adr: 007, 017
+// #1609 / #2927: a header's enum takes no subscript (ADR-007 §1), whether it
+// is a variable, a typedef local, an anonymous enum, or a C struct's enum
+// bit-field. NEGATIVE CONTROLS: a header integer, a signed integer and a
+// wider unsigned bit-field keep their bit index.
+#include "header-enum-subscript.h"
+
+u32 runHeaderEnumSubscript() {
+    mut tmode_t localMode <- TM_ON;
+    bool typedefBit <- localMode[0];
+    localMode[0] <- true;
+    bool variableBit <- hmode[0];
+    bool anonBit <- anon_mode[0];
+    bool enumFieldBit <- pk.m[0];
+    bool intBit <- header_count[0];
+    bool signedBit <- header_signed[0];
+    bool unsignedFieldBit <- pk.n[0];
+    if (typedefBit || variableBit || anonBit || enumFieldBit || intBit || signedBit || unsignedFieldBit) {
+        return 1;
+    }
+    return 0;
+}

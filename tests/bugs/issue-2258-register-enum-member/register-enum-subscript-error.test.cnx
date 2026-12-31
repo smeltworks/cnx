@@ -1,0 +1,30 @@
+// test-error
+// test-adr: 004, 007
+#pragma target cortex-m7
+// #1609 / #2927: ADR-007 gives a register member a bit, and an enum takes no
+// subscript whether it is a variable, field, array element or member. The
+// classifier rejects the enum before the register path, in a read and a write.
+// NEGATIVE CONTROL: a u32 register member's bit is still a bit.
+enum EModeRegisterSubscript {
+    IDLE,
+    RUN,
+    STOP
+}
+
+register DeviceRegisterSubscript {
+    0x04 rw EModeRegisterSubscript EM,
+    0x08 rw u32 RAW,
+}
+
+DeviceRegisterSubscript DEVRegisterSubscript(0x40000000);
+
+mut bool sinkRegisterSubscript;
+
+void checkRegisterSubscript() {
+    bool enumRead <- DEVRegisterSubscript.EM[0];
+    DEVRegisterSubscript.EM[0] <- true;
+    bool rawRead <- DEVRegisterSubscript.RAW[0];
+    DEVRegisterSubscript.RAW[0] <- true;
+    sinkRegisterSubscript <- enumRead;
+    sinkRegisterSubscript <- rawRead;
+}
