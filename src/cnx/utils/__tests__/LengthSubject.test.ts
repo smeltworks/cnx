@@ -10,6 +10,7 @@ describe("LengthSubject.of", () => {
       before: typed as unknown as IOperandType,
       beforeNamesType: false,
       beforeIsBitField,
+      subscriptRejection: null,
     }) as IChainStep;
 
   it("carries the field's name only for a bit-field", () => {

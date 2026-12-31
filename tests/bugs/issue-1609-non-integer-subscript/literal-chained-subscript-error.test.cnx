@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 007
+// #1609 / #2927: an unsuffixed integer literal takes one bit index (`1[0]`
+// is a bool), so a second subscript is E0856 instead of reaching the render
+// guard as an internal error. NEGATIVE CONTROL: the single subscript `1[0]`
+// stays accepted.
+u32 runLiteralSubscript() {
+    if (1[0][0] = true) {
+        return 1;
+    }
+    if (1[0] = true) {
+        return 2;
+    }
+    return 0;
+}

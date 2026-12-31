@@ -1,0 +1,4 @@
+24:21 error[E0925]: Subscript 'DEVRegisterSubscript.EM[0]' is not valid on an enum: 'DEVRegisterSubscript.EM' is a 'EModeRegisterSubscript'
+       help: ADR-017: an enum is not a number, so a subscript has no bits to index. Cast it to an unsigned type first, e.g. (u32)value.
+25:4 error[E0925]: Subscript 'DEVRegisterSubscript.EM[0]' is not valid on an enum: 'DEVRegisterSubscript.EM' is a 'EModeRegisterSubscript'
+       help: ADR-017: an enum is not a number, so a subscript has no bits to index. Cast it to an unsigned type first, e.g. (u32)value.

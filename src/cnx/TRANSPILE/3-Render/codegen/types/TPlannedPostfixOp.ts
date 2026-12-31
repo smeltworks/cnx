@@ -55,7 +55,7 @@ type TPlannedPostfixOp =
        * bit-access rules read the same answer, so a C header's scalar
        * integer is subscripted as bits (ADR-024) in both passes.
        */
-      readonly typedAs: TSubscriptKind;
+      readonly typedAs: Exclude<TSubscriptKind, "not_indexable">;
       /** 2.2's decision: how this range reads a float's bits (ADR-007), or null */
       readonly floatBits: IPlannedFloatBits | null;
       /** #1668 (C12): the typer's step, or null for an untyped chain */

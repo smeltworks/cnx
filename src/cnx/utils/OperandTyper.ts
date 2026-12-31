@@ -46,6 +46,7 @@ import TypeNameLadder from "./TypeNameLadder";
 import type THeaderMacro from "../types/THeaderMacro";
 import type IChainStep from "../types/IChainStep";
 import type IChainTyping from "../types/IChainTyping";
+import type TPointerOrStruct from "../types/TPointerOrStruct";
 import type IEnumFieldUse from "../types/IEnumFieldUse";
 import type IOperandType from "../types/IOperandType";
 import type INamedTypeResolution from "../types/INamedTypeResolution";
@@ -59,6 +60,7 @@ import type TEssentialCategory from "../types/TEssentialCategory";
 import type TType from "../types/TType";
 import type TValueBinding from "../types/TValueBinding";
 import type TSubscriptKind from "../types/TSubscriptKind";
+import type TSubscriptRejection from "../types/TSubscriptRejection";
 import type IFieldBits from "../types/IFieldBits";
 import type TExpression from "../types/syntax/TExpression";
 import SubscriptWidth from "./SubscriptWidth";
@@ -132,7 +134,7 @@ type TChainOps = readonly TPostfixOpSyntax[];
  */
 interface IChainPrefix {
   readonly lastStep: IChainStep | undefined;
-  readonly endsOnBitField: boolean;
+  readonly bitFieldKind: TBitFieldKind;
 }
 
 /** A chain's head, typed, and the operations left to apply to it */
@@ -146,6 +148,9 @@ interface IChainStart {
 
 /** How an operand came to have its type */
 type TOperandForm = IOperandType["form"];
+
+/** Whether a member step ends on a bitmap field or a C header bit-field */
+type TBitFieldKind = "bitmap" | "header" | null;
 
 const DECLARED: TOperandForm = { kind: "declared" };
 
@@ -207,6 +212,19 @@ class OperandTyper {
       t?.category === "unsigned" ||
       t?.category === "floating"
     );
+  }
+
+  /**
+   * A C string, an opaque handle or a struct, whole; null for any other
+   * value, an array of them included. The one answer the operator rule and
+   * the subscript classifier read (#1609): no arithmetic, bitwise or shift
+   * operator takes one, and no subscript does (ADR-046, ADR-030, ADR-007).
+   */
+  static pointerOrStruct(t: IOperandType | null): TPointerOrStruct | null {
+    if (t === null || t.dimensions.length > 0) return null;
+    if (t.typeName === "cstring") return "cstring";
+    if (t.handleTypeName !== null) return "handle";
+    return t.structTypeName === null ? null : "struct";
   }
 
   /**
@@ -420,9 +438,12 @@ class OperandTyper {
   ): { kind: "enum" | "scope"; cName: string; opsAfter: number } | null {
     const { value, ops } = OperandTyper.chainStart(chain, ctx);
     let current = value;
+    let bitField: TBitFieldKind = null;
     let at = 0;
     while (ops[at]?.kind === "member") {
-      current = OperandTyper.applyOp(current, ops[at], ctx).next;
+      const applied = OperandTyper.applyOp(current, ops[at], ctx, bitField);
+      bitField = applied.bitField;
+      current = applied.next;
       at++;
     }
     const opsAfter = ops.length - at;
@@ -450,8 +471,11 @@ class OperandTyper {
       ctx,
     );
     let current = start.value;
+    let bitField: TBitFieldKind = OperandTyper.startBitField(start);
     for (const op of start.ops) {
-      current = OperandTyper.applyOp(current, op, ctx).next;
+      const applied = OperandTyper.applyOp(current, op, ctx, bitField);
+      bitField = applied.bitField;
+      current = applied.next;
     }
     return current.k === "register" ? current.name : null;
   }
@@ -546,7 +570,7 @@ class OperandTyper {
     let current = start.value;
     // Grouping leaves the prefix's terminal bit-field status on the first outer
     // step, so subscript depth still measures the field it stood on.
-    let bitField = start.prefix?.endsOnBitField ?? false;
+    let bitField: TBitFieldKind = OperandTyper.startBitField(start);
     let place =
       start.binding?.kind === "foreign"
         ? HeaderPlace.ofVariable(start.binding.name, ctx.symbolTable)
@@ -554,13 +578,9 @@ class OperandTyper {
     for (const op of start.ops) {
       place = OperandTyper.headerPlaceOf(current, ctx) ?? place;
       const before = OperandTyper.measuredBy(current, op, ctx);
-      const { next, subscript } = OperandTyper.applyOp(
-        current,
-        op,
-        ctx,
-        bitField,
-      );
-      const fieldStep = bitField ? steps.at(-1) : undefined;
+      const applied = OperandTyper.applyOp(current, op, ctx, bitField);
+      const { next, subscript, subscriptRejection } = applied;
+      const fieldStep = bitField !== null ? steps.at(-1) : undefined;
       const fieldBits = OperandTyper.fieldBitsOf(fieldStep, subscript, ctx);
       const callee =
         op.kind === "call" ? OperandTyper.calleeOf(current, ctx) : null;
@@ -568,7 +588,7 @@ class OperandTyper {
         before,
         ...OperandTyper.memberFacts(before, op, place, ctx),
         beforeNamesType: current.k === "type" || current.k === "enumType",
-        beforeIsBitField: bitField,
+        beforeIsBitField: bitField !== null,
         fieldBits,
         ...OperandTyper.registerFacts(
           current,
@@ -576,10 +596,11 @@ class OperandTyper {
           fieldBits === null ? undefined : fieldStep,
         ),
         subscript,
+        subscriptRejection,
         after: next.k === "value" ? next.t : null,
         callee,
       });
-      bitField = OperandTyper.isBitField(current, op, ctx);
+      bitField = applied.bitField;
       current = next;
       place = OperandTyper.headerPlaceAfter(place, op, callee, ctx);
     }
@@ -893,12 +914,15 @@ class OperandTyper {
   ): { at: TPostfixOpSyntax | null; type: IOperandType } | null {
     const start = OperandTyper.chainStart(chain, ctx);
     let current = start.value;
+    let bitField: TBitFieldKind = OperandTyper.startBitField(start);
     for (const [i, op] of start.ops.entries()) {
+      const applied = OperandTyper.applyOp(current, op, ctx, bitField);
+      const next = applied.next;
+      bitField = applied.bitField;
       if (current.k !== "type") {
-        current = OperandTyper.applyOp(current, op, ctx).next;
+        current = next;
         continue;
       }
-      const next = OperandTyper.applyOp(current, op, ctx).next;
       if (
         next.k === "type" ||
         (next.k === "value" && next.t.form.kind === "enumMember")
@@ -1824,7 +1848,7 @@ class OperandTyper {
           ops,
           prefix: {
             lastStep: walked.typing.steps.at(-1),
-            endsOnBitField: walked.typing.endsOnBitField,
+            bitFieldKind: walked.typing.endsOnBitField,
           },
         };
       }
@@ -2188,21 +2212,48 @@ class OperandTyper {
     current: TChainValue,
     op: TPostfixOpSyntax,
     ctx: ITypingContext,
-    onBitField = false,
-  ): { next: TChainValue; subscript: TSubscriptKind | null } {
+    bitField: TBitFieldKind,
+  ): {
+    next: TChainValue;
+    subscript: TSubscriptKind | null;
+    subscriptRejection: TSubscriptRejection | null;
+    bitField: TBitFieldKind;
+  } {
+    const nextBitField = OperandTyper.bitFieldKind(current, op, ctx);
+    const onBitField = bitField !== null;
     switch (op.kind) {
       case "member":
         return {
           next: OperandTyper.memberOf(current, op.name, ctx, onBitField),
           subscript: null,
+          subscriptRejection: null,
+          bitField: nextBitField,
         };
       case "subscript":
-        return OperandTyper.subscriptOf(current, op, ctx);
+        return {
+          ...OperandTyper.subscriptOf(current, op, ctx, bitField),
+          bitField: nextBitField,
+        };
       case "call":
-        return { next: OperandTyper.callOf(current, ctx), subscript: null };
+        return {
+          next: OperandTyper.callOf(current, ctx),
+          subscript: null,
+          subscriptRejection: null,
+          bitField: nextBitField,
+        };
       case "missing":
-        return { next: UNKNOWN, subscript: null };
+        return {
+          next: UNKNOWN,
+          subscript: null,
+          subscriptRejection: null,
+          bitField: nextBitField,
+        };
     }
+  }
+
+  /** The bit-field kind a chain started on, through a grouped prefix */
+  private static startBitField(start: IChainStart): TBitFieldKind {
+    return start.prefix?.bitFieldKind ?? null;
   }
 
   private static isCall(op: TPostfixOpSyntax): boolean {
@@ -2500,21 +2551,26 @@ class OperandTyper {
     return { storage: fieldStep?.before ?? null, offset: layout.offset };
   }
 
-  /** Whether `op` reads a bitmap field or a header bit-field of `current` (ADR-058) */
-  private static isBitField(
+  /**
+   * Whether `op` reads a bitmap field or a header bit-field of `current`
+   * (ADR-058), and which kind it is; null otherwise. The one answer the chain
+   * walk stores and the classifier reads.
+   */
+  private static bitFieldKind(
     current: TChainValue,
     op: TPostfixOpSyntax,
     ctx: ITypingContext,
-  ): boolean {
+  ): TBitFieldKind {
     // `g.mode` or `KBF.a`: a value's field, or a type's (#1975)
-    if (op.kind !== "member") return false;
-    if (current.k !== "value" && current.k !== "type") return false;
+    if (op.kind !== "member") return null;
+    if (current.k !== "value" && current.k !== "type") return null;
     const t = current.t;
-    if (t.dimensions.length > 0) return false;
+    if (t.dimensions.length > 0) return null;
     if (t.bitmapTypeName !== null) {
-      return (
-        ctx.symbols.bitmapFields.get(t.bitmapTypeName)?.has(op.name) ?? false
-      );
+      return (ctx.symbols.bitmapFields.get(t.bitmapTypeName)?.has(op.name) ??
+        false)
+        ? "bitmap"
+        : null;
     }
     const field = HeaderReading.fieldIn(
       HeaderReading.of(
@@ -2524,7 +2580,7 @@ class OperandTyper {
       ),
       op.name,
     );
-    return field?.info.bitWidth !== undefined;
+    return field?.info.bitWidth !== undefined ? "header" : null;
   }
 
   /**
@@ -2719,17 +2775,29 @@ class OperandTyper {
     );
   }
 
-  /**
-   * What the classifier is told about a subscripted value: null for one whose
-   * subscript C or C++ reads (`takesCSubscript`), an element access
-   */
-  private static subscriptedShape(
-    t: IOperandType | null,
-  ): { isArray: boolean; isString: boolean } | null {
-    if (t === null || OperandTyper.takesCSubscript(t)) return null;
+  /** What the classifier is told about a subscripted value; null if unknown */
+  private static subscriptedShape(t: IOperandType | null): {
+    isArray: boolean;
+    isString: boolean;
+    category: IOperandType["category"];
+    bitWidth: number | null;
+    bitmapTypeName: string | null;
+    hasBits: boolean;
+    pointerOrStruct: TPointerOrStruct | null;
+    cSubscript: boolean;
+  } | null {
+    if (t === null) return null;
+    const hasBits = OperandTyper.hasWritableBits(t);
     return {
       isArray: t.dimensions.length > 0,
       isString: OperandTyper.isString(t),
+      category: t.category,
+      bitWidth: t.bitWidth,
+      bitmapTypeName: t.bitmapTypeName,
+      hasBits,
+      pointerOrStruct: OperandTyper.pointerOrStruct(t),
+      cSubscript:
+        !hasBits && t.dimensions.length === 0 && OperandTyper.cSubscriptForm(t),
     };
   }
 
@@ -2749,6 +2817,11 @@ class OperandTyper {
   static takesCSubscript(t: IOperandType | null): boolean {
     if (t === null || t.dimensions.length > 0) return false;
     if (OperandTyper.hasWritableBits(t)) return false;
+    return OperandTyper.cSubscriptForm(t);
+  }
+
+  /** A value C or C++ itself subscripts, given it has no cnx bits */
+  private static cSubscriptForm(t: IOperandType): boolean {
     return (
       t.form.kind === "foreign" ||
       t.unreadHeaderType === true ||
@@ -2761,17 +2834,27 @@ class OperandTyper {
     current: TChainValue,
     op: Extract<TPostfixOpSyntax, { kind: "subscript" }>,
     ctx: ITypingContext,
-  ): { next: TChainValue; subscript: TSubscriptKind | null } {
+    bitField: TBitFieldKind,
+  ): {
+    next: TChainValue;
+    subscript: TSubscriptKind | null;
+    subscriptRejection: TSubscriptRejection | null;
+  } {
     const indices = [op.start, op.length];
     const length = SubscriptWidth.of(op.length, ctx);
     const t = current.k === "value" ? current.t : null;
-    const subscript = SubscriptClassifier.classify({
+    const decision = SubscriptClassifier.classify({
       typeInfo: OperandTyper.subscriptedShape(t),
       length,
       isRegisterAccess:
         current.k === "value" && current.registerMember !== null,
+      isBitField: bitField !== null,
+      isBitmapField: bitField === "bitmap",
     });
-    if (t === null) return { next: UNKNOWN, subscript };
+    const { kind: subscript, rejection: subscriptRejection } = decision;
+    if (t === null) {
+      return { next: UNKNOWN, subscript, subscriptRejection };
+    }
     // An element read whose index calls, or reads a volatile, has that side
     // effect too: `arr[nextIndex()]` is not a pure read
     const keep = {
@@ -2785,6 +2868,7 @@ class OperandTyper {
         if (t.dimensions.length > 0) {
           return {
             subscript,
+            subscriptRejection,
             next: {
               k: "value",
               registerMember: null,
@@ -2803,10 +2887,11 @@ class OperandTyper {
         // value with no dimensions -- a C++ `operator[]` result, a `T*`
         // field -- is one the typer cannot see into, not a `char`
         if (!OperandTyper.isString(t)) {
-          return { subscript, next: UNKNOWN };
+          return { subscript, subscriptRejection, next: UNKNOWN };
         }
         return {
           subscript,
+          subscriptRejection,
           next: {
             k: "value",
             registerMember: null,
@@ -2822,6 +2907,7 @@ class OperandTyper {
       case "array_slice":
         return {
           subscript,
+          subscriptRejection,
           next: {
             k: "value",
             registerMember: null,
@@ -2841,6 +2927,7 @@ class OperandTyper {
         if (width === 1) {
           return {
             subscript,
+            subscriptRejection,
             next: {
               k: "value",
               registerMember: null,
@@ -2857,6 +2944,7 @@ class OperandTyper {
           width === null ? null : OperandTyper.unsignedFor(width);
         return {
           subscript,
+          subscriptRejection,
           next: {
             k: "value",
             registerMember: null,
@@ -2870,6 +2958,8 @@ class OperandTyper {
           },
         };
       }
+      case "not_indexable":
+        return { subscript, subscriptRejection, next: UNKNOWN };
     }
   }
 

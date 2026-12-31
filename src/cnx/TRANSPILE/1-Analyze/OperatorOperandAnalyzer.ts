@@ -47,11 +47,11 @@ import CompoundAssignmentAnalyzer from "./CompoundAssignmentAnalyzer";
 import CompoundValue from "./helpers/CompoundValue";
 import type IValueSite from "../../types/IValueSite";
 import type IValuePositions from "../../types/IValuePositions";
-import type IChainStep from "../../types/IChainStep";
 import BindingSite from "../../utils/BindingSite";
 import IOperatorOperandError from "./types/IOperatorOperandError";
 import ComparisonChain from "../../utils/ComparisonChain";
 import OperandTyper from "../../utils/OperandTyper";
+import SubscriptClassifier from "../../utils/SubscriptClassifier";
 import StringOperand from "../../utils/StringOperand";
 import EnumMemberValue from "./EnumMemberValue";
 import ExpressionNodes from "../../utils/ExpressionNodes";
@@ -66,6 +66,8 @@ import type TEssentialCategory from "../../types/TEssentialCategory";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type TExpression from "../../types/syntax/TExpression";
+import type TSubscriptRejection from "../../types/TSubscriptRejection";
+import type TPointerOrStruct from "../../types/TPointerOrStruct";
 
 type TCategories = ReadonlySet<TEssentialCategory>;
 
@@ -102,12 +104,6 @@ const UNARY: ReadonlyMap<string, TCategories> = new Map([
   ["-", ARITHMETIC],
   ["~", INTEGER],
 ]);
-
-/** A value with no number to compute with and no bits to index */
-type TPointerOrStruct = "cstring" | "handle" | "struct";
-
-/** A value that takes no subscript at all (#1609, #2612) */
-type TSubscriptRejection = TPointerOrStruct | "enum";
 
 /** Why an operand is outside its operator's set, which picks the message */
 type TRejection =
@@ -150,12 +146,24 @@ const NO_SUBSCRIPT: Readonly<Record<TPointerOrStruct, string>> = {
   struct: "ADR-007: a struct's members are named, not indexed.",
 };
 
-/** Why one of them has no bits for a subscript to index (#2612) */
+/** How a rejected subscript's value is named in E0925 */
+const SUBSCRIPT_NOUNS: Readonly<Record<TSubscriptRejection, string>> = {
+  cstring: NOUNS.cstring,
+  handle: NOUNS.handle,
+  struct: NOUNS.struct,
+  enum: NOUNS.enum,
+  bitmap: "a bitmap",
+  no_bits: "a value with no bits",
+};
+
+/** Why a value has no subscript to index (#1609, #2612) */
 const SUBSCRIPT_HELP: Readonly<Record<TSubscriptRejection, string>> = {
   cstring: `${NO_SUBSCRIPT.cstring} ${INSTEAD.cstring}`,
   handle: `${NO_SUBSCRIPT.handle} ${INSTEAD.handle}`,
   struct: `${NO_SUBSCRIPT.struct} ${INSTEAD.struct}`,
   enum: "ADR-017: an enum is not a number, so a subscript has no bits to index. Cast it to an unsigned type first, e.g. (u32)value.",
+  bitmap: "ADR-034: a bitmap is addressed by named field, not by bit index.",
+  no_bits: "ADR-007: this value has no bits to index.",
 };
 
 const HELP: Readonly<
@@ -537,21 +545,6 @@ class OperatorOperandAnalyzer {
   }
 
   /**
-   * A C string, an opaque handle or a struct, whole; null for any other
-   * value, an array of them included. No arithmetic, bitwise or shift
-   * operator takes one, and no subscript does (ADR-046, ADR-030, ADR-007).
-   * The typer names a cnx struct and a header's alike (#1498)
-   */
-  private static pointerOrStruct(
-    operand: IOperandType,
-  ): TPointerOrStruct | null {
-    if (operand.dimensions.length > 0) return null;
-    if (operand.typeName === "cstring") return "cstring";
-    if (operand.handleTypeName !== null) return "handle";
-    return operand.structTypeName === null ? null : "struct";
-  }
-
-  /**
    * An operand with no essential category: an unsuffixed literal takes the
    * category of what it is combined with (ADR-052). Anything else with no
    * category is not a number, except what the compiler judges: a C++ header
@@ -567,7 +560,7 @@ class OperatorOperandAnalyzer {
     if (operand.bitmapTypeName !== null) return null;
     const typeName = operand.typeName;
     if (typeName === null) return null;
-    const kind = OperatorOperandAnalyzer.pointerOrStruct(operand);
+    const kind = OperandTyper.pointerOrStruct(operand);
     if (kind === "struct") return "struct";
     // Not Rule 10.1's, so the compiler judges it, as on main (#2347 review)
     if (operand.cppClass === true) return null;
@@ -611,13 +604,12 @@ class OperatorOperandAnalyzer {
     const steps = OperandTyper.chainOf(chain, this.context).steps;
     for (const [at, step] of steps.entries()) {
       // A type named where a value goes is E0897's (`TypeNameValueAnalyzer`)
-      if (step.subscript === null || step.beforeNamesType) continue;
-      const kind = OperatorOperandAnalyzer.subscriptRejection(
-        step.before,
-        steps,
-        at,
-      );
-      if (kind === null) continue;
+      if (step.beforeNamesType) continue;
+      const kind = step.subscriptRejection;
+      // E0883 and E0856 own their reasons; the classifier names the code
+      if (kind === null || SubscriptClassifier.errorCodeOf(kind) !== "E0925") {
+        continue;
+      }
       // `this.` and `global.` take the chain's first `.name`, so the steps
       // are the chain's last operations
       const end = chain.ops.length - steps.length + at;
@@ -627,37 +619,11 @@ class OperatorOperandAnalyzer {
         code: "E0925",
         span: chain.span,
         declaredAt: BindingSite.ofChain(chain, this.context),
-        message: `Subscript '${written}' is not valid on ${NOUNS[kind]}${this.typeClause(value, step.before?.typeName ?? null)}`,
+        message: `Subscript '${written}' is not valid on ${SUBSCRIPT_NOUNS[kind]}${this.typeClause(value, step.before?.typeName ?? null)}`,
         helpText: SUBSCRIPT_HELP[kind],
       };
     }
     return null;
-  }
-
-  /**
-   * Why a value takes no subscript: a C string, an opaque handle or a struct
-   * (#1609), or an enum value (ADR-017, #2612). A bitmap field typed by an
-   * enum is ADR-034's: its bit read is taken from the clamped value, and a
-   * write to its bits is E0428 elsewhere.
-   */
-  private static subscriptRejection(
-    before: IOperandType | null,
-    steps: readonly IChainStep[],
-    at: number,
-  ): TSubscriptRejection | null {
-    if (before === null) return null;
-    const kind = OperatorOperandAnalyzer.pointerOrStruct(before);
-    if (kind !== null) return kind;
-    if (
-      before.dimensions.length > 0 ||
-      before.category !== "enum" ||
-      before.enumTypeName === null
-    ) {
-      return null;
-    }
-    const field =
-      steps[at - 1]?.enumField ?? steps[at]?.beforeEnumField ?? null;
-    return field === null ? "enum" : null;
   }
 
   /**

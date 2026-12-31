@@ -1170,7 +1170,11 @@ extern pod_t pod;`);
       // subscript is a bit (ADR-007). This row said "left to C", and C got
       // `cf[1]`, a subscript of a float, which it rejects
       ["a float is bits (ADR-007)", "bool r <- cf[1];", "bit_range"],
-      ["a struct is left to C", "u8 r <- pod[1];", "array_element"],
+      [
+        "a struct is not indexable (ADR-007)",
+        "u8 r <- pod[1];",
+        "not_indexable",
+      ],
     ])("%s", (_why, body, expected) => {
       expect(subscriptOf(body, c)).toBe(expected);
     });
@@ -1303,9 +1307,9 @@ typedef enum { MODE_A, MODE_B } mode_t;`);
           "bit_range",
         ],
         [
-          "an enum typedef's local keeps its bit",
+          "an enum typedef's local is not indexable",
           "mode_t m <- MODE_A;\nbool r <- m[0];",
-          "bit_range",
+          "not_indexable",
         ],
       ])("%s", (_why, body, expected) => {
         expect(subscriptOf(body, typedefs)).toBe(expected);

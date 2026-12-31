@@ -7,6 +7,7 @@ import SubscriptDepth from "../SubscriptDepth";
 import type IChainStep from "../../types/IChainStep";
 import type IOperandType from "../../types/IOperandType";
 import type TEssentialCategory from "../../types/TEssentialCategory";
+import type TSubscriptRejection from "../../types/TSubscriptRejection";
 
 const value = (
   typeName: string | null,
@@ -43,6 +44,7 @@ const value = (
 const step = (
   before: IOperandType | null,
   beforeIsBitField = false,
+  subscriptRejection: TSubscriptRejection | null = null,
 ): IChainStep => ({
   before,
   subscript: null,
@@ -52,6 +54,7 @@ const step = (
   member: null,
   beforeNamesType: false,
   beforeIsBitField,
+  subscriptRejection,
   fieldBits: null,
   enumField: null,
   beforeEnumField: null,
@@ -67,8 +70,18 @@ describe("SubscriptDepth.limitOf", () => {
   it.each([
     ["a scalar u8", step(value("u8")), 1],
     ["a u8[4]", step(value("u8", { dimensions: [4] })), 2],
-    ["a scalar bool", step(value("bool", { category: "boolean" })), 0],
-    ["a scalar char", step(value("char", { category: "character" })), 0],
+    [
+      "a scalar bool",
+      step(value("bool", { category: "boolean" }), false, "no_bits"),
+      0,
+    ],
+    [
+      "a scalar char",
+      step(value("char", { category: "character" }), false, "no_bits"),
+      0,
+    ],
+    // E0856 reads the classifier's reason, not the type's name
+    ["a u8 rejected as no_bits", step(value("u8"), false, "no_bits"), 0],
     ["a char[4]", step(value("char", { dimensions: [4] })), 1],
     // ADR-045: its character, which has no bits to index (#2357)
     ["a string<8>", step(value("string<8>", { category: "none" })), 1],
@@ -79,10 +92,14 @@ describe("SubscriptDepth.limitOf", () => {
     ],
     [
       "a 1-bit bitmap field (typed bool, no width)",
-      step(value("bool"), true),
+      step(value("bool"), true, "no_bits"),
       0,
     ],
-    ["a 1-bit C bit-field", step(value("u32", { bitWidth: 1 }), true), 0],
+    [
+      "a 1-bit C bit-field",
+      step(value("u32", { bitWidth: 1 }), true, "no_bits"),
+      0,
+    ],
     ["a 3-bit field", step(value("u8", { bitWidth: 3 }), true), 1],
     // #2065: a function has no bits, so only an array of them is indexed
     [
@@ -111,9 +128,9 @@ describe("SubscriptDepth.limitOf", () => {
   });
 
   it("names a bit-field's declared width, and no width otherwise", () => {
-    expect(SubscriptDepth.limitOf(step(value("bool"), true))?.fieldWidth).toBe(
-      1,
-    );
+    expect(
+      SubscriptDepth.limitOf(step(value("bool"), true, "no_bits"))?.fieldWidth,
+    ).toBe(1);
     expect(
       SubscriptDepth.limitOf(step(value("u32", { bitWidth: 3 }), true))
         ?.fieldWidth,
@@ -175,5 +192,22 @@ describe("SubscriptDepth.overIndexed", () => {
         step(value("u8")),
       ]),
     ).toEqual([]);
+  });
+
+  it("reports a later no_bits step when the leading value has no limit", () => {
+    const runs = SubscriptDepth.overIndexed(ops("subscript", "subscript"), [
+      step(value("int", { category: "none" })),
+      step(value("bool", { category: "boolean" }), false, "no_bits"),
+    ]);
+    expect(runs).toMatchObject([{ start: 1, count: 1, allowed: 0 }]);
+  });
+
+  it("does not duplicate a run its leading depth check already reported", () => {
+    const runs = SubscriptDepth.overIndexed(ops("subscript", "subscript"), [
+      step(value("u8")),
+      step(value("bool", { category: "boolean" }), false, "no_bits"),
+    ]);
+    expect(runs).toMatchObject([{ start: 0, count: 2, allowed: 1 }]);
+    expect(runs).toHaveLength(1);
   });
 });

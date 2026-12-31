@@ -31,6 +31,7 @@ function registerTarget(
       callee: null,
       beforeNamesType: false,
       beforeIsBitField: false,
+      subscriptRejection: null,
       fieldBits: null,
       beforeRegisterMember: member,
       beforeRegister: register,

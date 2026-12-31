@@ -1,0 +1,2 @@
+8:8 error[E0856]: too many subscripts on '1[0]': it is a scalar 'bool', so it allows at most 0
+       help: 0 for the array dimensions and no bit index: '1[0]' is already a single bit (ADR-036/ADR-007).

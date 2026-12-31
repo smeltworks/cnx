@@ -398,6 +398,10 @@ class AssignmentClassifier {
       subscriptKind !== null,
       "the typer typed this target's final subscript",
     );
+    invariant(
+      subscriptKind !== "not_indexable",
+      "a rejected subscript never reaches assignment classification (E0925/E0883/E0856)",
+    );
     // A subscript op before the final one indexed an array element first
     const indexesAnElement =
       ctx.postfixOps.filter((op) => op.kind === "subscript").length > 1;

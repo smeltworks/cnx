@@ -14,7 +14,9 @@ import OperandTyper from "./OperandTyper";
  * A value the typer gives no type -- a C pointer (#2358) -- is not measured,
  * nor is one another rule decides: a C string, an opaque handle, a struct and
  * an enum value take no subscript at all (E0925, `OperatorOperandAnalyzer`),
- * and a bitmap takes no bracket index (E0883).
+ * and a bitmap takes no bracket index (E0883). A scalar `bool`, `char` or
+ * one-bit field takes no bit index (`no_bits`, E0856); that reason is the
+ * classifier's, read here rather than derived again from the type's name.
  */
 class SubscriptDepth {
   /** How many subscripts the run starting at `step` may take, or null */
@@ -23,13 +25,18 @@ class SubscriptDepth {
   ): { allowed: number; fieldWidth: number | null } | null {
     const indexed = step.before;
     if (indexed === null) return null;
-    if (step.beforeIsBitField) {
-      // A bitmap's 1-bit field is typed `bool`, which carries no width
+    if (step.subscriptRejection === "no_bits") {
       const width = indexed.bitWidth ?? 1;
       return {
-        allowed: SubscriptClassifier.fieldDepthLimit(width),
-        fieldWidth: width,
+        allowed: 0,
+        fieldWidth: step.beforeIsBitField ? width : null,
       };
+    }
+    if (step.beforeIsBitField) {
+      // A bitmap's 1-bit field is rejected as `no_bits` above; a wider field
+      // takes one bit index (ADR-007, ADR-034)
+      const width = indexed.bitWidth ?? 1;
+      return { allowed: 1, fieldWidth: width };
     }
     // #2065: a function is one value with no bits of its own: an array of
     // functions takes a subscript per dimension, and a function none
@@ -66,7 +73,10 @@ class SubscriptDepth {
 
   /**
    * Every over-indexed run in a chain whose last `steps.length` ops the
-   * typer typed (the ones before them name its head)
+   * typer typed (the ones before them name its head). A later `no_bits`
+   * rejection is reported when the run's leading value has no depth limit of
+   * its own -- `1[0]` is a bool, so `1[0][0]` is E0856 -- but not when the
+   * leading check already found the same run over-indexed.
    */
   static overIndexed(
     ops: ReadonlyArray<{ readonly kind: string }>,
@@ -82,14 +92,27 @@ class SubscriptDepth {
         index += 1;
         continue;
       }
-      const step = steps[start - first];
       if (SubscriptDepth.takesSubstring(steps, start - first)) continue;
-      const limit = SubscriptDepth.limitOf(step);
       const count = index - start;
-      if (limit === null || step.before === null || count <= limit.allowed) {
+      const step = steps[start - first];
+      const limit = SubscriptDepth.limitOf(step);
+      if (limit !== null && step.before !== null && count > limit.allowed) {
+        found.push({ start, count, indexed: step.before, ...limit });
         continue;
       }
-      found.push({ start, count, indexed: step.before, ...limit });
+      for (let offset = 1; offset < count; offset += 1) {
+        const later = steps[start - first + offset];
+        if (later?.subscriptRejection !== "no_bits") continue;
+        const laterLimit = SubscriptDepth.limitOf(later);
+        if (laterLimit === null || later.before === null) break;
+        found.push({
+          start: start + offset,
+          count: count - offset,
+          indexed: later.before,
+          ...laterLimit,
+        });
+        break;
+      }
     }
     return found;
   }

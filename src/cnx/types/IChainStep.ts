@@ -1,5 +1,6 @@
 import type IOperandType from "./IOperandType";
 import type TSubscriptKind from "./TSubscriptKind";
+import type TSubscriptRejection from "./TSubscriptRejection";
 import type IEnumFieldUse from "./IEnumFieldUse";
 import type IFieldBits from "./IFieldBits";
 
@@ -15,6 +16,11 @@ interface IChainStep {
   readonly throughHeaderPointer?: true;
   /** For a subscript, what it is (element, slice, bit, bit range) */
   readonly subscript: TSubscriptKind | null;
+  /**
+   * For a subscript the classifier rejected as `not_indexable`, why (#1609):
+   * the one decision the diagnostics read, instead of re-checking the type
+   */
+  readonly subscriptRejection: TSubscriptRejection | null;
   /**
    * For a `.name` step that reads an ADR-058/ADR-045 property, its name;
    * null for a field -- one named like a property included -- and for any

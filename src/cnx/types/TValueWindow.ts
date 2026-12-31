@@ -6,6 +6,6 @@ import type TSubscriptKind from "./TSubscriptKind";
  * review). A range before the last step is no window: the value lands in
  * what the last step writes.
  */
-type TValueWindow = Exclude<TSubscriptKind, "array_element">;
+type TValueWindow = Exclude<TSubscriptKind, "array_element" | "not_indexable">;
 
 export default TValueWindow;
