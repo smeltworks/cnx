@@ -5,35 +5,42 @@ on:
     tags:
       - "v*.*.*" # Triggers on version tags like v0.1.0, v1.2.3
 
+# Every permission is a job's own. A job with no block of its own gets none.
+permissions: {}
+
+# The repository's code and the publish credentials never share a job (#2859).
+# `pack` installs, builds, tests and packs, and holds nothing. `publish` holds
+# the npm token and the OIDC permission, and runs one command on the packed
+# file. `release` writes the GitHub release with no repository file on disk.
+# `attribute` runs one repository script with a token for issues and pull
+# requests. `scripts/__tests__/publish-workflow.test.ts` holds each to that.
 jobs:
-  publish:
-    # Must use GitHub-hosted runner for npm provenance. `ubuntu-24.04`, not
-    # `ubuntu-latest`: the cross toolchains below must come from the release
-    # the target catalog describes (see .github/actions/cross-toolchains).
+  pack:
+    # `ubuntu-24.04`, not `ubuntu-latest`: the cross toolchains below must come
+    # from the release the target catalog describes (see
+    # .github/actions/cross-toolchains).
     runs-on: ubuntu-24.04
 
     permissions:
-      contents: write # Required for creating GitHub releases
-      id-token: write # Required for npm provenance
-      issues: write # Required to set release milestones (Issue #1388)
-      pull-requests: write # Milestones on pull requests go through the same API
+      contents: read
+
+    outputs:
+      node: ${{ steps.node.outputs.version }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          # The derivation asks which tag first contains a merge commit, so it
-          # needs every tag and every commit. The default shallow checkout has
-          # neither, and would attribute the whole history to this release.
-          fetch-depth: 0
+          # The default leaves this job's token in `.git/config`, where an
+          # install script, the build and every test could read it.
+          persist-credentials: false
 
       - name: Setup Volta
         uses: volta-cli/action@v4
 
-      - name: Setup npm registry
-        uses: actions/setup-node@v4
-        with:
-          registry-url: "https://registry.npmjs.org"
+      - name: Record the Node version for the publish job
+        id: node
+        run: echo "version=$(node -p process.versions.node)" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
         run: npm ci
@@ -45,17 +52,79 @@ jobs:
         run: npm run build
 
       - name: Install the target matrix's cross toolchains
-        # `npm publish` runs `prepublishOnly`, and its `npm test` compiles every
-        # fixture for a Cortex-M and an AVR too (#1668). The test runner's
-        # preflight fails the run when one is missing, which is how v0.3.1's
-        # first publish failed. The same step pr-checks.yml's jobs use.
+        # The release checks' `npm test` compiles every fixture for a Cortex-M
+        # and an AVR too (#1668). The test runner's preflight fails the run
+        # when one is missing, which is how v0.3.1's first publish failed. The
+        # same step pr-checks.yml's jobs use.
         uses: ./.github/actions/cross-toolchains
 
+      - name: Prove this job holds no credential
+        # The steps below run the build and every test fixture. Each release
+        # shows here that none of them can read a publish credential.
+        run: |
+          held=0
+          for name in NODE_AUTH_TOKEN NPM_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN GH_TOKEN GITHUB_TOKEN; do
+            if [ -n "${!name:-}" ]; then
+              echo "::error title=Credential beside repository code::$name is set in the job that builds and tests"
+              held=1
+            fi
+          done
+          if git config --get-regexp '^http\..*\.extraheader$' > /dev/null; then
+            echo "::error title=Credential beside repository code::the checkout left a token in the git configuration"
+            held=1
+          fi
+          exit "$held"
+
+      - name: Run the release checks
+        # `npm publish` runs `prepublishOnly` for a folder and not for a packed
+        # file, so the checks it names run here, by that name.
+        run: npm run prepublishOnly
+
+      - name: Pack
+        run: mkdir "$RUNNER_TEMP/package" && npm pack --pack-destination "$RUNNER_TEMP/package"
+
+      - name: Hand the packed file to the publish job
+        uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: pack
+    # Must use GitHub-hosted runner for npm provenance.
+    runs-on: ubuntu-24.04
+
+    permissions:
+      id-token: write # Required for npm provenance
+
+    steps:
+      - name: Fetch the packed file
+        uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+
+      - name: Setup npm registry
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.pack.outputs.node }}
+          registry-url: "https://registry.npmjs.org"
+
       - name: Publish to npm
-        run: npm publish --provenance --access public
+        # A packed file, with scripts off: npm runs none of the package's code.
+        run: npm publish ./package/*.tgz --provenance --access public --ignore-scripts
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
+  release:
+    needs: publish
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: write # Required for creating GitHub releases
+
+    steps:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
@@ -64,10 +133,38 @@ jobs:
           draft: false
           prerelease: false
 
-      # Stamps every issue and pull request with the release that shipped it,
-      # derived from the closing merge commit rather than recorded by hand.
-      # Runs last: a failure here must not block the publish, and the run is
-      # idempotent, so `npm run release:milestones` recovers it locally.
+  # Stamps every issue and pull request with the release that shipped it,
+  # derived from the closing merge commit rather than recorded by hand.
+  # Runs last: a failure here must not block the publish, and the run is
+  # idempotent, so `npm run release:milestones` recovers it locally.
+  attribute:
+    needs: release
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: read
+      issues: write # Required to set release milestones (Issue #1388)
+      pull-requests: write # Milestones on pull requests go through the same API
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          # The derivation asks which tag first contains a merge commit, so it
+          # needs every tag and every commit. The default shallow checkout has
+          # neither, and would attribute the whole history to this release.
+          fetch-depth: 0
+          # The token reaches the one step that is given it, not `npm ci`.
+          persist-credentials: false
+
+      - name: Setup Volta
+        uses: volta-cli/action@v4
+
+      - name: Install dependencies
+        # With scripts off: no package's install script runs in the job whose
+        # last step holds a token. The attribution needs none of them.
+        run: npm ci --ignore-scripts
+
       - name: Attribute issues and pull requests to this release
         id: attribute
         continue-on-error: true

@@ -80,6 +80,21 @@ git push origin v0.1.19
 
 The GitHub Actions workflow will automatically publish to npm when a new tag is pushed.
 
+`publish.yml` keeps the repository's code and the publish credentials in
+different jobs:
+
+| Job         | Runs                                                                           | Holds                                    |
+| ----------- | ------------------------------------------------------------------------------ | ---------------------------------------- |
+| `pack`      | install, build, the release checks (`npm run prepublishOnly`), then `npm pack` | nothing; a step fails the job if it does |
+| `publish`   | `npm publish` of the packed file, with scripts off                             | the npm token and `id-token: write`      |
+| `release`   | the GitHub release                                                             | `contents: write`                        |
+| `attribute` | `npm run release:milestones`                                                   | a token for issues and pull requests     |
+
+A step added to `publish` or `release` must run none of the repository's code:
+no checkout, no local action, no `npm run`. `npm publish` of a packed file runs
+no `prepublishOnly`, so a new release check goes in that script, which `pack`
+runs by name. `scripts/__tests__/publish-workflow.test.ts` fails on either.
+
 It then runs `npm run release:milestones`, which gives every issue and pull
 request the milestone of the release that shipped it -- derived from the first
 tag containing its closing merge commit, not recorded by hand. Nothing to do:
