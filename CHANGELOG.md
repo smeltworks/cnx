@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A plain `asm` in a C header no longer hides what follows it.** The C lexer skipped from any word
+  that starts with `asm` to the next `}`, a rule meant for an `asm { ... }` block. So
+  `static inline void pause(void) { asm("nop"); }` took the function's closing brace with it, and
+  the declarations behind it were never read: a call to one of them was a false E0422, and a
+  function of the header passed as a callback stopped cnx with an internal error. A name such as
+  `asmCount` did the same, as did `asm volatile("" ::: "memory");`, which is in the Teensy 4 core's
+  `imxrt.h`, so no function of `Arduino.h` behind it was known. Inline assembly is now read by a
+  rule of the grammar, as a statement and between declarations, in the spellings `asm`, `__asm__`
+  and `__asm`, with its qualifiers and operands. In a C++ header, a declaration with an assembler
+  label (`int next(void) asm("next_label");`) is no longer lost.
+
 ## [0.5.1] - 2026-12-31
 
 ### Added

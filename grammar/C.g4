@@ -371,8 +371,39 @@ vcSpecificModifer
     ;
 
 gccDeclaratorExtension
-    : ('__asm' | '__asm__') '(' StringLiteral+ ')' // GCC asm in declarators
+    : assemblyWord '(' StringLiteral+ ')' // GCC asm in declarators
     | gccAttributeSpecifier
+    ;
+
+// GNU C spells the keyword `asm`; `__asm__` and `__asm` are its spellings under -std=c99
+assemblyWord
+    : 'asm'
+    | '__asm'
+    | '__asm__'
+    ;
+
+assemblyQualifier
+    : 'volatile'
+    | '__volatile'
+    | '__volatile__'
+    | 'inline'
+    | '__inline'
+    | '__inline__'
+    | 'goto'
+    ;
+
+// Inline assembly: a statement of a function, or alone between declarations.
+// Its template comes first, then a part behind each colon: the outputs, the
+// inputs, what it clobbers, and the labels it may jump to.
+assemblyStatement
+    : assemblyWord assemblyQualifier* '(' logicalOrExpression (
+        ':' (assemblyOperand (',' assemblyOperand)*)?
+    )* ')' ';'
+    ;
+
+// `[result] "=r"(value)` names its operand; a clobber and a label have no name
+assemblyOperand
+    : ('[' Identifier ']')? logicalOrExpression
     ;
 
 gccAttributeSpecifier
@@ -473,9 +504,7 @@ statement
     | selectionStatement
     | iterationStatement
     | jumpStatement
-    | ('__asm' | '__asm__') ('volatile' | '__volatile' | '__volatile__') '(' (
-        logicalOrExpression (',' logicalOrExpression)*
-    )? (':' (logicalOrExpression (',' logicalOrExpression)*)?)* ')' ';'
+    | assemblyStatement
     ;
 
 labeledStatement
@@ -548,6 +577,7 @@ translationUnit
 externalDeclaration
     : functionDefinition
     | declaration
+    | assemblyStatement
     | ';' // stray ;
     ;
 
@@ -1133,8 +1163,10 @@ Directive
         mfspr x, 286;
     }
  */
+// Only white space stands between the word and its block. `asm("nop");` is a
+// statement and `asmCount` is a name: neither reaches for the next brace.
 AsmBlock
-    : 'asm' ~'{'* '{' ~'}'* '}' -> channel(HIDDEN)
+    : 'asm' [ \t\r\n]* '{' ~'}'* '}' -> channel(HIDDEN)
     ;
 
 Whitespace

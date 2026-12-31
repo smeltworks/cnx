@@ -12,6 +12,23 @@ function declarations(source: string): readonly TCExternalDeclarationSyntax[] {
   return syntax!.declarations;
 }
 
+/** What a header declares, each with its members, wherever it stands */
+function declared(source: string): unknown[] {
+  return declarations(source).map((decl) =>
+    decl.kind === "declaration"
+      ? {
+          specifiers: decl.typeSpecifiers.map(({ text }) => text),
+          fields: decl.struct?.fields.map((field) => [
+            field.declarator.name,
+            field.type,
+          ]),
+          members: decl.enum?.members.map(({ name }) => name),
+          names: decl.declarators?.map(({ name }) => name),
+        }
+      : decl.declarator?.name,
+  );
+}
+
 function struct(source: string): ICStructSyntax {
   const decl = declarations(source)[0];
   if (decl.kind !== "declaration" || !decl.struct) {
@@ -772,22 +789,6 @@ describe("CHeaderLowering", () => {
   });
 
   describe("a compiler's attribute", () => {
-    /** What a header declares, each with its members, wherever it stands */
-    const declared = (source: string): unknown[] =>
-      declarations(source).map((decl) =>
-        decl.kind === "declaration"
-          ? {
-              specifiers: decl.typeSpecifiers.map(({ text }) => text),
-              fields: decl.struct?.fields.map((field) => [
-                field.declarator.name,
-                field.type,
-              ]),
-              members: decl.enum?.members.map(({ name }) => name),
-              names: decl.declarators?.map(({ name }) => name),
-            }
-          : decl.declarator?.name,
-      );
-
     it.each([
       ["before a struct's tag", "struct @ M { int a; int b; };"],
       ["before a struct that has no tag", "typedef struct @ { int a; } M;"],
@@ -819,6 +820,107 @@ describe("CHeaderLowering", () => {
           plain,
         );
       }
+    });
+  });
+
+  describe("inline assembly", () => {
+    /** A struct and a prototype behind what is tested: what a header loses when its braces are misread */
+    const rest = "\nstruct Reading { int value; };\nint next(int value);";
+    const assemblyWords = ["asm", "__asm__", "__asm"];
+
+    it.each([
+      ["a statement", 'static inline void pause(void) { @("nop"); }'],
+      [
+        "a statement with operands",
+        'static inline void pause(void) { @("" : : : "memory"); }',
+      ],
+      [
+        "a volatile statement",
+        'static inline void pause(void) { @ volatile("" : : : "memory"); }',
+      ],
+      [
+        "a statement with each qualifier",
+        'static inline void pause(void) { @ __volatile__("nop"); @ inline("nop"); @ volatile inline("nop"); }',
+      ],
+      [
+        "a statement that jumps",
+        'static inline void pause(void) { @ goto("jmp %l0" : : : : done); done: ; }',
+      ],
+      [
+        "a statement with named operands",
+        'static inline int pause(int in) { int out; @("mov %[in], %[out]" : [out] "=r"(out) : [in] "r"(in)); return out; }',
+      ],
+    ])("%s hides nothing of the header", (_what, header) => {
+      const plain = declared(header.replaceAll(/@[^;]*;/g, ";") + rest);
+
+      expect(plain).toEqual([
+        "pause",
+        expect.objectContaining({ fields: [["value", "int"]] }),
+        expect.objectContaining({ names: ["next"] }),
+      ]);
+      for (const word of assemblyWords) {
+        expect(declared(header.replaceAll("@", word) + rest)).toEqual(plain);
+      }
+    });
+
+    it.each([
+      ["a function", 'int first(int a) @("real_first");', "first"],
+      ["a variable", 'extern int counter @("real_counter");', "counter"],
+    ])(
+      "a label behind %s hides nothing of the header",
+      (_what, header, name) => {
+        const plain = declared(header.replaceAll(/@\([^)]*\)/g, "") + rest);
+
+        expect(plain[0]).toMatchObject({ names: [name] });
+        expect(plain).toHaveLength(3);
+        for (const word of assemblyWords) {
+          expect(declared(header.replaceAll("@", word) + rest)).toEqual(plain);
+        }
+      },
+    );
+
+    it("assembly between declarations declares nothing and hides nothing", () => {
+      const plain = declared("int first(int a);" + rest);
+
+      expect(plain).toHaveLength(3);
+      for (const word of assemblyWords) {
+        expect(declared(`int first(int a);\n${word}("nop");` + rest)).toEqual(
+          plain,
+        );
+      }
+    });
+
+    it.each([
+      ["a variable", "extern int asmCount;", "asmCount"],
+      ["a function", "int asm_version(void);", "asm_version"],
+      ["a typedef", "typedef int asmWord;", "asmWord"],
+    ])("%s whose name starts with asm is declared", (_what, header, name) => {
+      const found = declared(header + rest);
+
+      expect(found).toEqual([
+        expect.objectContaining({ names: [name] }),
+        expect.objectContaining({ fields: [["value", "int"]] }),
+        expect.objectContaining({ names: ["next"] }),
+      ]);
+    });
+
+    it("a member whose name starts with asm is a field", () => {
+      expect(
+        struct("struct Line { int asmLine; int after; };" + rest).fields.map(
+          (field) => field.declarator.name,
+        ),
+      ).toEqual(["asmLine", "after"]);
+    });
+
+    it.each([
+      ["on one line", "asm { nop; }"],
+      ["over lines", "asm\n    {\n        nop;\n    }"],
+    ])("a block of assembly %s is skipped", (_where, block) => {
+      const header = `static inline void pause(void) { ${block} }`;
+
+      expect(declared(header + rest)).toEqual(
+        declared("static inline void pause(void) { }" + rest),
+      );
     });
   });
 
