@@ -27,6 +27,8 @@ class TestFileSystem {
       removeDirectory: TestFileSystem.notStubbed("removeDirectory"),
       readdir: TestFileSystem.notStubbed("readdir"),
       stat: TestFileSystem.notStubbed("stat"),
+      // #2861: a double has no symbolic links, so none leads out of a tree
+      linkLeaving: () => null,
       ...overrides,
     };
   }

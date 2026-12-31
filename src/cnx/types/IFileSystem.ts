@@ -21,9 +21,18 @@ interface IFileSystem {
   readFile(path: string): string;
 
   /**
-   * Write content to a file (creates directories if needed).
+   * Write content to a file, which must be inside `within` (#2861).
+   * @throws Error if a symbolic link between `within` and the file, the file
+   *   itself included, leads outside `within`
    */
-  writeFile(path: string, content: string): void;
+  writeFile(path: string, content: string, within: string): void;
+
+  /**
+   * The symbolic link between `within` and `path`, `path` itself included,
+   * that leads outside `within`: what a write to `path` would go through
+   * (#2861). Null when there is none.
+   */
+  linkLeaving(path: string, within: string): string | null;
 
   /**
    * Check if a path exists (file or directory).
@@ -49,15 +58,20 @@ interface IFileSystem {
   isExecutable(path: string): boolean;
 
   /**
-   * Create a directory (and parent directories if recursive is true).
+   * Create a directory inside `within` (and parent directories if recursive
+   * is true).
+   * @throws Error if a symbolic link between `within` and the directory leads
+   *   outside `within` (#2861)
    */
-  mkdir(path: string, options?: { recursive?: boolean }): void;
+  mkdir(path: string, options: { recursive?: boolean; within: string }): void;
 
   /**
-   * Delete a file.
-   * @throws Error if the file doesn't exist or can't be deleted
+   * Delete a file inside `within`. A symbolic link at `path` itself is
+   * deleted, and what it names is left alone.
+   * @throws Error if the file doesn't exist or can't be deleted, or a
+   *   symbolic link between `within` and it leads outside `within` (#2861)
    */
-  unlink(path: string): void;
+  unlink(path: string, within: string): void;
 
   /**
    * Create a new directory, under the system's directory for temporary files,
@@ -66,14 +80,19 @@ interface IFileSystem {
    */
   makeTemporaryDirectory(prefix: string): string;
 
-  /** Delete a directory and everything in it; nothing when it is already gone */
-  removeDirectory(path: string): void;
+  /**
+   * Delete a directory inside `within` and everything in it; nothing when it
+   * is already gone. Throws as `unlink` does (#2861).
+   */
+  removeDirectory(path: string, within: string): void;
 
   /**
-   * Move a file to a new path.
-   * @throws Error if the source doesn't exist or the move fails
+   * Move a file the caller wrote to a new path inside `within`, in place of
+   * any file or symbolic link there.
+   * @throws Error if the source doesn't exist or the move fails, or a
+   *   symbolic link between `within` and `to` leads outside `within` (#2861)
    */
-  rename(from: string, to: string): void;
+  rename(from: string, to: string, within: string): void;
 
   /**
    * Read directory contents.

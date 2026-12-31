@@ -5,6 +5,8 @@
 interface IRenderedOutput {
   readonly path: string;
   readonly content: string;
+  /** The tree `path` belongs to, which the write must not leave (#2861) */
+  readonly within: string;
 }
 
 export default IRenderedOutput;

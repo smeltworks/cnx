@@ -119,7 +119,12 @@ class Runner {
 
     const generatedFile = result.outputFiles[0];
     if (generatedFile !== explicitOutputFile) {
-      Write.move(NodeFileSystem.instance, generatedFile, explicitOutputFile);
+      Write.move(
+        NodeFileSystem.instance,
+        generatedFile,
+        explicitOutputFile,
+        dirname(explicitOutputFile),
+      );
       result.outputFiles[0] = explicitOutputFile;
     }
   }

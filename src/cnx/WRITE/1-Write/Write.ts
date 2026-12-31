@@ -1,4 +1,4 @@
-import { dirname } from "node:path";
+import { dirname, sep } from "node:path";
 
 import IFileSystem from "../../types/IFileSystem";
 import type ICacheWriter from "../../PARSE/2-Parse/preprocessor/types/ICacheWriter";
@@ -22,27 +22,36 @@ class Write {
   /** 3.1's entry: every file 2.3 rendered, written where 1.1 named it (#1991) */
   static outputs(fs: IFileSystem, outputs: readonly IRenderedOutput[]): void {
     for (const output of outputs) {
-      Write.file(fs, output.path, output.content);
+      Write.file(fs, output.path, output.content, output.within);
     }
   }
 
-  /** Write `content` to `path`, creating its directory first. */
-  static file(fs: IFileSystem, path: string, content: string): void {
-    Write.directory(fs, dirname(path));
-    fs.writeFile(path, content);
+  /**
+   * Write `content` to `path`, creating its directory first. #2861: `within`
+   * is the tree `path` belongs to, here and in every method below, and the
+   * port refuses a change that a symbolic link would take out of it.
+   */
+  static file(
+    fs: IFileSystem,
+    path: string,
+    content: string,
+    within: string,
+  ): void {
+    Write.directory(fs, dirname(path), within);
+    fs.writeFile(path, content, within);
   }
 
   /**
    * Create `path` and its parents. A recursive `mkdir` is a no-op on a
    * directory that exists, so 3.1 asks the filesystem nothing first (#1991).
    */
-  static directory(fs: IFileSystem, path: string): void {
-    fs.mkdir(path, { recursive: true });
+  static directory(fs: IFileSystem, path: string, within: string): void {
+    fs.mkdir(path, { recursive: true, within });
   }
 
   /** Delete the file at `path`. */
-  static remove(fs: IFileSystem, path: string): void {
-    fs.unlink(path);
+  static remove(fs: IFileSystem, path: string, within: string): void {
+    fs.unlink(path, within);
   }
 
   /**
@@ -54,33 +63,52 @@ class Write {
   }
 
   /** Delete the directory at `path` and everything in it. */
-  static removeDirectory(fs: IFileSystem, path: string): void {
-    fs.removeDirectory(path);
+  static removeDirectory(fs: IFileSystem, path: string, within: string): void {
+    fs.removeDirectory(path, within);
   }
 
-  /** How the compiler run in 1.2 makes the files of its own (#2602) */
+  /**
+   * How the compiler run in 1.2 makes the files of its own (#2602). #2861:
+   * each belongs to a temporary directory this writer made, and to no other.
+   */
   static compilerRunWriter(fs: IFileSystem): ICompilerRunWriter {
+    const made: string[] = [];
+    const treeOf = (path: string): string => {
+      const tree = made.find(
+        (directory) => path === directory || path.startsWith(directory + sep),
+      );
+      if (tree === undefined) {
+        throw new Error(
+          `'${path}' is in no temporary directory this compiler run made`,
+        );
+      }
+      return tree;
+    };
     return {
-      temporaryDirectory: (prefix) => Write.temporaryDirectory(fs, prefix),
-      directory: (path) => Write.directory(fs, path),
-      file: (path, content) => Write.file(fs, path, content),
-      deleteDirectory: (path) => Write.removeDirectory(fs, path),
+      temporaryDirectory: (prefix) => {
+        const directory = Write.temporaryDirectory(fs, prefix);
+        made.push(directory);
+        return directory;
+      },
+      directory: (path) => Write.directory(fs, path, treeOf(path)),
+      file: (path, content) => Write.file(fs, path, content, treeOf(path)),
+      deleteDirectory: (path) => Write.removeDirectory(fs, path, treeOf(path)),
     };
   }
 
-  /** How 1.2's cache of compiler runs changes its files (#1443) */
-  static cacheWriter(fs: IFileSystem): ICacheWriter {
+  /** How 1.2's cache of compiler runs changes its files, in `within` (#1443) */
+  static cacheWriter(fs: IFileSystem, within: string): ICacheWriter {
     return {
-      file: (path, content) => Write.file(fs, path, content),
-      remove: (path) => Write.remove(fs, path),
-      move: (from, to) => Write.move(fs, from, to),
+      file: (path, content) => Write.file(fs, path, content, within),
+      remove: (path) => Write.remove(fs, path, within),
+      move: (from, to) => Write.move(fs, from, to, within),
     };
   }
 
   /** Move the file at `from` to `to`, creating `to`'s directory first. */
-  static move(fs: IFileSystem, from: string, to: string): void {
-    Write.directory(fs, dirname(to));
-    fs.rename(from, to);
+  static move(fs: IFileSystem, from: string, to: string, within: string): void {
+    Write.directory(fs, dirname(to), within);
+    fs.rename(from, to, within);
   }
 }
 

@@ -25,6 +25,7 @@ import {
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
+import CleanCommand from "../CleanCommand";
 import PlatformIOCommand from "../PlatformIOCommand";
 import Transpiler from "../Transpiler";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
@@ -213,6 +214,31 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
     },
   );
 
+  // #1233: a .c is written only when its header is
+  it("a transpile that refuses one output writes none", async () => {
+    symlinkSync(outside, join(project, "include"), "dir");
+
+    await transpile({ noCache: true, headerOutDir: join(project, "include") });
+
+    expect(existsSync(join(project, "main.c"))).toBe(false);
+  });
+
+  it("--clean deletes nothing through a linked header directory", () => {
+    symlinkSync(outside, join(project, "include"), "dir");
+    writeFileSync(join(outside, "main.h"), "not cnx's to delete\n");
+    const before = outsideNow();
+    const failures = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    CleanCommand.execute(
+      join(project, "main.cnx"),
+      project,
+      join(project, "include"),
+    );
+
+    expect(outsideNow()).toEqual(before);
+    expect(failures.mock.calls.join("\n")).toContain("symbolic link");
+  });
+
   describe("controls: what must go on working", () => {
     it("a project with no link is transpiled, and its cache written", async () => {
       writeFileSync(join(project, "main.cnx"), WITH_C_HEADER);
@@ -262,6 +288,45 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
         "answer",
       );
       expect(existsSync(join(project, ".cnx", "config.json"))).toBe(true);
+    });
+
+    // PlatformIO's `symlink://` lib_deps: the library is reached through a
+    // link, and its output goes beside its source. Which trees a run writes
+    // into is #2151's question, and this fix does not answer it.
+    it("an included library reached through a link is written beside its source", async () => {
+      const library = join(base, "library", "src");
+      mkdirSync(library, { recursive: true });
+      writeFileSync(
+        join(library, "Lib.cnx"),
+        "scope Lib {\n    public u32 answer() {\n        return 42;\n    }\n}\n",
+      );
+      const libdeps = join(project, ".pio", "libdeps", "native");
+      mkdirSync(libdeps, { recursive: true });
+      symlinkSync(join(base, "library"), join(libdeps, "Lib"), "dir");
+      writeFileSync(
+        join(project, "main.cnx"),
+        "#include <Lib.cnx>\n\nu32 run() {\n    u32 value <- Lib.answer();\n    return value;\n}\n",
+      );
+
+      expect(
+        await transpile({
+          noCache: true,
+          includeDirs: [join(libdeps, "Lib", "src")],
+        }),
+      ).toBe("");
+
+      expect(existsSync(join(library, "Lib.c"))).toBe(true);
+      expect(existsSync(join(library, "Lib.h"))).toBe(true);
+    });
+
+    it("--clean deletes a project's own generated files", async () => {
+      expect(await transpile({ noCache: true })).toBe("");
+      expect(existsSync(join(project, "main.c"))).toBe(true);
+
+      CleanCommand.execute(join(project, "main.cnx"), project);
+
+      expect(existsSync(join(project, "main.c"))).toBe(false);
+      expect(existsSync(join(project, "main.h"))).toBe(false);
     });
 
     it("--pio-install writes a project with no link", () => {

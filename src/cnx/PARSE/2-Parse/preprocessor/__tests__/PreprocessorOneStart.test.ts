@@ -34,7 +34,7 @@ const arm = TestToolchain.find(
  */
 describe.skipIf(!available)("a cached run of the preprocessor", () => {
   const fs = NodeFileSystem.instance;
-  const writer = Write.cacheWriter(fs);
+  const writer = Write.cacheWriter(fs, tmpdir());
   let dir: string;
   let shared: string;
   let cache: PreprocessCache<IPreprocessCacheEntry>;

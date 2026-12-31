@@ -158,7 +158,7 @@ def transpile_cnx():
 transpile_cnx()
 `;
 
-    Write.file(fs, scriptPath, buildScript);
+    Write.file(fs, scriptPath, buildScript, process.cwd());
     console.log(`✓ Created: ${scriptPath}`);
 
     // An already-configured platformio.ini is left as it is; the config is
@@ -167,7 +167,12 @@ transpile_cnx()
     if (alreadyConfigured) {
       console.log("✓ PlatformIO already configured for cnx");
     } else {
-      Write.file(fs, pioIniPath, PlatformIOCommand.withBuildScript(pioIni));
+      Write.file(
+        fs,
+        pioIniPath,
+        PlatformIOCommand.withBuildScript(pioIni),
+        process.cwd(),
+      );
       console.log(`✓ Modified: ${pioIniPath}`);
     }
 
@@ -262,7 +267,12 @@ transpile_cnx()
     };
 
     // Write config (with pretty formatting)
-    Write.file(fs, configPath, JSON.stringify(updated, null, 2) + "\n");
+    Write.file(
+      fs,
+      configPath,
+      JSON.stringify(updated, null, 2) + "\n",
+      process.cwd(),
+    );
     console.log(`✓ Updated: ${configPath}`);
   }
 
@@ -278,7 +288,7 @@ transpile_cnx()
     const scriptPath = inProject(BUILD_SCRIPT);
     if (fs.exists(scriptPath)) {
       try {
-        Write.remove(fs, scriptPath);
+        Write.remove(fs, scriptPath, process.cwd());
         console.log(`✓ Removed: ${scriptPath}`);
         hasChanges = true;
       } catch (err) {
@@ -292,7 +302,7 @@ transpile_cnx()
     const pioIni = fs.readFile(pioIniPath);
     const cleaned = PlatformIOCommand.withoutBuildScript(pioIni);
     if (cleaned !== pioIni) {
-      Write.file(fs, pioIniPath, cleaned);
+      Write.file(fs, pioIniPath, cleaned, process.cwd());
       console.log(`✓ Modified: ${pioIniPath}`);
       hasChanges = true;
     } else {

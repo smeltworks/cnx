@@ -59,6 +59,10 @@ class ReadOnceFileSystem implements IFileSystem {
     return this.host.realpath ? this.host.realpath(path) : path;
   }
 
+  linkLeaving(path: string, within: string): string | null {
+    return this.host.linkLeaving(path, within);
+  }
+
   writeFile(path: string): void {
     ReadOnceFileSystem.refuse("write", path);
   }

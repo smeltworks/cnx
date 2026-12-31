@@ -7,6 +7,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import InputExpansion from "../cnx/PARSE/1-Discover/InputExpansion";
 import PathResolver from "../cnx/PARSE/1-Discover/PathResolver";
 import NodeFileSystem from "../cnx/PARSE/1-Discover/NodeFileSystem";
+import WriteTree from "./WriteTree";
 import Write from "../cnx/WRITE/1-Write/Write";
 import CnxSourcePath from "../cnx/utils/CnxSourcePath";
 
@@ -43,13 +44,14 @@ class CleanCommand {
     relativePath: string | null,
     targetDir: string,
     extensions: string[],
+    base: string,
   ): number {
     let count = 0;
     for (const ext of extensions) {
       const outputPath = relativePath
         ? join(targetDir, CnxSourcePath.withExtension(relativePath, ext))
         : join(targetDir, baseName + ext);
-      if (this.deleteIfExists(outputPath)) {
+      if (this.deleteIfExists(outputPath, WriteTree.of(base, targetDir))) {
         count++;
       }
     }
@@ -80,6 +82,7 @@ class CleanCommand {
       },
       NodeFileSystem.instance,
     );
+    const base = dirname(resolve(input));
     const resolvedOutDir = resolve(outDir);
     const resolvedHeaderDir = resolve(pathResolver.headerRoot());
 
@@ -95,6 +98,7 @@ class CleanCommand {
         relativePath,
         resolvedOutDir,
         [".c", ".cpp"],
+        base,
       );
 
       // Delete header files (.h and .hpp)
@@ -103,6 +107,7 @@ class CleanCommand {
         relativePath,
         resolvedHeaderDir,
         [".h", ".hpp"],
+        base,
       );
     }
 
@@ -117,13 +122,13 @@ class CleanCommand {
    * Delete a file if it exists
    * @returns true if file was deleted, false otherwise
    */
-  private static deleteIfExists(filePath: string): boolean {
+  private static deleteIfExists(filePath: string, within: string): boolean {
     // A file that is not there is not an error for our purposes.
     if (!NodeFileSystem.instance.exists(filePath)) {
       return false;
     }
     try {
-      Write.remove(NodeFileSystem.instance, filePath);
+      Write.remove(NodeFileSystem.instance, filePath, within);
       console.log(`  Deleted: ${filePath}`);
       return true;
     } catch (err: unknown) {

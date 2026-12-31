@@ -168,6 +168,11 @@ class MockFileSystem implements IFileSystem {
     return content;
   }
 
+  /** No link in memory leads anywhere a test did not put it */
+  linkLeaving(): string | null {
+    return null;
+  }
+
   writeFile(path: string, content: string): void {
     this.files.set(path, content);
     this.writeLog.push({ path, content });

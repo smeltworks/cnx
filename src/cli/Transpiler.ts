@@ -67,6 +67,7 @@ import type IRenderedFile from "./types/IRenderedFile";
 import RequirementAggregator from "../cnx/utils/RequirementAggregator";
 import type IRenderedOutput from "../cnx/TRANSPILE/3-Render/types/IRenderedOutput";
 import Write from "../cnx/WRITE/1-Write/Write";
+import WriteTree from "./WriteTree";
 import CaughtError from "../cnx/utils/CaughtError";
 import ProgramChecks from "../cnx/PARSE/4-Resolve/ProgramChecks";
 import IncludeGuards from "../cnx/TRANSPILE/3-Render/headers/IncludeGuards";
@@ -88,6 +89,8 @@ class Transpiler {
   private readonly config: TRunConfig;
   private readonly warnings: string[];
   private readonly cacheManager: CacheManager | null;
+  /** The project whose `.cnx` the caches are in; undefined when none is kept */
+  private readonly cacheRoot: string | undefined;
   private readonly preprocessCache: PreprocessCache<IPreprocessCacheEntry> | null;
   /** ADR-015: what each file the build compiles calls, so a warm run reads none */
   private readonly unitCache: PreprocessCache<IUnitCacheEntry> | null;
@@ -181,6 +184,7 @@ class Transpiler {
     // cache it did not already have, and writes none into a project it was
     // merely pointed at (#1719).
     const cacheRoot = this.config.noCache ? undefined : this.anchor.projectRoot;
+    this.cacheRoot = cacheRoot;
     this.cacheManager = cacheRoot ? new CacheManager(cacheRoot, this.fs) : null;
     // #1844: and the preprocessor's runs, so a warm run starts none
     this.preprocessCache = cacheRoot
@@ -357,7 +361,7 @@ class Transpiler {
     // One gate for both halves of the output: a .c is written only when its
     // header is (#1233)
     if (result.success && input.writeOutputToDisk) {
-      const headers = Transpiler._headerOutputs(
+      const headers = this._headerOutputs(
         analysis.discovery,
         input.cnxFiles,
         renderedFiles,
@@ -369,10 +373,39 @@ class Transpiler {
           new Map(headers.map((header) => [header.path, header.content])),
         ),
       );
+      const outputs = [...pendingWrites, ...headers];
+      // #2861: asked of every output before one is written, so a refused
+      // link leaves no .c without its header (#1233)
+      const refused = outputs.flatMap((output) => {
+        const link = this.fs.linkLeaving(output.path, output.within);
+        return link === null ? [] : [{ output, link }];
+      });
+      if (refused.length > 0) {
+        result.success = false;
+        result.outputFiles.length = 0;
+        result.errors.push(
+          ...refused.map(({ output, link }) => ({
+            line: 1,
+            column: 0,
+            message: `'${link}' is a symbolic link that leads outside '${output.within}', and '${output.path}' would be written through it`,
+            severity: "error" as const,
+          })),
+        );
+        return;
+      }
       // 3.1 Write takes what 2.3 rendered, and nothing else (#1991)
-      Write.outputs(this.fs, [...pendingWrites, ...headers]);
+      Write.outputs(this.fs, outputs);
       result.outputFiles.push(...headers.map((header) => header.path));
     }
+  }
+
+  /** #2861: the tree the output at `output`, written for `source`, belongs to */
+  private _treeOf(source: string, output: string): string {
+    return WriteTree.ofOutput(
+      this.anchor.projectRoot ?? this.anchor.directory,
+      source,
+      output,
+    );
   }
 
   /**
@@ -977,7 +1010,11 @@ class Transpiler {
       outputPath = FileFacts.outputsOf(discovery, file.path).source;
       // #1233: queued, not written -- the caller flushes only if the whole run
       // succeeds, matching how Stage 6 already gates headers.
-      pendingWrites.push({ path: outputPath, content: fileResult.code });
+      pendingWrites.push({
+        path: outputPath,
+        content: fileResult.code,
+        within: this._treeOf(file.path, outputPath),
+      });
     }
 
     result.files.push({ ...fileResult, outputPath });
@@ -1008,7 +1045,7 @@ class Transpiler {
    * (Stage 5.5) turns every record into text in one batch, reading no
    * CodeGenState at all. This only pairs that text with its path.
    */
-  private static _headerOutputs(
+  private _headerOutputs(
     discovery: TRunFacts,
     cnxFiles: readonly IPipelineFile[],
     renderedFiles: ReadonlyMap<string, IRenderedFile>,
@@ -1017,14 +1054,9 @@ class Transpiler {
       const content = Transpiler._producesOutput(file)
         ? renderedFiles.get(file.path)?.header
         : undefined;
-      return content
-        ? [
-            {
-              path: FileFacts.outputsOf(discovery, file.path).header,
-              content,
-            },
-          ]
-        : [];
+      if (!content) return [];
+      const path = FileFacts.outputsOf(discovery, file.path).header;
+      return [{ path, content, within: this._treeOf(file.path, path) }];
     });
   }
 
@@ -1047,9 +1079,11 @@ class Transpiler {
     if (this.cacheManager) {
       this.cacheManager.flush();
     }
-    const writer = Write.cacheWriter(this.fs);
-    this.preprocessCache?.flush(writer);
-    this.unitCache?.flush(writer);
+    if (this.cacheRoot !== undefined) {
+      const writer = Write.cacheWriter(this.fs, this.cacheRoot);
+      this.preprocessCache?.flush(writer);
+      this.unitCache?.flush(writer);
+    }
     return result;
   }
 

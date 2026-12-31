@@ -55,7 +55,7 @@ describe.skipIf(!available)(
       writeFileSync(path, text);
       return path;
     };
-    const writer = Write.cacheWriter(fs);
+    const writer = Write.cacheWriter(fs, tmpdir());
     const preprocessor = (cached: boolean) =>
       testPreprocessor(fs, undefined, cached ? cache : null);
 
