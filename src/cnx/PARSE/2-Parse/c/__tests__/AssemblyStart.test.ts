@@ -1,13 +1,22 @@
-import { CharStream, CommonTokenStream } from "antlr4ng";
+import { CharStream, CommonToken, CommonTokenStream } from "antlr4ng";
 import { describe, expect, it } from "vitest";
 import AssemblyStart from "../AssemblyStart";
 import { CLexer } from "../grammar/CLexer";
 
-/** Whether assembly follows the word `asm` with `behind` written behind it */
-function followsWord(behind: string): boolean {
-  const characters = CharStream.fromString("asm" + behind);
+/** An `AssemblyStart` that has read each token of `front`, comments and white space too */
+function behind(front: string): AssemblyStart {
+  const start = new AssemblyStart();
+  for (const token of new CLexer(CharStream.fromString(front)).getAllTokens()) {
+    start.read(token);
+  }
+  return start;
+}
+
+/** Whether the word `asm` is the keyword with `front` in front of it and `behindWord` behind it */
+function isKeyword(front: string, behindWord: string): boolean {
+  const characters = CharStream.fromString("asm" + behindWord);
   characters.seek(3);
-  return AssemblyStart.follows(characters);
+  return behind(front).isKeyword(characters);
 }
 
 /** The symbolic name of each token the C lexer gives the parser for `source` */
@@ -28,9 +37,9 @@ describe("AssemblyStart", () => {
     ["a space and a template", ' ("nop")'],
     ["a template on the next line", '\n(\n\t"nop")'],
     ["a comment and a template", '/* wait */(/* one cycle */"nop")'],
-    ["a comment to the line's end and a template", '// wait\n(// now\n"nop")'],
     ["a comment with a star in it and a template", '/* wait * once */("nop")'],
-    ["an empty comment and a qualifier", "/**/volatile("],
+    ["a comment to the line's end and a template", '// wait\n(// now\n"nop")'],
+    ["an empty comment and a qualifier", '/**/volatile("nop")'],
     ["volatile", ' volatile("nop")'],
     ["__volatile", ' __volatile("nop")'],
     ["__volatile__", ' __volatile__("nop")'],
@@ -38,9 +47,11 @@ describe("AssemblyStart", () => {
     ["__inline", ' __inline("nop")'],
     ["__inline__", ' __inline__("nop")'],
     ["goto", ' goto("jmp %l0" : : : : done)'],
-    ["a qualifier at the end", " volatile"],
-  ])("assembly follows the word with %s behind it", (_what, behind) => {
-    expect(followsWord(behind)).toBe(true);
+    ["two qualifiers", ' volatile inline("nop")'],
+    ["a qualifier, a comment and a bracket", " volatile /* now */ ("],
+    ["a qualifier and a template that is a macro", " volatile(TEMPLATE)"],
+  ])("the keyword has %s behind it", (_what, behindWord) => {
+    expect(isKeyword("", behindWord)).toBe(true);
   });
 
   it.each([
@@ -52,28 +63,98 @@ describe("AssemblyStart", () => {
     ["an argument", "(1);"],
     ["an argument that is a character", "('n');"],
     ["a bracket alone", "("],
-    ["another word", " volatiles("],
-    ["a word that a qualifier starts", " go("],
+    ["a template that is a macro", "(TEMPLATE);"],
+    ["a qualifier alone", " volatile"],
+    ["a qualifier and what it declares", " volatile read_value(void);"],
+    ["another word", ' volatiles("nop")'],
+    ["a word that a qualifier starts", ' go("nop")'],
     ["a division", ' / ("nop")'],
     ["a comment that does not close", '/* ("nop")'],
     ["a comment `/*/` does not close", '/*/ ("nop")'],
     ["a comment to the end", '// ("nop")'],
     ["a template in a comment", '(/* "nop" */ 1)'],
-  ])("a name has %s behind it", (_what, behind) => {
-    expect(followsWord(behind)).toBe(false);
+  ])("a name has %s behind it", (_what, behindWord) => {
+    expect(isKeyword("", behindWord)).toBe(false);
+  });
+
+  it.each([
+    ["a declaration", "int a;"],
+    ["a function's brace", "void wait(void) {"],
+    ["a block", "void wait(void) { }"],
+    ["a condition", "if (ready)"],
+    ["an array", "int counts[2]"],
+    ["a label", "done:"],
+    ["a name", "extern int counter"],
+    ["else", "if (ready) { } else"],
+    ["do", "do"],
+    ["a comment that ends in return", "int a; // then return\n"],
+  ])("assembly can stand behind %s", (_what, front) => {
+    expect(isKeyword(front, '("nop")')).toBe(true);
+  });
+
+  it.each([
+    ["a bracket of an array", "int values["],
+    ["a bracket of a call", "apply("],
+    ["an argument", "apply(first,"],
+    ["a value's sign", "int code ="],
+    ["an operator", "code +"],
+    ["return", "return"],
+    ["return and a comment", "return /* the code */"],
+    ["sizeof", "sizeof"],
+    ["case", "case"],
+  ])("a name stands behind %s", (_what, front) => {
+    expect(isKeyword(front, '("pattern")')).toBe(false);
+  });
+
+  it.each([
+    ["a function's parameters", "int first(int a)", true],
+    ["an array's size", "int counts[2]", true],
+    ["a variable's name", "extern int counter", false],
+    ["a declaration", "int a;", false],
+    ["nothing", "", false],
+  ])("a label that is a macro behind %s: %s", (_what, front, isLabel) => {
+    expect(isKeyword(front, "(LABEL)")).toBe(isLabel);
+  });
+
+  it("a token with no text is read as the header's start", () => {
+    const start = behind("return");
+    const characters = CharStream.fromString('asm("nop")');
+    characters.seek(3);
+    expect(start.isKeyword(characters)).toBe(false);
+
+    start.read(CommonToken.fromType(CLexer.Identifier));
+
+    expect(start.isKeyword(characters)).toBe(true);
   });
 
   it.each([
     ["nothing", ""],
-    ["a function's brace", "{"],
-    ["a statement's end", ";"],
-    ["a word that ends as a key does", "construct"],
-  ])("a block may start behind %s", (_what, readInFront) => {
-    expect(AssemblyStart.mayStartBlockBehind(readInFront)).toBe(true);
+    ["a function's brace", "void pause(void) {"],
+    ["a statement", "wait();"],
+    ["a tagged type's name", "struct Line"],
+    [
+      "a tagged type's attribute and name",
+      "struct __attribute__((packed)) Line",
+    ],
+    ["an attribute of no tagged type", "__attribute__((packed))"],
+    ["a comment that ends in struct", "wait(); // copy the struct\n"],
+  ])("a block may start behind %s", (_what, front) => {
+    expect(behind(front).mayStartBlock()).toBe(true);
   });
 
-  it.each(["struct", "union", "enum"])("no block starts behind %s", (key) => {
-    expect(AssemblyStart.mayStartBlockBehind(key)).toBe(false);
+  it.each([
+    ["struct", "struct"],
+    ["union", "union"],
+    ["enum", "typedef enum"],
+    ["a key and a comment", "struct /* tag */"],
+    ["a key and an attribute", "struct __attribute__((packed))"],
+    [
+      "a key and two attributes",
+      "struct __attribute__((packed)) __attribute__((aligned(4)))",
+    ],
+    ["a key and an attribute that is open", "struct __attribute__((aligned(4)"],
+  ])("no block starts behind %s", (_what, front) => {
+    expect(behind(front).mayStartBlock()).toBe(false);
   });
 
   it("the lexer reads the keyword where assembly follows, and a name elsewhere", () => {

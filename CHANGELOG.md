@@ -17,10 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `asmCount` did the same, as did `asm volatile("" ::: "memory");`, which is in the Teensy 4 core's
   `imxrt.h`, so no function of `Arduino.h` behind it was known. Inline assembly is now read by a
   rule of the grammar, as a statement and between declarations, in the spellings `asm`, `__asm__`
-  and `__asm`, with its qualifiers and operands. `asm` is the keyword only where assembly follows
-  it, a qualifier or `(` and a string: elsewhere it is the name that C99 allows, as in
-  `int asm(void);` and `struct asm { int value; };`. In a C++ header, a declaration with an
-  assembler label (`int next(void) asm("next_label");`) is no longer lost.
+  and `__asm`, with its qualifiers. What stands in its brackets may be any text whose brackets
+  close, so a macro may be a label or part of a template: `int first(int a) __asm__(LABEL);`.
+  `asm` is the keyword only where assembly can stand and follows it. Elsewhere it is the name that
+  C99 allows, as in `int asm(void);`, `values[asm("pattern")]` and `struct asm { int value; };`.
+  In a C++ header, a declaration with an assembler label (`int next(void) asm("next_label");`) is
+  no longer lost.
 
 ## [0.5.1] - 2026-12-31
 

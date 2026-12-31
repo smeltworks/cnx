@@ -235,14 +235,12 @@ export class CLexer extends antlr.Lexer {
     ];
 
 
-    /** How the last token is spelled that the parser reads: no comment, white space or directive */
-    private lastReadSpelling = "";
+    /** What the lexer has read, as far as it tells assembly from the name `asm` */
+    private readonly assembly = new AssemblyStart();
 
     public override nextToken(): Token {
         const token = super.nextToken();
-        if (token.channel === Token.DEFAULT_CHANNEL) {
-            this.lastReadSpelling = token.text ?? "";
-        }
+        this.assembly.read(token);
         return token;
     }
 
@@ -276,14 +274,14 @@ export class CLexer extends antlr.Lexer {
     private Asm_sempred(localContext: antlr.ParserRuleContext | null, predIndex: number): boolean {
         switch (predIndex) {
         case 0:
-            return AssemblyStart.follows(this.inputStream);
+            return this.assembly.isKeyword(this.inputStream);
         }
         return true;
     }
     private AsmBlock_sempred(localContext: antlr.ParserRuleContext | null, predIndex: number): boolean {
         switch (predIndex) {
         case 1:
-            return AssemblyStart.mayStartBlockBehind(this.lastReadSpelling);
+            return this.assembly.mayStartBlock();
         }
         return true;
     }

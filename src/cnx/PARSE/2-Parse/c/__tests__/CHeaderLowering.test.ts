@@ -961,6 +961,40 @@ describe("CHeaderLowering", () => {
       ]);
     });
 
+    it("a label that is a macro hides nothing of the header", () => {
+      const plain = declared("int first(int a);" + rest);
+
+      expect(plain).toHaveLength(3);
+      for (const word of assemblyWords) {
+        expect(declared(`int first(int a) ${word}(LABEL);` + rest)).toEqual(
+          plain,
+        );
+      }
+    });
+
+    it("a struct with the tag asm behind an attribute is declared", () => {
+      expect(
+        declared("struct __attribute__((packed)) asm { int value; };" + rest),
+      ).toEqual([
+        expect.objectContaining({ specifiers: ["asm"] }),
+        expect.objectContaining({ fields: [["value", "int"]] }),
+        expect.objectContaining({ names: ["next"] }),
+      ]);
+    });
+
+    it("a type named asm in front of a qualifier declares what follows it", () => {
+      expect(
+        declared(
+          "typedef unsigned char asm;\nasm volatile read_value(void);" + rest,
+        ),
+      ).toEqual([
+        expect.objectContaining({ names: ["asm"] }),
+        expect.objectContaining({ names: ["read_value"] }),
+        expect.objectContaining({ fields: [["value", "int"]] }),
+        expect.objectContaining({ names: ["next"] }),
+      ]);
+    });
+
     it("a member whose name starts with asm is a field", () => {
       expect(
         struct("struct Line { int asmLine; int after; };" + rest).fields.map(

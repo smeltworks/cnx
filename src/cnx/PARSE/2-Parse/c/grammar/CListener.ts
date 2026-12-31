@@ -59,7 +59,7 @@ import { GccDeclaratorExtensionContext } from "./CParser.js";
 import { AssemblyWordContext } from "./CParser.js";
 import { AssemblyQualifierContext } from "./CParser.js";
 import { AssemblyStatementContext } from "./CParser.js";
-import { AssemblyOperandContext } from "./CParser.js";
+import { AssemblyTextContext } from "./CParser.js";
 import { GccAttributeSpecifierContext } from "./CParser.js";
 import { GccAttributeListContext } from "./CParser.js";
 import { GccAttributeContext } from "./CParser.js";
@@ -664,15 +664,15 @@ export class CListener implements ParseTreeListener {
      */
     exitAssemblyStatement?: (ctx: AssemblyStatementContext) => void;
     /**
-     * Enter a parse tree produced by `CParser.assemblyOperand`.
+     * Enter a parse tree produced by `CParser.assemblyText`.
      * @param ctx the parse tree
      */
-    enterAssemblyOperand?: (ctx: AssemblyOperandContext) => void;
+    enterAssemblyText?: (ctx: AssemblyTextContext) => void;
     /**
-     * Exit a parse tree produced by `CParser.assemblyOperand`.
+     * Exit a parse tree produced by `CParser.assemblyText`.
      * @param ctx the parse tree
      */
-    exitAssemblyOperand?: (ctx: AssemblyOperandContext) => void;
+    exitAssemblyText?: (ctx: AssemblyTextContext) => void;
     /**
      * Enter a parse tree produced by `CParser.gccAttributeSpecifier`.
      * @param ctx the parse tree

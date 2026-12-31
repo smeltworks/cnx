@@ -38,14 +38,12 @@ import AssemblyStart from "../AssemblyStart";
 }
 
 @lexer::members {
-/** How the last token is spelled that the parser reads: no comment, white space or directive */
-private lastReadSpelling = "";
+/** What the lexer has read, as far as it tells assembly from the name `asm` */
+private readonly assembly = new AssemblyStart();
 
 public override nextToken(): Token {
     const token = super.nextToken();
-    if (token.channel === Token.DEFAULT_CHANNEL) {
-        this.lastReadSpelling = token.text ?? "";
-    }
+    this.assembly.read(token);
     return token;
 }
 }
@@ -388,7 +386,7 @@ vcSpecificModifer
     ;
 
 gccDeclaratorExtension
-    : assemblyWord '(' StringLiteral+ ')' // GCC asm in declarators
+    : assemblyWord '(' assemblyText ')' // GCC asm in declarators
     | gccAttributeSpecifier
     ;
 
@@ -409,18 +407,16 @@ assemblyQualifier
     | 'goto'
     ;
 
-// Inline assembly: a statement of a function, or alone between declarations.
-// Its template comes first, then a part behind each colon: the outputs, the
-// inputs, what it clobbers, and the labels it may jump to.
+// Inline assembly: a statement of a function, or alone between declarations
 assemblyStatement
-    : assemblyWord assemblyQualifier* '(' logicalOrExpression (
-        ':' (assemblyOperand (',' assemblyOperand)*)?
-    )* ')' ';'
+    : assemblyWord assemblyQualifier* '(' assemblyText ')' ';'
     ;
 
-// `[result] "=r"(value)` names its operand; a clobber and a label have no name
-assemblyOperand
-    : ('[' Identifier ']')? logicalOrExpression
+// What assembly's brackets hold, which the assembler reads and cnx does not:
+// a label, or a template and its operands. A header is read as it is written,
+// so a macro may stand for any part of it. Only its brackets must close.
+assemblyText
+    : (~('(' | ')') | '(' assemblyText? ')')+
     ;
 
 gccAttributeSpecifier
@@ -969,9 +965,10 @@ Ellipsis
 
 // GNU C reads `asm` as its keyword. Under -std=c99 it is a name like any
 // other: `int asm(void);` declares a function. So it is the keyword only
-// where assembly follows it, and a name everywhere else.
+// where assembly can stand and follows it, as `AssemblyStart` tells, and a
+// name everywhere else.
 Asm
-    : 'asm' {AssemblyStart.follows(this.inputStream)}?
+    : 'asm' {this.assembly.isKeyword(this.inputStream)}?
     ;
 
 Identifier
@@ -1191,7 +1188,7 @@ Directive
 // `asm("nop");` is a statement and `asmCount` is a name: neither reaches for
 // the next brace. Nor does the tag of `struct asm { int value; };`.
 AsmBlock
-    : 'asm' {AssemblyStart.mayStartBlockBehind(this.lastReadSpelling)}? (Whitespace | Newline | BlockComment | LineComment)* '{' ~'}'* '}' -> channel(HIDDEN)
+    : 'asm' {this.assembly.mayStartBlock()}? (Whitespace | Newline | BlockComment | LineComment)* '{' ~'}'* '}' -> channel(HIDDEN)
     ;
 
 Whitespace

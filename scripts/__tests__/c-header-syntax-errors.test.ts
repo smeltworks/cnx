@@ -61,6 +61,12 @@ describe("CHeaderSyntaxErrors", () => {
       ["a label behind a function", 'int first(int a) @("real_first");'],
       ["a label behind a variable", 'extern int counter @("real_counter");'],
       ["assembly between declarations", 'int first(int a);\n@("nop");'],
+      ["a label that is a macro", "int first(int a) @(LABEL);"],
+      ["a label that a macro starts", 'int first(int a) @(PREFIX "first");'],
+      ["a label that a macro ends", 'int counts[2] @("_" NAME(counts));'],
+      ["a template that a macro ends", 'void wait(void) { @("nop" END(1)); }'],
+      ["a template that is a macro", "void wait(void) { @(TEMPLATE); }"],
+      ["a macro with no arguments", 'void wait(void) { @("nop" END()); }'],
     ])("%s is read by a rule of the grammar", (_what, header) => {
       for (const word of assemblyWords) {
         expect([
@@ -90,6 +96,26 @@ describe("CHeaderSyntaxErrors", () => {
       ["a union", "union asm { int value; };"],
       ["an enum", "enum asm { VALUE };"],
       ["a struct, behind a comment,", "struct /* tag */ asm { int value; };"],
+      [
+        "a struct, behind an attribute,",
+        "struct __attribute__((packed)) asm { int value; };",
+      ],
+      [
+        "a struct, behind two attributes,",
+        "struct __attribute__((packed)) __attribute__((aligned(4))) asm { int value; };",
+      ],
+      [
+        "a type, in front of a qualifier,",
+        "typedef unsigned char asm;\nasm volatile read_value(void);",
+      ],
+      [
+        "a function, called in an array's size,",
+        'int asm(const char *text);\nvoid apply(int values[asm("pattern")]);',
+      ],
+      [
+        "a function, called for a value,",
+        'int run(void) { int code = asm("pattern"); return asm("pattern"); }',
+      ],
     ])("%s named asm, as C99 allows, is read as a name", (_what, header) => {
       expect(CHeaderSyntaxErrors.count(header)).toBe(0);
     });

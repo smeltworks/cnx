@@ -59,7 +59,7 @@ import { GccDeclaratorExtensionContext } from "./CParser.js";
 import { AssemblyWordContext } from "./CParser.js";
 import { AssemblyQualifierContext } from "./CParser.js";
 import { AssemblyStatementContext } from "./CParser.js";
-import { AssemblyOperandContext } from "./CParser.js";
+import { AssemblyTextContext } from "./CParser.js";
 import { GccAttributeSpecifierContext } from "./CParser.js";
 import { GccAttributeListContext } from "./CParser.js";
 import { GccAttributeContext } from "./CParser.js";
@@ -443,11 +443,11 @@ export class CVisitor<Result> extends AbstractParseTreeVisitor<Result> {
      */
     visitAssemblyStatement?: (ctx: AssemblyStatementContext) => Result;
     /**
-     * Visit a parse tree produced by `CParser.assemblyOperand`.
+     * Visit a parse tree produced by `CParser.assemblyText`.
      * @param ctx the parse tree
      * @return the visitor result
      */
-    visitAssemblyOperand?: (ctx: AssemblyOperandContext) => Result;
+    visitAssemblyText?: (ctx: AssemblyTextContext) => Result;
     /**
      * Visit a parse tree produced by `CParser.gccAttributeSpecifier`.
      * @param ctx the parse tree
