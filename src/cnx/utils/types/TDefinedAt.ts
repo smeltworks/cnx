@@ -1,5 +1,8 @@
 import type ILocalDeclaration from "../../types/ILocalDeclaration";
 import type IVariableSymbol from "../../types/symbols/IVariableSymbol";
+import type IStructSymbol from "../../types/symbols/IStructSymbol";
+import type IEnumSymbol from "../../types/symbols/IEnumSymbol";
+import type IBitmapSymbol from "../../types/symbols/IBitmapSymbol";
 import type ISourcePosition from "./ISourcePosition";
 
 /**
@@ -7,7 +10,12 @@ import type ISourcePosition from "./ISourcePosition";
  * `DefinitionPoint.isDefinedAt`, the one rule binding follows
  */
 type TDefinedAt = (
-  declaration: ILocalDeclaration | IVariableSymbol,
+  declaration:
+    | ILocalDeclaration
+    | IVariableSymbol
+    | IStructSymbol
+    | IEnumSymbol
+    | IBitmapSymbol,
   at: Pick<ISourcePosition, "line" | "column">,
 ) => boolean;
 

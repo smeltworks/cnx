@@ -5,11 +5,18 @@
 
 #include "scope-lib.h"
 
+#include "included-member-from-reopened-scope.test.h"
+
 #include <stdint.h>
 
 // Helper for the #1866 cross-file fixtures: `go` exists only as `LibScope.go`.
 /* Scope: LibScope */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 
 void LibScope__go(void) {
     const uint32_t x = 1U;
+}
+
+void LibScope__run(void) {
+    LibScope__go();
 }

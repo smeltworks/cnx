@@ -1,0 +1,7 @@
+10:8 error[E0426]: type 'Bead' is not defined here: it is used inside its own definition (line 9): a type cannot hold itself (ADR-030: define before use)
+15:8 error[E0426]: type 'Rope' is not defined here: 'Parrel.Rib' holds 'Parrel.Rope', which holds 'Parrel.Rib' (ADR-030: a type cannot hold itself)
+18:8 error[E0426]: type 'Rib' is not defined here: 'Parrel.Rope' holds 'Parrel.Rib', which holds 'Parrel.Rope' (ADR-030: a type cannot hold itself)
+23:8 error[E0426]: type 'Pintle' is not defined here: 'Parrel.Gudgeon' holds 'Parrel.Pintle', which holds 'Parrel.Throat', which holds 'Parrel.Gudgeon' (ADR-030: a type cannot hold itself)
+26:8 error[E0426]: type 'Throat' is not defined here: 'Parrel.Pintle' holds 'Parrel.Throat', which holds 'Parrel.Gudgeon', which holds 'Parrel.Pintle' (ADR-030: a type cannot hold itself)
+29:8 error[E0426]: type 'Gudgeon' is not defined here: 'Parrel.Throat' holds 'Parrel.Gudgeon', which holds 'Parrel.Pintle', which holds 'Parrel.Throat' (ADR-030: a type cannot hold itself)
+57:4 error[E0426]: type 'ParrelSecond' is not defined here: it is used before its definition at line 59 (ADR-030: define before use)

@@ -120,6 +120,7 @@ function testAnalysisContextFor(
       registry,
       cppMode: options.cppMode,
       visibility: {
+        reachOrder: [],
         cnxIncludesByFile: new Map([
           [
             TEST_SOURCE,

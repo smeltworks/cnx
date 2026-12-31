@@ -78,6 +78,14 @@ import type IDeclaredForeignValue from "./types/IDeclaredForeignValue";
 import ForeignRedeclaration from "../../utils/ForeignRedeclaration";
 import type IConflict from "../../types/IConflict";
 import CallbackCompatibility from "./CallbackCompatibility";
+import CallGraph from "./CallGraph";
+import StructHolds from "./StructHolds";
+import VariableNeeds from "./VariableNeeds";
+import SourceOrder from "../../utils/SourceOrder";
+import type IStructSymbol from "../../types/symbols/IStructSymbol";
+import type IStructHolds from "./types/IStructHolds";
+import type TTypeNotUsable from "../../types/TTypeNotUsable";
+import type ICallSite from "../../types/ICallSite";
 import SymbolTable from "../3-Declare/SymbolTable";
 import type IUnreadBitWidth from "../../types/IUnreadBitWidth";
 import type ICodeGenSymbols from "../../types/ICodeGenSymbols";
@@ -86,6 +94,8 @@ import type ISettledFiles from "./types/ISettledFiles";
 import type IVisibilityInput from "./types/IVisibilityInput";
 import TSymbolInfoAdapter from "../3-Declare/cnx/adapters/TSymbolInfoAdapter";
 import QualifiedTypeNames from "../3-Declare/cnx/QualifiedTypeNames";
+import ScopeParts from "./ScopeParts";
+import type IScopeParts from "../../types/IScopeParts";
 import TransitiveEnumCollector from "./TransitiveEnumCollector";
 import VisibleSymbols from "./VisibleSymbols";
 import ConstantNames from "./ConstantNames";
@@ -175,7 +185,14 @@ const NO_FOREIGN: IForeignSymbols = {
 /** A program built without include information: each file sees only itself. */
 const NO_VISIBILITY: IVisibilityInput = {
   cnxIncludesByFile: new Map(),
+  reachOrder: [],
 };
+
+/**
+ * What decides which cnx declarations a file sees: its include closure, and
+ * the scopes it declares a part of (ADR-016).
+ */
+type TSight = Pick<IBindingFacts, "visibleFiles" | "scopeParts">;
 
 /** A use's position */
 type TPosition = Pick<ISourceSpan, "line" | "column">;
@@ -248,6 +265,15 @@ class Program {
     );
     const visibility = settled.visibility;
     const visibleFiles = settled.visibleFiles;
+    const scopeParts = settled.scopeParts;
+    const earlierPartFiles = ScopeParts.earlierFilesByFile(
+      scopeParts,
+      visibility.reachOrder,
+    );
+    const laterPartFiles = ScopeParts.laterFilesByFile(
+      scopeParts,
+      visibility.reachOrder,
+    );
     const isScopeTypeVisibleFrom = settled.isScopeTypeVisibleFrom;
     const callbackTypesByFile = settled.callbackTypesByFile;
     const opaqueTypes = settled.opaqueTypes;
@@ -274,6 +300,7 @@ class Program {
       foreignNamesByFile,
       foreignValues,
       visibleFiles,
+      scopeParts,
     };
     const bindValue = (
       sourceFile: string,
@@ -300,6 +327,24 @@ class Program {
       { bindValue, memberOf },
       callbackTypesByFile,
     );
+    // ADR-030: which function each call reaches, after the binding facts for
+    // the same reason, and with every file's calls, since a chain of calls
+    // crosses files
+    const calls = CallGraph.derive(files, { bindValue, memberOf }, scopeParts);
+    // ADR-030: which struct holds which, from every file's settled fields,
+    // since a chain of fields crosses files as a chain of calls does
+    const structHolds = StructHolds.derive(
+      symbolsByFile,
+      visibility.reachOrder,
+    );
+    // ADR-030: which variable of a scope is declared from which, after the
+    // binding facts for the same reason as the calls
+    const variableNeeds = VariableNeeds.derive(
+      files,
+      symbolsByFile,
+      visibility.reachOrder,
+      { bindValue, memberOf },
+    );
     // ADR-030: visibility is per file for a cnx symbol as for a header's. The
     // first is seen through the file's include closure, the second only
     // where the file includes the header itself (#1881, #2275)
@@ -308,10 +353,7 @@ class Program {
       symbol: TAnySymbol,
     ): ISourceSite | undefined => {
       if (symbol.sourceLanguage === ESourceLanguage.Cnx) {
-        return Program.siteAmong(
-          Program.closureOf(visibleFiles, sourceFile),
-          symbol,
-        );
+        return Program.siteIn(bound, sourceFile, symbol);
       }
       return settled.fileFacts.seesForeignSymbol(sourceFile, symbol)
         ? BindingSite.ofSymbol(symbol)
@@ -329,6 +371,7 @@ class Program {
     const visibleByFile = Program.deriveVisibleSymbols(
       symbolsByFile,
       visibility,
+      scopeParts,
     );
     const passByValueParams = Program.deriveScalarParams(
       symbolsByFile,
@@ -363,6 +406,14 @@ class Program {
     >();
     return Object.freeze({
       isScopeTypeVisibleFrom,
+      partsOfScope: (scopePath: string): IScopeParts | undefined =>
+        scopeParts.get(scopePath),
+      earlierPartFilesOf: (sourceFile: string): readonly string[] =>
+        earlierPartFiles.get(sourceFile) ?? [],
+      laterPartFilesOf: (sourceFile: string): readonly string[] =>
+        laterPartFiles.get(sourceFile) ?? [],
+      callAt: (sourceFile: string, at: TPosition): ICallSite | null =>
+        calls.sites.get(sourceFile)?.get(CallGraph.key(at)) ?? null,
       symbolTable: (): IResolvedSymbols => symbolTable,
       symbolTableFor,
       headerReadingIn: (
@@ -386,7 +437,7 @@ class Program {
         if (inFile === undefined) {
           inFile = Program.scopeTypeIn(
             symbolsByIdentity,
-            visibleFiles,
+            bound,
             isScopeTypeVisibleFrom,
             sourceFile,
           );
@@ -394,6 +445,27 @@ class Program {
         }
         return inFile(scopePath, name);
       },
+      typeNotUsableAt: (
+        sourceFile: string,
+        type: TSymbol,
+        at: TPosition,
+      ): TTypeNotUsable | null =>
+        Program.typeNotUsableAt(
+          { framesByFile, scopeParts, symbolsByFile, structHolds },
+          type,
+          sourceFile,
+          at,
+        ),
+      structRankOf: (cName: string): number | undefined =>
+        structHolds.rankByCName.get(cName),
+      scopeVariableRankOf: (cName: string): number | undefined =>
+        variableNeeds.rankByCName.get(cName),
+      declaredFromItselfAt: (
+        sourceFile: string,
+        at: TPosition,
+      ): ReadonlyArray<string> | null =>
+        variableNeeds.cycles.get(sourceFile)?.get(VariableNeeds.key(at)) ??
+        null,
       symbolsInFile: (sourceFile: string): ReadonlyArray<TSymbol> =>
         symbolsByFile.get(sourceFile) ?? [],
       exportsOf: (sourceFile: string): IFileExports => {
@@ -634,11 +706,15 @@ class Program {
     // Each file's include closure, derived once: the scope types it can see
     // and the declarations it can bind are both read from it
     const visibleFiles = Program.visibleFiles(files, visibility);
+    // ADR-016: where each scope's parts are, decided once for every reader
+    const scopeParts = ScopeParts.derive(files, visibility.reachOrder);
+    const sight: TSight = { visibleFiles, scopeParts };
     const isScopeTypeVisibleFrom = Program.scopeTypeVisibility(
       files,
       visibleFiles,
+      scopeParts,
     );
-    const visibleKind = Program.visibleKind(files, visibleFiles);
+    const visibleKind = Program.visibleKind(files, sight);
     const isFunctionVisibleFrom = (sourceFile: string, cName: string) =>
       visibleKind(sourceFile, cName) === "function";
     // #1984: each name the settle below types as a callback, per file -- the
@@ -718,7 +794,7 @@ class Program {
     };
     const settledByFile = Program.settleEveryFile(
       files,
-      visibleFiles,
+      sight,
       isScopeTypeVisibleFrom,
       opaqueTypes,
       settlesAsCallback,
@@ -745,6 +821,7 @@ class Program {
       foreignNamesByFile,
       foreignValues,
       visibleFiles,
+      scopeParts,
     };
     const values = Program.settleValues(settledByFile, declared, fileFacts);
     const constants = values.constants;
@@ -767,7 +844,7 @@ class Program {
           Program.scopeTypeCNameIn(
             Program.scopeTypeIn(
               declared.symbolsByIdentity,
-              visibleFiles,
+              sight,
               isScopeTypeVisibleFrom,
               file.sourceFile,
             ),
@@ -863,6 +940,7 @@ class Program {
       fileFacts,
       opaqueTypes,
       visibleFiles,
+      scopeParts,
       foreignNames,
       foreignNamesByFile,
       foreignValues,
@@ -971,6 +1049,7 @@ class Program {
   private static deriveVisibleSymbols(
     symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>,
     visibility: IVisibilityInput,
+    scopeParts: ReadonlyMap<string, IScopeParts>,
   ): Map<string, ICodeGenSymbols> {
     const ownView = new Map<string, ICodeGenSymbols>();
     for (const [sourceFile, symbols] of symbolsByFile) {
@@ -983,11 +1062,20 @@ class Program {
       // arrived -- from disk or as a standalone run's text -- used to pick
       // between two walks that each re-derived that graph, and disagreed with
       // discovery and with each other.
-      const sources = TransitiveEnumCollector.collect(
+      const closure = TransitiveEnumCollector.collect(
         sourceFile,
         visibility.cnxIncludesByFile,
         ownView,
-      ).sources;
+      );
+      const sources = [
+        ...closure.sources,
+        ...Program.otherPartViews(
+          sourceFile,
+          new Set(closure.paths),
+          symbolsByFile,
+          scopeParts,
+        ),
+      ];
       visible.set(
         sourceFile,
         sources.length > 0
@@ -996,6 +1084,35 @@ class Program {
       );
     }
     return visible;
+  }
+
+  /**
+   * ADR-016: for a file that declares a part of a scope, the members the
+   * scope's other parts show it (`ScopeParts.filesShowing`), where no include
+   * reaches their file. The file sees those members and nothing else of that
+   * file.
+   */
+  private static otherPartViews(
+    sourceFile: string,
+    included: ReadonlySet<string>,
+    symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>,
+    scopeParts: ReadonlyMap<string, IScopeParts>,
+  ): ICodeGenSymbols[] {
+    const views: ICodeGenSymbols[] = [];
+    for (const [scopePath, parts] of scopeParts) {
+      for (const file of parts.files) {
+        if (file === sourceFile || included.has(file)) continue;
+        const members = (symbolsByFile.get(file) ?? []).filter(
+          (symbol) =>
+            symbol.scopePath === scopePath &&
+            ScopeParts.filesShowing(scopeParts, scopePath, sourceFile).includes(
+              file,
+            ),
+        );
+        if (members.length > 0) views.push(TSymbolInfoAdapter.convert(members));
+      }
+    }
+    return views;
   }
 
   /**
@@ -1102,9 +1219,21 @@ class Program {
   private static scopeTypeVisibility(
     files: ReadonlyArray<IFileSymbols>,
     visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
+    scopeParts: ReadonlyMap<string, IScopeParts>,
   ): (sourceFile: string, qualifiedName: string) => boolean {
     const declaredBy = new Map(
       files.map((file) => [file.sourceFile, file.declaredScopeTypes]),
+    );
+    // ADR-016: the scope types each file's part of a scope declares. A file
+    // that declares another part of the scope sees those of every part
+    // (`ScopeParts.filesShowing`).
+    const declaredInParts: TSymbol[] = files.flatMap((file) =>
+      file.symbols.filter(
+        (symbol) =>
+          scopeParts.has(symbol.scopePath) &&
+          // 1.3 stored the name the set is keyed by (#2116): read it
+          file.declaredScopeTypes.has(symbol.fullyQualifiedCName),
+      ),
     );
     const visibleBy = new Map<string, ReadonlySet<string>>();
     for (const file of files) {
@@ -1112,6 +1241,16 @@ class Program {
       for (const included of visibleFiles.get(file.sourceFile) ?? []) {
         for (const scopeType of declaredBy.get(included) ?? EMPTY_NAMES) {
           visible.add(scopeType);
+        }
+      }
+      for (const symbol of declaredInParts) {
+        const showing = ScopeParts.filesShowing(
+          scopeParts,
+          symbol.scopePath,
+          file.sourceFile,
+        );
+        if (showing.includes(symbol.sourceFile)) {
+          visible.add(symbol.fullyQualifiedCName);
         }
       }
       visibleBy.set(file.sourceFile, visible);
@@ -1130,13 +1269,13 @@ class Program {
    */
   private static visibleKind(
     files: ReadonlyArray<IFileSymbols>,
-    visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
+    sight: TSight,
   ): (sourceFile: string, cName: string) => TSymbol["kind"] | undefined {
     const declaredByCName = Program.indexByCName(
       new Map(files.map((file) => [file.sourceFile, file.symbols])),
     );
     return (sourceFile, cName) =>
-      Program.visibleIn(declaredByCName, visibleFiles, sourceFile, cName)?.kind;
+      Program.visibleIn(declaredByCName, sight, sourceFile, cName)?.kind;
   }
 
   /**
@@ -1153,7 +1292,7 @@ class Program {
    */
   private static settleEveryFile(
     files: ReadonlyArray<IFileSymbols>,
-    visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
+    sight: TSight,
     isScopeTypeVisibleFrom: (
       sourceFile: string,
       qualifiedName: string,
@@ -1174,7 +1313,7 @@ class Program {
           Program.scopeTypeCNameIn(
             Program.scopeTypeIn(
               declaredByIdentity,
-              visibleFiles,
+              sight,
               isScopeTypeVisibleFrom,
               file.sourceFile,
             ),
@@ -1906,7 +2045,7 @@ class Program {
   ): TSymbol | undefined {
     return Program.visibleIn(
       facts.symbolsByIdentity,
-      facts.visibleFiles,
+      facts,
       sourceFile,
       Program.identityKey(scopePath, name),
     );
@@ -1936,12 +2075,7 @@ class Program {
     sourceFile: string,
     cName: string,
   ): TSymbol | undefined {
-    return Program.visibleIn(
-      facts.symbolsByCName,
-      facts.visibleFiles,
-      sourceFile,
-      cName,
-    );
+    return Program.visibleIn(facts.symbolsByCName, facts, sourceFile, cName);
   }
 
   /** `sourceFile` and every file it includes, however far; it is a file of this program */
@@ -1955,19 +2089,32 @@ class Program {
   }
 
   /**
-   * ADR-030: where a file's include closure `files` declares `symbol`, or
-   * undefined where it does not. The one test of whether a file sees a cnx
-   * symbol. A scope reopened in several files is one symbol, seen through any
-   * of its blocks (#2275); it is placed at the first block of the closure,
-   * which starts with the file itself and follows its includes, so the order
-   * the run declares files in decides nothing.
+   * ADR-030: where `sourceFile` sees `symbol`, or undefined where it does
+   * not. The one test of whether a file sees a cnx symbol.
+   *
+   * A file sees what it and its include closure declare. A scope reopened in
+   * several files is one symbol, seen through any of its blocks (#2275); it is
+   * placed at the first block of the closure, which starts with the file
+   * itself and follows its includes, so the order the run declares files in
+   * decides nothing.
+   *
+   * ADR-016: the parts of a scope are one scope, so a file that declares a
+   * part also sees members of the scope's other parts, with no include
+   * between them (`ScopeParts.filesShowing`).
    */
-  private static siteAmong(
-    files: ReadonlySet<string>,
+  private static siteIn(
+    sight: TSight,
+    sourceFile: string,
     symbol: TSymbol,
   ): ISourceSite | undefined {
+    const files = Program.closureOf(sight.visibleFiles, sourceFile);
     if (symbol.kind !== "scope") {
-      return files.has(symbol.sourceFile)
+      return files.has(symbol.sourceFile) ||
+        ScopeParts.filesShowing(
+          sight.scopeParts,
+          symbol.scopePath,
+          sourceFile,
+        ).includes(symbol.sourceFile)
         ? BindingSite.ofSymbol(symbol)
         : undefined;
     }
@@ -1986,14 +2133,15 @@ class Program {
    */
   private static visibleIn(
     index: ReadonlyMap<string, readonly TSymbol[]>,
-    visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
+    sight: TSight,
     sourceFile: string,
     key: string,
   ): TSymbol | undefined {
-    const files = Program.closureOf(visibleFiles, sourceFile);
     return index
       .get(key)
-      ?.find((symbol) => Program.siteAmong(files, symbol) !== undefined);
+      ?.find(
+        (symbol) => Program.siteIn(sight, sourceFile, symbol) !== undefined,
+      );
   }
 
   /**
@@ -2080,19 +2228,151 @@ class Program {
     return symbol?.kind === "variable" ? { kind: "variable", symbol } : null;
   }
 
-  /** Whether a variable of `sourceFile` has not closed its declaration at `at` */
+  /**
+   * Whether a variable is not there yet at `at` in `sourceFile` (ADR-030):
+   * its declaration is below the use. One of the file is below until it
+   * closes. One of a later part of its scope is below every position of the
+   * file, as that part is written below this one (ADR-016).
+   *
+   * A scope's variable is the exception (#2275), and it shadows a global of
+   * its name wherever the exception holds (ADR-057). Inside a function: it
+   * is storage, which the program holds before any function runs, so a
+   * function names it wherever the scope declares it. In a declaration of
+   * its own scope, in the file that declares it: a scope declares its
+   * variables in any order (ADR-016), and C is given them in the order their
+   * initializers and sizes need (`VariableNeeds`). Its own declaration is
+   * not above it in any order, so its own name stays undefined there. No
+   * position outside the scope is asked about here: only a declaration of
+   * its own scope reaches a scope's variable by `name` or `this.name`, since
+   * a scope holds no scope (ADR-016).
+   *
+   * A declaration of a part names the variables of the parts before it,
+   * whatever line a later part declares one on.
+   */
   private static closesAfter(
+    facts: Pick<IBindingFacts, "framesByFile" | "scopeParts">,
     symbol: TSymbol,
     sourceFile: string,
     at: TPosition,
     isDefinedAt: TDefinedAt = DefinitionPoint.isDefinedAt,
   ): boolean {
-    return (
-      symbol.kind === "variable" &&
+    if (symbol.kind !== "variable") return false;
+    if (!Program.isDeclaredBelow(facts, symbol, sourceFile, at, isDefinedAt)) {
+      return false;
+    }
+    if (symbol.scopePath === "") return true;
+    const frames = Program.framesOf(facts.framesByFile, sourceFile);
+    if (LexicalFrames.isInFunction(frames, at)) return false;
+    const isBelowInItsFile =
       symbol.sourceFile === sourceFile &&
-      !isDefinedAt(symbol, at)
+      SourceOrder.compare(symbol.span, at) > 0;
+    return !isBelowInItsFile;
+  }
+
+  /**
+   * Whether a declaration `sourceFile` sees is below `at`: one of the file
+   * is below until it closes, and one of a later part of its scope is below
+   * every position of the file, as that part is written below this one
+   * (ADR-016)
+   */
+  private static isDeclaredBelow(
+    facts: Pick<IBindingFacts, "scopeParts">,
+    symbol: Parameters<TDefinedAt>[0] & TSymbol,
+    sourceFile: string,
+    at: TPosition,
+    isDefinedAt: TDefinedAt,
+  ): boolean {
+    return symbol.sourceFile === sourceFile
+      ? !isDefinedAt(symbol, at)
+      : ScopeParts.isLaterPart(
+          facts.scopeParts,
+          symbol.scopePath,
+          sourceFile,
+          symbol.sourceFile,
+        ) && !isDefinedAt(symbol, Program.ABOVE_EVERY_DECLARATION);
+  }
+
+  /**
+   * Why a struct, an enum or a bitmap cannot be named at `at` in
+   * `sourceFile` (ADR-030), or null when it can.
+   *
+   * A type is named after its definition. A scope is the exception (#2275):
+   * it declares its types in any order, and C is given them in the order
+   * their fields need (ADR-016). So a declaration of a scope names a type of
+   * that scope wherever the file declares it, and the body of a function of
+   * the scope names one that a later part declares too. The one thing no
+   * order allows is a struct that holds itself.
+   *
+   * A signature, a variable and a field of a part name the types of the
+   * parts before it: each part's header declares its own.
+   */
+  private static typeNotUsableAt(
+    facts: Pick<IBindingFacts, "framesByFile" | "scopeParts"> & {
+      readonly symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>;
+      readonly structHolds: IStructHolds;
+    },
+    symbol: TSymbol,
+    sourceFile: string,
+    at: TPosition,
+  ): TTypeNotUsable | null {
+    if (
+      symbol.kind !== "struct" &&
+      symbol.kind !== "enum" &&
+      symbol.kind !== "bitmap"
+    ) {
+      return null;
+    }
+    const frames = Program.framesOf(facts.framesByFile, sourceFile);
+    const inOwnScope =
+      symbol.scopePath !== "" &&
+      LexicalFrames.frameAt(frames, at).scopePath === symbol.scopePath;
+    const inAnyOrder =
+      inOwnScope &&
+      (symbol.sourceFile === sourceFile ||
+        LexicalFrames.functionBodyScopeAt(frames, at) === symbol.scopePath);
+    if (!inAnyOrder) {
+      return Program.isDeclaredBelow(
+        facts,
+        symbol,
+        sourceFile,
+        at,
+        DefinitionPoint.isDefinedAt,
+      )
+        ? { kind: "definedBelow" }
+        : null;
+    }
+    const holder =
+      symbol.kind === "struct"
+        ? Program.structHolding(facts.symbolsByFile.get(sourceFile) ?? [], at)
+        : undefined;
+    if (holder === undefined) return null;
+    const chain = facts.structHolds.chainTo(
+      symbol.fullyQualifiedCName,
+      holder.fullyQualifiedCName,
+    );
+    return chain === null
+      ? null
+      : { kind: "holdsItself", chain: [holder.cnxScopedName, ...chain] };
+  }
+
+  /** The struct of a file whose definition `at` is inside */
+  private static structHolding(
+    symbols: ReadonlyArray<TSymbol>,
+    at: TPosition,
+  ): IStructSymbol | undefined {
+    return symbols.find(
+      (symbol): symbol is IStructSymbol =>
+        symbol.kind === "struct" &&
+        SourceOrder.compare(symbol.span, at) <= 0 &&
+        !DefinitionPoint.isDefinedAt(symbol, at),
     );
   }
+
+  /** A position no declaration has closed at */
+  private static readonly ABOVE_EVERY_DECLARATION: TPosition = {
+    line: 0,
+    column: 0,
+  };
 
   /**
    * #2019: whether the spelling names a declaration of `sourceFile` that has
@@ -2119,7 +2399,7 @@ class Program {
     }
     return (
       reached?.kind === "variable" &&
-      Program.closesAfter(reached.symbol, sourceFile, at)
+      Program.closesAfter(facts, reached.symbol, sourceFile, at)
     );
   }
 
@@ -2167,7 +2447,7 @@ class Program {
     const visibleSymbol = (cName: string): TSymbol | undefined => {
       const symbol = Program.visibleSymbolIn(facts, sourceFile, cName);
       return symbol !== undefined &&
-        Program.closesAfter(symbol, sourceFile, at, isDefinedAt)
+        Program.closesAfter(facts, symbol, sourceFile, at, isDefinedAt)
         ? undefined
         : symbol;
     };
@@ -2182,7 +2462,7 @@ class Program {
         memberName,
       );
       return symbol !== undefined &&
-        Program.closesAfter(symbol, sourceFile, at, isDefinedAt)
+        Program.closesAfter(facts, symbol, sourceFile, at, isDefinedAt)
         ? undefined
         : symbol;
     };
@@ -2383,7 +2663,7 @@ class Program {
    */
   private static scopeTypeIn(
     byIdentity: ReadonlyMap<string, readonly TSymbol[]>,
-    visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
+    sight: TSight,
     isScopeTypeVisibleFrom: (
       sourceFile: string,
       qualifiedName: string,
@@ -2393,7 +2673,7 @@ class Program {
     return (scopePath, name) => {
       const member = Program.visibleIn(
         byIdentity,
-        visibleFiles,
+        sight,
         sourceFile,
         Program.identityKey(scopePath, name),
       );

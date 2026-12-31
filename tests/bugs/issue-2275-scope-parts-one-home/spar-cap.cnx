@@ -1,0 +1,20 @@
+// A later part of `Spar`, which includes nothing.
+scope Spar {
+    public struct Cap {
+        u32 width;
+    }
+
+    struct Band {
+        u32 turns;
+    }
+
+    public enum Trim {
+        FLUSH,
+        PROUD
+    }
+
+    public u32 heelDepth() {
+        Heel heel <- { depth: 3 };
+        return heel.depth;
+    }
+}

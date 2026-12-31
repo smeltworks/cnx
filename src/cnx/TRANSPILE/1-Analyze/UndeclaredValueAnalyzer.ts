@@ -29,6 +29,7 @@
  * diagnostics for one name is worse than one.
  */
 
+import ChainText from "./helpers/ChainText";
 import type TSymbol from "../../types/symbols/TSymbol";
 import type ISourcePosition from "../../utils/types/ISourcePosition";
 import BUILTIN_TYPE_NAMES from "./BUILTIN_TYPE_NAMES";
@@ -176,9 +177,9 @@ class UndeclaredValueWalk {
     // `u32.type_byte_length` (#1975): the type keyword names a type, not a value
     if (PrimitiveKindUtils.isPrimitive(name)) return;
 
-    if (
-      this.analyzer.isVisible(name, root, { line: at.line, column: at.column })
-    ) {
+    const position = { line: at.line, column: at.column };
+    if (this.analyzer.isVisible(name, root, position)) {
+      this.analyzer.checkDeclaredFromItself(position, identifier.span);
       return;
     }
 
@@ -413,6 +414,31 @@ class UndeclaredValueAnalyzer {
       scopePath !== "" &&
       UndeclaredValueAnalyzer.isScopeMemberValue(name, scopePath, context)
     );
+  }
+
+  /**
+   * ADR-030 (#2275): a scope declares its variables in any order, and cnx
+   * gives C each one after those it is declared from. A name that leads back
+   * to the variable its declaration declares has no such order. 1.4 followed
+   * the chain; this reports it, at each name on the way round. The name it
+   * says is the variable's, which the spelling may reach through its scope's
+   * (`global.S.N`).
+   */
+  checkDeclaredFromItself(at: ISourcePosition, span: ISourceSpan): void {
+    const chain = this.context.program.declaredFromItselfAt(
+      this.context.sourceFile,
+      at,
+    );
+    if (chain === null) return;
+    const named = chain[1];
+    const identifier = named.slice(named.lastIndexOf(".") + 1);
+    this.errors.push({
+      code: "E0427",
+      identifier,
+      span,
+      aboutItsPosition: true,
+      message: `'${identifier}' is not defined here: ${ChainText.of(chain, "is declared from")} (ADR-030: a variable cannot be declared from itself)`,
+    });
   }
 
   addError(identifier: string, span: ISourceSpan): void {

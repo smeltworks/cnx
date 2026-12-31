@@ -1,0 +1,2 @@
+14:15 error[E0423]: recursive call to 'second' is forbidden: 'Parrel.second' calls 'Parrel.first' (MISRA C:2012 Rule 17.2)
+18:15 error[E0423]: recursive call to 'first' is forbidden: 'Parrel.first' calls 'Parrel.second' (MISRA C:2012 Rule 17.2)

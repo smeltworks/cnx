@@ -14,8 +14,6 @@
 // literal `[start, width]` subscript (which is invalid C).
 /* Scope: HwCross */
 
-
-
 // Issue #1244: #1052 names BOTH the `global.Scope.REG.FIELD` and the bare
 // `OtherScope.REG.FIELD` spellings, but only the first was covered here -- so
 // this fixture passed while the second still emitted `Hw__GPIO__Mode.GPIO.Mode`

@@ -1,0 +1,10 @@
+// A later part of `Windlass`. Its storage holds the home's private function,
+// and the home's functions are written after this storage, so the home declares
+// `twice` ahead of it.
+scope Windlass {
+    mut twice chosen <- twice;
+
+    public void rechoose() {
+        chosen <- twice;
+    }
+}

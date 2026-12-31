@@ -1,0 +1,12 @@
+// The middle part of `Jib`. `JIBREACH` is a variable of jib-last.cnx's part,
+// reached after this one. This file keeps `jibFromFile` in its own C, which
+// names the variable too, so its C includes that part's header.
+scope Jib {
+    public u32 second() {
+        return JIBREACH + this.first();
+    }
+}
+
+u32 jibFromFile() {
+    return Jib.JIBREACH;
+}

@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-int32_t MotorConfig__useTheirs(const Config& c);
+int32_t MotorExt__useTheirs(const Config& c);
 
 #ifdef __cplusplus
 }

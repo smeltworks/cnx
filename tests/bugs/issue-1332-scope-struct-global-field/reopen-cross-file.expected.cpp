@@ -15,8 +15,6 @@
 
 #include <stdint.h>
 
-/* Scope: SReopen */
-
 uint32_t runReopenCross(void) {
     const SReopen__H h = { .c = { .x = 3U }, .a = { .x = 4U } };
     if (h.c.x != 3) {

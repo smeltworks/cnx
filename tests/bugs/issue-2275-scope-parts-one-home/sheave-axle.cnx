@@ -1,0 +1,19 @@
+// The home of `Sheave` and of `Becket`: the first part of each the run
+// reaches. `viaHome` names the callback type `tally` in a local, so this
+// file's C writes its typedef.
+scope Sheave {
+    public u32 tally(u32 n) {
+        return n + 1;
+    }
+
+    public u32 viaHome() {
+        tally handler <- tally;
+        return handler(1);
+    }
+}
+
+scope Becket {
+    public u32 twice(u32 n) {
+        return n * 2;
+    }
+}

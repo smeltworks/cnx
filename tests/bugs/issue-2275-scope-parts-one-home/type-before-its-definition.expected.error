@@ -1,0 +1,6 @@
+25:8 error[E0426]: type 'TillerLate' is not defined here: it is used before its definition at line 48 (ADR-030: define before use)
+37:21 error[E0426]: type 'TillerLate' is not defined here: it is used before its definition at line 48 (ADR-030: define before use)
+43:4 error[E0426]: type 'TillerLate' is not defined here: it is used before its definition at line 48 (ADR-030: define before use)
+44:4 error[E0426]: type 'Thwart.Knee' is not defined here: it is used before its definition at line 65 (ADR-030: define before use)
+54:8 error[E0426]: type 'Thwart.Knee' is not defined here: it is used before its definition at line 65 (ADR-030: define before use)
+60:8 error[E0426]: type 'Thwart.Knee' is not defined here: it is used before its definition at line 65 (ADR-030: define before use)

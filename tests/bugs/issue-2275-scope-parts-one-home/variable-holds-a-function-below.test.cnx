@@ -1,0 +1,51 @@
+// test-execution
+// test-adr: 016
+// #2275: a variable of a scope holds the address of a private function its
+// scope declares below it: in its block, or in a block below. No header
+// declares a private function, so the C declares each one above the variables
+// of the scope. Without that declaration the C does not compile, which is what
+// cnx wrote before the scope was written as one.
+struct GarboardHook {
+    Garboard.onSeat handler;
+}
+
+scope Garboard {
+    public u32 onSeat(u32 value) {
+        return value;
+    }
+
+    mut GarboardHook sameBlock <- { handler: doubled };
+    mut GarboardHook blockBelow <- { handler: tripled };
+
+    private u32 doubled(u32 value) {
+        return value + value;
+    }
+
+    public u32 seat(u32 value) {
+        return sameBlock.handler(value) + blockBelow.handler(value);
+    }
+
+    public void reseat() {
+        sameBlock.handler <- tripled;
+        blockBelow.handler <- doubled;
+    }
+}
+
+scope Garboard {
+    private u32 tripled(u32 value) {
+        return value + value + value;
+    }
+}
+
+u32 runVariableHoldsAFunctionBelow() {
+    u32 seated <- Garboard.seat(2);
+    if (seated != 10) {
+        return 1;
+    }
+    Garboard.reseat();
+    u32 reseated <- Garboard.seat(3);
+    if (reseated != 15) {
+        return 2;
+    }
+    return 0;
+}

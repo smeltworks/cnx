@@ -1,0 +1,10 @@
+// The first part of `Winch` the run reaches, so the scope's home for C and C++.
+// It includes nothing, and no other part includes it.
+scope Winch {
+    mut u8 turns <- 1;
+
+    public u8 wind() {
+        turns <- turns + 1;
+        return turns;
+    }
+}

@@ -126,6 +126,111 @@ class EmissionPlan {
   }
 
   /**
+   * One file's head for the C of several source files: its own, and that of
+   * each later part of a scope it is the home of (ADR-016, #2275). Each
+   * helper and include is listed once, the first plan's first. With no plan
+   * it is the head of a file that writes nothing.
+   */
+  static merge(plans: readonly IEmissionPlan[]): IEmissionPlan {
+    const byName = (a: string, b: string): number => a.localeCompare(b);
+    const plan: IEmissionPlan = {
+      systemIncludes: EmissionPlan.once(
+        plans.flatMap((each) => each.systemIncludes),
+        (target) => target,
+      ),
+      floatStaticAssert: EmissionPlan.mergeBlock(plans, "floatStaticAssert"),
+      registerLayoutAssert: EmissionPlan.mergeBlock(
+        plans,
+        "registerLayoutAssert",
+      ),
+      irqWrappers: EmissionPlan.mergeBlock(plans, "irqWrappers"),
+      isrTypedef: plans.some((each) => each.isrTypedef),
+      overflowHelpers: EmissionPlan.once(
+        plans.flatMap((each) => each.overflowHelpers),
+        (helper) => helper.name,
+      ),
+      stringCopyHelper: plans.some((each) => each.stringCopyHelper),
+      panicOverflowHelpers: EmissionPlan.mergeBlock(
+        plans,
+        "panicOverflowHelpers",
+      ),
+      safeDivOps: EmissionPlan.once(
+        plans.flatMap((each) => each.safeDivOps),
+        (operation) => operation.name,
+      ),
+      castHelpers: EmissionPlan.once(
+        plans.flatMap((each) => each.castHelpers),
+        (helper) => helper,
+      ).sort(byName),
+      enumClampHelper: plans.some((each) => each.enumClampHelper),
+      enumRunTables: EmissionPlan.once(
+        plans.flatMap((each) => each.enumRunTables),
+        ([name]) => name,
+      ).sort(([a], [b]) => byName(a, b)),
+      enumFieldClampHelpers: EmissionPlan.once(
+        plans.flatMap((each) => each.enumFieldClampHelpers),
+        (helper) => helper,
+      ).sort((a, b) => a.localeCompare(b, "en", { numeric: true })),
+      lengthHelpers: EmissionPlan.once(
+        plans.flatMap((each) => each.lengthHelpers),
+        (helper) => helper,
+      ).sort(byName),
+      atomicLoads: EmissionPlan.once(
+        plans.flatMap((each) => each.atomicLoads),
+        (load) => load.helper,
+      ).sort((a, b) => byName(a.helper, b.helper)),
+      formRequirements: EmissionPlan.mergeRequirements(
+        plans.flatMap((each) => each.formRequirements),
+      ),
+    };
+    return Object.freeze(plan);
+  }
+
+  /** The first entry of each key, in the order given */
+  private static once<T>(
+    entries: readonly T[],
+    keyOf: (entry: T) => string,
+  ): T[] {
+    const seen = new Set<string>();
+    return entries.filter((entry) => {
+      const key = keyOf(entry);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  /** One planned block for several files: the first plan's, with every file's sites */
+  private static mergeBlock(
+    plans: readonly IEmissionPlan[],
+    field: keyof typeof EmissionPlan.PLANNED_BLOCKS,
+  ): IPlannedBlock | null {
+    const blocks = plans.flatMap((each) => {
+      const block = each[field];
+      return block === null ? [] : [block];
+    });
+    const [first] = blocks;
+    if (first === undefined) return null;
+    return { ...first, sites: blocks.flatMap((block) => block.sites) };
+  }
+
+  /** Each requirement once, with the sites of every file that asked for it */
+  private static mergeRequirements(
+    requirements: readonly IRecordedRequirement[],
+  ): IRecordedRequirement[] {
+    const sites = new Map<
+      TRequirementKey,
+      IRecordedRequirement["sites"][number][]
+    >();
+    for (const requirement of requirements) {
+      const held = sites.get(requirement.key) ?? [];
+      held.push(...requirement.sites);
+      sites.set(requirement.key, held);
+    }
+    return [...sites].map(([key, held]) => ({ key, sites: held }));
+  }
+
+  /**
    * Every `IEmissionPlan` field that holds a planned block, nullable or
    * optional. A block added to the plan and not listed here fails to compile,
    * instead of rendering with its cost missing from the banner -- #1143's

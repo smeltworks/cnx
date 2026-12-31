@@ -1,3 +1,2 @@
-9:17 error[E0427]: 'bVariable' is not defined
-16:4 error[E0427]: 'gVariable' is not defined
-26:13 error[E0427]: 'x' is not defined
+12:17 error[E0427]: 'bVariable' is not defined
+19:4 error[E0427]: 'gVariable' is not defined

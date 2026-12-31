@@ -1,0 +1,11 @@
+9:24 error[E0427]: 'bolt' is not defined here: 'Keelson.scarf' is declared from 'Keelson.bolt', which is declared from 'Keelson.scarf' (ADR-030: a variable cannot be declared from itself)
+10:23 error[E0427]: 'scarf' is not defined here: 'Keelson.bolt' is declared from 'Keelson.scarf', which is declared from 'Keelson.bolt' (ADR-030: a variable cannot be declared from itself)
+13:24 error[E0427]: 'rider' is not defined here: 'Keelson.floor' is declared from 'Keelson.rider', which is declared from 'Keelson.limber', which is declared from 'Keelson.floor' (ADR-030: a variable cannot be declared from itself)
+14:24 error[E0427]: 'limber' is not defined here: 'Keelson.rider' is declared from 'Keelson.limber', which is declared from 'Keelson.floor', which is declared from 'Keelson.rider' (ADR-030: a variable cannot be declared from itself)
+15:25 error[E0427]: 'floor' is not defined here: 'Keelson.limber' is declared from 'Keelson.floor', which is declared from 'Keelson.rider', which is declared from 'Keelson.limber' (ADR-030: a variable cannot be declared from itself)
+18:28 error[E0427]: 'apron' is not defined here: 'Keelson.stem' is declared from 'Keelson.apron', which is declared from 'Keelson.stem' (ADR-030: a variable cannot be declared from itself)
+19:31 error[E0427]: 'stem' is not defined here: 'Keelson.apron' is declared from 'Keelson.stem', which is declared from 'Keelson.apron' (ADR-030: a variable cannot be declared from itself)
+22:18 error[E0427]: 'span' is not defined here: 'Keelson.strakes' is declared from 'Keelson.span', which is declared from 'Keelson.strakes' (ADR-030: a variable cannot be declared from itself)
+23:23 error[E0427]: 'strakes' is not defined here: 'Keelson.span' is declared from 'Keelson.strakes', which is declared from 'Keelson.span' (ADR-030: a variable cannot be declared from itself)
+26:28 error[E0427]: 'heel' is not defined
+40:20 error[E0427]: 'keelsonSecond' is not defined

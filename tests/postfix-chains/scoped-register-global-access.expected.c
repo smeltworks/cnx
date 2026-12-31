@@ -15,8 +15,6 @@
 // Extracted from: scoped-register-bitmap-chain.test.cnx.skip (valid portions only)
 /* Scope: MotorControllerScopedGlobal */
 
-
-
 void MotorControllerScopedGlobal__start(void) {
     MotorControllerScopedGlobal__MOTOR_REG__CTRL = (uint8_t)((MotorControllerScopedGlobal__MOTOR_REG__CTRL & ~(1U << 0)) | (1U << 0));
     MotorControllerScopedGlobal__MOTOR_REG__CTRL = (uint8_t)((MotorControllerScopedGlobal__MOTOR_REG__CTRL & ~(0x7U << 3)) | (3U << 3));
@@ -32,8 +30,6 @@ uint8_t MotorControllerScopedGlobal__getMode(void) {
 }
 
 /* Scope: BoardScopedGlobal */
-
-
 
 void BoardScopedGlobal__toggleLed(void) {
     BoardScopedGlobal__GPIO__DR_SET = ((uint32_t)1U << 3U);

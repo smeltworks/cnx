@@ -5,6 +5,7 @@ import type TSymbol from "../../types/symbols/TSymbol";
 import type TType from "../../types/TType";
 import TypeResolver from "../../utils/TypeResolver";
 import invariant from "../../utils/invariant";
+import DependencyOrder from "../../utils/DependencyOrder";
 
 /**
  * Issues #1161 and #1164 — the single answer to "which symbols form this
@@ -31,6 +32,16 @@ import invariant from "../../utils/invariant";
  */
 class PublicInterface {
   /**
+   * Whether a file that makes `exports` public writes a header: one that
+   * gives a file that includes it anything does (ADR-030). The one reading of
+   * 1.4's answer, for the file's own plan and for a file that names its
+   * header.
+   */
+  static writesHeader(exports: IFileExports): boolean {
+    return exports.gives !== "nothing";
+  }
+
+  /**
    * This file's public interface: whether it writes a header, what the header
    * declares, and those declarations' C names.
    *
@@ -50,16 +61,30 @@ class PublicInterface {
    * @param fileSymbols the file's settled symbols, in collection order
    * @param exports what 1.4 Resolve found the file makes public
    *   (`IProgram.exportsOf`); its declarations are a subset of `fileSymbols`
+   * @param structRankOf a struct's place, by C name, in the order C defines
+   *   structs in (`IProgram.structRankOf`)
+   * @param laterPartExports the declarations later parts of the file's scopes
+   *   make public: a later part's signature names a private type this file
+   *   declares, so this file's header must define it (#2275)
    */
   static planFor(
     fileSymbols: readonly TSymbol[],
     exports: IFileExports,
+    structRankOf: (cName: string) => number | undefined,
+    laterPartExports: readonly TSymbol[] = [],
   ): IPublicInterfacePlan {
     const declares = Object.freeze(
-      PublicInterface.forFile(fileSymbols, exports.declarations),
+      PublicInterface.inDefinitionOrder(
+        PublicInterface.forFile(
+          fileSymbols,
+          exports.declarations,
+          laterPartExports,
+        ),
+        structRankOf,
+      ),
     );
     return Object.freeze({
-      exists: exports.gives !== "nothing",
+      exists: PublicInterface.writesHeader(exports) || declares.length > 0,
       declares,
       declaredCNames: new Set(
         declares.map((symbol) => symbol.fullyQualifiedCName),
@@ -78,14 +103,42 @@ class PublicInterface {
   private static forFile(
     fileSymbols: readonly TSymbol[],
     exported: readonly TSymbol[],
+    laterPartExports: readonly TSymbol[],
   ): TSymbol[] {
     const isExported = new Set(exported);
-    const reachable = PublicInterface.typeClosure(fileSymbols, exported);
+    const reachable = PublicInterface.typeClosure(fileSymbols, [
+      ...exported,
+      ...laterPartExports,
+    ]);
 
     return fileSymbols.filter(
       (symbol) =>
         (isExported.has(symbol) && PublicInterface.isDeclarable(symbol)) ||
         reachable.has(symbol.fullyQualifiedCName),
+    );
+  }
+
+  /**
+   * The header's symbols with its structs each after every struct it holds
+   * (ADR-030): a scope declares its types in any order (ADR-016), and C
+   * defines a struct before the one that holds it. 1.4 decided the order;
+   * a struct stands where a struct stood, so every other symbol keeps its
+   * place.
+   */
+  private static inDefinitionOrder(
+    symbols: readonly TSymbol[],
+    structRankOf: (cName: string) => number | undefined,
+  ): TSymbol[] {
+    const rankOf = (symbol: TSymbol): number => {
+      const rank = structRankOf(symbol.fullyQualifiedCName);
+      invariant(
+        rank !== undefined,
+        `1.4 Resolve ordered every cnx struct, '${symbol.fullyQualifiedCName}' included`,
+      );
+      return rank;
+    };
+    return DependencyOrder.inRankedPlaces(symbols, (symbol) =>
+      symbol.kind === "struct" ? rankOf(symbol) : null,
     );
   }
 

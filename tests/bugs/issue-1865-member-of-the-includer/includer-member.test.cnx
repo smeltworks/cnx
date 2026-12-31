@@ -1,8 +1,10 @@
-// test-error
+// test-execution
 // test-adr: 030
-// #1865: an included file does not see the members its includer adds to a
-// scope both of them open. The run accepted the calls: `store(amount)` reached
-// C as `Meter__store(amount)` with no declaration.
+// #1865: an included file calls the functions its includer adds to a scope
+// both of them open. The parts of a scope are one scope, and a function of a
+// scope is called from every part (owner, 2026-12-30). The calls were E0422,
+// and before #1865 `store(amount)` reached C as `MeterIncluded__store(amount)`
+// with no declaration.
 #include "included-half.cnx"
 
 scope MeterIncluded {
@@ -10,13 +12,23 @@ scope MeterIncluded {
         total <- amount;
     }
 
-    // Negative control: the includer does see the included half
+    // The direction that needed no ruling: the includer calls the included half
     public u32 useAdd() {
         u32 sum <- add(2);
         return sum;
     }
 }
 
-u32 main() {
+u32 runIncluderMember() {
+    MeterIncluded.bare(5);
+    u32 afterBare <- MeterIncluded.useAdd();
+    if (afterBare != 7) {
+        return 1;
+    }
+    MeterIncluded.qualified(20);
+    u32 afterQualified <- MeterIncluded.useAdd();
+    if (afterQualified != 22) {
+        return 2;
+    }
     return 0;
 }

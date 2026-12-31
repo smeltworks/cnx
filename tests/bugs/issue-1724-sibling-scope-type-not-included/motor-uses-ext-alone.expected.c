@@ -7,14 +7,9 @@
 
 // test-execution
 // test-adr: 057
-// Issue #1724, SINGLE-FILE CONTROL: motor-uses-ext.cnx with motor-config.cnx
-// absent from the run. `Config` can only be the C typedef here, and it was
-// already right before the fix -- the defect needed the sibling in the run.
-//
-// motor-uses-ext's generated files are shared with both sibling-declared-*
-// fixtures, and the harness fails the suite when two fixtures generate one
-// helper differently. So this entry also pins that helper's output to NOT
-// depend on whether an unrelated file is in the same run.
+// Issue #1724, SINGLE-PART CONTROL: `scope MotorExt` has one part, so `Config`
+// can only be the C typedef. It was already right before the fix of #1724 --
+// the defect needed a second file that declares a `Config` in the scope.
 #include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "motor-uses-ext.h"
 
@@ -22,7 +17,7 @@
 
 uint32_t runExt(void) {
     const Config theirs = { .a = 3, .b = 4 };
-    const int32_t fromTheirs = MotorConfig__useTheirs(&theirs);
+    const int32_t fromTheirs = MotorExt__useTheirs(&theirs);
     if (fromTheirs != 3) {
         return 1U;
     }

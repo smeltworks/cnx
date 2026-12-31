@@ -35,8 +35,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // the WHOLE scope, not the block: `Point` and `Mode` are declared in the first
 // block and used bare in the second.
 /* Scope: LibSameReopen */
-
-/* Scope: LibSameReopen */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 
 uint32_t LibSameReopen__useBoth(void) {
     const LibSameReopen__Mode m = LibSameReopen__Mode__BETA;

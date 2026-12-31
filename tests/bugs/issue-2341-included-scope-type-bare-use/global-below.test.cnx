@@ -4,7 +4,7 @@
 // global `TGlobalAbove` declared below the use is a different type, so it is not a
 // define-before-use error (was a false E0426).
 
-#include "scope-types-lib.cnx"
+#include "scope-types-lib-below.cnx"
 
 scope STypes {
     public struct H {

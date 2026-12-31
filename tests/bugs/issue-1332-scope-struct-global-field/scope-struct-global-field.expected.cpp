@@ -17,17 +17,16 @@
 //
 // ADR-030 (define before use) makes source order a valid order, so each case
 // below declares a type, then a struct that uses it.
+// Scope, then global: the global struct must follow the scope struct it uses.
+// A reopened scope (#1333): this block's struct comes after a global declared
+// between the two blocks of S, not with the first block.
 // The original report: global, then scope.
 /* Scope: SScopeGlobal */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */
 
 uint32_t SScopeGlobal__read(const SScopeGlobal__Holder& h) {
     return h.c.x;
 }
-
-// Scope, then global: the global struct must follow the scope struct it uses.
-// A reopened scope (#1333): this block's struct comes after a global declared
-// between the two blocks of S, not with the first block.
-/* Scope: SScopeGlobal */
 
 // Controls, which compiled before the fix and must keep compiling: one scope's
 // struct used by a later scope's struct, and a private scope struct (defined in

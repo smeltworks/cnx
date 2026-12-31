@@ -10,6 +10,8 @@ import type IProgramSyntax from "../../../types/syntax/IProgramSyntax";
 import type TDeclarationSyntax from "../../../types/syntax/TDeclarationSyntax";
 import LexicalScopeCollector from "./collectors/LexicalScopeCollector";
 import ParameterListCollector from "./collectors/ParameterListCollector";
+import FunctionCallCollector from "./collectors/FunctionCallCollector";
+import VariableReadCollector from "./collectors/VariableReadCollector";
 import CallbackUseCollector from "./collectors/CallbackUseCollector";
 import ScopeUtils from "../../../utils/ScopeUtils";
 import TSymbol from "../../../types/symbols/TSymbol";
@@ -141,6 +143,12 @@ class CnxResolver {
       (scopeName) => registry.scopePathOf(scopeName),
     );
     const callbackUses = CallbackUseCollector.collect(program);
+    const writtenCalls = FunctionCallCollector.collect(program, (scopeName) =>
+      registry.scopePathOf(scopeName),
+    );
+    const variableReads = VariableReadCollector.collect(program, (scopeName) =>
+      registry.scopePathOf(scopeName),
+    );
 
     return {
       sourceFile,
@@ -150,6 +158,8 @@ class CnxResolver {
       castBounds: OverflowBounds.ofCasts(program),
       parameterLists,
       callbackUses,
+      writtenCalls,
+      variableReads,
       qualifiedTypeNames,
     };
   }

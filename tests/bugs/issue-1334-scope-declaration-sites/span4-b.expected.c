@@ -8,4 +8,5 @@
 // Block 2 of scope Span.
 #include "span4-a.h"
 
-/* Scope: Span */
+#include "span4-c.h"
+#include "span4-d.test.h"

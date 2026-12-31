@@ -8,8 +8,10 @@
 
 #include <stdint.h>
 #include "scope-member.h"
-#include "sees-global.h"
+#include "later-part.h"
 #include "sees-member.h"
+#include "earlier-part.h"
+#include "later-member.h"
 
 #ifdef __cplusplus
 extern "C" {

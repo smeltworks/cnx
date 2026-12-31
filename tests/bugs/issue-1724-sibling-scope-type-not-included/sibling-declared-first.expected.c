@@ -7,42 +7,41 @@
 
 // test-execution
 // test-adr: 057
-// Issue #1724: a bare type name inside a reopened scope resolves against what
-// ITS OWN FILE can see -- its declarations and its include closure -- and not
-// against every file in the run.
+// A bare type name in one part of a scope binds a type that a part BEFORE it
+// declares, with no include between the two files (#2275).
 //
-// motor-uses-ext.cnx reopens `scope MotorConfig` and names `Config` bare. The only
-// `Config` it can see is the C typedef from ext_config.h. motor-config.cnx
-// declares a `MotorConfig.Config` too, but motor-uses-ext.cnx never includes it:
-// this entry is the only file that includes both.
+// motor-later-part.cnx reopens `scope MotorConfig` and names `Config` bare. It
+// includes ext_config.h, whose typedef is a `Config` too, and never includes
+// motor-config.cnx. motor-config.cnx is reached first, so it is the scope's
+// first part, and the later part's `Config` is `MotorConfig.Config`.
 //
-// Before the fix the `.h` and the `.c` of motor-uses-ext both said
-// `Motor__Config`. 1.4 settled the bare name against the union of every file's
-// scope types, and codegen asked a run-wide table the same question. The
-// header forward-declared `Motor__Config` and left out `#include "ext_config.h"`,
-// and gcc rejected the `.c` (`invalid use of incomplete typedef`) while the
-// transpiler exited 0. The link below is what compiles motor-uses-ext.c.
+// The generated C of the later part is what #1724 was about: its header names
+// `MotorConfig__Config`, so it includes the first part's header, and the link
+// below is what compiles it.
 //
-// Paired with sibling-declared-second.test.cnx (the same program with the
-// include order flipped), motor-uses-ext-alone.test.cnx (the sibling is not in
-// the run) and included-sibling-qualifies.test.cnx (the reopening file DOES
-// include the declaring one, so a bare `Config` must still qualify there).
+// Paired with sibling-declared-second.test.cnx (the declaring part is reached
+// second), motor-uses-ext-alone.test.cnx (a scope with one part) and
+// included-sibling-qualifies.test.cnx (the reopening file includes the
+// declaring one).
 #include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "motor-config.h"
-#include "motor-uses-ext.h"
+#include "motor-later-part.h"
 
 #include <stdint.h>
 
 uint32_t runDeclared(void) {
-    const Config theirs = { .a = 7, .b = 9 };
-    const int32_t fromTheirs = MotorConfig__useTheirs(&theirs);
-    if (fromTheirs != 7) {
+    const MotorConfig__Config mine = { .x = 5U };
+    const uint8_t fromLaterPart = MotorConfig__useScoped(&mine);
+    if (fromLaterPart != 5) {
         return 1U;
     }
-    const MotorConfig__Config mine = { .x = 5U };
     const uint8_t fromMine = MotorConfig__useMine(&mine);
     if (fromMine != 5) {
         return 2U;
+    }
+    const Config theirs = { .a = 7, .b = 9 };
+    if (theirs.a != 7) {
+        return 3U;
     }
     return 0U;
 }

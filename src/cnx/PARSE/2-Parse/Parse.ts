@@ -33,6 +33,7 @@ class Parse {
     graph: Pick<
       ISourceGraph,
       | "cnxFiles"
+      | "reachOrder"
       | "targetCatalog"
       | "headerFiles"
       | "headerTexts"
@@ -106,6 +107,7 @@ class Parse {
         includes: graph.includes[mode],
         outputs: graph.outputs[mode],
         headerTexts: graph.headerTexts,
+        reachOrder: graph.reachOrder,
         headerMacroDumps: headers.macroDumps,
         run: graph.run,
         frameworkCalls,

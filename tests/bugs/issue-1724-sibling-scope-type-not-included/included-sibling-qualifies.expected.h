@@ -7,14 +7,14 @@
  */
 
 #include <stdint.h>
-#include "motor-config.h"
+#include "motor-config-included.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t MotorConfig__useShadowed(const MotorConfig__Config* c);
+uint8_t MotorIncluded__useShadowed(const MotorIncluded__Config* c);
 uint32_t runQualifies(void);
 
 #ifdef __cplusplus

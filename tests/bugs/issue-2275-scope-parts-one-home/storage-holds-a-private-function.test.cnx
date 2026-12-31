@@ -1,0 +1,20 @@
+// test-execution
+// #2275: the functions of a scope's home are written after the storage of every
+// part, because they name it. A later part's storage may hold a private
+// function of the home, which no header declares: the home's C declares it
+// ahead of that storage. Without the declaration the C does not compile.
+#include "windlass-drum.cnx"
+#include "windlass-pawl.cnx"
+
+u32 runStorageHoldsAPrivateFunction() {
+    u32 first <- Windlass.turn(2);
+    if (first != 4) {
+        return 1;
+    }
+    Windlass.rechoose();
+    u32 again <- Windlass.turn(5);
+    if (again != 10) {
+        return 2;
+    }
+    return 0;
+}

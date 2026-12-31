@@ -7,14 +7,15 @@
  */
 
 #include <stdint.h>
-#include "cross-file-middle.h"
+#include "cross-file-reopen-far-middle.h"
+#include "cross-file-reopen-far-provider.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t SensorProvider__doubledFar(void);
+uint32_t SensorReopenedFar__doubledFar(void);
 uint32_t runReopenTransitive(void);
 
 #ifdef __cplusplus

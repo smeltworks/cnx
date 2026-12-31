@@ -5,6 +5,11 @@
 
 #include "reopen-lib.h"
 
+#include "reopen-cross-file.test.h"
+
+#include <stdint.h>
+
 // Helper for reopen-cross-file.test.cnx (#1332): the first block of scope S,
 // which the including file reopens.
 /* Scope: SReopen */
+/* ADR-016: every block of the scope is written here as one: its types, its variables, then its functions, private before public (a function names any declaration of its scope, and C declares before use). */

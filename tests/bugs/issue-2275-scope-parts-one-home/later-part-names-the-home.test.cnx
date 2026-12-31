@@ -1,0 +1,25 @@
+// test-execution
+// #2275: a file that declares a later part of a scope sees the earlier parts'
+// members with no include, so its header and its own C name what only the
+// earlier parts' headers declare. The later part's header includes them:
+// gantry-trolley.cnx keeps code beside its part that calls `Gantry.hoist` and
+// holds a `Gantry.Lift`, and gantry-operator.cnx includes gantry-trolley.cnx
+// alone.
+//
+// Negative control: gantry-rail.cnx is the home, so its header includes no
+// other part's.
+#include "gantry-rail.cnx"
+#include "gantry-trolley.cnx"
+#include "gantry-operator.cnx"
+
+u32 runLaterPartNamesTheHome() {
+    u8 raised <- gantryRaise();
+    if (raised != 2) {
+        return 1;
+    }
+    u8 operated <- gantryOperate();
+    if (operated != 4) {
+        return 2;
+    }
+    return 0;
+}

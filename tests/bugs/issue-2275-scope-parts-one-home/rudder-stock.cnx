@@ -1,0 +1,10 @@
+// #2275 helper: the home of `Rudder`. A declaration of the scope names a
+// variable that a later part declares, which is an E0427. A function of the
+// scope names it too, and is the control.
+scope Rudder {
+    public u32 fromLater <- pintle + 1;
+
+    public u32 turned() {
+        return pintle;
+    }
+}

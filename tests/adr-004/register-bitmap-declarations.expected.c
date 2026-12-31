@@ -14,6 +14,4 @@
 // way a public function's signature does (#1300).
 /* Scope: ChipBitmap */
 
-
-
 const uint32_t CHIP_MARKERBitmap = 1U;

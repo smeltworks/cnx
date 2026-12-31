@@ -10,29 +10,43 @@
 // test-execution
 // test-adr: 030
 // test-adr: 057
-// #1643 review: a private member is not defined above its declaration either,
-// so the method above it writes the global. The method below it is the
-// control: there the member is defined, and the bare name means it.
+// #2275: inside a function, a scope's variable is named wherever the scope
+// declares it, and shadows a global of its name (owner ruling, 2026-12-29). The
+// method above the private member's declaration writes the member, as the
+// method below it reads it, and the global keeps its value.
 uint32_t yAbovePrivate = 5U;
 
 /* Scope: SAbovePrivate */
+static uint8_t SAbovePrivate__yAbovePrivate = 1U;
 
 void SAbovePrivate__set(void) {
+    SAbovePrivate__yAbovePrivate = 30U;
+}
+
+void SAbovePrivate__setGlobal(void) {
     yAbovePrivate = 300U;
 }
 
 uint8_t SAbovePrivate__member(void) {
-    return 1U;
+    return SAbovePrivate__yAbovePrivate;
 }
 
 uint32_t runAbovePrivate(void) {
     SAbovePrivate__set();
-    if (yAbovePrivate != 300) {
+    if (yAbovePrivate != 5) {
         return 1U;
     }
     const uint8_t member = SAbovePrivate__member();
-    if (member != 1) {
+    if (member != 30) {
         return 2U;
+    }
+    SAbovePrivate__setGlobal();
+    if (yAbovePrivate != 300) {
+        return 3U;
+    }
+    const uint8_t unmoved = SAbovePrivate__member();
+    if (unmoved != 30) {
+        return 4U;
     }
     return 0U;
 }

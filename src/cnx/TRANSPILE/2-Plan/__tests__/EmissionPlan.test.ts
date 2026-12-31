@@ -411,6 +411,114 @@ describe("EmissionPlan (2.2 Plan)", () => {
     );
   });
 
+  describe("merge -- one head for the files written into a scope's home (#2275)", () => {
+    const everything = facts({
+      needsString: true,
+      needsLimits: true,
+      needsFloatStaticAssert: true,
+      needsIrqWrappers: true,
+      needsISR: true,
+      stringCopyHelper: true,
+      enumClampHelper: true,
+      castHelpers: new Set(["u8_from_i32", "i8_from_u32"]),
+      lengthHelpers: new Set(["u32", "u8"]),
+      enumFieldClampHelpers: new Set(["u32", "u8"]),
+      enumRunTables: new Map([
+        ["Sparse", [1, 1, 4, 5]],
+        ["Mode", [0, 2]],
+      ]),
+      floatAssertSites: [{ sourcePath: "drum.cnx", line: 3 }],
+    });
+
+    it("is a plan unchanged when it is the only one", () => {
+      const plan = EmissionPlan.build(everything);
+
+      expect(EmissionPlan.merge([plan])).toEqual(plan);
+    });
+
+    it("is a plan unchanged when it is merged with itself", () => {
+      const plan = EmissionPlan.build(facts({ needsString: true }));
+
+      expect(EmissionPlan.merge([plan, plan])).toEqual(plan);
+    });
+
+    it("lists each system header once, the first plan's first", () => {
+      const merged = EmissionPlan.merge([
+        EmissionPlan.build(facts({ needsLimits: true })),
+        EmissionPlan.build(facts({ needsString: true, needsLimits: true })),
+      ]);
+
+      expect(merged.systemIncludes).toEqual(["<limits.h>", "<string.h>"]);
+    });
+
+    it("keeps a block only a later plan has, and a flag either plan sets", () => {
+      const merged = EmissionPlan.merge([
+        EmissionPlan.build(NOTHING),
+        EmissionPlan.build(
+          facts({
+            needsIrqWrappers: true,
+            needsISR: true,
+            stringCopyHelper: true,
+            enumClampHelper: true,
+          }),
+        ),
+      ]);
+
+      expect(merged.irqWrappers).not.toBeNull();
+      expect(merged.floatStaticAssert).toBeNull();
+      expect(merged.isrTypedef).toBe(true);
+      expect(merged.stringCopyHelper).toBe(true);
+      expect(merged.enumClampHelper).toBe(true);
+    });
+
+    it("gives one block the sites of every file that asked for it", () => {
+      const drum = { sourcePath: "drum.cnx", line: 3 };
+      const brake = { sourcePath: "brake.cnx", line: 9 };
+      const merged = EmissionPlan.merge([
+        EmissionPlan.build(
+          facts({ needsFloatStaticAssert: true, floatAssertSites: [drum] }),
+        ),
+        EmissionPlan.build(
+          facts({ needsFloatStaticAssert: true, floatAssertSites: [brake] }),
+        ),
+      ]);
+
+      expect(merged.floatStaticAssert?.sites).toEqual([drum, brake]);
+      expect(EmissionPlan.requirements(merged)).toEqual([
+        { key: "baseline-c", sites: [] },
+        { key: "float-assert-c11", sites: [drum, brake] },
+      ]);
+    });
+
+    it("lists each helper once, in the order one file's plan lists them", () => {
+      const merged = EmissionPlan.merge([
+        EmissionPlan.build(
+          facts({
+            castHelpers: new Set(["u8_from_i32"]),
+            lengthHelpers: new Set(["u8"]),
+            enumFieldClampHelpers: new Set(["u32"]),
+            enumRunTables: new Map([["Sparse", [1, 1, 4, 5]]]),
+          }),
+        ),
+        EmissionPlan.build(everything),
+      ]);
+      const whole = EmissionPlan.build(everything);
+
+      expect(merged.castHelpers).toEqual(whole.castHelpers);
+      expect(merged.lengthHelpers).toEqual(whole.lengthHelpers);
+      expect(merged.enumFieldClampHelpers).toEqual(whole.enumFieldClampHelpers);
+      expect(merged.enumRunTables).toEqual(whole.enumRunTables);
+    });
+
+    it("is the head of a file that writes nothing when there is no plan", () => {
+      const merged = EmissionPlan.merge([]);
+
+      expect(merged.systemIncludes).toEqual([]);
+      expect(EmissionPlan.requirements(merged)).toEqual([]);
+      expect(Object.isFrozen(merged)).toBe(true);
+    });
+  });
+
   describe("the artifact itself", () => {
     it("is frozen, so no consumer can decide anything afterwards", () => {
       const plan = EmissionPlan.build(NOTHING);

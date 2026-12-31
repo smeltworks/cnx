@@ -1,0 +1,24 @@
+// test-execution
+// #2275: the parts of a scope see each other's members without including each
+// other (owner, 2026-12-29). One file includes every part, and the first part
+// it reaches is the scope's home: winch-brake.cnx calls `wind` and reads the
+// private `turns`, which only winch-drum.cnx's part declares.
+#include "winch-drum.cnx"
+#include "winch-brake.cnx"
+
+u32 runPartsWithoutIncludes() {
+    u8 wound <- Winch.windTwice();
+    if (wound != 5) {
+        return 1;
+    }
+    u8 turns <- Winch.readTurns();
+    if (turns != 3) {
+        return 2;
+    }
+    // Negative control: a member the later part declares for itself
+    u8 own <- Winch.ownPart();
+    if (own != 7) {
+        return 3;
+    }
+    return 0;
+}

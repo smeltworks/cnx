@@ -26,13 +26,6 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-/* Scope: LibLi */
-
-uint32_t LibLi__bump(void) {
-    const uint32_t k = cnx_clamp_add_u32(LibLi__xLi, 1U);
-    return k;
-}
-
 uint32_t runMemberNot(void) {
     const uint32_t k = LibLi__bump();
     if (k != 301) {

@@ -1,0 +1,10 @@
+// A later part of `Derrick`. It reads the private `height`, which the home
+// declares.
+scope Derrick {
+    mut u8 angle <- 3;
+
+    public u8 swing() {
+        angle <- angle + 1;
+        return angle + this.height;
+    }
+}

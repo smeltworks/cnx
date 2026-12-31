@@ -1,0 +1,25 @@
+// One include from call-outside-its-scope.test.cnx. A function of the scope is
+// called from anywhere in the scope; a function of another scope is called
+// below its definition (ADR-030).
+#include "hawser-fairlead.cnx"
+
+scope HawserBitt {
+    // Negative control: `grip` is a function of this scope, defined below
+    public u32 hold(u32 n) {
+        return grip(n);
+    }
+
+    public u32 slip(u32 n) {
+        return HawserCleat.take(n);
+    }
+
+    public u32 grip(u32 n) {
+        return n;
+    }
+}
+
+scope HawserCleat {
+    public u32 take(u32 n) {
+        return n;
+    }
+}

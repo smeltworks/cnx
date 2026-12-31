@@ -3,6 +3,7 @@ import type ITargetDescription from "../../types/ITargetDescription";
 import type EFileType from "../../PARSE/1-Discover/types/EFileType";
 import type IProgram from "../../types/IProgram";
 import type IHeaderSetup from "./IHeaderSetup";
+import type IScopeHomeFacts from "./IScopeHomeFacts";
 
 /**
  * 2.2's options for one file. `PlanOptions.of` is the only producer: it reads
@@ -47,6 +48,14 @@ interface ICodeGeneratorOptions {
    * and classifies nothing itself.
    */
   includeKinds: ReadonlyMap<string, EFileType>;
+  /** ADR-016 (#2275): the homes of the scopes this file declares a later part of */
+  scopeHomes: IScopeHomeFacts;
+  /**
+   * #2275: whether a generated header declares the C type named. A wide
+   * atomic helper follows a type its final C defines, never one a header
+   * already defines, wherever a later part's moved block is written.
+   */
+  declaredByHeader: (cName: string) => boolean;
 }
 
 export default ICodeGeneratorOptions;

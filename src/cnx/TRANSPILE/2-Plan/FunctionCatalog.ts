@@ -1,5 +1,6 @@
 import type IFunctionSignature from "../../types/IFunctionSignature";
 import type IFunctionCatalog from "../types/IFunctionCatalog";
+import invariant from "../../utils/invariant";
 
 /**
  * #1991: 2.2's pre-pass builds this value, one per file, rather than writing
@@ -10,6 +11,16 @@ class FunctionCatalog implements IFunctionCatalog {
   private readonly signatures = new Map<string, IFunctionSignature>();
   private readonly references = new Set<string>();
   private readonly publicReferences = new Set<string>();
+  private readonly referencesByDeclaration = new Map<number, Set<string>>();
+  private entered: number | null = null;
+
+  /**
+   * The references noted from here on are those of the file's declaration
+   * at `index`, a scope block's members with it
+   */
+  enterDeclaration(index: number): void {
+    this.entered = index;
+  }
 
   addFunction(name: string, signature: IFunctionSignature): void {
     this.known.add(name);
@@ -19,12 +30,25 @@ class FunctionCatalog implements IFunctionCatalog {
   /** A callback type named inside a function body */
   noteReference(typeName: string): void {
     this.references.add(typeName);
+    this.noteForDeclaration(typeName);
   }
 
   /** A callback type named by a declaration another file can see */
   notePublicReference(typeName: string): void {
     this.references.add(typeName);
     this.publicReferences.add(typeName);
+    this.noteForDeclaration(typeName);
+  }
+
+  private noteForDeclaration(typeName: string): void {
+    const entered = this.entered;
+    invariant(
+      entered !== null,
+      `a callback type is named by a declaration of the file ('${typeName}' was noted before any)`,
+    );
+    const noted = this.referencesByDeclaration.get(entered) ?? new Set();
+    noted.add(typeName);
+    this.referencesByDeclaration.set(entered, noted);
   }
 
   get knownFunctions(): ReadonlySet<string> {
@@ -41,6 +65,13 @@ class FunctionCatalog implements IFunctionCatalog {
 
   get publicCallbackTypeReferences(): ReadonlySet<string> {
     return this.publicReferences;
+  }
+
+  get callbackTypeReferencesByDeclaration(): ReadonlyMap<
+    number,
+    ReadonlySet<string>
+  > {
+    return this.referencesByDeclaration;
   }
 }
 

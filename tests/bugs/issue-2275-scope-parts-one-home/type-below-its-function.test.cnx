@@ -1,0 +1,67 @@
+// test-execution
+// test-adr: 016
+// #2275: type-of-a-later-part.test.cnx in one file. The body of a function
+// names any type of its scope: a struct, an enum or a bitmap declared below the
+// function in its block, or in a block below.
+//
+// The types of a scope are written above its functions in the C. `Pin` and
+// `Peak` are private, so no header declares them, and without that order the C
+// does not compile.
+scope Gaff {
+    public u32 total() {
+        Jaw jaw <- { width: 3 };
+        Peak peak <- { height: 4 };
+        Reef reef <- Reef.SHAKEN;
+        u32 extra <- (reef = Reef.SHAKEN) ? 1 : 0;
+        return jaw.width + peak.height + extra + hidden();
+    }
+
+    private u32 hidden() {
+        Pin pin <- { size: 2 };
+        mut Lacing lacing <- 0;
+        lacing.Tight <- true;
+        u32 tight <- (lacing.Tight = true) ? 10 : 0;
+        return pin.size + tight;
+    }
+
+    public struct Jaw {
+        u32 width;
+    }
+
+    struct Pin {
+        u32 size;
+    }
+}
+
+// Code of the file between the two blocks of `Gaff`
+u32 gaffFromFile() {
+    return Gaff.total();
+}
+
+scope Gaff {
+    struct Peak {
+        u32 height;
+    }
+
+    public enum Reef {
+        SHAKEN,
+        TAKEN
+    }
+
+    bitmap8 Lacing {
+        Tight,
+        Rest[7]
+    }
+}
+
+u32 runTypeBelowItsFunction() {
+    u32 total <- Gaff.total();
+    if (total != 20) {
+        return 1;
+    }
+    u32 fromFile <- gaffFromFile();
+    if (fromFile != 20) {
+        return 2;
+    }
+    return 0;
+}

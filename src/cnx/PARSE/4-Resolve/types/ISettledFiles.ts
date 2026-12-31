@@ -21,6 +21,7 @@ import type IVisibilityInput from "./IVisibilityInput";
 import type TRunTarget from "../../../types/TRunTarget";
 import type IOverflowBounds from "../../../types/IOverflowBounds";
 import type THeaderTypeReader from "../../../types/THeaderTypeReader";
+import type IScopeParts from "../../../types/IScopeParts";
 
 interface ISettledFiles {
   /** Each file's symbols: types, const-folded dimensions, parameter names */
@@ -47,6 +48,8 @@ interface ISettledFiles {
   readonly opaqueTypes: ReadonlySet<string>;
   /** Each file's include closure, by path (#1435) */
   readonly visibleFiles: ReadonlyMap<string, ReadonlySet<string>>;
+  /** ADR-016: each scope's parts, by the scope's path */
+  readonly scopeParts: ReadonlyMap<string, IScopeParts>;
   /** Every name a C or C++ header declares */
   readonly foreignNames: ReadonlySet<string>;
   /** #1881: each file's foreign names, by its own header includes */

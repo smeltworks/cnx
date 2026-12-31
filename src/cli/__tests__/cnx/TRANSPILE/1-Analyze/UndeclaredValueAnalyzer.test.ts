@@ -87,6 +87,66 @@ describe("UndeclaredValueAnalyzer", () => {
   });
 
   /**
+   * #2275 (ADR-030). A scope declares its variables in any order, so a name
+   * of one declared below is defined. The one that no order defines is a
+   * variable declared from itself, which 1.4 finds and this reports.
+   */
+  describe("a scope's variable declared from one below it", () => {
+    it("accepts a name of the scope's variable declared below, in an initializer and in an array size", () => {
+      expect(
+        analyze(`
+          scope Rig {
+              public u32 total <- part + this.count;
+              public mut u8[count] buffer;
+              public u32 part <- 2;
+              public u32 count <- 4;
+          }
+        `),
+      ).toHaveLength(0);
+    });
+
+    it("rejects each name on the way round a variable declared from itself, with the chain (E0427)", () => {
+      const errors = analyze(`
+        scope Rig {
+            public u32 floor <- rider + 1;
+            public u32 rider <- this.limber + 1;
+            public u32 limber <- global.Rig.floor + 1;
+            public u32 beside <- floor + 1;
+            public u32 fine <- 3;
+        }
+      `);
+
+      // NEGATIVE CONTROL: `beside` is declared from `floor` and nothing is
+      // declared from it, so its `floor` is not on the way round
+      expect(errors.map((error) => `${error.code} ${error.message}`)).toEqual([
+        "E0427 'rider' is not defined here: 'Rig.floor' is declared from 'Rig.rider', which is declared from 'Rig.limber', which is declared from 'Rig.floor' (ADR-030: a variable cannot be declared from itself)",
+        "E0427 'limber' is not defined here: 'Rig.rider' is declared from 'Rig.limber', which is declared from 'Rig.floor', which is declared from 'Rig.rider' (ADR-030: a variable cannot be declared from itself)",
+        "E0427 'floor' is not defined here: 'Rig.limber' is declared from 'Rig.floor', which is declared from 'Rig.rider', which is declared from 'Rig.limber' (ADR-030: a variable cannot be declared from itself)",
+      ]);
+      expect(errors.map((error) => error.identifier)).toEqual([
+        "rider",
+        "limber",
+        "floor",
+      ]);
+    });
+
+    it("still rejects a variable's own name in its declaration, and a file's variable named above its declaration", () => {
+      const errors = analyze(`
+        scope Rig {
+            public u32 heel <- this.heel + 1;
+        }
+        u32 early <- late + 1;
+        u32 late <- 1;
+      `);
+
+      expect(errors.map((error) => error.message)).toEqual([
+        "'heel' is not defined",
+        "'late' is not defined",
+      ]);
+    });
+  });
+
+  /**
    * #1582. An assignment target is its own grammar rule, so the write position
    * is reached by its own listener hook -- but it must answer the SAME question
    * the read position answers, except where the spelling states otherwise.

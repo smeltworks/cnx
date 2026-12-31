@@ -343,11 +343,20 @@ const PLAN_DECISIONS: Readonly<Record<string, readonly string[]>> = {
     // RENDER site consulting a plan. That is precisely the transition this
     // roster exists to make visible in a diff.
   ],
+  // #2275: the source step asserts the headers of the C types it writes were
+  // planned, over every file written into one. The walk asked this for one
+  // file, from outside the render pass.
+  CTypeIncludes: ["codegen/SourceRenderer.ts"],
   DeclarationPlan: [
     // #1445 box 3: `codegen/CodeGenerator.ts` stood here and is gone: no
     // render module imports the decider. Render still READS its answers
     // through the state, which `PLAN_READS` pins (review of #2745).
   ],
+  // #2275: a scope's home holds the blocks other files rendered, so its head
+  // is the heads 2.2 planned for those files, each helper once. No one file's
+  // plan holds that, and the source step asks 2.2's module to put them
+  // together.
+  EmissionPlan: ["codegen/SourceRenderer.ts"],
   // A header's includes, decided by 2.2 with what the header declares (#424,
   // #1517). `HeaderEmissionCapture` asked both while it captured the header,
   // so 2.3 made the decision these modules hold.
@@ -414,7 +423,9 @@ const PLAN_READS: Readonly<Record<string, readonly string[]>> = {
     "codegen/CodeGenerator.ts",
     "codegen/generators/declarationGenerators/RegisterBlockPlacement.ts",
   ],
-  emissionPlan: ["codegen/CodeGenerator.ts"],
+  // #2275: `codegen/CodeGenerator.ts` stood here and is gone. The source step
+  // takes each file's head as data, so no render module reads it off the state.
+  emissionPlan: [],
 };
 
 /** A `TranspileState` method that returns one of 2.2's plans */

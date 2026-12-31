@@ -1,0 +1,46 @@
+// test-execution
+// test-adr: 016
+// #2275: a callback type named in a local (ADR-029) has its typedef in the C,
+// not in a header. The C that holds a declaration writes the typedefs that
+// declaration names, and a C written from several parts of a scope holds each
+// typedef once.
+//
+// sheave-axle's C is the home of both scopes. It names `tally` itself, and
+// holds the parts of sheave-cheek and sheave-strop, which name `tally` and
+// `twice`. Each of those two files also keeps a function of its own that names
+// the same type, so its own C needs the typedef too.
+#include "sheave-axle.cnx"
+#include "sheave-cheek.cnx"
+#include "sheave-strop.cnx"
+
+u32 runCallbackTypedefAcrossParts() {
+    u32 home <- Sheave.viaHome();
+    if (home != 2) {
+        return 1;
+    }
+    u32 wound <- Sheave.wind();
+    if (wound != 3) {
+        return 2;
+    }
+    u32 cheek <- sheaveCheekFromFile();
+    if (cheek != 4) {
+        return 3;
+    }
+    u32 strop <- sheaveStropFromFile();
+    if (strop != 8) {
+        return 4;
+    }
+    u32 again <- Becket.again();
+    if (again != 12) {
+        return 5;
+    }
+    u32 hauled <- Sheave.haul();
+    if (hauled != 10) {
+        return 6;
+    }
+    u32 rove <- Sheave.reeve();
+    if (rove != 14) {
+        return 7;
+    }
+    return 0;
+}

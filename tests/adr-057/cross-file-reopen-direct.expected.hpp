@@ -7,14 +7,14 @@
  */
 
 #include <stdint.h>
-#include "cross-file-provider.hpp"
+#include "cross-file-reopen-provider.hpp"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t SensorProvider__doubled(void);
+uint32_t SensorReopened__doubled(void);
 uint32_t runReopen(void);
 
 #ifdef __cplusplus

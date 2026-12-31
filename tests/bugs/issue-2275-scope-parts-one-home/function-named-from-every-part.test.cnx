@@ -1,0 +1,26 @@
+// test-execution
+// test-adr: 016
+// #2275: a function of a scope is named from every part of the scope, with no
+// include between the files, as it is called from every part: as the type of a
+// parameter, a local and a struct field (ADR-029), and as a value. The home's
+// part names `samsonTurn` of the later part in each of those places, over a
+// global function of that name with two parameters.
+#include "samson-post.cnx"
+#include "samson-cap.cnx"
+
+u32 runFunctionNamedFromEveryPart() {
+    u32 wound <- Samson.wound();
+    if (wound != 10) {
+        return 1;
+    }
+    u32 passed <- Samson.run(Samson.samsonTurn, 7);
+    if (passed != 14) {
+        return 2;
+    }
+    // The global function is still its own, outside the scope
+    u32 summed <- samsonTurn(3, 4);
+    if (summed != 7) {
+        return 3;
+    }
+    return 0;
+}

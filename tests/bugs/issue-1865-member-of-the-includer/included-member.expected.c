@@ -7,23 +7,11 @@
 
 // test-execution
 // test-adr: 030
-// #1865: the direction that is legal. An includer calls the half of the scope
-// its include declares, bare and through `this.`.
+// #1865: an includer calls the half of the scope its include declares, bare
+// and through `this.`. includer-member.test.cnx is the other direction.
 #include "silent-half.h"
 
 #include <stdint.h>
-
-/* Scope: MeterSilent */
-
-uint32_t MeterSilent__useBare(void) {
-    const uint32_t sum = MeterSilent__add(2U);
-    return sum;
-}
-
-uint32_t MeterSilent__useThis(void) {
-    const uint32_t sum = MeterSilent__add(3U);
-    return sum;
-}
 
 uint32_t runIncludedMember(void) {
     const uint32_t first = MeterSilent__useBare();

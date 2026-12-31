@@ -1,0 +1,11 @@
+// test-error
+// test-adr: 030
+// #2275: only a function of the scope is called from anywhere in it. A scope's
+// function that calls a function of another scope, or one no scope has, calls
+// it below its definition, and above it is an E0422. The calls are in the
+// included files: one include from here, and two.
+#include "hawser-bitt.cnx"
+
+u32 main() {
+    return HawserBitt.hold(1);
+}

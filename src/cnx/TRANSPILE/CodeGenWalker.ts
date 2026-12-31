@@ -12,20 +12,21 @@ import type IPlannedBitmapOperation from "./2-Plan/types/IPlannedBitmapOperation
 import type IPlannedLinksAtWidth from "./3-Render/codegen/types/IPlannedLinksAtWidth";
 import RegisterInstance from "../utils/RegisterInstance";
 import BindingSite from "../utils/BindingSite";
-import InterruptMask from "./3-Render/codegen/helpers/InterruptMask";
 import atomicGenerators from "./3-Render/codegen/generators/statements/AtomicGenerator";
 import type TAtomicReadSite from "./2-Plan/types/TAtomicReadSite";
-import type IPlannedSafeDivision from "../types/IPlannedSafeDivision";
 import type IPlannedSafeDivisionCall from "./2-Plan/types/IPlannedSafeDivisionCall";
 import type IPlannedArgument from "./2-Plan/types/IPlannedArgument";
 import type IPlannedStaticValue from "./2-Plan/types/IPlannedStaticValue";
 import LengthProperty from "../utils/LengthProperty";
-import GeneratedBanner from "../utils/GeneratedBanner";
 import type TPlannedNarrowing from "./2-Plan/types/TPlannedNarrowing";
 import type TStructInitializerForm from "./2-Plan/types/TStructInitializerForm";
 import HeaderEmissionCapture from "./3-Render/headers/HeaderEmissionCapture";
 import type IHeaderEmissionFacts from "./3-Render/headers/types/IHeaderEmissionFacts";
 import type IRenderedSource from "./3-Render/codegen/types/IRenderedSource";
+import type ISourceParts from "./3-Render/codegen/types/ISourceParts";
+import type IScopeBlocks from "./3-Render/codegen/types/IScopeBlocks";
+import type IScopeBlockLines from "./3-Render/codegen/types/IScopeBlockLines";
+import ScopeText from "./3-Render/codegen/helpers/ScopeText";
 import userCType from "../utils/userCType";
 /**
  * CodeGenWalker -- the walk over one file's plain-data `IProgramSyntax`
@@ -61,7 +62,6 @@ import type TStringPart from "../types/TStringPart";
 import type TStringValueForm from "../types/TStringValueForm";
 import type IPlannedCharacterWrite from "./2-Plan/types/IPlannedCharacterWrite";
 import SliceWrites from "./3-Render/codegen/assignment/SliceWrites";
-import { basename } from "node:path";
 import CommentFormatter from "./3-Render/codegen/CommentFormatter";
 import PrivateConstValue from "./3-Render/codegen/PrivateConstValue";
 import StaticInitializers from "./1-Analyze/helpers/StaticInitializers";
@@ -74,7 +74,6 @@ import IGeneratorOutput from "./3-Render/codegen/generators/IGeneratorOutput";
 import ComplianceAnnotations from "./2-Plan/ComplianceAnnotations";
 import emittedLocalName from "../utils/emittedLocalName";
 import OperandTyper from "../utils/OperandTyper";
-import type IEmissionPlan from "../types/IEmissionPlan";
 import TGeneratorFn from "./3-Render/codegen/generators/TGeneratorFn";
 import generateLiteral from "./3-Render/codegen/generators/expressions/LiteralGenerator";
 import generateBinaryExpr from "./3-Render/codegen/generators/expressions/BinaryExprGenerator";
@@ -149,7 +148,6 @@ import CArrayDimensions from "../utils/CArrayDimensions";
 import ExpressionShape from "../utils/ExpressionShape";
 import WholeBitmapOperation from "../utils/WholeBitmapOperation";
 import SafeDivision from "../utils/SafeDivision";
-import helperGenerators from "./3-Render/codegen/generators/support/HelperGenerator";
 import includeGenerators from "./2-Plan/IncludeGenerator";
 import DeclaredTypeInfo from "../PARSE/3-Declare/DeclaredTypeInfo";
 import ConstQualifier from "../utils/ConstQualifier";
@@ -205,8 +203,6 @@ import type IPlannedFunctionParameter from "./2-Plan/types/IPlannedFunctionParam
 import FunctionContextManager from "./3-Render/codegen/helpers/FunctionContextManager";
 import BitRangeHelper from "./3-Render/codegen/helpers/BitRangeHelper";
 import type IPlannedType from "./2-Plan/types/IPlannedType";
-import CTypeIncludes from "./2-Plan/CTypeIncludes";
-import WrittenCTypes from "./3-Render/codegen/helpers/WrittenCTypes";
 import invariant from "../utils/invariant";
 import type IPlannedAtomicLoad from "../types/IPlannedAtomicLoad";
 import StringUtils from "../utils/StringUtils";
@@ -222,26 +218,31 @@ import ParameterSignatureBuilder from "./3-Render/codegen/helpers/ParameterSigna
 import MisraSuppressionUtils from "./3-Render/MisraSuppressionUtils";
 import EnumZeroValue from "../utils/EnumZeroValue";
 import CaseLabelSymbol from "../utils/CaseLabelSymbol";
-import ToolchainRequirementUtils from "../utils/ToolchainRequirementUtils";
 import MainSignature from "../utils/MainSignature";
 import ScopeUtils from "../utils/ScopeUtils";
 import ReservedCnxName from "../utils/ReservedCnxName";
-const {
-  generateOverflowHelpers: helperGenerateOverflowHelpers,
-  generateSafeDivHelpers: helperGenerateSafeDivHelpers,
-} = helperGenerators;
-
 const { processPreprocessorDirective: includeProcessPreprocessorDirective } =
   includeGenerators;
 import CodeGenerator from "./3-Render/codegen/CodeGenerator";
 import FilePlanner from "./2-Plan/FilePlanner";
 import type TPlannedLazyTernary from "./2-Plan/types/TPlannedLazyTernary";
+import type ICallbackTypedef from "../types/ICallbackTypedef";
 import ParameterPassing from "./2-Plan/ParameterPassing";
 import NamedConstant from "./1-Analyze/helpers/NamedConstant";
 import ValuePositions from "./1-Analyze/helpers/ValuePositions";
 
 /** A syntax node a render-time check can name the line of */
 type TSpanned = { readonly span: { readonly line: number } };
+
+/**
+ * The C of the declarations a file writes for one file's C: the
+ * declarations in order, and by scope name the blocks held until the
+ * scope's last declaration is met (ADR-016)
+ */
+interface IDeclarationPieces {
+  readonly storage: string[];
+  readonly held: Map<string, IScopeBlockLines[]>;
+}
 
 /** ADR-044: why a string a bounded array is given fills a temporary first */
 const NARROWED_STRING_COMMENT =
@@ -406,7 +407,9 @@ class CodeGenWalker {
   private loadsFollowing(cName: string): IPlannedAtomicLoad[] {
     const loads = this.host.state
       .emissionPlan()
-      .atomicLoads.filter((load) => load.follows === cName);
+      .atomicLoads.filter(
+        (load) => load.follows === cName && load.followsIn === null,
+      );
     for (const load of loads) this.rendering.atomicLoadHelpers.add(load.helper);
     return loads;
   }
@@ -1824,7 +1827,10 @@ class CodeGenWalker {
       }
       const typedef = this.host.generateCallbackTypedef(funcName);
       if (typedef) {
-        this.host.state.pendingCallbackTypedefs.push(typedef);
+        this.host.state.pendingCallbackTypedefs.push({
+          name: funcName,
+          text: typedef,
+        });
         this.host.state.emittedCallbackTypedefs.add(funcName);
       }
     }
@@ -1984,35 +1990,13 @@ class CodeGenWalker {
     this.host.state.beginRender(plan.setup, plan.emission);
     this.host.state.generator = this.host;
     try {
-      const code = this.assembleGeneratedOutput(plan);
-      CodeGenWalker.assertHeadersPlanned(code, plan.cTypes);
       return {
-        code,
+        source: this.assembleSourceParts(plan),
         headerFacts: this.captureHeader(plan),
-        requirements: this.host.getToolchainRequirements(),
       };
     } finally {
       this.renderingOrNull = null;
     }
-  }
-
-  /**
-   * Every type a system header declares that the file's C spells
-   * (`<stdint.h>`, `<stdbool.h>`, `<stddef.h>`) needs only the headers 2.2
-   * planned from its C types (#1991)
-   */
-  private static assertHeadersPlanned(
-    code: string,
-    planned: ReadonlySet<string>,
-  ): void {
-    const plannedHeaders = new Set(CTypeIncludes.decide(planned));
-    const missing = CTypeIncludes.decide(WrittenCTypes.of(code)).filter(
-      (header) => !plannedHeaders.has(header),
-    );
-    invariant(
-      missing.length === 0,
-      `2.2 planned the headers of every C type 2.3 writes (missing ${missing.join(", ")})`,
-    );
   }
 
   /**
@@ -2098,21 +2082,32 @@ class CodeGenWalker {
     });
   }
 
-  private assembleGeneratedOutput(plan: IFilePlan): string {
+  /**
+   * The file's C in the parts `SourceRenderer` writes its text from: this
+   * file's own, and the blocks of scopes whose home is another file
+   * (ADR-016, #2275)
+   */
+  private assembleSourceParts(plan: IFilePlan): ISourceParts {
     const { program } = plan;
-    const output: string[] = [];
+    const includes: string[] = [];
 
     if (plan.selfInclude !== null) {
-      output.push(`#include "${plan.selfInclude}"`, "");
+      includes.push(`#include "${plan.selfInclude}"`, "");
     }
 
-    this.processIncludeDirectives(plan, output);
+    this.processIncludeDirectives(plan, includes);
+    // ADR-016: the later parts of the file's scopes, whose variables it names
+    if (plan.scopeHomes.laterPartHeaders.length > 0) {
+      includes.push(...plan.scopeHomes.laterPartHeaders, "");
+    }
 
+    const directives: string[] = [];
     // Process preprocessor directives
-    this.processPreprocessorDirectives(program, output);
+    this.processPreprocessorDirectives(program, directives);
 
     // Generate declarations
-    const declarations = this.generateAllDeclarations(program);
+    const placed = this.generateAllDeclarations(program);
+    const declarations = placed.own;
     const unrendered = [...this.filePlan.types.keys()].find(
       (type) => !this.rendering.types.has(type),
     );
@@ -2253,6 +2248,7 @@ class CodeGenWalker {
     const unplaced = emissionPlan.atomicLoads.find(
       (load) =>
         load.follows !== null &&
+        load.followsIn === null &&
         !this.rendering.atomicLoadHelpers.has(load.helper),
     );
     invariant(
@@ -2260,51 +2256,31 @@ class CodeGenWalker {
       `2.3 wrote each atomic load helper after the type it follows (missed ${unplaced?.helper})`,
     );
 
-    // 2.3 Render: format the plan. These two decide nothing.
-    this.addAutoIncludes(output, emissionPlan);
-    this.addGeneratedHelpers(output, emissionPlan);
-
-    // Add the declarations
-    output.push(...declarations);
-
-    // Issue #1143: the banner is built last and prepended, because none of the
-    // requirement state exists until generateAllDeclarations() above has run.
-    // Computing it at the top -- where the banner used to be pushed -- could
-    // only ever describe an empty requirement set.
-    return [...this.buildBanner(), ...output].join("\n");
+    return {
+      sourcePath: this.requireSourcePath(),
+      cppMode: this.host.state.cppMode,
+      cTypes: plan.cTypes,
+      includes,
+      directives,
+      head: emissionPlan,
+      keepsDeclarations: placed.keepsDeclarations,
+      declarations,
+      callbackTypedefs: placed.ownTypedefs,
+      heldScopes: placed.heldScopes,
+      movedParts: placed.moved.map((part) => ({
+        home: part.home,
+        includes: plan.scopeHomes.includes.get(part.home) ?? [],
+        scopes: part.scopes,
+      })),
+      reachPosition: plan.scopeHomes.reachPosition,
+    };
   }
 
-  /**
-   * The file's own header comment, including what its output costs.
-   *
-   * Only requirements above the mode's baseline are listed, so an ordinary C99
-   * file is unchanged. The point is that the requirement travels with the
-   * artifact: someone handed a generated .c can see what it needs without
-   * having the .cnx, the transpiler, or this repository.
-   *
-   * Emitted on the .c/.cpp only. The companion header does not contain the
-   * constructs -- the IRQ wrappers, the static asserts and the helpers are all
-   * emitted into the implementation file -- so repeating the line there would
-   * claim a cost the header does not carry.
-   */
-  private buildBanner(): readonly string[] {
+  /** The file being written, which 2.3 always has */
+  private requireSourcePath(): string {
     const sourcePath = this.host.state.sourcePath;
-    const generatedLine = GeneratedBanner.line(
-      sourcePath ? basename(sourcePath) : undefined,
-    );
-
-    const lines = ["/**", generatedLine, " * A safer C for embedded systems"];
-
-    const requires = ToolchainRequirementUtils.describeForBanner(
-      this.host.getToolchainRequirements(),
-      this.host.state.cppMode ? "cpp" : "c",
-    );
-    for (const line of requires) {
-      lines.push(` * ${line}`);
-    }
-
-    lines.push(" */", "");
-    return lines;
+    invariant(sourcePath !== null, "2.3 renders a file of a resolved program");
+    return sourcePath;
   }
 
   /**
@@ -2350,7 +2326,18 @@ class CodeGenWalker {
     }
   }
 
-  private generateAllDeclarations(program: IProgramSyntax): string[] {
+  private generateAllDeclarations(program: IProgramSyntax): {
+    readonly own: string[];
+    /** The functions whose callback typedefs `own` writes */
+    readonly ownTypedefs: readonly string[];
+    /** The scopes this file's C holds later parts of */
+    readonly heldScopes: readonly IScopeBlocks[];
+    readonly moved: readonly {
+      readonly home: string;
+      readonly scopes: readonly IScopeBlocks[];
+    }[];
+    readonly keepsDeclarations: boolean;
+  } {
     const sourceOrder = program.declarations;
 
     // Issue #1212, #1449, #1450: WHICH declaration the callback typedef block
@@ -2360,147 +2347,209 @@ class CodeGenWalker {
     // about text rather than a decision about what C should exist.
     const precedes = this.host.state.declarationPlan().callbackTypedefsPrecede;
 
-    const declarations: string[] = [];
+    // ADR-016 (#2275): a scope is written once, from every block of it,
+    // where 2.2 planned its last declaration: under the last block of a
+    // scope this file holds whole. The blocks of a scope the run writes from
+    // more than one file are held for its home, which another file may be.
+    const lastBlocks = this.filePlan.scopeHomes.lastBlocks;
+    const own = CodeGenWalker.emptyPieces();
+    const movedByHome = new Map<string, IDeclarationPieces>();
+    let keepsDeclarations = false;
     let firstFunctionIndex: number | null = null;
+    // ADR-029 (#2275): the C that holds a declaration writes the typedefs of
+    // the callback types it names. 2.2 found which declaration names which.
+    const named = this.host.state.callbackTypeReferencesByDeclaration;
+    const namedByOwn = new Set<string>();
+    const movedBlocks: {
+      readonly names: ReadonlySet<string>;
+      readonly typedefs: ICallbackTypedef[];
+    }[] = [];
 
     for (const [index, entry] of sourceOrder.entries()) {
-      declarations.push(...this.formatLeadingComments(entry.leadingComments));
+      const home = this.homeOfMovedScope(entry.declaration);
+      const target = home === null ? own : movedByHome.get(home);
+      const pieces = target ?? CodeGenWalker.emptyPieces();
+      if (home !== null) movedByHome.set(home, pieces);
+      keepsDeclarations ||= home === null;
 
-      if (index === precedes) {
-        firstFunctionIndex = declarations.length;
+      const comments = this.formatLeadingComments(entry.leadingComments);
+      const closesScope = home === null && lastBlocks.has(index);
+      const names = named.get(index) ?? new Set<string>();
+      const blockTypedefs: ICallbackTypedef[] = [];
+      if (home === null) {
+        for (const name of names) namedByOwn.add(name);
+      } else {
+        movedBlocks.push({ names, typedefs: blockTypedefs });
       }
+      const at =
+        entry.declaration.kind === "scope"
+          ? this.placeScopeBlock(
+              pieces,
+              { comments, typedefs: blockTypedefs },
+              entry.declaration,
+              closesScope,
+            )
+          : this.placeDeclaration(pieces, comments, entry.declaration);
 
-      const code = this.generateDeclaration(entry.declaration);
-      if (code) {
-        declarations.push(code);
+      // 2.2 planned a declaration of this file's own C
+      if (index === precedes) {
+        firstFunctionIndex = at;
       }
     }
 
     this.emitTypedefsForUndeclaredCallbackTypes();
 
     const typedefs = this.host.state.pendingCallbackTypedefs;
-    if (typedefs.length > 0) {
+    this.host.state.pendingCallbackTypedefs = [];
+    for (const block of movedBlocks) {
+      block.typedefs.push(
+        ...typedefs.filter((typedef) => block.names.has(typedef.name)),
+      );
+    }
+    const ownTypedefs = typedefs.filter((typedef) =>
+      namedByOwn.has(typedef.name),
+    );
+    const unplaced = typedefs.find(
+      (typedef) =>
+        !namedByOwn.has(typedef.name) &&
+        !movedBlocks.some((block) => block.names.has(typedef.name)),
+    );
+    invariant(
+      unplaced === undefined,
+      `2.2 found the declaration that names each callback type the file typedefs (missed ${unplaced?.name})`,
+    );
+    if (ownTypedefs.length > 0) {
       // One blank line either side of the block, and none between the typedefs
       // themselves -- they are one group of related declarations, and the
       // generated C is read by people auditing it.
-      declarations.splice(
-        firstFunctionIndex ?? declarations.length,
+      own.storage.splice(
+        firstFunctionIndex ?? own.storage.length,
         0,
         "",
-        ...typedefs,
+        ...ownTypedefs.map((typedef) => typedef.text),
         "",
       );
-      this.host.state.pendingCallbackTypedefs = [];
     }
 
-    return declarations;
+    return {
+      own: own.storage,
+      ownTypedefs: ownTypedefs.map((typedef) => typedef.name),
+      heldScopes: CodeGenWalker.heldScopesOf(own),
+      moved: [...movedByHome].map(([home, pieces]) => ({
+        home,
+        scopes: CodeGenWalker.heldScopesOf(pieces),
+      })),
+      keepsDeclarations,
+    };
+  }
+
+  private static emptyPieces(): IDeclarationPieces {
+    return { storage: [], held: new Map() };
+  }
+
+  /** The scopes whose blocks `pieces` still holds, in the order it met them */
+  private static heldScopesOf(
+    pieces: IDeclarationPieces,
+  ): readonly IScopeBlocks[] {
+    return [...pieces.held].map(([scope, blocks]) => ({ scope, blocks }));
   }
 
   /**
-   * Add auto-generated includes based on usage.
-   */
-  /**
-   * Print the system includes the plan decided on.
+   * Write a declaration that is no scope block, under its comments.
    *
-   * Deliberately holds no condition. It used to hold five `if (needs*)` tests
-   * plus a dedup that re-parsed `#include` lines already in `output` -- so the
-   * emitted text was an input to the decision, and the answer depended on how
-   * much of the file had been rendered. Both moved into `EmissionPlan`.
+   * @returns where in the file's declarations its own C begins
    */
-  private addAutoIncludes(output: string[], plan: IEmissionPlan): void {
-    if (plan.systemIncludes.length === 0) return;
-    output.push(
-      ...plan.systemIncludes.map((target) => `#include ${target}`),
-      "",
-    );
+  private placeDeclaration(
+    pieces: IDeclarationPieces,
+    comments: readonly string[],
+    declaration: Exclude<TDeclarationSyntax, { kind: "scope" }>,
+  ): number {
+    pieces.storage.push(...comments);
+    const at = pieces.storage.length;
+    const code = this.generateDeclaration(declaration);
+    if (code) {
+      pieces.storage.push(code);
+    }
+    return at;
   }
 
   /**
-   * Print the deferred blocks and helpers the plan decided on.
+   * Hold a scope block with the other blocks of its scope, and write the
+   * scope where its last declaration stands (ADR-016): its types, its
+   * variables, then its functions, private before public, from every block.
    *
-   * Every `if` below tests a decision the plan already made, never a question.
-   * The float assert's keyword arrives WITH the requirement key it costs, so
-   * the two cannot disagree -- #1143 kept them in step by computing both from
-   * one ternary at this site; the plan keeps them in step by making them two
-   * fields of one record, and the ternary is gone from here.
+   * @param above what stands above the block: its comments, and the callback
+   *   typedefs it names, which the caller fills in once the file is written
+   *   and which only a C that is not the file's own writes with the scope
+   * @param closesScope whether 2.2 planned the scope's C under this block.
+   *   Any other block is held: for the scope's last block here, or for the
+   *   C of the scope's home
+   * @returns where in the declarations written here the block's own C begins
    */
-  private addGeneratedHelpers(output: string[], plan: IEmissionPlan): void {
-    const floatAssert = plan.floatStaticAssert;
-    if (floatAssert !== null) {
-      output.push(
-        `${floatAssert.keyword}(sizeof(float) == 4, "Float bit indexing requires 32-bit float");`,
-        `${floatAssert.keyword}(sizeof(double) == 8, "Float bit indexing requires 64-bit double");`,
-        "",
-      );
+  private placeScopeBlock(
+    pieces: IDeclarationPieces,
+    above: {
+      readonly comments: readonly string[];
+      readonly typedefs: readonly ICallbackTypedef[];
+    },
+    declaration: Extract<TDeclarationSyntax, { kind: "scope" }>,
+    closesScope: boolean,
+  ): number {
+    const name = declaration.name;
+    const rendered = this.renderScopeBlock(declaration);
+    const blocks = pieces.held.get(name) ?? [];
+    blocks.push({
+      ...rendered,
+      comments: above.comments,
+      typedefs: above.typedefs,
+    });
+    if (!closesScope) {
+      pieces.held.set(name, blocks);
+      return pieces.storage.length;
     }
+    pieces.held.delete(name);
+    const written = ScopeText.whole(name, blocks);
+    pieces.storage.push(...written.comments);
+    const at = pieces.storage.length;
+    pieces.storage.push(written.code);
+    return at;
+  }
 
-    const irq = plan.irqWrappers;
-    if (irq !== null) {
-      output.push(...InterruptMask.wrappers());
-    }
-
-    // ADR-049 (#1414): a masked load calls the wrappers above it. One for a
-    // type this file declares follows that type's declaration instead
-    for (const load of plan.atomicLoads) {
-      if (load.follows !== null) continue;
-      output.push(...atomicGenerators.generateAtomicLoadHelper(load));
-    }
-
-    if (plan.isrTypedef) {
-      output.push(
-        "/* ADR-040: ISR function pointer type */",
-        "typedef void (*ISR)(void);",
-        "",
-      );
-    }
-
-    const helpers = this.generateOverflowHelpers(plan);
-    if (helpers.length > 0) {
-      output.push(...helpers);
-    }
-
-    output.push(
-      ...helperGenerators.generateStringCopyHelper(plan.stringCopyHelper),
+  /** A scope block as lines, which `ScopeText` writes with its scope's others */
+  private renderScopeBlock(
+    declaration: Extract<TDeclarationSyntax, { kind: "scope" }>,
+  ): IScopeBlockLines {
+    const result = scopeGenerator(
+      this.planScope(declaration),
+      this.host.getInput(),
+      this.host.getState(),
+      this.host,
     );
-
-    const safeDivHelpers = this.generateSafeDivHelpers(plan.safeDivOps);
-    if (safeDivHelpers.length > 0) {
-      output.push(...safeDivHelpers);
-    }
-
-    output.push(...helperGenerators.generateLengthHelpers(plan.lengthHelpers));
-
-    output.push(
-      ...helperGenerators.generateCastHelpers(
-        plan.castHelpers,
-        this.host.isCppMode(),
-      ),
+    this.host.applyEffects(result.effects);
+    invariant(
+      result.scopeBlock !== undefined,
+      "the scope generator returns its block as lines",
     );
+    return result.scopeBlock;
+  }
 
-    output.push(
-      ...helperGenerators.generateEnumClampHelper(plan.enumClampHelper),
-    );
-
-    output.push(...helperGenerators.generateEnumRunTables(plan.enumRunTables));
-
-    output.push(
-      ...helperGenerators.generateEnumFieldClampHelpers(
-        plan.enumFieldClampHelpers,
-        this.host.isCppMode(),
-      ),
-    );
+  /**
+   * The file whose C holds this declaration when that is not the file being
+   * written: a block of a scope 2.2 planned another home for (ADR-016,
+   * #2275). Null for every declaration this file's own C holds.
+   */
+  private homeOfMovedScope(declaration: TDeclarationSyntax): string | null {
+    if (declaration.kind !== "scope") return null;
+    return this.filePlan.scopeHomes.homes.get(declaration.name) ?? null;
   }
 
   /**
    * ADR-029: Check if a function is used as a callback type (field type in a struct)
    */
-  private generateDeclaration(declaration: TDeclarationSyntax): string {
+  private generateDeclaration(
+    declaration: Exclude<TDeclarationSyntax, { kind: "scope" }>,
+  ): string {
     switch (declaration.kind) {
-      case "scope":
-        return this.invokeGenerator(
-          scopeGenerator,
-          this.planScope(declaration),
-        );
       case "register":
         // ADR-072: a register TYPE has no address, so no macros; each
         // instance emits its own. A type a parameter takes is its layout.
@@ -2564,16 +2613,6 @@ class CodeGenWalker {
   }
 
   /**
-   * The kinds a generated header can DEFINE, in the order it emits their
-   * sections (#1300). Iterating kind-outer is what gives the `.c` the header's
-   * ordering: a struct naming an enum declared below it must still come second,
-   * and the two files disagreeing on that was an exit-0 miscompile.
-   */
-  private static readonly SCOPE_TYPE_KINDS: ReadonlyArray<
-    IPlannedScope["typeDefinitions"][number]["kind"]
-  > = ["enum", "bitmap", "struct"];
-
-  /**
    * An ADR-016 scope: its members, and the types it contributes to the `.c`.
    *
    * Everything a member RENDERS is left unevaluated. `generateScope` calls
@@ -2616,18 +2655,30 @@ class CodeGenWalker {
     members: Extract<TDeclarationSyntax, { kind: "scope" }>["members"],
     declaringScopePath: string,
   ): IPlannedScope["typeDefinitions"] {
-    return CodeGenWalker.SCOPE_TYPE_KINDS.flatMap((kind) =>
-      members.flatMap(({ declaration }) => {
-        if (declaration.kind !== kind || !("name" in declaration)) return [];
-        const cName = this.scopeTypeCNameIfAbsentFromHeader(
-          declaration.name,
-          declaringScopePath,
-        );
-        return cName === null
-          ? []
-          : [{ kind, cName, loadHelpers: this.loadsFollowing(cName) }];
-      }),
-    );
+    return members.flatMap((member) => {
+      const declaration = member.declaration;
+      if (
+        declaration.kind !== "enum" &&
+        declaration.kind !== "bitmap" &&
+        declaration.kind !== "struct"
+      ) {
+        return [];
+      }
+      const cName = this.scopeTypeCNameIfAbsentFromHeader(
+        declaration.name,
+        declaringScopePath,
+      );
+      if (cName === null) return [];
+      return [
+        {
+          kind: declaration.kind,
+          cName,
+          // ADR-030: 1.4 ordered the structs; an enum and a bitmap hold nothing
+          rank: this.host.state.program?.structRankOf(cName) ?? 0,
+          loadHelpers: this.loadsFollowing(cName),
+        },
+      ];
+    });
   }
 
   /** The C name 3-Declare gave the member `name` of `scopePath` (#2116) */
@@ -2685,6 +2736,14 @@ class CodeGenWalker {
             declaringScopePath,
             isPrivate,
           ),
+          // ADR-030: 1.4 ordered the scope's variables
+          rank:
+            this.host.state.program?.scopeVariableRankOf(
+              this.host.state.declaredCName(
+                declaringScopePath,
+                declaration.name,
+              ),
+            ) ?? 0,
         };
       case "function": {
         const params = declaration.parameters;
@@ -5251,42 +5310,11 @@ class CodeGenWalker {
   }
 
   /**
-   * Generate temp variable declarations for string lengths that are accessed 2+ times.
-   * Returns the declarations as a string and populates the lengthCache.
-   */
-  /**
-   * Generate all needed overflow helper functions
-   * Delegates to HelperGenerator
-   *
-   * Takes the ops from the PLAN, not from `CodeGenState`. Reading the state
-   * here while the plan also carried them was the fact in two places with the
-   * renderer using the other one -- the duplicate path this pass exists to
-   * remove, reintroduced by the pass itself. The panic-or-clamp flavor comes
-   * off the plan too (#1997): the block that decides it carries its cost.
-   */
-  private generateOverflowHelpers(plan: IEmissionPlan): string[] {
-    return helperGenerateOverflowHelpers(
-      plan.overflowHelpers,
-      plan.panicOverflowHelpers !== null,
-    );
-  }
-
-  /**
    * Format leading comments with current indentation
    */
   private formatLeadingComments(comments: readonly IComment[]): string[] {
     const indent = FormatUtils.indent(this.host.state.indentLevel);
     return this.commentFormatter.formatLeadingComments([...comments], indent);
-  }
-
-  /**
-   * ADR-051: Generate safe division helper functions for used integer types only
-   * Delegates to HelperGenerator
-   */
-  private generateSafeDivHelpers(
-    safeDivOps: readonly IPlannedSafeDivision[],
-  ): string[] {
-    return helperGenerateSafeDivHelpers(safeDivOps);
   }
 }
 

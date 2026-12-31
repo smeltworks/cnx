@@ -68,8 +68,6 @@ import CallbackTypedefFormatter from "../../../utils/CallbackTypedefFormatter";
 // Issue #895: Parse typedef signatures to determine pointer vs value params
 // Extracted resolvers that use CodeGenState
 // Issue #797: Centralized C-style name generation
-import type IRecordedRequirement from "../../../types/IRecordedRequirement";
-import EmissionPlan from "../../2-Plan/EmissionPlan";
 import TranspileState from "../../TranspileState";
 import StructDefaultInitializer from "./helpers/StructDefaultInitializer";
 import StructDefault from "../../../utils/StructDefault";
@@ -188,20 +186,6 @@ export default class CodeGenerator implements IOrchestrator {
           break;
       }
     }
-  }
-
-  /**
-   * Issue #1143: what the last generate() call's output requires.
-   *
-   * Read off the emission plan, which decides every key (#1928, #1997);
-   * Render records none. The banner and the file result both read this one
-   * list.
-   *
-   * Must be read before the next file's this.state.reset(), which clears the
-   * plan.
-   */
-  getToolchainRequirements(): readonly IRecordedRequirement[] {
-    return EmissionPlan.requirements(this.state.emissionPlan());
   }
 
   /**
@@ -498,7 +482,10 @@ export default class CodeGenerator implements IOrchestrator {
     }
     const typedef = this.generateCallbackTypedef(funcName);
     if (typedef) {
-      this.state.pendingCallbackTypedefs.push(typedef);
+      this.state.pendingCallbackTypedefs.push({
+        name: funcName,
+        text: typedef,
+      });
       this.state.emittedCallbackTypedefs.add(funcName);
     }
   }

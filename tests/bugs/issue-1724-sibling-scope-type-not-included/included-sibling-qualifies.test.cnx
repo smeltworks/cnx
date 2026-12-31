@@ -1,22 +1,23 @@
 // test-execution
 // test-adr: 057
-// Issue #1724, LEGITIMATE CONTROL: this file reopens scope Motor and DOES
-// include motor-config.cnx, so it can see both `MotorConfig.Config` and the C
-// typedef `Config`. ADR-057 puts the scope tier before the global one, so the
-// bare `Config` in the scope below must still become `Motor__Config`. A fix
-// that stopped qualifying cross-file scope types altogether fails here.
+// Issue #1724, LEGITIMATE CONTROL: this file reopens scope MotorIncluded and
+// DOES include motor-config-included.cnx, so it sees `MotorIncluded.Config`
+// through its include closure as well as the C typedef `Config`. ADR-057 puts
+// the scope tier before the global one, so the bare `Config` in the scope below
+// must become `MotorIncluded__Config`. A fix that stopped qualifying cross-file
+// scope types altogether fails here.
 #include "ext_config.h"
-#include "motor-config.cnx"
+#include "motor-config-included.cnx"
 
-scope MotorConfig {
+scope MotorIncluded {
     public u8 useShadowed(Config c) {
         return c.x;
     }
 }
 
 u32 runQualifies() {
-    MotorConfig.Config mine <- { x: 11 };
-    u8 fromMine <- MotorConfig.useShadowed(mine);
+    MotorIncluded.Config mine <- { x: 11 };
+    u8 fromMine <- MotorIncluded.useShadowed(mine);
     if (fromMine != 11) {
         return 1;
     }

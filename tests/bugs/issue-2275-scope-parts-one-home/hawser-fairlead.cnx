@@ -1,0 +1,21 @@
+// Two includes from call-outside-its-scope.test.cnx. A function of the scope
+// is called from anywhere in the scope; a function no scope has is called
+// below its definition, from a scope as from anywhere (ADR-030).
+scope HawserFairlead {
+    // Negative control: `pass` is a function of this scope, defined below
+    public u32 lead(u32 n) {
+        return pass(n);
+    }
+
+    public u32 chafe(u32 n) {
+        return hawserChafe(n);
+    }
+
+    public u32 pass(u32 n) {
+        return n;
+    }
+}
+
+u32 hawserChafe(u32 n) {
+    return n;
+}

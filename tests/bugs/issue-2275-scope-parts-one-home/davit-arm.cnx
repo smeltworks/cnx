@@ -1,0 +1,14 @@
+// A part of `Davit` that includes nothing. It calls `lowered` and the private
+// `eased`, which only davit-fall.cnx's part declares. A function of a scope is called
+// from every part of the scope, whichever part the run reaches first.
+scope Davit {
+    public u32 swing(u32 load) {
+        u32 down <- lowered(load);
+        u32 slack <- this.eased(load);
+        return down + slack;
+    }
+
+    public u32 armOnly() {
+        return 6;
+    }
+}

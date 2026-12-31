@@ -1,1 +1,2 @@
-5:8 error[E0426]: type 'this.B' is not defined here: it is used before its definition at line 8 (ADR-030: define before use)
+7:8 error[E0426]: type 'this.B' is not defined here: 'SThisMutual.A' holds 'SThisMutual.B', which holds 'SThisMutual.A' (ADR-030: a type cannot hold itself)
+11:8 error[E0426]: type 'this.A' is not defined here: 'SThisMutual.B' holds 'SThisMutual.A', which holds 'SThisMutual.B' (ADR-030: a type cannot hold itself)

@@ -10,5 +10,3 @@
 #include "bitmaps.h"
 
 /* Scope: PeriphPeriph */
-
-

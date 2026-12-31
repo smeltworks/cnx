@@ -206,13 +206,46 @@ class ExpressionShape {
    * same question (#1601).
    */
   static writtenName(expression: TExpression): IWrittenName | null {
-    const head = ExpressionShape.headOf(expression);
-    if (head.identifier === null) return null;
+    return ExpressionShape.writtenNameOf(
+      ExpressionShape.headOf(expression),
+      expression,
+    );
+  }
+
+  /**
+   * A postfix call's chain with parentheses around its callee seen through:
+   * `(f)(1)` is the chain `f(1)`, and `((this.f))()` is `this.f()`. The
+   * returned nodes keep the outer call's span, which is where 1.4 looks the
+   * call up. Null for anything that is not a postfix call.
+   */
+  static callView(expression: TExpression): {
+    readonly primary: TExpression;
+    readonly ops: readonly TPostfixOpSyntax[];
+  } | null {
+    if (expression.kind !== "postfix") return null;
+    return ExpressionShape.chainView(expression);
+  }
+
+  /**
+   * What a call expression calls, as written before its arguments, and those
+   * arguments. Null when the expression has no call.
+   */
+  static writtenCall(
+    expression: TExpression,
+  ): { callee: IWrittenName; args: readonly TExpression[] } | null {
+    const view = ExpressionShape.callView(expression);
+    if (view === null) return null;
+    const written = ExpressionShape.writtenNameOf(
+      ExpressionShape.headOfView(view),
+      expression,
+    );
+    if (written === null) return null;
+    const callAt = written.ops.findIndex((op) => op.kind === "call");
+    const call = written.ops[callAt];
+    if (call?.kind !== "call") return null;
     return {
-      root: head.root,
-      name: head.identifier.name,
-      ops: head.ops.slice(head.opsConsumed),
-      at: { line: expression.span.line, column: expression.span.column },
+      callee: { ...written, ops: written.ops.slice(0, callAt) },
+      args: call.arguments,
     };
   }
 
@@ -223,6 +256,19 @@ class ExpressionShape {
    */
   static placeHeadOf(chain: TExpression): IChainHead {
     return ExpressionShape.headOfView(ExpressionShape.chainView(chain));
+  }
+
+  private static writtenNameOf(
+    head: IChainHead,
+    expression: TExpression,
+  ): IWrittenName | null {
+    if (head.identifier === null) return null;
+    return {
+      root: head.root,
+      name: head.identifier.name,
+      ops: head.ops.slice(head.opsConsumed),
+      at: { line: expression.span.line, column: expression.span.column },
+    };
   }
 
   private static headOfView(view: {

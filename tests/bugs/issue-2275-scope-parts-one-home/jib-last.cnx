@@ -1,0 +1,4 @@
+// The last part of `Jib`: the variable the middle part names.
+scope Jib {
+    public u32 JIBREACH <- 2;
+}

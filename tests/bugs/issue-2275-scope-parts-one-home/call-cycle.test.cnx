@@ -1,0 +1,81 @@
+// test-error
+// test-adr: 030
+// #2275: a function of a scope is called from anywhere in the scope, so calls
+// in a scope can lead back to where they started. MISRA C:2012 Rule 17.2
+// forbids a function that calls itself, directly or through others, and each
+// call of such a chain is an E0423 that names the rest of it.
+//
+// `haul` and `pay` call each other. `reeve`, `splice` and `whip` close a chain
+// of three in three spellings. `Tackle`'s chain leaves the scope through a
+// function of the file.
+//
+// #2909: `Fid.pulleySelf` calls itself under a global function of its name,
+// which the call was read as, so it printed nothing.
+//
+// Negative controls, which must print no E0423: `idle` calls `rest`, below it,
+// and no call leads back. `pulleyEarly` calls `pulleyLate` above its definition
+// and outside any scope, which is an E0422 and so no link of a chain: the call
+// `pulleyLate` makes back leads nowhere.
+scope Pulley {
+    public u32 haul(u32 n) {
+        return pay(n);
+    }
+
+    public u32 pay(u32 n) {
+        return haul(n);
+    }
+
+    public u32 reeve(u32 n) {
+        return this.splice(n);
+    }
+
+    private u32 splice(u32 n) {
+        return whip(n);
+    }
+
+    private u32 whip(u32 n) {
+        return Pulley.reeve(n);
+    }
+
+    public u32 idle(u32 n) {
+        return rest(n);
+    }
+
+    public u32 rest(u32 n) {
+        return n;
+    }
+}
+
+scope Tackle {
+    public u32 block(u32 n) {
+        return fall(n);
+    }
+}
+
+u32 tackleFromFile(u32 n) {
+    return Tackle.block(n);
+}
+
+scope Tackle {
+    public u32 fall(u32 n) {
+        return tackleFromFile(n);
+    }
+}
+
+u32 pulleySelf() {
+    return 1;
+}
+
+scope Fid {
+    public u32 pulleySelf() {
+        return pulleySelf();
+    }
+}
+
+u32 pulleyEarly(u32 n) {
+    return pulleyLate(n);
+}
+
+u32 pulleyLate(u32 n) {
+    return pulleyEarly(n);
+}

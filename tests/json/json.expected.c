@@ -80,6 +80,28 @@ typedef struct Json__ParseState {
     uint8_t openContainers[32];
 } Json__ParseState;
 
+/* ADR-016: the private functions of the scope, declared ahead of their definitions (a variable of the scope may hold a function's address, and any function of the scope may call them). */
+static uint8_t Json__characterAt(const Json__ParseState* parseState, const uint32_t index);
+static uint8_t Json__currentCharacter(const Json__ParseState* parseState);
+static bool Json__isDigit(const uint8_t character);
+static bool Json__isHexDigit(const uint8_t character);
+static void Json__skipWhitespace(Json__ParseState* parseState);
+static void Json__parseFourHexDigits(Json__ParseState* parseState);
+static void Json__parseEscapeSequence(Json__ParseState* parseState);
+static void Json__parseStringToken(Json__ParseState* parseState);
+static void Json__parseDigitRun(Json__ParseState* parseState);
+static void Json__parseNumber(Json__ParseState* parseState);
+static void Json__matchKeyword(Json__ParseState* parseState, const char* keyword);
+static void Json__parseLiteral(Json__ParseState* parseState);
+static uint8_t Json__innermostCloser(const Json__ParseState* parseState);
+static void Json__closeContainer(Json__ParseState* parseState);
+static void Json__openContainer(Json__ParseState* parseState, const uint8_t openingBracket);
+static void Json__parseObjectKey(Json__ParseState* parseState);
+static void Json__parseColon(Json__ParseState* parseState);
+static void Json__parseValue(Json__ParseState* parseState);
+static void Json__finishMember(Json__ParseState* parseState);
+static void Json__parseDocument(Json__ParseState* parseState);
+
 static uint8_t Json__characterAt(const Json__ParseState* parseState, const uint32_t index) {
     if (index < parseState->documentLength) {
         return (uint8_t)parseState->document[index];

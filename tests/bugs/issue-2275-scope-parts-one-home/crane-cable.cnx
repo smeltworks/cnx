@@ -1,0 +1,7 @@
+// A later part of `Crane`. The home calls its `lower`, and it calls `ownHook`,
+// which the home declares.
+scope Crane {
+    public u8 lower() {
+        return this.ownHook();
+    }
+}

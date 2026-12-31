@@ -34,6 +34,7 @@ uint32_t tick2(void) {
 }
 
 /* Scope: TimingCallable */
+static const TimingCallable__Config_fp TimingCallable__member = TimingCallable__Config;
 
 uint32_t TimingCallable__Config(void) {
     return 7U;
@@ -50,7 +51,6 @@ void TimingCallable__Bump(uint32_t* v) {
 uint32_t TimingCallable__tick2(void) {
     return 4U;
 }
-static const TimingCallable__Config_fp TimingCallable__member = TimingCallable__Config;
 
 uint32_t TimingCallable__viaThisLocal(void) {
     const TimingCallable__Config_fp local = TimingCallable__Config;

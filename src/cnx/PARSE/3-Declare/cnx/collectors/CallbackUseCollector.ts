@@ -140,7 +140,7 @@ class CallbackUseCollector {
     uses: TCallbackUse[],
     expr: TExpression,
   ): void {
-    const call = CallbackUseCollector.callWritten(expr);
+    const call = ExpressionShape.writtenCall(expr);
     if (!call) return;
     for (const [argIndex, arg] of call.args.entries()) {
       const written = CallbackUseCollector.nameWritten(arg);
@@ -164,25 +164,6 @@ class CallbackUseCollector {
   private static nameWritten(expr: TExpression): IWrittenName | null {
     const written = ExpressionShape.writtenName(expr);
     return written?.ops.every((op) => op.kind === "member") ? written : null;
-  }
-
-  /**
-   * What a call expression calls, as written before its arguments, and those
-   * arguments. Null when the expression has no call.
-   */
-  private static callWritten(
-    expr: TExpression,
-  ): { callee: IWrittenName; args: readonly TExpression[] } | null {
-    if (expr.kind !== "postfix") return null;
-    const written = ExpressionShape.writtenName(expr);
-    if (written === null) return null;
-    const callAt = written.ops.findIndex((op) => op.kind === "call");
-    const call = written.ops[callAt];
-    if (call?.kind !== "call") return null;
-    return {
-      callee: { ...written, ops: written.ops.slice(0, callAt) },
-      args: call.arguments,
-    };
   }
 }
 

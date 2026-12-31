@@ -29,7 +29,15 @@ import type TPlannedScopeVariable from "./TPlannedScopeVariable";
 type TPlannedScopeMember = {
   readonly adrLine: number | undefined;
 } & (
-  | { readonly kind: "variable"; readonly variable: TPlannedScopeVariable }
+  | {
+      readonly kind: "variable";
+      readonly variable: TPlannedScopeVariable;
+      /**
+       * ADR-030: its place in the order C defines the scope's variables in,
+       * which 1.4 decided from what each is declared from
+       */
+      readonly rank: number;
+    }
   | {
       readonly kind: "function";
       readonly fullName: string;
