@@ -91,6 +91,12 @@ function onlyJob(found: [string, IJob][]): IJob {
   return found[0][1];
 }
 
+/** The variables the pack job's proof step names, as the step writes them. */
+const provenAbsent =
+  /for name in ([A-Z_ ]+); do/
+    .exec(stepsOf(packJobs[0]?.[1] ?? {}).find(proves)?.run ?? "")?.[1]
+    .split(" ") ?? [];
+
 const scratch: string[] = [];
 
 afterAll(() => {
@@ -158,7 +164,16 @@ describe("publish.yml — repository code and publish credentials never share a 
     expect(holders).toHaveLength(1);
     expect(holders[0].env).toEqual({ NODE_AUTH_TOKEN: NPM_TOKEN });
     expect(mentions(job.env, "secrets.")).toBe(false);
-    expect(WorkflowFile.text("publish.yml").split(NPM_TOKEN)).toHaveLength(2);
+  });
+
+  it("names two secrets, each once, in whatever way a workflow can spell one", () => {
+    const written = JSON.stringify(publish);
+    expect(written.match(/\bsecrets\b|\bgithub\.token\b/g)).toEqual([
+      "secrets",
+      "secrets",
+    ]);
+    expect(written.split(NPM_TOKEN)).toHaveLength(2);
+    expect(written.split(GITHUB_TOKEN)).toHaveLength(2);
   });
 
   it("puts no repository file on disk in a job that holds a credential", () => {
@@ -273,15 +288,25 @@ describe("publish.yml — the pack job's proof that it holds no credential", () 
     expect(proofExit({})).toBe(0);
   });
 
-  it.each([
-    "NODE_AUTH_TOKEN",
-    "NPM_TOKEN",
-    "ACTIONS_ID_TOKEN_REQUEST_URL",
-    "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
-    "GH_TOKEN",
-    "GITHUB_TOKEN",
-  ])("fails when %s is set", (name) => {
-    expect(proofExit({ [name]: "held" })).toBe(1);
+  it("names the npm token, both halves of an OIDC request, and the job token", () => {
+    expect([...provenAbsent].sort()).toEqual([
+      "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
+      "ACTIONS_ID_TOKEN_REQUEST_URL",
+      "GH_TOKEN",
+      "GITHUB_TOKEN",
+      "NODE_AUTH_TOKEN",
+      "NPM_TOKEN",
+    ]);
+  });
+
+  it("fails when any one of the variables it names is set", () => {
+    for (const name of provenAbsent) {
+      expect({ name, exit: proofExit({ [name]: "held" }) }).toEqual({
+        name,
+        exit: 1,
+      });
+    }
+    expect(provenAbsent.length).toBeGreaterThan(0);
   });
 
   it("fails when the checkout left a token in the repository's configuration", () => {

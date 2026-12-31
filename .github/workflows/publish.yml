@@ -48,9 +48,6 @@ jobs:
       - name: Generate parser files
         run: npm run antlr:all
 
-      - name: Build
-        run: npm run build
-
       - name: Install the target matrix's cross toolchains
         # The release checks' `npm test` compiles every fixture for a Cortex-M
         # and an AVR too (#1668). The test runner's preflight fails the run
