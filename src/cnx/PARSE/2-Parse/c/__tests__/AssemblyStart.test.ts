@@ -48,7 +48,7 @@ describe("AssemblyStart", () => {
     ["__inline__", ' __inline__("nop")'],
     ["goto", ' goto("jmp %l0" : : : : done)'],
     ["two qualifiers", ' volatile inline("nop")'],
-    ["a qualifier, a comment and a bracket", " volatile /* now */ ("],
+    ["a qualifier, a comment and a template", ' volatile /* now */ ("nop")'],
     ["a qualifier and a template that is a macro", " volatile(TEMPLATE)"],
   ])("the keyword has %s behind it", (_what, behindWord) => {
     expect(isKeyword("", behindWord)).toBe(true);
@@ -66,6 +66,8 @@ describe("AssemblyStart", () => {
     ["a template that is a macro", "(TEMPLATE);"],
     ["a qualifier alone", " volatile"],
     ["a qualifier and what it declares", " volatile read_value(void);"],
+    ["a qualifier and a declarator in brackets", " volatile (*handler)(void);"],
+    ["a qualifier and a bracket alone", " volatile ("],
     ["another word", ' volatiles("nop")'],
     ["a word that a qualifier starts", ' go("nop")'],
     ["a division", ' / ("nop")'],
@@ -115,6 +117,18 @@ describe("AssemblyStart", () => {
   ])("a label that is a macro behind %s: %s", (_what, front, isLabel) => {
     expect(isKeyword(front, "(LABEL)")).toBe(isLabel);
   });
+
+  it.each([
+    ["a pointer", "(*count);", false],
+    ["a bracket", "((count));", false],
+    ["a number", "(1);", true],
+    ["a word", "(count);", true],
+  ])(
+    "behind a condition, a bracket that starts with %s: %s",
+    (_what, behindWord, isAssembly) => {
+      expect(isKeyword("if (ready)", behindWord)).toBe(isAssembly);
+    },
+  );
 
   it("a token with no text is read as the header's start", () => {
     const start = behind("return");

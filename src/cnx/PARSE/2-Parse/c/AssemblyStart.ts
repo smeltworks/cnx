@@ -12,9 +12,11 @@ import { CParser } from "./grammar/CParser";
  * Assembly can stand at the header's start, behind a mark that ends a
  * statement, a declaration, a declarator or a label, and behind a word that
  * no value follows: `values[asm("pattern")]` and `return asm(code);` call a
- * function. Assembly follows where the word has qualifiers and `(` behind it,
- * or `(` and a string, its template. Behind `)` or `]`, which end a
- * declarator, `(` alone is enough: a label's text may be a macro.
+ * function. Assembly follows where the word has `(` and a string behind it,
+ * its template or its label, with qualifiers between or none. A macro may
+ * stand for the string where qualifiers do stand between, and behind `)` or
+ * `]`, which end a declarator: there it is a label. A bracket that starts with
+ * anything else is a declarator's or a call's: `asm volatile (*handler)(void);`.
  *
  * A block of assembly, `asm { ... }`, starts nowhere a tag stands: `struct
  * asm { int value; };` declares a type.
@@ -80,13 +82,17 @@ class AssemblyStart {
     if (AssemblyStart.characterAt(characters, behindQualifiers) !== "(") {
       return false;
     }
-    if (behindQualifiers !== behindWord) return true;
-    if (AssemblyStart.DECLARATOR_ENDS.has(this.inFront)) return true;
     const behindBracket = AssemblyStart.pastBlanks(
       characters,
       behindQualifiers + 1,
     );
-    return AssemblyStart.characterAt(characters, behindBracket) === '"';
+    const inBracket = AssemblyStart.characterAt(characters, behindBracket);
+    if (inBracket === '"') return true;
+    if (!AssemblyStart.WORD_CHARACTER.test(inBracket)) return false;
+    return (
+      behindQualifiers !== behindWord ||
+      AssemblyStart.DECLARATOR_ENDS.has(this.inFront)
+    );
   }
 
   /** True when assembly can stand behind the last token read */

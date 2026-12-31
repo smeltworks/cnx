@@ -995,6 +995,19 @@ describe("CHeaderLowering", () => {
       ]);
     });
 
+    it("a type named asm in front of a qualifier and a bracket declares what is in it", () => {
+      expect(
+        declared(
+          "typedef unsigned char asm;\nasm volatile (*handler)(void);" + rest,
+        ),
+      ).toEqual([
+        expect.objectContaining({ names: ["asm"] }),
+        expect.objectContaining({ names: ["handler"] }),
+        expect.objectContaining({ fields: [["value", "int"]] }),
+        expect.objectContaining({ names: ["next"] }),
+      ]);
+    });
+
     it("a member whose name starts with asm is a field", () => {
       expect(
         struct("struct Line { int asmLine; int after; };" + rest).fields.map(
