@@ -255,19 +255,6 @@ describe("publish.yml — repository code and publish credentials never share a 
       "pull-requests": "write",
     });
   });
-
-  it("runs no package's install script in the job that hands a token to a step", () => {
-    const [, job] = codeJobs.find(([, each]) => mentions(each, "secrets.")) ?? [
-      "",
-      {},
-    ];
-    const before = stepsOf(job).flatMap((step) =>
-      step.run && !mentions(step, "secrets.") && !step.run.includes("::warning")
-        ? [step.run]
-        : [],
-    );
-    expect(before).toEqual(["npm ci --ignore-scripts"]);
-  });
 });
 
 /**

@@ -159,7 +159,7 @@ jobs:
 
       - name: Install dependencies
         # With scripts off: no package's install script runs in the job whose
-        # last step holds a token. The attribution needs none of them.
+        # attribution step holds a token. The attribution needs none of them.
         run: npm ci --ignore-scripts
 
       - name: Attribute issues and pull requests to this release
