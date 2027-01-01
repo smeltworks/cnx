@@ -1,2 +1,2 @@
-21:27 error[E0879]: Function 'clock32' signature does not match callback type 'tickSourceArm'
+23:27 error[E0879]: Function 'signedClock' signature does not match callback type 'tickSourceArm'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

@@ -137,3 +137,45 @@ describe("ReservedCnxName.ENUM_CLAMP_HELPER (#2583)", () => {
     ).toBe(true);
   });
 });
+
+// ADR-029: the function cnx writes in the type a place takes
+describe("ReservedCnxName.forwardingFunction", () => {
+  it("names the function it calls, then each number of the place's type", () => {
+    expect(ReservedCnxName.forwardingFunction("millis", ["unsigned int"])).toBe(
+      "cnx_forward_millis_as_unsigned_int",
+    );
+    expect(
+      ReservedCnxName.forwardingFunction("Radio__heard", [
+        "unsigned long long",
+        "  long   int ",
+        "float",
+      ]),
+    ).toBe(
+      "cnx_forward_Radio__heard_as_unsigned_long_long_and_long_int_and_float",
+    );
+  });
+
+  it("tells two places apart by where one number ends and the next starts", () => {
+    expect(
+      ReservedCnxName.forwardingFunction("scale", ["long", "long"]),
+    ).not.toBe(ReservedCnxName.forwardingFunction("scale", ["long long"]));
+  });
+
+  it("is a name cnx reserves", () => {
+    expect(
+      ReservedCnxName.isReserved(
+        ReservedCnxName.forwardingFunction("millis", ["unsigned int"]),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("ReservedCnxName.forwardedParameter", () => {
+  it("names a parameter by its place in the list, from 1", () => {
+    expect(ReservedCnxName.forwardedParameter(1)).toBe("cnx_parameter_1");
+    expect(ReservedCnxName.forwardedParameter(12)).toBe("cnx_parameter_12");
+    expect(
+      ReservedCnxName.isReserved(ReservedCnxName.forwardedParameter(1)),
+    ).toBe(true);
+  });
+});

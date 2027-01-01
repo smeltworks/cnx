@@ -1358,6 +1358,9 @@ Linked fixtures with no derivable context:
 - `adr-029/callback-multi-param.test.cnx`
 - `adr-029/callback-param-types.test.cnx`
 - `adr-029/callback-return-types.test.cnx`
+- `adr-029/callback-same-number-avr.test.cnx`
+- `adr-029/callback-same-number-compared.test.cnx`
+- `adr-029/callback-same-number-header-type.test.cnx`
 - `adr-029/callback-struct-member.test.cnx`
 - `adr-029/struct-initializer-declaration-order.test.cnx`
 - `bugs/issue-1275-callback-scope-member-call/scope-member-call.test.cnx`
@@ -1460,6 +1463,16 @@ Linked fixtures with no derivable context:
 | scope member       | ok        | warn   | warn       | warn        | warn       |
 | scope method       | warn      | ok     | warn       | warn        | warn       |
 | for header         | warn      | warn   | ok         | warn        | warn       |
+
+## ADR-029 forwarded-function
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | ok     | ok         | ok          | ok         |
+| top-level function | ok        | ok     | ok         | ok          | ok         |
+| scope member       | ok        | ok     | ok         | ok          | ok         |
+| scope method       | ok        | ok     | ok         | ok          | ok         |
+| for header         | ok        | ok     | ok         | ok          | ok         |
 
 ## ADR-030
 

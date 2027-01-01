@@ -1,9 +1,10 @@
 // test-error
 // test-adr: 029
 // ADR-029 on stm32f4, where arm-none-eabi-gcc makes uint32_t an unsigned
-// long: a C function matches a callback type by C type identity, not width
-// (#1619). NEGATIVE CONTROL -- millis returns unsigned long, which is
-// uint32_t here, so tick: millis is silent.
+// long: a C function is of a callback type when each number of its C type is
+// the callback type's number, however C spells it. NEGATIVE CONTROLS --
+// millis returns unsigned long, which is uint32_t here, and clock32 returns
+// unsigned int, the same 32 unsigned bits, so both are silent.
 #pragma target stm32f4
 #include "callback-c-header-clock.h"
 
@@ -16,6 +17,7 @@ struct TimerArm {
 }
 
 TimerArm okArm <- { tick: millis };
+TimerArm sameNumberArm <- { tick: clock32 };
 
-// ASSERTION -- unsigned int is 32 bits here too, and is not uint32_t.
-TimerArm badArm <- { tick: clock32 };
+// ASSERTION -- int is 32 bits here too, and signed: it is not a u32.
+TimerArm badArm <- { tick: signedClock };

@@ -1,0 +1,28 @@
+// test-execution
+// test-adr: 029
+// test-link: callback-same-number-parts.c
+// ADR-029 with ADR-016: a scope the run writes from several files is written
+// into one C, its home's. The function cnx writes for a function whose C
+// type spells a number another way than its place's is defined by the C
+// that holds the value: the home's for a value in a later part, whose
+// private functions no other C declares. One that a second C names too is
+// defined once, by the first of them the run reaches.
+#pragma target host
+#include "callback-same-number-parts-home.cnx"
+#include "callback-same-number-parts-later.cnx"
+
+u32 runCallbackSameNumberParts() {
+    u64 home <- ClockSameParts.viaHome();
+    if (home != 5000000000) {
+        return 1;
+    }
+    u64 later <- ClockSameParts.viaLater();
+    if (later != 5000000040) {
+        return 2;
+    }
+    u64 file <- clockSamePartsFromFile();
+    if (file != 5000000000) {
+        return 3;
+    }
+    return 0;
+}

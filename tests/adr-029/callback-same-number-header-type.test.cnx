@@ -1,0 +1,12 @@
+// test-adr: 029
+// ADR-029 on stm32f4: the function cnx writes in the type a place takes
+// repeats the place's types and casts to the called function's, as the
+// header spells each. Only the header names uint32_t here, in a parameter
+// and then in a cast, and the file's C still includes <stdint.h> for it.
+#pragma target stm32f4
+#include "callback-same-number-header-type.h"
+
+void testCallbackSameNumberHeaderType() {
+    same_type_on_fixed(same_type_plain);
+    same_type_on_plain(same_type_fixed);
+}

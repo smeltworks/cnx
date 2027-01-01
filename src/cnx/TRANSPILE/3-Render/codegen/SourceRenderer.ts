@@ -23,9 +23,10 @@ import CTypeIncludes from "../../2-Plan/CTypeIncludes";
 import EmissionPlan from "../../2-Plan/EmissionPlan";
 import atomicGenerators from "./generators/statements/AtomicGenerator";
 import helperGenerators from "./generators/support/HelperGenerator";
+import ForwardingFunctionText from "./helpers/ForwardingFunctionText";
 import InterruptMask from "./helpers/InterruptMask";
 import ScopeText from "./helpers/ScopeText";
-import WrittenCTypes from "./helpers/WrittenCTypes";
+import WrittenCTypes from "../../../utils/WrittenCTypes";
 import type IMovedScopePart from "./types/IMovedScopePart";
 import type IRenderedFileSource from "./types/IRenderedFileSource";
 import type IScopeBlockLines from "./types/IScopeBlockLines";
@@ -140,6 +141,17 @@ class SourceRenderer {
       const above = SourceRenderer.withoutTrailingNewlines(code);
       const piece = SourceRenderer.withoutTrailingNewlines(lines.join("\n"));
       code = `${above}\n\n${piece}\n`;
+    }
+    // ADR-029: each forwarding function 2.2 planned for this C is defined
+    // under every declaration, where the function it calls is declared
+    const forwarding = head.forwardingFunctions
+      .filter((planned) => planned.definedIn === source.sourcePath)
+      .map((planned) =>
+        ForwardingFunctionText.definition(planned, source).join("\n"),
+      );
+    if (forwarding.length > 0) {
+      const above = SourceRenderer.withoutTrailingNewlines(code);
+      code = `${above}\n\n${ForwardingFunctionText.NOTE}\n${forwarding.join("\n\n")}\n`;
     }
     SourceRenderer.assertHeadersPlanned(code, [
       source,

@@ -171,6 +171,7 @@ class ProgramGeneration {
         clampedBitmapWrites: enumTypeSafety.clampedWrites(),
         sameTypeValues: typeAssignments.sameTypeValues(),
         heldCPointers: HeldCPointer.ofArguments(valuePositions.sites, context),
+        forwardedFunctions: typeAssignments.forwardedFunctions(),
       },
     };
     return generator.plan(

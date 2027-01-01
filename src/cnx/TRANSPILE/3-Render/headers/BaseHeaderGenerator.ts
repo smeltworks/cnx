@@ -18,6 +18,7 @@ import type IResolvedSymbols from "../../../types/IResolvedSymbols";
 // Unified parameter generation (Phase 1)
 import ParameterInputAdapter from "../codegen/helpers/ParameterInputAdapter";
 import ParameterSignatureBuilder from "../codegen/helpers/ParameterSignatureBuilder";
+import ForwardingFunctionText from "../codegen/helpers/ForwardingFunctionText";
 import StructInitFunction from "../codegen/helpers/StructInitFunction";
 import ReturnBuffer from "../../../utils/ReturnBuffer";
 
@@ -265,11 +266,14 @@ abstract class BaseHeaderGenerator {
         groups.variables,
         structKeywords,
       ),
-      ...this.generateFunctionSection(
-        groups.functions,
-        structKeywords,
-        options.generatedStructInits,
-      ),
+      ...this.generateFunctionSection(groups.functions, structKeywords, [
+        ...StructInitFunction.prototypeLines([
+          ...(options.generatedStructInits ?? []),
+        ]),
+        ...ForwardingFunctionText.prototypeLines(
+          options.forwardingFunctions ?? [],
+        ),
+      ]),
       ...HeaderGeneratorUtils.generateHeaderEnd(guard),
     ];
 
@@ -294,16 +298,14 @@ abstract class BaseHeaderGenerator {
   private generateFunctionSection(
     functions: IHeaderSymbol[],
     structKeywords: IStructKeywordFacts,
-    generatedStructInits?: ReadonlySet<string>,
+    generatedPrototypes: readonly string[],
   ): string[] {
-    // #1205: the ADR-029 init functions are declarations too, so the section
-    // exists when there is either kind. Keying the early return on `functions`
-    // alone would drop the init prototypes for a file whose only external
+    // #1205: the ADR-029 init functions are declarations too, and so are the
+    // forwarding functions several files name, so the section exists when
+    // there is any kind. Keying the early return on `functions` alone would
+    // drop the generated prototypes for a file whose only external
     // definitions are generated ones.
-    const initPrototypes = StructInitFunction.prototypeLines([
-      ...(generatedStructInits ?? []),
-    ]);
-    if (functions.length === 0 && initPrototypes.length === 0) {
+    if (functions.length === 0 && generatedPrototypes.length === 0) {
       return [];
     }
 
@@ -314,7 +316,7 @@ abstract class BaseHeaderGenerator {
         lines.push(proto);
       }
     }
-    lines.push(...initPrototypes, "");
+    lines.push(...generatedPrototypes, "");
     return lines;
   }
 

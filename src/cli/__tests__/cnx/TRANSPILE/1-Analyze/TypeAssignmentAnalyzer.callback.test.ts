@@ -325,10 +325,11 @@ describe("TypeAssignmentAnalyzer, a function a C header declares into a callback
     expect(run("tick: stdintClock", ARM, false)).toEqual([]);
   });
 
-  it("rejects unsigned int there, though it is 32 bits too", () => {
-    expect(run("tick: clock32", ARM, false)).toEqual([
-      "E0879 Function 'clock32' signature does not match callback type 'tickSource'",
-    ]);
+  // ADR-029: the same 32 unsigned bits are one number in cnx, which writes a
+  // function of the callback's type to call it
+  // (`TypeAssignmentAnalyzer.forwarding.test.ts`)
+  it("accepts unsigned int there too, which is 32 unsigned bits as well", () => {
+    expect(run("tick: clock32", ARM, false)).toEqual([]);
   });
 
   it("follows the compiler, not the spelling, on another target", () => {
@@ -357,8 +358,8 @@ describe("TypeAssignmentAnalyzer, a function a C header declares into a callback
 
   it("names the function through global. as well as bare", () => {
     expect(run("tick: global.millis", ARM, false)).toEqual([]);
-    expect(run("tick: global.clock32", ARM, false)).toEqual([
-      "E0879 Function 'global.clock32' signature does not match callback type 'tickSource'",
+    expect(run("tick: global.wideClock", ARM, false)).toEqual([
+      "E0879 Function 'global.wideClock' signature does not match callback type 'tickSource'",
     ]);
   });
 

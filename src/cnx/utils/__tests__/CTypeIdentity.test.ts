@@ -632,3 +632,74 @@ describe("CTypeIdentity.sameFunctionType", () => {
     ).toBe("mismatch");
   });
 });
+
+// ADR-029: which parts tell two function types apart, for the function cnx
+// writes between a function and a place whose types spell a number two ways
+describe("CTypeIdentity.comparedFunctionTypes", () => {
+  it("gives each part's own answer beside the whole, the result's first", () => {
+    const compared = CTypeIdentity.comparedFunctionTypes(
+      { result: "uint32_t", parameters: "(int32_t code, const char *text)" },
+      { result: "unsigned int", parameters: "(long code, const char *text)" },
+      context(false),
+    );
+
+    expect(compared.match).toBe("mismatch");
+    expect(compared.parts?.map((part) => part.match)).toEqual([
+      "match",
+      "mismatch",
+      "match",
+    ]);
+    expect(
+      compared.parts?.map((part) => [part.one.type, part.other.type]),
+    ).toEqual([
+      ["uint32_t", "unsigned int"],
+      ["int32_t", "long"],
+      ["const char*", "const char*"],
+    ]);
+  });
+
+  it("gives the result alone for two lists that declare no parameter", () => {
+    const compared = CTypeIdentity.comparedFunctionTypes(
+      { result: "uint32_t", parameters: "(void)" },
+      { result: "unsigned int", parameters: "()" },
+      context(true),
+    );
+
+    expect(compared).toMatchObject({ match: "match" });
+    expect(compared.parts).toHaveLength(1);
+  });
+
+  it("gives no parts where the lists declare different numbers of parameters", () => {
+    expect(
+      CTypeIdentity.comparedFunctionTypes(
+        { result: "void", parameters: "(int32_t code)" },
+        { result: "void", parameters: "(int32_t code, int32_t more)" },
+        context(false),
+      ),
+    ).toEqual({ match: "mismatch", parts: null });
+    // C's `f()` declares no prototype: the lists are not read, not different
+    expect(
+      CTypeIdentity.comparedFunctionTypes(
+        { result: "void", parameters: "()" },
+        { result: "void", parameters: "(int32_t code)" },
+        context(false),
+      ),
+    ).toEqual({ match: "unknown", parts: null });
+  });
+});
+
+describe("CTypeIdentity.numberNamed", () => {
+  it.each([
+    ["a <stdint.h> name, by the compiler's type", "uint32_t", "unsigned int"],
+    ["C's words in any order", "long unsigned int", "unsigned long"],
+    ["a header typedef, by the type it names", "CByte", "uint8_t"],
+    [
+      "a qualified spelling, without its qualifiers",
+      "const uint32_t",
+      "unsigned int",
+    ],
+    ["a name the run cannot follow, as itself", "unread_t", "unread_t"],
+  ])("names %s", (_case, spelling, named) => {
+    expect(CTypeIdentity.numberNamed(spelling, context(false))).toBe(named);
+  });
+});

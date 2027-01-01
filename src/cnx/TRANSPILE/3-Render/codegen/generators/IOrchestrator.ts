@@ -196,6 +196,13 @@ interface IOrchestrator extends IPlanQueries {
    */
   movedParameterComments(): string;
 
+  /**
+   * ADR-029: the declaration of each forwarding function the definition
+   * being written names, a line each under the note that says why, for
+   * above it: C declares a function before a definition names it
+   */
+  forwarderDeclarations(): string;
+
   exitFunctionContext(): void;
 
   // === Function Body Management ===

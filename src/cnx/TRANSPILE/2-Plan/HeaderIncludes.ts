@@ -44,17 +44,21 @@ class HeaderIncludes {
    *   settled it -- the same list the header is generated from
    * @param writtenIncludes the `#include` lines the header carries through
    *   from the source, whose system headers it must not include twice (#2188)
+   * @param writtenCTypes the C types the header spells beyond its symbols':
+   *   those of the forwarding functions it declares (ADR-029)
    */
   static decide(
     exportedSymbols: readonly TSymbol[],
     writtenIncludes: readonly string[],
+    writtenCTypes: readonly string[],
   ): string[] {
     return UnwrittenIncludes.of(
-      CTypeIncludes.decide(
-        [...HeaderTypeNames.collect(exportedSymbols)].map((named) =>
+      CTypeIncludes.decide([
+        ...[...HeaderTypeNames.collect(exportedSymbols)].map((named) =>
           headerCType(named),
         ),
-      ),
+        ...writtenCTypes,
+      ]),
       writtenIncludes.flatMap((line) => UnwrittenIncludes.targetOf(line) ?? []),
     );
   }
