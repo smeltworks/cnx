@@ -39,14 +39,12 @@ class ScopeHomePlan {
         dirname(FileFacts.outputsOf(analysis.discovery, home).source),
       );
     }
-    const reachOrder = analysis.discovery.reachOrder;
-    const reached = reachOrder.indexOf(sourcePath);
     return {
       homes,
       lastBlocks: ScopeHomePlan.lastBlocksOf(sourcePath, analysis, homes),
       sourceDirectories,
       ownSourceDirectory: dirname(own.source),
-      laterPartHeaders: ScopeHomePlan.partHeaders(
+      laterPartHeaders: ScopeHomePlan.headersOf(
         sourcePath,
         analysis,
         analysis.program.laterPartFilesOf(sourcePath),
@@ -54,8 +52,20 @@ class ScopeHomePlan {
         writesHeader,
       ),
       ownHeader: writesHeader(sourcePath) ? own.header : null,
-      reachPosition: reached === -1 ? reachOrder.length : reached,
+      reachPosition: ScopeHomePlan.reachPositionOf(sourcePath, analysis),
     };
+  }
+
+  /**
+   * A file's place in the order 1.1 reached the run's files, each after the
+   * files it includes: the order a scope's home and a forwarding function's
+   * home (`ForwardingHomes`) are the first of. A file the order does not
+   * list follows those it lists.
+   */
+  static reachPositionOf(sourcePath: string, analysis: IAnalysis): number {
+    const reachOrder = analysis.discovery.reachOrder;
+    const reached = reachOrder.indexOf(sourcePath);
+    return reached === -1 ? reachOrder.length : reached;
   }
 
   /**
@@ -71,7 +81,7 @@ class ScopeHomePlan {
     analysis: IAnalysis,
     writesHeader: (file: string) => boolean,
   ): readonly string[] {
-    return ScopeHomePlan.partHeaders(
+    return ScopeHomePlan.headersOf(
       sourcePath,
       analysis,
       analysis.program.earlierPartFilesOf(sourcePath),
@@ -82,21 +92,23 @@ class ScopeHomePlan {
   }
 
   /**
-   * The `#include` of the header of each of `partFiles`, spelled from
-   * `directory`. A file `sourcePath` includes itself already names its
-   * header, and one that writes no header has none to name.
+   * The `#include` of the header of each of `files`, spelled from
+   * `directory`: the files `sourcePath` names a declaration of with no
+   * include of its own, a part of one of its scopes (ADR-016) or the home of
+   * a forwarding function (ADR-029). A file `sourcePath` includes itself
+   * already names its header, and one that writes no header has none to name.
    */
-  private static partHeaders(
+  static headersOf(
     sourcePath: string,
     analysis: IAnalysis,
-    partFiles: readonly string[],
+    files: readonly string[],
     directory: string,
     writesHeader: (file: string) => boolean,
   ): readonly string[] {
     const includes = FileFacts.includesOf(analysis.discovery, sourcePath);
     const included = new Set(includes.resolutions.values());
     const lines: string[] = [];
-    for (const part of partFiles) {
+    for (const part of files) {
       if (included.has(part) || !writesHeader(part)) {
         continue;
       }
@@ -111,7 +123,7 @@ class ScopeHomePlan {
    * A home the run does not write holds nothing, so the part stays in its
    * own file: a run of one source writes that source alone.
    */
-  private static homesOf(
+  static homesOf(
     sourcePath: string,
     analysis: IAnalysis,
   ): ReadonlyMap<string, string> {

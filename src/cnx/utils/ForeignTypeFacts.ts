@@ -14,6 +14,7 @@ import type IHeaderFieldReading from "../types/IHeaderFieldReading";
 import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import type IOperandType from "../types/IOperandType";
 import type ITargetDescription from "../types/ITargetDescription";
+import type TEssentialCategory from "../types/TEssentialCategory";
 import type IStructFieldInfo from "../types/symbols/IStructFieldInfo";
 import type THeaderTypeReader from "../types/THeaderTypeReader";
 import type TSystemHeader from "../types/TSystemHeader";
@@ -68,6 +69,13 @@ type TTypedefHop =
       readonly aliases: string;
       readonly dimensions: ReadonlyArray<number | string>;
     };
+
+/** The essential categories of a number: an integer's two, and floating */
+const NUMBER_CATEGORIES: ReadonlySet<TEssentialCategory> = new Set([
+  "signed",
+  "unsigned",
+  "floating",
+]);
 
 /**
  * What cnx may read of a C or C++ header symbol's type.
@@ -258,6 +266,24 @@ class ForeignTypeFacts {
       ForeignTypeFacts.elementOf(cType, lookup, target),
       dimensions,
     );
+  }
+
+  /**
+   * ADR-029: the cnx number a C type is as one value, by `operandType`: `u32`
+   * for an `unsigned long` of 32 bits and for a `uint32_t` alike, `f32` for a
+   * `double` of 32. Null for any other type -- a pointer, an array, a struct,
+   * an enum, a `char`, a `bool` -- and for a number of a width cnx names no
+   * type for. Two C types of one cnx number hold the same values, so either
+   * converts to the other with none lost.
+   */
+  static numberTypeName(
+    cType: string,
+    lookup: IForeignSymbolLookup,
+    target: ITargetDescription | null,
+  ): string | null {
+    const operand = ForeignTypeFacts.operandType(cType, lookup, target);
+    if (operand === null || operand.dimensions.length > 0) return null;
+    return NUMBER_CATEGORIES.has(operand.category) ? operand.typeName : null;
   }
 
   /**

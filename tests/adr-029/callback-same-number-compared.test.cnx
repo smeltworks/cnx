@@ -1,0 +1,73 @@
+// test-execution
+// test-adr: 029
+// test-link: callback-same-number-compared.c
+// ADR-029: a place given a function whose C type spells a number another way
+// holds the function cnx wrote to call it. A comparison of the place with
+// that function is written with the function cnx wrote too, on either side
+// of `=` and `!=`, so the place is equal to what it was given. Written with
+// the function's own name, C would compare two pointer types, and two
+// addresses that are never equal.
+#pragma target host
+#include "callback-same-number-compared.h"
+
+u64 tickSourceSameCompared() {
+    return 0;
+}
+
+struct ClockSameCompared {
+    tickSourceSameCompared ticks;
+}
+
+struct PairSameCompared {
+    tickSourceSameCompared first;
+    tickSourceSameCompared second;
+}
+
+// A ternary's arms are compared where the ternary is: the function beside
+// them is written as it is beside one of them, on either side
+bool behindTernarySameCompared(PairSameCompared pair, u32 choice) {
+    bool ternaryFirst <- (((choice = 1) ? pair.first : pair.second) = same_compared_wide);
+    bool ternarySecond <- (same_compared_wide = ((choice = 1) ? pair.first : pair.second));
+    return ternaryFirst && ternarySecond;
+}
+
+u32 runCallbackSameNumberCompared() {
+    ClockSameCompared clock <- { ticks: same_compared_wide };
+    if (clock.ticks != same_compared_wide) {
+        return 1;
+    }
+    bool namedFirst <- (same_compared_wide = clock.ticks);
+    if (namedFirst != true) {
+        return 2;
+    }
+    // NEGATIVE CONTROL -- another function of that C type is another function
+    if (clock.ticks = same_compared_other) {
+        return 3;
+    }
+    // NEGATIVE CONTROL -- a function of the place's own C type is compared
+    // by its own name
+    ClockSameCompared plain <- { ticks: same_compared_plain };
+    if (plain.ticks != same_compared_plain) {
+        return 4;
+    }
+    if (plain.ticks = same_compared_wide) {
+        return 5;
+    }
+    u64 called <- clock.ticks();
+    if (called != 1) {
+        return 6;
+    }
+    PairSameCompared pair <- {
+        first: same_compared_wide,
+        second: same_compared_wide
+    };
+    bool behindFirst <- behindTernarySameCompared(pair, 1);
+    if (behindFirst != true) {
+        return 7;
+    }
+    bool behindSecond <- behindTernarySameCompared(pair, 2);
+    if (behindSecond != true) {
+        return 8;
+    }
+    return 0;
+}

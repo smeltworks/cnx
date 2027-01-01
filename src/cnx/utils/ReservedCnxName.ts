@@ -183,6 +183,34 @@ class ReservedCnxName {
     return `${ReservedCnxName.PREFIX.toUpperCase()}${pathStem}_H`;
   }
 
+  /**
+   * ADR-029: the function cnx writes in the type a place takes, to call a
+   * function whose C type spells a number another way,
+   * `cnx_forward_millis_as_unsigned_int`. `numbers` is each number of the
+   * place's type as its compiler names it, the result's first: a type of
+   * more than one word is joined by underscores, and two types by `_and_`,
+   * which no C type's words hold, so one name has one body. A function with
+   * no number in its type is never forwarded.
+   */
+  static forwardingFunction(
+    calleeCName: string,
+    numbers: readonly string[],
+  ): string {
+    const spelled = numbers
+      .map((number) => number.trim().split(/\s+/).join("_"))
+      .join("_and_");
+    return `${ReservedCnxName.PREFIX}forward_${calleeCName}_as_${spelled}`;
+  }
+
+  /**
+   * ADR-029: a parameter of a forwarding function, by its place in the list
+   * from 1, `cnx_parameter_1`. The place's own names are a header's, and one
+   * of them may be the name of the function it calls.
+   */
+  static forwardedParameter(position: number): string {
+    return `${ReservedCnxName.PREFIX}parameter_${position}`;
+  }
+
   /** #1668: a single-evaluation saturating cast, `cnx_cast_sat_f32_u8` */
   static castHelper(sourceType: string, targetType: string): string {
     return `${ReservedCnxName.PREFIX}cast_sat_${sourceType}_${targetType}`;

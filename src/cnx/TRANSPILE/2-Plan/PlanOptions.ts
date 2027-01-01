@@ -4,6 +4,7 @@
  */
 import type IAnalysis from "../1-Analyze/types/IAnalysis";
 import type IFileIncludes from "../../PARSE/1-Discover/types/IFileIncludes";
+import type IFunctionForwarding from "../../types/IFunctionForwarding";
 import type IHeaderIncludePlan from "../../types/IHeaderIncludePlan";
 import type IPublicInterfacePlan from "../../types/IPublicInterfacePlan";
 import type IProgram from "../../types/IProgram";
@@ -12,6 +13,8 @@ import type TSymbol from "../../types/symbols/TSymbol";
 import invariant from "../../utils/invariant";
 import FileFacts from "../../utils/FileFacts";
 import type ICodeGeneratorOptions from "../types/ICodeGeneratorOptions";
+import ForwardingFunctionTypes from "./ForwardingFunctionTypes";
+import ForwardingHomes from "./ForwardingHomes";
 import HeaderIncludes from "./HeaderIncludes";
 import HeaderUserIncludes from "./HeaderUserIncludes";
 import PublicInterface from "./PublicInterface";
@@ -64,6 +67,14 @@ class PlanOptions {
         planOf(symbol.sourceFile).declaredCNames.has(cName)
       );
     };
+    // ADR-029: the forwarding functions more than one C of the run names,
+    // each defined by its home, whose header declares it
+    const forwardingHomes = ForwardingHomes.factsOf(
+      sourcePath,
+      ForwardingHomes.of(analysis),
+      analysis,
+      writesHeader,
+    );
     return {
       program,
       debugMode: discovery.run.debugMode,
@@ -75,6 +86,7 @@ class PlanOptions {
       includeRewrites: includes.includeRewrites,
       includeKinds: includes.kinds,
       scopeHomes: ScopeHomePlan.factsOf(sourcePath, analysis, writesHeader),
+      forwardingHomes,
       header: {
         anchor: discovery.anchor,
         includes: discovery.includes,
@@ -86,7 +98,9 @@ class PlanOptions {
           ScopeHomePlan.earlierPartHeaders(sourcePath, analysis, writesHeader),
           view,
           program,
+          forwardingHomes.declared,
         ),
+        forwardingFunctions: forwardingHomes.declared,
       },
     };
   }
@@ -101,10 +115,14 @@ class PlanOptions {
     earlierPartHeaders: readonly string[],
     view: IResolvedSymbols,
     program: IProgram,
+    forwardingFunctions: ReadonlyArray<IFunctionForwarding>,
   ): IHeaderIncludePlan {
     // #424: the header names a macro or a type that only the source's C
-    // includes declare, so it carries them
-    const cHeadersIncluded = HeaderUserIncludes.needed(declares, view, program);
+    // includes declare, so it carries them. ADR-029: a forwarding function
+    // it declares repeats a C header's types, its place's or its callee's.
+    const cHeadersIncluded =
+      forwardingFunctions.length > 0 ||
+      HeaderUserIncludes.needed(declares, view, program);
     // #2275: the earlier parts of the file's scopes follow its own includes,
     // as if the file had included them
     const cnxIncludes = [...ownIncludes.userIncludes, ...earlierPartHeaders];
@@ -116,7 +134,13 @@ class PlanOptions {
       userIncludes: Object.freeze(userIncludes),
       // #1517: 2.2 Plan decides; the header generator prints
       systemIncludes: Object.freeze(
-        HeaderIncludes.decide(declares, userIncludes),
+        HeaderIncludes.decide(
+          declares,
+          userIncludes,
+          forwardingFunctions.flatMap((forwarding) => [
+            ...ForwardingFunctionTypes.declared(forwarding),
+          ]),
+        ),
       ),
     });
   }

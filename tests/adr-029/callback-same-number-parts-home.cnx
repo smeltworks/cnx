@@ -1,0 +1,20 @@
+// The home of `ClockSameParts`: the first part of it the run reaches.
+// `hidden` is private, so only this file's C declares it.
+#pragma target host
+#include "callback-same-number-parts.h"
+
+scope ClockSameParts {
+    private u64 hidden() {
+        return 40;
+    }
+
+    public u64 tickSource() {
+        return 0;
+    }
+
+    public u64 viaHome() {
+        tickSource source <- same_parts_ticks;
+        u64 read <- source();
+        return read;
+    }
+}

@@ -9,6 +9,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A function is compared only with a function of its own type.** `clock.ticks = sink`,
+  where `sink` is not of the callback's signature, reached C as a comparison of two pointer
+  types, and `clock.ticks = 5` as a comparison of a pointer with an integer: each a g++ error,
+  a gcc warning, and never true. cnx did not check the comparison at all. A comparison (`=`,
+  `!=`) now holds a function, or a value of a function type, to what a landing does, in every
+  arm of both operands, a ternary's included. Another signature is E0879. A number is E0978;
+  `C_NULL` is still the null check of a C function pointer. A named callback type beside a
+  value of another callback type (`pair.first = tickB`, where `first` is a `tickA`) is E0880,
+  since the value never holds that function; two values of two callback types stay comparable
+  (`pair.first = pair.second`), since both can hold one plain function. A function beside a
+  ternary of places (`((early = true) ? a.tick : b.tick) = millis`) is compared as the
+  function the places were given, as it already was beside one place. A program that made one
+  of these comparisons is rejected where it compiled as C with a warning.
+
+- **A C function is a callback wherever its numbers are the callback type's, however C spells
+  them.** `unsigned long millis(void)` was E0879 in a `u32 tickSource()` slot under a compiler
+  that makes `uint32_t` an `unsigned int` of the same 32 bits (the ESP32 Arduino core's xtensa
+  gcc 8.4), though `u32 now <- millis();` was accepted there: E0879 compared the two C function
+  types, and C tells `unsigned long (*)(void)` from `unsigned int (*)(void)`. The same held the
+  other way round on ARM and AVR (`unsigned int clock32(void)`), for a cnx function given to a
+  C function-pointer parameter (`void received(i32 count)` for `void (*)(int)`, the shape of
+  `Wire.onReceive`), and for a C function given to a C function pointer. A number passed or
+  returned by value is now compared as the cnx number it is: its width and sign, or its floating
+  width. Where the compiler takes the two spellings as two C types, the C puts no converted
+  pointer in the slot (MISRA C:2012 Rule 11.1; a call through one is undefined, C11 6.3.2.3p8).
+  It writes a function of the slot's type that calls the function, each such number cast, and
+  the slot holds that function. The written function has one address in the program, so what
+  one file attaches another can detach: it is `static inline` where one C file names it, and
+  where more than one does, the first of them defines it and declares it in its header. A
+  place compared with the function it was given (`clock.ticks = millis`) is compared with the
+  written function. A number of another width or sign is still E0879, and so is one behind a
+  pointer or in an array, which is not passed by value. A value that holds a pointer to a
+  function (a variable, a field, a parameter) names no function to call, so it is still E0879
+  where the C types differ, as is a name that C++ overloads share, and a function with a part
+  cnx cannot tell to be the slot's own (a pointer to a function spelled another way).
+
 - **A plain `asm` in a C header no longer hides what follows it.** The C lexer skipped from any word
   that starts with `asm` to the next `}`, a rule meant for an `asm { ... }` block. So
   `static inline void pause(void) { asm("nop"); }` took the function's closing brace with it, and

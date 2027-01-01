@@ -284,7 +284,8 @@ class ValidTypeAssignment {
   /**
    * A function into a place of another function type. Its type must be the
    * function type the place takes (E0879): a cnx callback type's signature
-   * as declared, a C function type by C type identity (ADR-029). A value of
+   * as declared, a C function type by C type identity, a number passed by
+   * value as the cnx number it is (ADR-029, `facts.signature`). A value of
    * a callback type a struct's field has is of that type only, and stands
    * in for no other cnx callback type (E0880, ADR-029 §2); an `ISR` takes
    * any function of its signature (ADR-040), as a C function pointer does.
@@ -298,11 +299,31 @@ class ValidTypeAssignment {
     if (facts.signature === "mismatch") {
       return TypeAssignmentVerdicts.noConversion("otherSignature");
     }
-    return place.callbackTypeName !== null &&
-      value.callbackTypeName !== place.callbackTypeName &&
-      facts.value.nominalCallback
+    return ValidTypeAssignment.isOtherCallbackType(
+      value,
+      place,
+      facts.value.nominalCallback,
+    )
       ? TypeAssignmentVerdicts.noConversion("nominalCallback")
       : TypeAssignmentVerdicts.CONVERTS;
+  }
+
+  /**
+   * ADR-029 §2: whether `value`, of a callback type a struct's field has
+   * (`nominalCallback`), is beside another cnx callback type, `place`'s. A
+   * comparison asks it of a named callback type and the value beside it
+   * (`FunctionComparison`)
+   */
+  static isOtherCallbackType(
+    value: IOperandType,
+    place: IOperandType,
+    nominalCallback: boolean,
+  ): boolean {
+    return (
+      place.callbackTypeName !== null &&
+      value.callbackTypeName !== place.callbackTypeName &&
+      nominalCallback
+    );
   }
 
   /** Question 1: the value's type is the place's type */

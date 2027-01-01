@@ -117,6 +117,10 @@ tests/functions/main-with-args.test.cnx
 tests/adr-015/callback-handover-files-error.test.cnx
 tests/adr-016/global-outside-scope-imported-error.test.cnx
 tests/adr-016/this-outside-scope-imported-error.test.cnx
+tests/adr-029/callback-compared-exercised-chain-error.test.cnx
+tests/adr-029/callback-compared-exercised-error.test.cnx
+tests/adr-029/callback-signature-exercised-chain-error.test.cnx
+tests/adr-029/callback-signature-exercised-error.test.cnx
 tests/bugs/issue-1312-undefined-type-position/order-consumer-first.test.cnx
 tests/bugs/issue-1312-undefined-type-position/order-lib-first.test.cnx
 tests/bugs/issue-1312-undefined-type-position/undefined-type-sibling.test.cnx

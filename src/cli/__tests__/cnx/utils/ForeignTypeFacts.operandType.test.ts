@@ -89,6 +89,69 @@ describe("ForeignTypeFacts.operandType (R4)", () => {
     },
   );
 });
+// ADR-029: the cnx number a C type is, which two C spellings of one width and
+// sign share
+describe("ForeignTypeFacts.numberTypeName", () => {
+  it.each([
+    ["unsigned long", "cortex", "u32"],
+    ["unsigned int", "cortex", "u32"],
+    ["uint32_t", "cortex", "u32"],
+    ["unsigned long", "host", "u64"],
+    ["unsigned int", "avr", "u16"],
+    ["long long", "avr", "i64"],
+    ["const volatile int", "host", "i32"],
+    ["double", "avr", "f32"],
+    ["float", "host", "f32"],
+  ])("names %s under %s as %s", (spelling, model, typeName) => {
+    expect(
+      ForeignTypeFacts.numberTypeName(
+        spelling,
+        lookup,
+        models[model as keyof typeof models],
+      ),
+    ).toBe(typeName);
+  });
+
+  it.each([
+    ["a character", "char", "host"],
+    ["a boolean", "_Bool", "host"],
+    ["a pointer", "uint8_t *", "host"],
+    ["a type the run does not read", "unknown_t", "host"],
+    ["a number with no data model to size it", "unsigned long", "none"],
+    ["a floating type cnx names no type for", "long double", "host"],
+  ])("names no number for %s", (_case, spelling, model) => {
+    expect(
+      ForeignTypeFacts.numberTypeName(
+        spelling,
+        lookup,
+        models[model as keyof typeof models],
+      ),
+    ).toBeNull();
+  });
+
+  it("names no number for a typedef of an array of them", () => {
+    const table = new SymbolTable();
+    table.addCSymbol({
+      name: "quad_t",
+      kind: "type",
+      sourceLanguage: ESourceLanguage.C,
+      sourceFile: "quad.h",
+      span: { line: 1, column: 0, endLine: 1, endColumn: 1 },
+      visibility: "public",
+      type: "uint8_t",
+      arrayDimensions: [4],
+    });
+
+    expect(
+      ForeignTypeFacts.numberTypeName("quad_t", table, models.host),
+    ).toBeNull();
+    // NEGATIVE CONTROL -- its element is one
+    expect(ForeignTypeFacts.numberTypeName("uint8_t", table, models.host)).toBe(
+      "u8",
+    );
+  });
+});
+
 // #1760 review: a volatile header value's read is a side effect, whether the
 // qualifier is in the value's own spelling or a typedef it names
 describe("ForeignTypeFacts.operandType: volatile", () => {

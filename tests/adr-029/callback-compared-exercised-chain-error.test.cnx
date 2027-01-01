@@ -1,0 +1,11 @@
+// test-error
+// test-adr: 029
+// ADR-029: a comparison of a function is reported in its own file when that
+// file is two includes away -- the `exercised through chain` column of the
+// `compared-function` matrix.
+
+#include "callback-compared-provider-relay.cnx"
+
+bool comparedExercisedChainUse(onTickComparedProvider wired) {
+    return comparedThroughRelay(wired);
+}
