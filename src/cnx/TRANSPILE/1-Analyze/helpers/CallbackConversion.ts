@@ -215,9 +215,10 @@ class CallbackConversion {
     report: ITypeAssignmentReport,
     context: IAnalysisContext,
   ): Pick<IBaseAnalysisError, "declaredAt" | "aboutItsPosition"> {
+    const callbackType = report.facts.place.function?.callbackType ?? null;
     return CallbackConversion.aboutDeclaration(
       CallbackConversion.functionTypeSite(
-        report.facts.place.function?.callbackType ?? null,
+        callbackType,
         report.place?.typeName ?? null,
         context,
       ),
