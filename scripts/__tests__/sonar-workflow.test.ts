@@ -7,16 +7,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { delimiter, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
-import YAML from "yaml";
 
 import GhPagination from "../gh-pagination/GhPagination";
-
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const sonarYamlPath = join(repoRoot, ".github", "workflows", "sonar.yml");
+import WorkflowFile from "./WorkflowFile";
 
 interface IStep {
   id?: string;
@@ -42,14 +38,8 @@ interface IWorkflow {
   jobs: Record<string, IJob>;
 }
 
-function load(file: string): IWorkflow {
-  return YAML.parse(
-    readFileSync(join(repoRoot, ".github", "workflows", file), "utf-8"),
-  ) as IWorkflow;
-}
-
-const prChecks = load("pr-checks.yml");
-const sonar = load("sonar.yml");
+const prChecks = WorkflowFile.read<IWorkflow>("pr-checks.yml");
+const sonar = WorkflowFile.read<IWorkflow>("sonar.yml");
 const scanJob = sonar.jobs.scan;
 const steps = scanJob.steps ?? [];
 const runScripts = steps.flatMap((step) => (step.run ? [step.run] : []));
@@ -281,7 +271,7 @@ describe("sonar.yml — scans every pull request and push from a trusted context
 
     const violations = GhPagination.scanFile(
       "sonar.yml",
-      readFileSync(sonarYamlPath, "utf-8"),
+      WorkflowFile.text("sonar.yml"),
     );
     expect(violations).toEqual([]);
   });

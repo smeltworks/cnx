@@ -5,12 +5,9 @@
  * does not have, would run nowhere while every job stays green: so each
  * check is held to exactly one group here, and to a line of the report.
  */
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { describe, expect, it } from "vitest";
-import YAML from "yaml";
+
+import WorkflowFile from "./WorkflowFile";
 
 interface IStep {
   name?: string;
@@ -25,13 +22,9 @@ interface ILintJob {
   steps: IStep[];
 }
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const workflow = YAML.parse(
-  readFileSync(
-    join(repoRoot, ".github", "workflows", "pr-checks.yml"),
-    "utf-8",
-  ),
-) as { jobs: { lint: ILintJob } };
+const workflow = WorkflowFile.read<{ jobs: { lint: ILintJob } }>(
+  "pr-checks.yml",
+);
 const lint = workflow.jobs.lint;
 const groups = lint.strategy.matrix.group;
 const checks = lint.steps.filter((step) => step.id !== undefined);

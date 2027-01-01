@@ -71,7 +71,9 @@ jobs:
           restore-keys: ${{ runner.os }}-npm-
 
       - name: Install dependencies
-        run: npm ci
+        # With scripts off: no package's install script runs in the job whose
+        # last step holds the board token. Ordering the column needs none.
+        run: npm ci --ignore-scripts
 
       - name: Order the Backlog column
         # Skips cleanly rather than failing when the secret is absent, matching

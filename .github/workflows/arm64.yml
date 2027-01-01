@@ -40,6 +40,13 @@ on:
     # another branch is still code heading for main, one hop later.
     types: [opened, synchronize, reopened, edited]
 
+# What each job's token may do is stated here, not left to the repository's
+# default, which is a setting outside this file. A job that needs more states
+# its own, and this one needs none (#2859;
+# scripts/__tests__/workflow-token-steps.test.ts).
+permissions:
+  contents: read
+
 # One run of this suite at a time: there is one machine to run it on, and two
 # runs waiting for it is two jobs queued on that box. `queue: max`, not
 # `cancel-in-progress`: the queued run is the one that reports the newest
