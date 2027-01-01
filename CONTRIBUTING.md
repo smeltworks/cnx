@@ -643,6 +643,8 @@ The GitHub Actions workflow (`.github/workflows/pr-checks.yml`) automatically ru
 
 The two ruleset-required status checks gating merge are **"All Checks Passed"** (aggregates the jobs above) and **"SonarCloud Code Analysis"**.
 
+A pull request from a **fork** runs the fork's own copy of the workflow files, so the `runs-on` and job-guard predicates in them are routing, not a trust boundary. Every workflow run an external contributor triggers waits for a maintainer's approval (`all_external_contributors`; check it with `npm run fork-trust:check`). The trust model and what to check before approving are in [`docs/fork-pull-requests.md`](docs/fork-pull-requests.md).
+
 Runs are queued: one at a time across every pull request and every push to `main`, first in, first out. When a run reaches the front of the queue and a newer run of the same pull request is already waiting, the older run cancels itself, so pushing again while your run waits costs no extra turn. A run already in progress finishes before the newer one starts.
 
 ### What This Means
