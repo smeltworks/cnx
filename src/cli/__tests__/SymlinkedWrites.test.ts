@@ -187,6 +187,19 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
       link: "include",
     },
     {
+      name: "the directory sources go to, with headers elsewhere",
+      plant: () => {
+        symlinkSync(outside, join(project, "build"), "dir");
+        mkdirSync(join(project, "include"));
+      },
+      config: () => ({
+        noCache: true,
+        outDir: join(project, "build"),
+        headerOutDir: join(project, "include"),
+      }),
+      link: "build",
+    },
+    {
       name: "a directory below the one the user named",
       plant: () => {
         mkdirSync(join(project, "part"));
