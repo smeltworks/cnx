@@ -442,6 +442,43 @@ u64 total() {
       );
     });
 
+    it("declares each in its home's header under one note, in name order", async () => {
+      const reader = (name: string, includes: string): string => `${includes}
+u64 tickSource${name}() {
+    return 0;
+}
+
+u64 read${name}() {
+    tickSource${name} later <- later_ticks;
+    tickSource${name} early <- early_ticks;
+    return later() + early();
+}
+`;
+      const outputOf = await outputsOf(
+        {
+          "pair.h": `#ifndef PAIR_H
+#define PAIR_H
+unsigned long long later_ticks(void);
+unsigned long long early_ticks(void);
+#endif
+`,
+          "first.cnx": reader("First", `#include "pair.h"`),
+          "main.cnx": reader("Main", `#include "pair.h"\n#include "first.cnx"`),
+        },
+        "main.cnx",
+      );
+
+      // Named later first, declared early first
+      expect(outputOf("first.cnx").header).toContain(
+        [
+          NOTE,
+          "uint64_t cnx_forward_early_ticks_as_unsigned_long(void);",
+          "uint64_t cnx_forward_later_ticks_as_unsigned_long(void);",
+        ].join("\n"),
+      );
+      expect(countOf(outputOf("first.cnx").header, NOTE)).toBe(1);
+    });
+
     it("leaves what only its definition spells to the C that defines it", async () => {
       // The definition casts to `uint64_t`, which its prototype does not
       // name: `<stdint.h>` is for the home's C, not for the C that names it
