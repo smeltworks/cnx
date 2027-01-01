@@ -184,8 +184,9 @@ class PathResolver {
   /** The entry's directory and the project, as the directories they really are */
   private trees(): readonly string[] {
     if (this.ownTrees === null) {
+      // Both are whole paths: the run's anchor gives them
       this.ownTrees = [...this.config.inputs, this.base()].map((tree) =>
-        this.real(resolve(tree)),
+        this.real(tree),
       );
     }
     return this.ownTrees;
