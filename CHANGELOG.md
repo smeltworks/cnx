@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A C function is a callback wherever its numbers are the callback type's, however C spells
+  them.** `unsigned long millis(void)` was E0879 in a `u32 tickSource()` slot under a compiler
+  that makes `uint32_t` an `unsigned int` of the same 32 bits (the ESP32 Arduino core's xtensa
+  gcc 8.4), though `u32 now <- millis();` was accepted there: E0879 compared the two C function
+  types, and C tells `unsigned long (*)(void)` from `unsigned int (*)(void)`. The same held the
+  other way round on ARM and AVR (`unsigned int clock32(void)`), for a cnx function given to a
+  C function-pointer parameter (`void received(i32 count)` for `void (*)(int)`, the shape of
+  `Wire.onReceive`), and for a C function given to a C function pointer. A number passed or
+  returned by value is now compared as the cnx number it is: its width and sign, or its floating
+  width. Where the compiler takes the two spellings as two C types, the C puts no converted
+  pointer in the slot (MISRA C:2012 Rule 11.1; a call through one is undefined, C11 6.3.2.3p8).
+  It writes a `static inline` function of the slot's type that calls the function, each such
+  number cast, and the slot holds that function. A number of another width or sign is still
+  E0879, and so is one behind a pointer or in an array, which is not passed by value. A value
+  that holds a pointer to a function (a variable, a field, a parameter) names no function to
+  call, so it is still E0879 where the C types differ, as is a name that C++ overloads share.
+
 - **A plain `asm` in a C header no longer hides what follows it.** The C lexer skipped from any word
   that starts with `asm` to the next `}`, a rule meant for an `asm { ... }` block. So
   `static inline void pause(void) { asm("nop"); }` took the function's closing brace with it, and

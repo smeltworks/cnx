@@ -155,6 +155,7 @@ import type ISourcePosition from "../../utils/types/ISourcePosition";
 import TypeGenerationHelper from "./TypeGenerationHelper";
 import type IPlannedType from "./types/IPlannedType";
 import type IFileTyping from "../../types/IFileTyping";
+import type IFunctionForwarding from "../../types/IFunctionForwarding";
 import type IValuePositions from "../../types/IValuePositions";
 import type IPlannedDeclarationCopy from "./types/IPlannedDeclarationCopy";
 import type IValuePosition from "../../types/IValuePosition";
@@ -177,6 +178,7 @@ import type IPlannedWholeArrayWrite from "./types/IPlannedWholeArrayWrite";
 import SliceSource from "./SliceSource";
 import type IPlannedFunctionParameter from "./types/IPlannedFunctionParameter";
 import ReservedCnxName from "../../utils/ReservedCnxName";
+import WrittenCTypes from "../../utils/WrittenCTypes";
 import invariant from "../../utils/invariant";
 import CallExprUtils from "./CallExprUtils";
 import FunctionCatalog from "./FunctionCatalog";
@@ -186,6 +188,7 @@ import BitmapFieldStep from "../../utils/BitmapFieldStep";
 import type IBitmapFieldTarget from "../../types/IBitmapFieldTarget";
 import type IAtomicAccess from "../../types/IAtomicAccess";
 import type IPlannedAtomicLoad from "../../types/IPlannedAtomicLoad";
+import type IPlannedForwardingFunction from "../../types/IPlannedForwardingFunction";
 import type TAtomicReadSite from "./types/TAtomicReadSite";
 import AtomicOwner from "../../utils/AtomicOwner";
 import AtomicOperandType from "./AtomicOperandType";
@@ -2227,6 +2230,12 @@ class FilePlanner {
       bitmapFieldWrites,
       atomicForms,
       atomicLoads,
+      functionForwarders: this.planFunctionForwarders(
+        typing.forwardedFunctions,
+        options.scopeHomes.homes,
+        decidedCTypes,
+        requirements,
+      ),
       cTypes: this.planCTypes(
         program,
         unwritten,
@@ -4986,6 +4995,63 @@ class FilePlanner {
   }
 
   /**
+   * ADR-029: each function 2.1 found landing where its C type spells a
+   * number another way than the place's, and the function 2.3 writes in its
+   * place: the one 2.1 described, under its name, defined by the C that
+   * holds the value. A later part of a scope is written into the scope's
+   * home, whose C declares what the part's functions call. The function
+   * repeats the place's types as a header spells them, and casts to the
+   * called function's, so each type of them a system header declares is one
+   * the file writes.
+   */
+  private planFunctionForwarders(
+    forwarded: ReadonlyMap<TExpression, IFunctionForwarding>,
+    scopeHomes: ReadonlyMap<string, string>,
+    cTypes: Set<string>,
+    requirements: PlannedRequirements,
+  ): ReadonlyMap<TExpression, IPlannedForwardingFunction> {
+    const typing = this.state.typingContext();
+    const homesByScopePath = FilePlanner.homesByScopePath(scopeHomes, typing);
+    const planned = new Map<TExpression, IPlannedForwardingFunction>();
+    for (const [value, forwarding] of forwarded) {
+      const written = {
+        ...forwarding,
+        name: ReservedCnxName.forwardingFunction(
+          forwarding.callee,
+          forwarding.numbers,
+        ),
+        definedIn: FilePlanner.holdingFileOf(value, typing, homesByScopePath),
+      };
+      requirements.forwardingFunction(written);
+      planned.set(value, written);
+      const spelled = [
+        forwarding.result,
+        ...forwarding.parameters.flatMap((parameter) => [
+          parameter.declaration,
+          parameter.castTo ?? "",
+        ]),
+      ];
+      for (const cType of WrittenCTypes.of(spelled.join("\n"))) {
+        cTypes.add(cType);
+      }
+    }
+    return planned;
+  }
+
+  /** The home of each scope the run writes from several files, by the scope's path */
+  private static homesByScopePath(
+    scopeHomes: ReadonlyMap<string, string>,
+    typing: ITypingContext,
+  ): ReadonlyMap<string, string> {
+    return new Map(
+      [...scopeHomes].map(([scopeName, home]) => [
+        typing.program.scopePathOf(scopeName),
+        home,
+      ]),
+    );
+  }
+
+  /**
    * ADR-049 Q2/Q4 (#1414): each read of a whole atomic value wider than the
    * target's word, and the helper 2.3 reads it through. A read is where a
    * chain names the value and then reads it: whole, or to take a bit, a bit
@@ -5018,12 +5084,7 @@ class FilePlanner {
     // defines -- not a header, nor one it includes -- comes after that
     // definition. A later part's block is written in its scope's home, whose
     // C holds the scope's types from every part.
-    const homesByScopePath = new Map(
-      [...scopeHomes].map(([scopeName, home]) => [
-        typing.program.scopePathOf(scopeName),
-        home,
-      ]),
-    );
+    const homesByScopePath = FilePlanner.homesByScopePath(scopeHomes, typing);
     const loads = new Map<TAtomicReadSite, IPlannedAtomicLoad>();
     for (const expression of expressions) {
       if (skipped.has(expression)) continue;
@@ -5429,6 +5490,7 @@ class FilePlanner {
         "wide_compare_exchange_loop",
       ),
       atomicLoads: requirements.atomicLoads,
+      forwardingFunctions: requirements.forwardingFunctions,
       wideAtomicLoadSites: requirements.sitesOf("wide_atomic_load"),
       emittedWideAtomicStore: requirements.emitsWideAtomicStore,
       wideAtomicStoreSites: requirements.sitesOf("wide_atomic_store"),

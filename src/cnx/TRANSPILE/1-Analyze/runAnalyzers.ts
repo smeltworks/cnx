@@ -759,6 +759,7 @@ function runAnalyzers(
           clampedBitmapWrites: enumTypeSafety.clampedWrites(),
           sameTypeValues: typeAssignments.sameTypeValues(),
           heldCPointers: heldCPointers(),
+          forwardedFunctions: typeAssignments.forwardedFunctions(),
         },
   };
 }

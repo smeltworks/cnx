@@ -1358,6 +1358,10 @@ Linked fixtures with no derivable context:
 - `adr-029/callback-multi-param.test.cnx`
 - `adr-029/callback-param-types.test.cnx`
 - `adr-029/callback-return-types.test.cnx`
+- `adr-029/callback-same-number-arm.test.cnx`
+- `adr-029/callback-same-number-avr.test.cnx`
+- `adr-029/callback-same-number-header-type.test.cnx`
+- `adr-029/callback-same-number-parts.test.cnx`
 - `adr-029/callback-struct-member.test.cnx`
 - `adr-029/struct-initializer-declaration-order.test.cnx`
 - `bugs/issue-1275-callback-scope-member-call/scope-member-call.test.cnx`

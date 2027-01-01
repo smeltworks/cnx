@@ -24,7 +24,9 @@ import type ICType from "./types/ICType";
 import type ICTypeLevel from "./types/ICTypeLevel";
 import type ICTypeRows from "./types/ICTypeRows";
 import type ICTypeContext from "./types/ICTypeContext";
+import type IFunctionPartComparison from "./types/IFunctionPartComparison";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
+import type IFunctionTypeComparison from "./types/IFunctionTypeComparison";
 import type IFunctionTypePart from "./types/IFunctionTypePart";
 import type ITypedefLink from "./types/ITypedefLink";
 import type TTypedefLookup from "./types/TTypedefLookup";
@@ -150,54 +152,68 @@ class CTypeIdentity {
     other: IFunctionPointerSpelling,
     context: ICTypeContext,
   ): TTypeMatch {
-    return CTypeIdentity.combined([
-      CTypeIdentity.sameResult(one, other, context),
-      CTypeIdentity.sameParameters(one.parameters, other.parameters, context),
-    ]);
+    return CTypeIdentity.comparedFunctionTypes(one, other, context).match;
   }
 
   /**
-   * #1498: whether two function types return one type, by
-   * `sameFunctionType`'s rule, their parameters left aside
+   * `sameFunctionType`'s answer with each part's own beside it, for a reader
+   * that asks which parts tell the two apart: a function whose type differs
+   * from its place's only in how a number is spelled is called through a
+   * function of the place's type (`FunctionTypeFacts`)
    */
-  static sameResult(
+  static comparedFunctionTypes(
     one: IFunctionPointerSpelling,
     other: IFunctionPointerSpelling,
     context: ICTypeContext,
-  ): TTypeMatch {
-    return CTypeIdentity.samePart(
+  ): IFunctionTypeComparison {
+    const result = CTypeIdentity.comparedPart(
       TypedefParamParser.resultType(one.result),
       TypedefParamParser.resultType(other.result),
       context,
     );
-  }
-
-  /** Two parameter lists, `(int32_t, const char*)`, by `sameFunctionType`'s rule */
-  private static sameParameters(
-    one: string,
-    other: string,
-    context: ICTypeContext,
-  ): TTypeMatch {
-    const read = (list: string) =>
-      TypedefChain.namesVoid(list.trim().slice(1, -1), context.symbolTable)
-        ? [] // `(VOID)`, a vendor header's typedef of `void`, declares none
-        : TypedefParamParser.parameterTypes(list);
-    const ones = read(one);
-    const others = read(other);
+    const ones = CTypeIdentity.parametersOf(one.parameters, context);
+    const others = CTypeIdentity.parametersOf(other.parameters, context);
     if (ones.length !== others.length) {
       // C's `f()` declares no prototype, where C++'s declares no parameter
       const isUnprototyped =
-        TypedefParamParser.isUnprototyped(one) ||
-        TypedefParamParser.isUnprototyped(other);
-      return isUnprototyped && !context.program.cppMode()
-        ? "unknown"
-        : "mismatch";
+        TypedefParamParser.isUnprototyped(one.parameters) ||
+        TypedefParamParser.isUnprototyped(other.parameters);
+      const lists: TTypeMatch =
+        isUnprototyped && !context.program.cppMode() ? "unknown" : "mismatch";
+      return {
+        match: CTypeIdentity.combined([result.match, lists]),
+        parts: null,
+      };
     }
-    return CTypeIdentity.combined(
-      ones.map((part, index) =>
-        CTypeIdentity.samePart(part, others[index], context),
+    const parts = [
+      result,
+      ...ones.map((part, index) =>
+        CTypeIdentity.comparedPart(part, others[index], context),
       ),
-    );
+    ];
+    return {
+      match: CTypeIdentity.combined(parts.map((part) => part.match)),
+      parts,
+    };
+  }
+
+  /** The parameters a list declares, `(int32_t, const char*)` */
+  private static parametersOf(
+    list: string,
+    context: ICTypeContext,
+  ): IFunctionTypePart[] {
+    return TypedefChain.namesVoid(list.trim().slice(1, -1), context.symbolTable)
+      ? [] // `(VOID)`, a vendor header's typedef of `void`, declares none
+      : TypedefParamParser.parameterTypes(list);
+  }
+
+  /** Two parts side by side, with `samePart`'s answer for them */
+  private static comparedPart(
+    one: IFunctionTypePart,
+    other: IFunctionTypePart,
+    context: ICTypeContext,
+  ): IFunctionPartComparison {
+    return { one, other, match: CTypeIdentity.samePart(one, other, context) };
   }
 
   /**
@@ -519,6 +535,18 @@ class CTypeIdentity {
     }
     if (name === "bool" || name === "_Bool") return "_Bool";
     return name;
+  }
+
+  /**
+   * ADR-029: the type a number's spelling names under the run's compiler, its
+   * typedefs followed, in `identity`'s one word order: `unsigned long` for a
+   * `uint32_t` under arm-none-eabi-gcc. A spelling the run cannot follow
+   * names itself.
+   */
+  static numberNamed(spelling: string, context: ICTypeContext): string {
+    const written = CTypeIdentity.parse(spelling, false, false);
+    const read = CTypeIdentity.resolve(written, context) ?? written;
+    return CTypeIdentity.identity(read.base, context);
   }
 
   private static untagged(text: string): string {

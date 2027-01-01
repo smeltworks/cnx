@@ -12,6 +12,7 @@ import type ISourceParts from "../types/ISourceParts";
 import type IScopeBlockLines from "../types/IScopeBlockLines";
 import type IScopeBlocks from "../types/IScopeBlocks";
 import ScopeText from "../helpers/ScopeText";
+import ForwardingFunctionText from "../helpers/ForwardingFunctionText";
 
 /** The head of a file that needs no helper and no system header */
 const NO_HEAD = EmissionPlan.merge([]);
@@ -655,5 +656,96 @@ describe("SourceRenderer (2.3's source step)", () => {
     expect(written.sourcesBySourcePath.get("brake.cnx")?.requirements).toEqual(
       [],
     );
+  });
+
+  // ADR-029: a function cnx writes in the type a place takes is defined by
+  // the C that 2.2 planned it for, under every declaration
+  describe("a forwarding function", () => {
+    const forwarding = (
+      callee: string,
+      definedIn: string,
+    ): IEmissionPlan["forwardingFunctions"][number] => ({
+      name: `cnx_forward_${callee}_as_unsigned_int`,
+      definedIn,
+      callee,
+      result: "uint32_t",
+      returnsValue: true,
+      resultCast: "uint32_t",
+      parameters: [],
+      numbers: ["unsigned int"],
+    });
+    const definition = (callee: string): string =>
+      `static inline uint32_t cnx_forward_${callee}_as_unsigned_int(void) {`;
+
+    it("is defined at the end of its file's C, under one note, by name", () => {
+      const written = run(
+        parts("main.cnx", {
+          cTypes: new Set(["uint32_t"]),
+          declarations: ["/* last declaration */"],
+          head: head({
+            forwardingFunctions: [
+              forwarding("clock", "main.cnx"),
+              forwarding("millis", "main.cnx"),
+            ],
+          }),
+        }),
+      );
+
+      expect(codeOf(written, "main.cnx").split("\n").slice(-11)).toEqual([
+        "/* last declaration */",
+        "",
+        ForwardingFunctionText.NOTE,
+        definition("clock"),
+        "    return (uint32_t)clock();",
+        "}",
+        "",
+        definition("millis"),
+        "    return (uint32_t)millis();",
+        "}",
+        "",
+      ]);
+    });
+
+    it("is defined by the home of a later part that names it, and not by the part's own file", () => {
+      const written = run(
+        parts("drum.cnx", { heldScopes: [publicOf("/* home */")] }),
+        parts("brake.cnx", {
+          reachPosition: 1,
+          cTypes: new Set(["uint32_t"]),
+          declarations: ["/* brake's own */"],
+          head: head({
+            forwardingFunctions: [
+              forwarding("hidden", "drum.cnx"),
+              forwarding("millis", "drum.cnx"),
+              forwarding("millis", "brake.cnx"),
+            ],
+          }),
+          movedParts: [
+            {
+              home: "drum.cnx",
+              includes: [],
+              scopes: [publicOf("/* brake names both */")],
+            },
+          ],
+        }),
+      );
+
+      const home = codeOf(written, "drum.cnx");
+      expect(home.split(definition("hidden"))).toHaveLength(2);
+      expect(home.split(definition("millis"))).toHaveLength(2);
+      expect(home.indexOf(definition("hidden"))).toBeGreaterThan(
+        home.indexOf("/* brake names both */"),
+      );
+      const part = codeOf(written, "brake.cnx");
+      expect(part).not.toContain(definition("hidden"));
+      expect(part.split(definition("millis"))).toHaveLength(2);
+    });
+
+    // NEGATIVE CONTROL -- a file with none writes no note
+    it("leaves a file that names none as it is", () => {
+      const written = run(parts("main.cnx", { declarations: ["/* only */"] }));
+
+      expect(codeOf(written, "main.cnx")).not.toContain("Rule 11.1");
+    });
   });
 });

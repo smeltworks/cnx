@@ -1,0 +1,23 @@
+// A later part of `ClockSameParts`, written into the home's C, and then a
+// function of this file. The part names a function cnx writes for the
+// scope's private `hidden`, which only the home's C declares, so the home
+// defines that one and this file's C does not. Both name the one cnx writes
+// for `same_parts_ticks`, so each C defines it, once.
+#pragma target host
+#include "callback-same-number-parts-home.cnx"
+#include "callback-same-number-parts.h"
+
+scope ClockSameParts {
+    public u64 viaLater() {
+        tickSource source <- same_parts_ticks;
+        u64 read <- source();
+        u64 fromHidden <- global.same_parts_call(hidden);
+        return read + fromHidden;
+    }
+}
+
+u64 clockSamePartsFromFile() {
+    ClockSameParts.tickSource source <- same_parts_ticks;
+    u64 read <- source();
+    return read;
+}

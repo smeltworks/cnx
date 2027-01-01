@@ -42,6 +42,17 @@ class ComplianceAnnotations {
     why: "`while (1)` has a controlling expression with an invariant value, which the rule forbids",
   };
 
+  /**
+   * ADR-029: a function whose C type spells a number another way than its
+   * place's is called through a function cnx writes in the place's type
+   * (`IFunctionForwarding`).
+   */
+  static readonly FORWARDING_FUNCTION: IComplianceAnnotation = {
+    citation: `${ComplianceAnnotations.MISRA} 11.1`,
+    what: "function called through one of the type its place takes",
+    why: "its own type spells a number of the same width and sign another way, so its address would be converted to a pointer to another function type, through which a call is undefined by C11 6.3.2.3p8",
+  };
+
   /** ADR-029's generated init function needs a declaration before its definition. */
   static readonly INIT_PROTOTYPE: IComplianceAnnotation = {
     citation: `${ComplianceAnnotations.MISRA} 8.4`,
@@ -288,6 +299,7 @@ class ComplianceAnnotations {
     return [
       ComplianceAnnotations.FOREVER_LOOP,
       ComplianceAnnotations.INIT_PROTOTYPE,
+      ComplianceAnnotations.FORWARDING_FUNCTION,
       ComplianceAnnotations.STRING_SELF_COPY,
       ComplianceAnnotations.STRING_BUILT_APART,
       ComplianceAnnotations.RANGE_READ_APART,

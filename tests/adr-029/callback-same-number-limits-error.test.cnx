@@ -1,0 +1,43 @@
+// test-error
+// test-adr: 029
+// ADR-029 on stm32f4, where arm-none-eabi-gcc makes uint32_t an unsigned
+// long: a function is of a callback type when each number of its C type is
+// the place's number, however C spells it. What is not that is E0879.
+// NEGATIVE CONTROL -- same_limit_clock returns unsigned int, the same 32
+// unsigned bits as u32, so tick: same_limit_clock is silent.
+#pragma target stm32f4
+#include "callback-same-number-limits.h"
+
+u32 tickSourceLimit() {
+    return 0;
+}
+
+void fillLimit(mut u32 out) {
+    out <- 1;
+}
+
+struct TimerLimit {
+    tickSourceLimit tick;
+    fillLimit fill;
+}
+
+TimerLimit okLimit <- { tick: same_limit_clock, fill: fillLimit };
+
+// ASSERTION -- int is 32 bits here too, and signed: another number
+TimerLimit signedLimit <- { tick: same_limit_signed, fill: fillLimit };
+
+// ASSERTION -- unsigned short is 16 bits: another number
+TimerLimit shortLimit <- { tick: same_limit_short, fill: fillLimit };
+
+// ASSERTION -- a variable of a function type names no function cnx can call
+// through another: its value is a pointer, which C would have to convert
+TimerLimit hookLimit <- { tick: same_limit_hook, fill: fillLimit };
+
+// ASSERTION -- the number is behind a pointer, not passed by value
+TimerLimit fillLimitBad <- { tick: same_limit_clock, fill: same_limit_fill };
+
+void testCallbackSameNumberLimits() {
+    // ASSERTION -- the function takes any number of arguments, which no
+    // function cnx writes can pass on
+    same_limit_log(same_limit_format);
+}

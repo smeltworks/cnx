@@ -3,6 +3,9 @@ import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 import type ITargetCompiler from "../types/ITargetCompiler";
 import ToolProcess from "../utils/ToolProcess";
 
+/** `__INT8_TYPE__` to `__UINT64_TYPE__`: the type of an `intN_t` or `uintN_t`. */
+const FIXED_WIDTH_TYPE_MACRO = /^__U?INT(?:8|16|32|64)_TYPE__$/;
+
 /** What compilers answered, by the command line that asked. */
 type TAnswers<TAnswer> = Map<string, TAnswer>;
 
@@ -30,6 +33,19 @@ class GccFacts {
         ]),
       );
     });
+  }
+
+  /**
+   * The C type it gives each exact-width `<stdint.h>` type, with the macro
+   * that names it, by the macros' names: `__UINT32_TYPE__` is a
+   * `long unsigned int` for arm-none-eabi-gcc.
+   */
+  static fixedWidthTypes(
+    toolchain: IGccToolchain,
+  ): ReadonlyArray<readonly [macro: string, cType: string]> {
+    return [...GccFacts.predefinedMacros(toolchain)]
+      .filter(([macro]) => FIXED_WIDTH_TYPE_MACRO.test(macro))
+      .sort(([one], [other]) => one.localeCompare(other));
   }
 
   /**

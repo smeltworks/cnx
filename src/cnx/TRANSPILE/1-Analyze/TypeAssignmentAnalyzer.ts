@@ -22,6 +22,7 @@ import TypeAssignmentErrors from "./helpers/TypeAssignmentErrors";
 import TypeAssignmentInputs from "./helpers/TypeAssignmentInputs";
 import StructConversion from "./helpers/StructConversion";
 import ValuePositions from "./helpers/ValuePositions";
+import type IFunctionForwarding from "../../types/IFunctionForwarding";
 import type IOperandType from "../../types/IOperandType";
 import type ITypeAssignmentPair from "../../types/ITypeAssignmentPair";
 import type IValuePosition from "../../types/IValuePosition";
@@ -51,6 +52,8 @@ class TypeAssignmentAnalyzer {
   private readonly untyped: TExpression[] = [];
   /** Each leaf judged of its place's own type, which 2.2 reads (#2622) */
   private readonly sameType = new Set<TExpression>();
+  /** Each function called through one cnx writes (ADR-029), which 2.2 reads */
+  private readonly forwarded = new Map<TExpression, IFunctionForwarding>();
   /** Where 2.1 placed each value, read only to word a compound as written */
   private sites: ReadonlyMap<TExpression, IValueSite> = new Map();
 
@@ -187,6 +190,15 @@ class TypeAssignmentAnalyzer {
     return this.sameType;
   }
 
+  /**
+   * ADR-029: each function that lands where its C type spells a number
+   * another way than the place's, as it lands, with the function 2.2 writes
+   * in the place's type to call it (`IFunctionForwarding`)
+   */
+  public forwardedFunctions(): ReadonlyMap<TExpression, IFunctionForwarding> {
+    return this.forwarded;
+  }
+
   /** E0866's errors, which the whole-array step reports */
   public wholeArrayErrors(): readonly ITypeAssignmentError[] {
     return this.arrayErrors;
@@ -290,6 +302,9 @@ class TypeAssignmentAnalyzer {
     landing: Pick<ITypeAssignmentReport, "placeText" | "verb" | "site">,
   ): boolean {
     if (conversion.kind === "untypedValue") this.untyped.push(leaf);
+    // ADR-029: a pair has one only where the function is of its place's type
+    const forwarding = inputs.facts.forwarding;
+    if (forwarding !== null) this.forwarded.set(leaf, forwarding);
     const report: ITypeAssignmentReport = {
       leaf,
       value: inputs.value,

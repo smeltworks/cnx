@@ -2,6 +2,7 @@ import type IPlannedSafeDivision from "./IPlannedSafeDivision";
 import type IRequirementSite from "./IRequirementSite";
 import type IPlannedOverflowHelper from "./IPlannedOverflowHelper";
 import type IPlannedAtomicLoad from "./IPlannedAtomicLoad";
+import type IPlannedForwardingFunction from "./IPlannedForwardingFunction";
 
 /**
  * The fully-resolved input to ONE file's emission decisions, gathered at the
@@ -119,6 +120,12 @@ interface IEmissionFacts {
 
   /** ADR-049 (#1414): the loads of atomic values wider than the word, by helper name */
   readonly atomicLoads: ReadonlyMap<string, IPlannedAtomicLoad>;
+
+  /**
+   * ADR-029: the function cnx writes in the type a place takes, for each
+   * value one stands for
+   */
+  readonly forwardingFunctions: readonly IPlannedForwardingFunction[];
 
   /** #1414: where a wide atomic value is read through `__atomic_load`, for attribution only */
   readonly wideAtomicLoadSites: readonly IRequirementSite[];

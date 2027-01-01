@@ -44,6 +44,7 @@ const NOTHING: IEmissionFacts = {
   wideCompareExchangeSites: [],
   compareExchangeSites: [],
   atomicLoads: new Map(),
+  forwardingFunctions: [],
   wideAtomicLoadSites: [],
   emittedWideAtomicStore: false,
   wideAtomicStoreSites: [],
@@ -554,6 +555,72 @@ describe("EmissionPlan (2.2 Plan)", () => {
 
       expect(plan.overflowHelpers).toEqual([wrapDivI32]);
       expect(plan.safeDivOps).toEqual([safeDivU32]);
+    });
+  });
+
+  describe("the functions cnx writes in the type a place takes (ADR-029)", () => {
+    const forwarding = (
+      name: string,
+      definedIn: string,
+    ): IEmissionFacts["forwardingFunctions"][number] => ({
+      name,
+      definedIn,
+      callee: "millis",
+      result: "uint32_t",
+      returnsValue: true,
+      resultCast: "uint32_t",
+      parameters: [],
+      numbers: ["unsigned int"],
+    });
+    const namesOf = (plan: {
+      forwardingFunctions: readonly { name: string; definedIn: string }[];
+    }) =>
+      plan.forwardingFunctions.map(
+        (each) => `${each.name} in ${each.definedIn}`,
+      );
+
+    it("keeps one of a name for each C that defines it, by name", () => {
+      const plan = EmissionPlan.build(
+        facts({
+          forwardingFunctions: [
+            forwarding("cnx_forward_millis_as_unsigned_int", "main.cnx"),
+            forwarding("cnx_forward_clock_as_unsigned_int", "main.cnx"),
+            forwarding("cnx_forward_millis_as_unsigned_int", "main.cnx"),
+            forwarding("cnx_forward_millis_as_unsigned_int", "home.cnx"),
+          ],
+        }),
+      );
+
+      expect(namesOf(plan)).toEqual([
+        "cnx_forward_clock_as_unsigned_int in main.cnx",
+        "cnx_forward_millis_as_unsigned_int in main.cnx",
+        "cnx_forward_millis_as_unsigned_int in home.cnx",
+      ]);
+    });
+
+    it("merges two files' functions the same way", () => {
+      const home = EmissionPlan.build(
+        facts({
+          forwardingFunctions: [
+            forwarding("cnx_forward_millis_as_unsigned_int", "home.cnx"),
+          ],
+        }),
+      );
+      const later = EmissionPlan.build(
+        facts({
+          forwardingFunctions: [
+            forwarding("cnx_forward_millis_as_unsigned_int", "home.cnx"),
+            forwarding("cnx_forward_millis_as_unsigned_int", "later.cnx"),
+            forwarding("cnx_forward_clock_as_unsigned_int", "home.cnx"),
+          ],
+        }),
+      );
+
+      expect(namesOf(EmissionPlan.merge([home, later]))).toEqual([
+        "cnx_forward_clock_as_unsigned_int in home.cnx",
+        "cnx_forward_millis_as_unsigned_int in home.cnx",
+        "cnx_forward_millis_as_unsigned_int in later.cnx",
+      ]);
     });
   });
 });

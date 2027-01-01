@@ -1,0 +1,93 @@
+// test-execution
+// test-adr: 029
+// test-link: callback-same-number-host.c
+// ADR-029 on the host, where x86-64 gcc makes uint64_t an unsigned long: a
+// function whose C type spells a number another way than the place's does,
+// `unsigned long long` beside `uint64_t`, is of the place's type in cnx, and
+// is called through a function of the type the place takes. No pointer to a
+// function is converted (MISRA C:2012 Rule 11.1).
+#pragma target host
+#include "callback-same-number-host.h"
+
+u64 tickSourceSameHost() {
+    return 0;
+}
+
+i64 scaleSameHost(i64 value, cstring label) {
+    return value;
+}
+
+struct ClockSameHost {
+    tickSourceSameHost ticks;
+    scaleSameHost scale;
+}
+
+// A static initializer: the function's address is a constant
+mut ClockSameHost globalClockSameHost <- { ticks: same_host_ticks, scale: same_host_scaled };
+
+u64 sevenSameHost() {
+    return 7;
+}
+
+i64 tripleSameHost(i64 value) {
+    return value * 3;
+}
+
+u64 readThroughSameHost(tickSourceSameHost source) {
+    u64 read <- source();
+    return read;
+}
+
+u32 runCallbackSameNumberHost() {
+    // A C function in a struct field's initializer
+    u64 fromGlobal <- globalClockSameHost.ticks();
+    if (fromGlobal != 5000000000) {
+        return 1;
+    }
+    i64 doubled <- globalClockSameHost.scale(21, "x");
+    if (doubled != 42) {
+        return 2;
+    }
+
+    // ... assigned
+    globalClockSameHost.ticks <- same_host_other_ticks;
+    u64 assigned <- globalClockSameHost.ticks();
+    if (assigned != 6000000000) {
+        return 3;
+    }
+
+    // ... as an argument, and as each arm of a conditional
+    u64 passed <- readThroughSameHost(same_host_ticks);
+    if (passed != 5000000000) {
+        return 4;
+    }
+    bool useOther <- fromGlobal = 5000000000;
+    tickSourceSameHost chosen <- (useOther = true) ? same_host_other_ticks : same_host_ticks;
+    u64 fromChosen <- chosen();
+    if (fromChosen != 6000000000) {
+        return 5;
+    }
+
+    // A cnx function where C takes a pointer to a function: a typedef's ...
+    u64 viaTypedef <- global.same_host_call(sevenSameHost);
+    if (viaTypedef != 7) {
+        return 6;
+    }
+    // ... and one written inline
+    u64 viaInline <- global.same_host_call_inline(sevenSameHost);
+    if (viaInline != 7) {
+        return 7;
+    }
+    i64 applied <- global.same_host_apply(tripleSameHost, 5);
+    if (applied != 15) {
+        return 8;
+    }
+
+    // NEGATIVE CONTROL -- the C function's type is the place's own: no
+    // function stands between them
+    u64 direct <- global.same_host_call(same_host_ticks);
+    if (direct != 5000000000) {
+        return 9;
+    }
+    return 0;
+}
