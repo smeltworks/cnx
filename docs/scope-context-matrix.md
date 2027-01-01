@@ -1356,6 +1356,10 @@ Linked fixtures with no derivable context:
 - `adr-029/callback-basic.test.cnx`
 - `adr-029/callback-c-landings.test.cnx`
 - `adr-029/callback-multi-param.test.cnx`
+- `adr-029/callback-overloads-picked-cpp-header.test.cnx`
+- `adr-029/callback-overloads-picked-imported-direct.test.cnx`
+- `adr-029/callback-overloads-picked-imported-transitive.test.cnx`
+- `adr-029/callback-overloads-picked.test.cnx`
 - `adr-029/callback-param-types.test.cnx`
 - `adr-029/callback-return-types.test.cnx`
 - `adr-029/callback-same-number-avr.test.cnx`

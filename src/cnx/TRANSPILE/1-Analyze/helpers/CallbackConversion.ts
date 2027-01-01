@@ -196,6 +196,27 @@ class CallbackConversion {
   }
 
   /**
+   * E0978 at a comparison: `arm` is a name a C++ run's overloads share, and
+   * `beside`, the arm that would pick one of them, has no one C function
+   * type 2.1 reads: it is such a name too, a function whose header 2.1 reads
+   * no type from, or no function. C++ has no function to compare, and cnx no
+   * cast to write that picks one. The name is a header's, so the error is
+   * about its own position
+   */
+  static comparedUnpicked(
+    arm: IComparedArm,
+    beside: IComparedArm,
+  ): IBaseAnalysisError {
+    return {
+      code: "E0978",
+      span: arm.leaf.span,
+      message: `Cannot compare '${arm.leaf.written}' with '${beside.leaf.written}': C++ overloads share the name '${arm.leaf.written}', and cnx reads no one function type of '${beside.leaf.written}' that picks among them (ADR-029)`,
+      helpText: `Compare '${arm.leaf.written}' with a value of a callback type, or with a function of one signature: its type picks the function the name is.`,
+      aboutItsPosition: true,
+    };
+  }
+
+  /**
    * The declaration an error at a comparison is about, as one about a place
    * is: the function `holder` names, or the function type it is a value of
    */

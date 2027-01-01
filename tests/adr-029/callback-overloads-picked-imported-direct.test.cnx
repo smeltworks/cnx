@@ -1,0 +1,35 @@
+// test-cpp-only
+// test-execution
+// test-adr: 029
+// test-link: callback-overloads-picked.cpp
+// ADR-029: a name a C++ run's overloads share, cast to a callback type
+// declared one include away. The cast spells the C function type of
+// `tickOverloadsTypes`, which this file does not declare.
+#include "callback-overloads-picked.h"
+#include "callback-overloads-types.cnx"
+
+tickOverloadsTypes eitherOverloadsDirect(bool early) {
+    return (early = true) ? overloads_picked_first : overloads_picked_second;
+}
+
+u32 runOverloadsImportedDirect() {
+    ClockOverloadsTypes clock <- { ticks: overloads_picked_second };
+    bool held <- (clock.ticks = overloads_picked_second);
+    if (held != true) {
+        return 1;
+    }
+    bool other <- (overloads_picked_first != clock.ticks);
+    if (other != true) {
+        return 2;
+    }
+    bool own <- (tickOverloadsTypes != overloads_picked_first);
+    if (own != true) {
+        return 3;
+    }
+    tickOverloadsTypes early <- eitherOverloadsDirect(true);
+    u64 returned <- early();
+    if (returned != 1) {
+        return 4;
+    }
+    return 0;
+}

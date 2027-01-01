@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A name C++ overloads share is compared, and lands behind a ternary, as the function its
+  type picks.** In a C++ run, `clock.ticks = pick`, where a header declares `pick(void)` and
+  `pick(int)`, exited 0, and g++ rejected the generated C++: "assuming cast to type
+  'uint64_t (\*)()' from overloaded function". So did
+  `clock.ticks <- (early = true) ? pick : other;`: "overloaded function with no contextual
+  type information". C++ picks an overload by the place a name lands in, and by nothing for
+  an operand of `==` or an arm of `?:`. cnx now writes the cast that picks,
+  `static_cast<uint64_t (*)(void)>(pick)`, to the type of what the name is compared with or
+  of the place the ternary lands in, for overloads of a header it reads as C and of one it
+  reads as C++. A name that lands in a place itself is written as before. A comparison where
+  nothing has one function type cnx reads to pick by, such as two such names
+  (`pick = choose`), is E0978, and a name none of whose overloads is of the type it is
+  compared with is E0879. g++ rejected both before.
 - **A function is compared only with a function of its own type.** `clock.ticks = sink`,
   where `sink` is not of the callback's signature, reached C as a comparison of two pointer
   types, and `clock.ticks = 5` as a comparison of a pointer with an integer: each a g++ error,

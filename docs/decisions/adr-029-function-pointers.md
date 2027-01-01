@@ -357,11 +357,11 @@ Following MISRA C Rule 11.1:
 
 ## Diagnostics
 
-| Code  | Reported when                                                                                                                                                                                                   | Asserted by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0879 | A value's function type differs from the function type of the place it lands in, or of the value it is compared with                                                                                            | `tests/adr-029/callback-signature-error.test.cnx`, `tests/adr-029/callback-signature-*-error.test.cnx`, `tests/adr-029/callback-imported-*-error.test.cnx`, `tests/adr-029/callback-scope-type-imported-error.test.cnx`, `tests/adr-029/callback-c-header-*-error.test.cnx`, `tests/adr-029/callback-same-number-limits-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`, `tests/adr-029/callback-c-landings-error.test.cnx`, `tests/adr-029/callback-cpp-landings-error.test.cnx`, `tests/adr-029/callback-compared-error.test.cnx`, `tests/adr-029/callback-compared-*-error.test.cnx` |
-| E0880 | A function that is itself used as a struct field's type, or a value of its type, lands in a place of another callback type; or such a function is named in a comparison beside a value of another callback type | `tests/adr-029/callback-error-nominal.test.cnx`, `tests/adr-029/callback-uncovered-arms-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`, `tests/adr-029/callback-compared-error.test.cnx`, `tests/adr-029/callback-compared-*-error.test.cnx`                                                                                                                                                                                                                                                                                                                                           |
-| E0978 | A number is compared with a function or a value of a function type (the landing's E0978 is [ADR-024](adr-024-type-casting.md)'s)                                                                                | `tests/adr-029/callback-compared-error.test.cnx`, `tests/adr-029/callback-compared-*-error.test.cnx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Code  | Reported when                                                                                                                                                                                                                                      | Asserted by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0879 | A value's function type differs from the function type of the place it lands in, or of the value it is compared with                                                                                                                               | `tests/adr-029/callback-signature-error.test.cnx`, `tests/adr-029/callback-signature-*-error.test.cnx`, `tests/adr-029/callback-imported-*-error.test.cnx`, `tests/adr-029/callback-scope-type-imported-error.test.cnx`, `tests/adr-029/callback-c-header-*-error.test.cnx`, `tests/adr-029/callback-same-number-limits-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`, `tests/adr-029/callback-c-landings-error.test.cnx`, `tests/adr-029/callback-cpp-landings-error.test.cnx`, `tests/adr-029/callback-compared-error.test.cnx`, `tests/adr-029/callback-compared-*-error.test.cnx` |
+| E0880 | A function that is itself used as a struct field's type, or a value of its type, lands in a place of another callback type; or such a function is named in a comparison beside a value of another callback type                                    | `tests/adr-029/callback-error-nominal.test.cnx`, `tests/adr-029/callback-uncovered-arms-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`, `tests/adr-029/callback-compared-error.test.cnx`, `tests/adr-029/callback-compared-*-error.test.cnx`                                                                                                                                                                                                                                                                                                                                           |
+| E0978 | A number is compared with a function or a value of a function type; or a name a C++ run's overloads share is compared where no arm has one function type that picks a function of it (the landing's E0978 is [ADR-024](adr-024-type-casting.md)'s) | `tests/adr-029/callback-compared-error.test.cnx`, `tests/adr-029/callback-compared-*-error.test.cnx`, `tests/adr-029/callback-overloads-unpicked-error.test.cnx`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 A value of a function type is held to the function type of the place it
 lands in, wherever a value lands: a declaration's initializer, an
@@ -377,8 +377,8 @@ reported rather than only the first.
 A comparison (`=`, `!=`) holds a function to what a landing does, in three
 parts. Every arm of both operands is judged, a ternary's arms and a
 parenthesized value included, since C compares them all as one type: each
-against the first arm that is a value of a function type, or against the
-first that names a function where every arm names one.
+against the first arm that is a value of a function type, or where every
+arm names a function, against the first that names one function.
 
 - **E0879**: an arm of another signature. `clock.ticks = sinkFunction` is
   E0879 where `clock.ticks` is of another signature, at the arm that names a
@@ -397,6 +397,33 @@ first that names a function where every arm names one.
   `pair.first = pair.second`, since both can hold one plain function; and
   two names are no value's, so they are held to the signature only. Owner
   ruling on #2942, 2027-01-01.
+
+A name a C++ run's overloads share is one function only by a type. C++ takes
+that type from the place the name lands in, and from nothing where the name
+is an operand of `==` or `!=` or an arm of `?:` ([over.over]), so C++ rejects
+the name written there as it is. The generated C++ casts the name there to
+the function type that picks it: at a comparison, the type of the arm every
+arm is judged against, and in an arm of a ternary, the type of the place the
+ternary lands in. `clock.ticks = pick` is written
+`clock.ticks == static_cast<uint64_t (*)(void)>(pick)`. Where the name lands
+in a place itself, C++ picks, and the name is written as it is.
+
+- The name is E0879 where cnx reads its overloads' types and none is of the
+  type that picks, as at a landing.
+- A header cnx reads as C++ gives cnx no function type, only that two
+  functions share a name. Such a name is cast the same way, and C++ judges
+  whether an overload is of the type.
+- **E0978**: no arm of the comparison has one function type cnx reads.
+  `pick = choose`, two such names, has none; neither does such a name beside a
+  function of a header cnx reads as C++. Nothing picks a function, so C++ has
+  none to compare.
+
+Asserted by `tests/adr-029/callback-overloads-picked*.test.cnx` and
+`tests/adr-029/callback-overloads-unpicked-error.test.cnx`. The cast has no
+matrix of its own. The name is always a header's, which is outside the
+include graph of cnx files, and the type that picks is the one E0879 and
+`compared-function` place. The fixtures assert the cast in each context, with
+that type declared in the file, one include away and two.
 
 A function a C header declares is held to the same rule (#1619). Its C
 signature is compared with the callback type's `_fp` typedef, type by type,

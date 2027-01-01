@@ -1,0 +1,16 @@
+21:45 error[E0978]: Cannot compare 'overloads_unpicked_second' with 'overloads_unpicked_first': C++ overloads share the name 'overloads_unpicked_second', and cnx reads no one function type of 'overloads_unpicked_first' that picks among them (ADR-029)
+       help: Compare 'overloads_unpicked_second' with a value of a callback type, or with a function of one signature: its type picks the function the name is.
+24:66 error[E0978]: Cannot compare 'overloads_unpicked_second' with 'overloads_unpicked_first': C++ overloads share the name 'overloads_unpicked_second', and cnx reads no one function type of 'overloads_unpicked_first' that picks among them (ADR-029)
+       help: Compare 'overloads_unpicked_second' with a value of a callback type, or with a function of one signature: its type picks the function the name is.
+24:94 error[E0978]: Cannot compare 'overloads_unpicked_narrow' with 'overloads_unpicked_first': C++ overloads share the name 'overloads_unpicked_narrow', and cnx reads no one function type of 'overloads_unpicked_first' that picks among them (ADR-029)
+       help: Compare 'overloads_unpicked_narrow' with a value of a callback type, or with a function of one signature: its type picks the function the name is.
+27:52 error[E0978]: Cannot compare 'overloads_unpicked_first' with 'overloads_unpicked_cpp_single': C++ overloads share the name 'overloads_unpicked_first', and cnx reads no one function type of 'overloads_unpicked_cpp_single' that picks among them (ADR-029)
+       help: Compare 'overloads_unpicked_first' with a value of a callback type, or with a function of one signature: its type picks the function the name is.
+29:26 error[E0978]: Cannot compare 'overloads_unpicked_cpp_shared' with 'overloads_unpicked_cpp_single': C++ overloads share the name 'overloads_unpicked_cpp_shared', and cnx reads no one function type of 'overloads_unpicked_cpp_single' that picks among them (ADR-029)
+       help: Compare 'overloads_unpicked_cpp_shared' with a value of a callback type, or with a function of one signature: its type picks the function the name is.
+32:50 error[E0978]: Cannot compare 'overloads_unpicked_first' with 'overloads_unpicked_cpp_hook': C++ overloads share the name 'overloads_unpicked_first', and cnx reads no one function type of 'overloads_unpicked_cpp_hook' that picks among them (ADR-029)
+       help: Compare 'overloads_unpicked_first' with a value of a callback type, or with a function of one signature: its type picks the function the name is.
+35:34 error[E0879]: Function 'overloads_unpicked_narrow' signature does not match callback type 'tickOverloadsUnpicked' of 'clock.ticks', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+36:25 error[E0879]: Function 'overloads_unpicked_narrow' signature does not match function 'overloads_unpicked_single', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

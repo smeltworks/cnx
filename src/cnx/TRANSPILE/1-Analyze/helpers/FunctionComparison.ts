@@ -10,7 +10,17 @@ import CallbackConversion from "./CallbackConversion";
 import FunctionTypeFacts from "./FunctionTypeFacts";
 import NumberPointerConversion from "./NumberPointerConversion";
 
-const NOTHING: IFunctionComparison = { forwarded: [], errors: [] };
+const NOTHING: IFunctionComparison = { forwarded: [], picked: [], errors: [] };
+
+/** What one arm beside the holder comes to */
+interface IJudgedArm {
+  readonly forwarding: IFunctionForwarding | null;
+  readonly pickedAs: string | null;
+  readonly error: IBaseAnalysisError | null;
+}
+
+/** An arm that is written as it is, and is not rejected */
+const AS_IT_IS: IJudgedArm = { forwarding: null, pickedAs: null, error: null };
 
 /**
  * ADR-029: what a comparison (`=`, `!=`) holds its operands to where one is
@@ -18,7 +28,7 @@ const NOTHING: IFunctionComparison = { forwarded: [], errors: [] };
  * compared in C as one type -- a ternary's arms and a parenthesized value
  * are compared where the operand is -- so each is judged against one of
  * them, the holder: the first arm that is a value of a function type, or
- * the first that names a function where every arm names one.
+ * where every arm names a function, the first that names one function.
  *
  * - E0879: an arm of another function type than the holder's, by the
  *   judgment a landing gets (`FunctionTypeFacts.matchOf`). C would compare
@@ -28,6 +38,10 @@ const NOTHING: IFunctionComparison = { forwarded: [], errors: [] };
  *   the holder was given (`FunctionForwarding`).
  * - E0978: an arm that is a number. `C_NULL` is ADR-046's null check and no
  *   number, and is not judged here.
+ * - The cast that picks: a name a C++ run's overloads share is one function
+ *   only by a type, and C++ takes none from the other operand ([over.over]),
+ *   so the name is cast to the holder's type. E0978 where no arm has one C
+ *   function type 2.1 reads: nothing picks the function.
  * - E0880: an arm that names a callback type, beside a value of another
  *   callback type on the other side of the operator: the value never holds
  *   that function (ADR-029 §2), so the comparison is never true. Two values
@@ -49,20 +63,29 @@ class FunctionComparison {
     const holder = FunctionComparison.holderOf(arms);
     if (holder === null) return NOTHING;
     const forwarded: Array<readonly [TExpression, IFunctionForwarding]> = [];
+    const picked: Array<readonly [TExpression, string]> = [];
     const errors: IBaseAnalysisError[] = [];
     const rejected = new Set<IComparedArm>();
-    // The holder beside itself is of its own type
     for (const arm of arms) {
-      const { forwarding, error } = FunctionComparison.judgeArm(
+      // The holder is what the others are judged against
+      if (arm === holder) continue;
+      const { forwarding, pickedAs, error } = FunctionComparison.judgeArm(
         arm,
         holder,
         context,
       );
       if (forwarding !== null) forwarded.push([arm.leaf, forwarding]);
+      if (pickedAs !== null) picked.push([arm.leaf, pickedAs]);
       if (error !== null) {
         errors.push(error);
         rejected.add(arm);
       }
+    }
+    // A holder overloads share is picked by nothing. Where no arm beside it
+    // is rejected for what it is, the holder is the mistake
+    if (holder.types.length > 1 && errors.length === 0) {
+      const [beside] = arms.filter((arm) => arm !== holder);
+      errors.push(CallbackConversion.comparedUnpicked(holder, beside));
     }
     const [leftArms, rightArms] = sides;
     errors.push(
@@ -79,7 +102,7 @@ class FunctionComparison {
         context,
       ),
     );
-    return { forwarded, errors };
+    return { forwarded, picked, errors };
   }
 
   private static armOf(
@@ -97,46 +120,55 @@ class FunctionComparison {
 
   /**
    * The arm every other is judged against: a value before a name, since a
-   * name can be written as another function and a value cannot; null where
+   * name can be written as another function and a value cannot, and a name
+   * of one function before a name a C++ run's overloads share, since one
+   * function's type picks among those and theirs picks nothing; null where
    * no arm is a function, which is no comparison of this rule's
    */
   private static holderOf(
     arms: ReadonlyArray<IComparedArm>,
   ): IComparedArm | null {
     const functions = arms.filter((arm) => arm.types.length > 0);
-    return functions.find((arm) => !arm.isName) ?? functions[0] ?? null;
+    const ofOneType = functions.filter((arm) => arm.types.length === 1);
+    return (
+      ofOneType.find((arm) => !arm.isName) ??
+      ofOneType[0] ??
+      functions[0] ??
+      null
+    );
   }
 
-  /**
-   * One arm beside the holder. A holder that is a name a C++ run's overloads
-   * share is of no one function type, so a function beside it is C++'s to
-   * judge; a number is E0978 beside any
-   */
+  /** One arm beside the holder: a number is E0978 beside any */
   private static judgeArm(
     arm: IComparedArm,
     holder: IComparedArm,
     context: IAnalysisContext,
-  ): {
-    forwarding: IFunctionForwarding | null;
-    error: IBaseAnalysisError | null;
-  } {
+  ): IJudgedArm {
     if (arm.types.length === 0) {
       const error = FunctionComparison.isNumber(arm, context)
         ? CallbackConversion.comparedValue(arm, holder, context)
         : null;
-      return { forwarding: null, error };
+      return { ...AS_IT_IS, error };
     }
-    if (holder.types.length !== 1) return { forwarding: null, error: null };
+    const unpicked = (): IJudgedArm => ({
+      ...AS_IT_IS,
+      error: CallbackConversion.comparedUnpicked(arm, holder),
+    });
+    // Where every arm is a name overloads share, the holder is one too
+    if (holder.types.length !== 1) return unpicked();
+    const [place] = holder.types;
     const { signature, forwarding } = FunctionTypeFacts.matchOf(
       arm.types,
-      holder.types[0],
+      place,
       context,
     );
-    const error =
-      signature === "mismatch"
-        ? CallbackConversion.comparedWithOther(arm, holder, context)
-        : null;
-    return { forwarding, error };
+    if (signature === "mismatch") {
+      const error = CallbackConversion.comparedWithOther(arm, holder, context);
+      return { ...AS_IT_IS, error };
+    }
+    if (arm.types.length === 1) return { ...AS_IT_IS, forwarding };
+    const pickedAs = FunctionTypeFacts.pickingType(arm.types, place);
+    return pickedAs === null ? unpicked() : { ...AS_IT_IS, pickedAs };
   }
 
   /**

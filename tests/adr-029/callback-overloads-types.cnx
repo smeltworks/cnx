@@ -1,0 +1,12 @@
+// Helper (not a test): the callback type a name C++ overloads share is cast
+// to, declared in another file than the one that names the overloads. The
+// cast spells this type's C function type, so it has to reach across the
+// include.
+
+u64 tickOverloadsTypes() {
+    return 9;
+}
+
+struct ClockOverloadsTypes {
+    tickOverloadsTypes ticks;
+}

@@ -172,6 +172,7 @@ class ProgramGeneration {
         sameTypeValues: typeAssignments.sameTypeValues(),
         heldCPointers: HeldCPointer.ofArguments(valuePositions.sites, context),
         forwardedFunctions: typeAssignments.forwardedFunctions(),
+        pickedOverloads: typeAssignments.pickedOverloads(),
       },
     };
     return generator.plan(

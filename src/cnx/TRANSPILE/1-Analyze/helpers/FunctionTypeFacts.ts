@@ -1,10 +1,12 @@
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type ICFunctionSymbol from "../../../types/symbols/c/ICFunctionSymbol";
+import type ICppFunctionSymbol from "../../../types/symbols/cpp/ICppFunctionSymbol";
 import type IFunctionTypeFacts from "../../../types/IFunctionTypeFacts";
 import type IOperandType from "../../../types/IOperandType";
 import type TExpression from "../../../types/syntax/TExpression";
 import CallbackMutMatch from "../../../utils/CallbackMutMatch";
 import CallbackParameterShape from "../../../utils/CallbackParameterShape";
+import CallReach from "../../../utils/CallReach";
 import CPointerParameter from "../../../utils/CPointerParameter";
 import CTypeIdentity from "../../../utils/CTypeIdentity";
 import ParameterByValue from "../../../utils/ParameterByValue";
@@ -99,7 +101,11 @@ class FunctionTypeFacts {
         calledAs: isOne ? cFunction.name : null,
       }));
     }
-    return [FunctionTypeFacts.ofCnxValue(leaf, typed, context)];
+    const own = FunctionTypeFacts.ofCnxValue(leaf, typed, context);
+    // 2.1 reads no function type from a header it read as C++, so a name
+    // that header's overloads share is each of them, of a type not read
+    const unread = FunctionTypeFacts.cppFunctionsOf(leaf, context).length;
+    return unread > 1 ? Array.from({ length: unread }, () => own) : [own];
   }
 
   /**
@@ -125,6 +131,23 @@ class FunctionTypeFacts {
     return matches.every((match) => match === "mismatch")
       ? NOT_FORWARDED.mismatch
       : NOT_FORWARDED.unknown;
+  }
+
+  /**
+   * The C type that picks one function of a name a C++ run's overloads
+   * share: a pointer to the function type `place` takes. C++ picks by the
+   * place a name lands in, and by nothing where the name is an operand of
+   * `==` or an arm of `?:` ([over.over]), so the name is cast to it there.
+   * Null for a value that names one function or none, which nothing need
+   * pick, and for a place whose C function type 2.1 does not read
+   */
+  static pickingType(
+    types: ReadonlyArray<IFunctionTypeFacts>,
+    place: IFunctionTypeFacts,
+  ): string | null {
+    return types.length > 1 && place.cType !== null
+      ? FunctionPointerSpelling.pointerTo(place.cType)
+      : null;
   }
 
   /** The function type of a value of cnx's: a cnx function, or a value of a function type */
@@ -319,17 +342,50 @@ class FunctionTypeFacts {
     value: TExpression,
     context: IAnalysisContext,
   ): ICFunctionSymbol[] {
+    const name = FunctionTypeFacts.foreignName(value, context);
+    return name === null ? [] : CCallee.cFunctionsOf(name, context);
+  }
+
+  /**
+   * The functions a value names that a header cnx read as C++ declares, one
+   * per parameter list (`CallReach.headerOverloads`); none for any other
+   * value. A variable that points to a function is recorded as one function
+   * too, and one name is never both
+   */
+  private static cppFunctionsOf(
+    value: TExpression,
+    context: IAnalysisContext,
+  ): ICppFunctionSymbol[] {
+    const name = FunctionTypeFacts.foreignName(value, context);
+    if (name === null) return [];
+    return CallReach.headerOverloads(
+      [],
+      context.symbolTable
+        .getCppOverloads(name)
+        .filter(
+          (symbol): symbol is ICppFunctionSymbol => symbol.kind === "function",
+        ),
+      context.program.cppMode(),
+    );
+  }
+
+  /**
+   * The name a value is where it binds to nothing of cnx's own: a bare
+   * name, or `global.name`, that a header declares; null for any other value
+   */
+  private static foreignName(
+    value: TExpression,
+    context: IAnalysisContext,
+  ): string | null {
     const named = FunctionTypeFacts.namedValue(value);
-    if (named === null) return [];
+    if (named === null) return null;
     const binding = context.program.bindValue(
       context.sourceFile,
       named.root,
       named.name,
       value.span,
     );
-    return binding?.kind === "foreign"
-      ? CCallee.cFunctionsOf(named.name, context)
-      : [];
+    return binding?.kind === "foreign" ? named.name : null;
   }
 
   /**

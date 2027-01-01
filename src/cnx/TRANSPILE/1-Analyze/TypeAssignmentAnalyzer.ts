@@ -27,6 +27,7 @@ import OperandTyper from "../../utils/OperandTyper";
 import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
 import ValidTypeCast from "../../utils/ValidTypeCast";
 import FunctionComparison from "./helpers/FunctionComparison";
+import FunctionTypeFacts from "./helpers/FunctionTypeFacts";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import TypeAssignmentErrors from "./helpers/TypeAssignmentErrors";
 import TypeAssignmentInputs from "./helpers/TypeAssignmentInputs";
@@ -76,6 +77,7 @@ class TypeAssignmentAnalyzer {
   private readonly sameType = new Set<TExpression>();
   /** Each function called through one cnx writes (ADR-029), which 2.2 reads */
   private readonly forwarded = new Map<TExpression, IFunctionForwarding>();
+  private readonly picked = new Map<TExpression, string>();
   /** Where 2.1 placed each value, read only to word a compound as written */
   private sites: ReadonlyMap<TExpression, IValueSite> = new Map();
 
@@ -130,7 +132,8 @@ class TypeAssignmentAnalyzer {
       this.context,
     );
     const verb = TypeAssignmentAnalyzer.verbAt(at);
-    for (const leaf of NumberPointerConversion.landing(value)) {
+    const leaves = NumberPointerConversion.landing(value);
+    for (const leaf of leaves) {
       if (rejectedCasts.has(leaf)) continue;
       const inputs = TypeAssignmentInputs.of(leaf, placeFacts, this.context);
       const conversion = ValidTypeAssignment.judge(
@@ -139,6 +142,17 @@ class TypeAssignmentAnalyzer {
         inputs.facts,
       );
       if (conversion.kind === "same") this.sameType.add(leaf);
+      // [over.over]: C++ picks an overload by the place a name lands in,
+      // and an arm of `?:` lands in none of C++'s
+      if (leaves.length > 1 && placeFacts.function !== null) {
+        this.pick(
+          leaf,
+          FunctionTypeFacts.pickingType(
+            inputs.facts.value.function,
+            placeFacts.function,
+          ),
+        );
+      }
       this.reportConversion(leaf, inputs, conversion, place, {
         placeText,
         verb,
@@ -190,12 +204,13 @@ class TypeAssignmentAnalyzer {
    * names: ADR-029's `compared-function` matrix
    */
   private checkComparedPair(left: TExpression, right: TExpression): void {
-    const { forwarded, errors } = FunctionComparison.judge(
+    const { forwarded, picked, errors } = FunctionComparison.judge(
       left,
       right,
       this.context,
     );
     for (const [leaf, forwarding] of forwarded) this.forward(leaf, forwarding);
+    for (const [leaf, pickedAs] of picked) this.pick(leaf, pickedAs);
     for (const error of errors) {
       this.found.push(error);
       AdrProvenance.record(
@@ -220,6 +235,15 @@ class TypeAssignmentAnalyzer {
       FORWARDED_FUNCTION,
       BindingSite.ofOperands([leaf], this.context),
     );
+  }
+
+  /**
+   * Records the C type `leaf`, a name a C++ run's overloads share, is cast
+   * to where C++ picks no function by the place it stands in (ADR-029);
+   * nothing for a null, which is a value nothing need pick
+   */
+  private pick(leaf: TExpression, pickedAs: string | null): void {
+    if (pickedAs !== null) this.picked.set(leaf, pickedAs);
   }
 
   private static isCastToStruct(conversion: TTypeAssignmentVerdict): boolean {
@@ -262,6 +286,16 @@ class TypeAssignmentAnalyzer {
    */
   public forwardedFunctions(): ReadonlyMap<TExpression, IFunctionForwarding> {
     return this.forwarded;
+  }
+
+  /**
+   * ADR-029: each name a C++ run's overloads share that stands where C++
+   * picks no function by its place, an operand of `==` or `!=` or an arm of
+   * `?:`, with the C type 2.3 casts it to, which picks the function
+   * (`FunctionTypeFacts.pickingType`)
+   */
+  public pickedOverloads(): ReadonlyMap<TExpression, string> {
+    return this.picked;
   }
 
   /** E0866's errors, which the whole-array step reports */

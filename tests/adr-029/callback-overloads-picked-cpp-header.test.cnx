@@ -1,0 +1,49 @@
+// test-cpp-only
+// test-execution
+// test-adr: 029
+// test-link: callback-overloads-picked-cpp-header.cpp
+// ADR-029: a name the overloads of a header cnx reads as C++ share is cast
+// as one a C header's share is. cnx reads no function type from such a
+// header, so it judges no overload: the cast is to the type of what the name
+// is compared with or lands in, and C++ picks the overload of that type.
+#include "callback-overloads-picked-cpp-header.hpp"
+
+u64 tickOverloadsCppHeader() {
+    return 9;
+}
+
+struct ClockOverloadsCppHeader {
+    tickOverloadsCppHeader ticks;
+}
+
+tickOverloadsCppHeader eitherOverloadsCppHeader(bool early) {
+    return (early = true) ? overloads_cpp_header_first : overloads_cpp_header_single;
+}
+
+u32 runOverloadsCppHeader() {
+    ClockOverloadsCppHeader clock <- { ticks: overloads_cpp_header_first };
+    bool onRight <- (clock.ticks = overloads_cpp_header_first);
+    if (onRight != true) {
+        return 1;
+    }
+    bool onLeft <- (overloads_cpp_header_first = clock.ticks);
+    if (onLeft != true) {
+        return 2;
+    }
+    // NEGATIVE CONTROL -- one function, and one declared twice, are picked
+    // by nothing
+    bool single <- (clock.ticks != overloads_cpp_header_single);
+    if (single != true) {
+        return 3;
+    }
+    bool twice <- (clock.ticks != overloads_cpp_header_twice);
+    if (twice != true) {
+        return 4;
+    }
+    tickOverloadsCppHeader early <- eitherOverloadsCppHeader(true);
+    u64 returned <- early();
+    if (returned != 1) {
+        return 5;
+    }
+    return 0;
+}

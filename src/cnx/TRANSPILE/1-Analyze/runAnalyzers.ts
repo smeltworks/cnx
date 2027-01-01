@@ -760,6 +760,7 @@ function runAnalyzers(
           sameTypeValues: typeAssignments.sameTypeValues(),
           heldCPointers: heldCPointers(),
           forwardedFunctions: typeAssignments.forwardedFunctions(),
+          pickedOverloads: typeAssignments.pickedOverloads(),
         },
   };
 }
