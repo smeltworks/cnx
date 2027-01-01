@@ -647,6 +647,23 @@ describe("PathResolver", () => {
       expect(consumer({}).owns(path)).toBe(is);
     });
 
+    it.each([
+      { name: "with no project root", projectRoot: undefined, is: true },
+      { name: "beside a project root", projectRoot: "/app", is: false },
+    ])(
+      "a file under the shell's directory is the run's own $name: $is",
+      ({ projectRoot, is }) => {
+        const resolver = new PathResolver(
+          { inputs: ["/app/src"], outDir: "/app/build", projectRoot },
+          disk(),
+        );
+
+        expect(resolver.owns(join(process.cwd(), "elsewhere/Thing.cnx"))).toBe(
+          is,
+        );
+      },
+    );
+
     it("goes by where a file really is, in both directions", () => {
       const fs = disk()
         .addSymlink("/app/vendor/Lib.cnx", LIB)
@@ -758,6 +775,18 @@ describe("PathResolver", () => {
         expect(headerOf(resolver, PART)).toBe("/lib/inc/Part.h");
       });
 
+      it("is not a file that only the project's own files include", () => {
+        const resolver = consumer(named);
+        resolver.enter(
+          new Map([
+            [MAIN, [PART]],
+            [PART, [LIB]],
+          ]),
+        );
+
+        expect(headerOf(resolver, PART)).toBe("/lib/inc/Part.h");
+      });
+
       it.each([
         { name: "first", included: [LIB, PART] },
         { name: "last", included: [PART, LIB] },
@@ -826,6 +855,71 @@ describe("PathResolver", () => {
       });
     });
 
+    describe("the next run of the same resolver", () => {
+      const headerOf = (resolver: PathResolver, path: string): string =>
+        resolver.getHeaderOutputPath(file(path), ".h");
+
+      it("asks a project's places again", () => {
+        let headerOutDir = "/lib/inc";
+        const resolver = new PathResolver(
+          {
+            inputs: ["/app/src"],
+            outDir: "/app/build",
+            projectRoot: "/app",
+            projectPlaces: () => ({ outDir: "/lib/src", headerOutDir }),
+          },
+          disk(),
+        );
+        resolver.enter(new Map([[MAIN, [LIB]]]));
+        expect(headerOf(resolver, LIB)).toBe("/lib/inc/Lib.h");
+
+        headerOutDir = "/lib/include";
+        resolver.enter(new Map([[MAIN, [LIB]]]));
+
+        expect(headerOf(resolver, LIB)).toBe("/lib/include/Lib.h");
+      });
+
+      it("finds a project marker that was added", () => {
+        const fs = disk();
+        const resolver = consumer({ headerOutDir: "/loose/inc" }, fs);
+        resolver.enter(new Map([[MAIN, [LOOSE]]]));
+        expect(headerOf(resolver, LOOSE)).toBe("/app/include/Thing.h");
+
+        fs.addFile("/loose/cnx.config.json", "{}");
+        resolver.enter(new Map([[MAIN, [LOOSE]]]));
+
+        expect(headerOf(resolver, LOOSE)).toBe("/loose/inc/Thing.h");
+      });
+
+      it("finds where a link leads now", () => {
+        const fs = disk().addSymlink("/app/vendor/Lib.cnx", LIB);
+        const resolver = consumer({}, fs);
+        resolver.enter(new Map());
+        expect(resolver.owns("/app/vendor/Lib.cnx")).toBe(false);
+
+        fs.addSymlink("/app/vendor/Lib.cnx", "/app/shared/part.cnx");
+        resolver.enter(new Map());
+
+        expect(resolver.owns("/app/vendor/Lib.cnx")).toBe(true);
+      });
+
+      it("finds where the entry's directory is now", () => {
+        const fs = disk().addSymlink("/work", "/app/src");
+        const resolver = new PathResolver(
+          { inputs: ["/work"], outDir: "/out", projectRoot: "/nowhere" },
+          fs,
+        );
+        resolver.enter(new Map());
+        expect(resolver.owns(MAIN)).toBe(true);
+
+        fs.addSymlink("/work", "/lib/src");
+        resolver.enter(new Map());
+
+        // Not asked before, so only the run's own trees decide it
+        expect(resolver.owns(LIB)).toBe(true);
+      });
+    });
+
     describe("a file in no project", () => {
       it("is placed by the run: its header in the run's header directory", () => {
         const resolver = entered({ headerOutDir: "/lib/inc" }, [LIB, LOOSE]);
@@ -848,6 +942,19 @@ describe("PathResolver", () => {
         );
 
         expect(resolver.getHeaderOutputPath(file(LOOSE), ".h")).toBe(
+          "/loose/Thing.h",
+        );
+      });
+
+      it("is placed from where it really is, reached through a link", () => {
+        const link = "/app/vendor/Alias.cnx";
+        const resolver = new PathResolver(
+          { inputs: ["/app/src"], outDir: "/app/build", projectRoot: "/app" },
+          disk().addSymlink(link, LOOSE),
+        );
+
+        expect(resolver.getOutputPath(file(link), ".c")).toBe("/loose/Thing.c");
+        expect(resolver.getHeaderOutputPath(file(link), ".h")).toBe(
           "/loose/Thing.h",
         );
       });
