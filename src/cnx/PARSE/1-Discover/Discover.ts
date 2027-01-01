@@ -206,7 +206,7 @@ class Discover {
     settings: TDiscoverySettings,
     fs: IFileSystem,
     warnings: string[],
-    workspace: IWorkspaceMemory = { folders: new Map(), directives: new Map() },
+    workspace?: IWorkspaceMemory,
   ): {
     readonly graph: ISourceGraph;
     readonly anchor: IRunAnchor;
@@ -233,7 +233,8 @@ class Discover {
       settings,
       new ReadOnceFileSystem(fs),
       warnings,
-      workspace,
+      // A run given none remembers for itself alone
+      workspace ?? { folders: new Map(), directives: new Map() },
     );
     // ADR-010: a compile database that cannot be used (E0973), or one with
     // an entry cnx will not run (E0974), stops the run before any compiler
