@@ -32,7 +32,6 @@ interface IWorkflow {
 const publish = WorkflowFile.read<IWorkflow>("publish.yml");
 const jobs = Object.entries(publish.jobs);
 
-const NPM_TOKEN = "${{ secrets.NPM_TOKEN }}";
 const GITHUB_TOKEN = "${{ secrets.GITHUB_TOKEN }}";
 
 /** The actions a job that holds a credential may run: GitHub's own, and the release's. */
@@ -66,23 +65,27 @@ function checkouts(job: IJob): IStep[] {
   return stepsOf(job).filter((step) => actionOf(step) === "actions/checkout");
 }
 
-function givesNpmToken(value: unknown): boolean {
-  return WorkflowTokens.secret(value, "NPM_TOKEN");
+/** Whether `value` names a stored secret: anything but the job's own token */
+function namesStoredSecret(value: unknown): boolean {
+  return WorkflowTokens.named(value).some(
+    (each) => each !== "secrets.github_token",
+  );
 }
 
 /**
- * A job holds a credential when it can publish: the npm token, the right to
- * ask for an OIDC token, or the right to write the repository's contents.
+ * A job holds a credential when it can publish: the right to ask for an OIDC
+ * token, which npm trusts, the right to write the repository's contents, or a
+ * stored secret.
  */
 function holdsCredential(job: IJob): boolean {
   return (
-    givesNpmToken(job) || grants(job, "id-token") || grants(job, "contents")
+    namesStoredSecret(job) || grants(job, "id-token") || grants(job, "contents")
   );
 }
 
 const credentialJobs = jobs.filter(([, job]) => holdsCredential(job));
 const codeJobs = jobs.filter(([, job]) => !holdsCredential(job));
-const publishJobs = jobs.filter(([, job]) => givesNpmToken(job));
+const publishJobs = jobs.filter(([, job]) => grants(job, "id-token"));
 const packJobs = jobs.filter(([, job]) => stepsOf(job).some(packs));
 
 function onlyJob(found: [string, IJob][]): IJob {
@@ -148,33 +151,23 @@ describe("publish.yml — repository code and publish credentials never share a 
     expect(WorkflowTokens.named(publish.env)).toEqual([]);
   });
 
-  it("holds the npm token and the OIDC permission in one job, the one that publishes", () => {
+  it("holds the OIDC permission in one job, the one that publishes, and that job holds nothing else", () => {
     const job = onlyJob(publishJobs);
-    expect(grants(job, "id-token")).toBe(true);
     expect(job.permissions).toEqual({ "id-token": "write" });
-    for (const [, other] of jobs.filter(([, each]) => each !== job)) {
-      expect(grants(other, "id-token")).toBe(false);
-    }
   });
 
-  it("puts the npm token in the environment of the publish step alone", () => {
+  it("stores no npm token: npm trusts the job's OIDC token, so no step of that job is given an environment", () => {
     const job = onlyJob(publishJobs);
-    const holders = stepsOf(job).filter(givesNpmToken);
-    expect(holders).toHaveLength(1);
-    expect(holders[0].env).toEqual({ NODE_AUTH_TOKEN: NPM_TOKEN });
-    expect(WorkflowTokens.named(job.env)).toEqual([]);
+    expect(job.env).toBeUndefined();
+    expect(stepsOf(job).filter((step) => step.env !== undefined)).toEqual([]);
+    expect(WorkflowTokens.named(job)).toEqual([]);
   });
 
-  it("names two secrets, each once, in whatever way a workflow can spell one", () => {
+  it("names one credential, the job's own token, once, in whatever way a workflow can spell one", () => {
     // GitHub reads `SECRETS.npm_token`, `toJSON(secrets)` and
     // `github['token']` too, so every spelling is counted, not one.
-    expect(WorkflowTokens.named(publish)).toEqual([
-      "secrets.npm_token",
-      "secrets.github_token",
-    ]);
-    const written = JSON.stringify(publish);
-    expect(written.split(NPM_TOKEN)).toHaveLength(2);
-    expect(written.split(GITHUB_TOKEN)).toHaveLength(2);
+    expect(WorkflowTokens.named(publish)).toEqual(["secrets.github_token"]);
+    expect(JSON.stringify(publish).split(GITHUB_TOKEN)).toHaveLength(2);
   });
 
   it("puts no repository file on disk in a job that holds a credential", () => {

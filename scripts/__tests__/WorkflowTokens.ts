@@ -38,13 +38,6 @@ class WorkflowTokens {
     );
   }
 
-  /** Whether `value` gives the secret called `name`, by any spelling */
-  static secret(value: unknown, name: string): boolean {
-    return WorkflowTokens.expressions(value).some((expression) =>
-      WorkflowTokens.reaches(expression, "secrets", name.toLowerCase()),
-    );
-  }
-
   /** Whether `value` gives the job's own token, by either of its names */
   static jobToken(value: unknown): boolean {
     return WorkflowTokens.expressions(value).some(

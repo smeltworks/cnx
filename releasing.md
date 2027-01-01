@@ -86,12 +86,30 @@ different jobs:
 | Job         | Runs                                                                    | Holds                                     |
 | ----------- | ----------------------------------------------------------------------- | ----------------------------------------- |
 | `pack`      | install, the release checks (`npm run prepublishOnly`), then `npm pack` | no secret, and a token that can only read |
-| `publish`   | `npm publish` of the packed file, with scripts off                      | the npm token and `id-token: write`       |
+| `publish`   | `npm publish` of the packed file, with scripts off                      | `id-token: write`, and no stored token    |
 | `release`   | the GitHub release                                                      | `contents: write`                         |
 | `attribute` | `npm run release:milestones`                                            | a token for issues and pull requests      |
 
 `pack` names no secret, and its first step after the checkout fails the job if
 its environment or its git configuration holds a credential.
+
+No npm token is stored. npm accepts the publish through
+[trusted publishing](https://docs.npmjs.com/trusted-publishers): the `publish`
+job's OIDC token names this repository and this workflow, and npm exchanges it
+for a token that lasts for the one publish. The package's settings on npmjs.com
+name the publisher, and every field must match exactly:
+
+| Field             | Value                                |
+| ----------------- | ------------------------------------ |
+| Organization      | `smeltworks`                         |
+| Repository        | `cnx`                                |
+| Workflow filename | `publish.yml`                        |
+| Environment name  | empty                                |
+| Allowed actions   | `npm publish` as well as the default |
+
+npm does not check these when they are saved. A wrong one shows as a failed
+`publish` job, after which nothing is published and no release is written: fix
+the field and run the job again. Renaming `publish.yml` needs a new publisher.
 
 A step added to `publish` or `release` must run none of the repository's code:
 no checkout, no local action, no `npm run`. `npm publish` of a packed file runs

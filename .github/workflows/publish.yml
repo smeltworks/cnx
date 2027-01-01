@@ -10,8 +10,9 @@ permissions: {}
 
 # The repository's code and the publish credentials never share a job (#2859).
 # `pack` installs, builds, tests and packs, and is given nothing: it names no
-# secret and its token can only read. `publish` holds the npm token and the
-# OIDC permission, and runs one command on the packed file. `release` writes
+# secret and its token can only read. `publish` holds the OIDC permission, and
+# runs one command on the packed file. No npm token is stored: npm trusts this
+# workflow's OIDC token (trusted publishing; see releasing.md). `release` writes
 # the GitHub release with no repository file on disk. `attribute` runs one
 # repository script with a token for issues and pull requests.
 # `scripts/__tests__/publish-workflow.test.ts` holds each to that.
@@ -97,7 +98,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     permissions:
-      id-token: write # Required for npm provenance
+      id-token: write # What npm trusts in place of a token, and its provenance
 
     steps:
       - name: Fetch the packed file
@@ -114,9 +115,9 @@ jobs:
 
       - name: Publish to npm
         # A packed file, with scripts off: npm runs none of the package's code.
+        # It is given no token. npm exchanges this job's OIDC token for one
+        # that lasts for this publish, so nothing stored can leak (#2859).
         run: npm publish ./package/*.tgz --provenance --access public --ignore-scripts
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   release:
     needs: publish
