@@ -967,6 +967,13 @@ describe("PathResolver", () => {
         output: "/lib/inc/Lib.h",
         is: true,
       },
+      // Its own config places it, wherever that is
+      {
+        name: "another project's, in the run's own project",
+        path: LIB,
+        output: "/app/include/Lib.h",
+        is: true,
+      },
       {
         name: "no project's, beside it",
         path: LOOSE,

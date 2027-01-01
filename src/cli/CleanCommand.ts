@@ -27,8 +27,7 @@ class CleanCommand {
    *   that is there was not deleted
    */
   static execute(config: ICliConfig): number {
-    // A clean reads no cache and makes none
-    const pipeline = RunPipeline.of({ ...config, noCache: true });
+    const pipeline = RunPipeline.of(config);
     if (typeof pipeline === "string") {
       console.error(`Error: ${pipeline}`);
       return 1;

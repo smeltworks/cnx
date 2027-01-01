@@ -525,6 +525,11 @@ describe("a cnx file of another project is generated where that project puts it 
 
     it.each([
       { name: "by a path", plant: () => "../elsewhere" },
+      // The consumer's project is not the library's to write in either
+      {
+        name: "by a path into the consumer's project",
+        plant: () => "../app/include",
+      },
       {
         name: "by a symbolic link",
         plant: () => {
@@ -541,6 +546,9 @@ describe("a cnx file of another project is generated where that project puts it 
 
       expect(run.exitCode).toBe(1);
       expect(run.printed).toContain("error[E0986]");
+      expect(run.printed).toContain(
+        "is left as it is: the config of the project that holds",
+      );
       expect(filesOf(base)).toEqual(before);
       expect(filesOf(join(base, "elsewhere"))).toEqual({});
     });
