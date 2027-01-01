@@ -31,6 +31,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   A link that stays inside the project is followed. So is a link at a directory named on the command
   line (`-o`, `--header-out`), which is yours; a directory the config file names is the project's.
   `--clean` exits 1 when a file could not be deleted, where it exited 0.
+- **A library's cnx file is generated where the library puts it** (#2151). A project that included a
+  cnx file of another project wrote that file with its own config: a second header beside the
+  library's source, or in the project's own `headerOut`, under an include guard the library's run
+  never gives it (`CNX_LIB_H` for `CNX_SRC_LIB_H`). The file is now written where the library's own
+  run writes it, by the `output` and `headerOut` of the library's config and under the library's
+  guard, so it has one set of generated files. They are for the target compiled last: the project's
+  run still generates the library's `.c` for the project's target, and a run of cnx in the library
+  writes the library's own again. A build that names the library's header with `<...>` needs the
+  library's header directory on its search path, as a PlatformIO `lib_deps` entry gives it. A cnx
+  file in no project is placed as before.
+- **Outside its own project, cnx replaces only what cnx generated** (#2151). A project that included
+  `/somewhere/lib.cnx` replaced `/somewhere/lib.c` and `/somewhere/lib.h`, whatever they were, even
+  with `-o build/`. A file there that does not carry cnx's generated banner now stops the run with
+  E0985 and exit code 1, before any generated file is written. A config of another project that names a
+  directory outside that project, by a path or through a symbolic link, stops it with E0986. Inside
+  the run's own project, and in an output directory the run names, a generated file still replaces
+  whatever is at its path.
 
 ## [0.5.1] - 2026-12-31
 

@@ -45,6 +45,29 @@ A symbolic link in the project that leads outside it stops cnx from writing
 through it (E0984): the repository named that path, not you. A directory you
 name with `-o` or `--header-out` may be a link of your own.
 
+### A library written in cnx
+
+When your project includes a cnx file of another project, such as a library,
+cnx generates that file too, for your target. It writes it where the library's
+own run writes it: the `output` and `headerOut` of the library's config, under
+the library's include guard. Your `headerOut` does not move it. So the library
+has one set of generated files, and they are for the target compiled last: run
+cnx in the library to get its own target back. Which project a file is in goes
+by where the file really is, so a link to the library is the library.
+
+- Put the library's header directory on the compiler's search path, as a
+  PlatformIO `lib_deps` entry does. A quoted `#include "../lib/src/Lib.cnx"`
+  needs nothing: the generated include names the header where it is.
+- Outside your project, cnx replaces only a file that cnx generated. Any other
+  file at that path stops the run (E0985), and no generated file is written. A file an
+  older cnx generated is replaced by a run of cnx in the library.
+- A library's config that names a directory outside the library, by a path or
+  through a symbolic link, stops your run (E0986). The library's own run writes
+  where its config's path says.
+
+A cnx file in no project is placed by the run that includes it: its `.c` beside
+it, and its header in your `headerOut`, or beside it when you name none.
+
 Example (Teensy + a C++ library such as FlexCAN_T4):
 
 ```json
