@@ -6,7 +6,8 @@
 #include "uri-exception.test.h"
 
 // URI Exception Test (ADR-043)
-// Tests that :// patterns are allowed per MISRA Amendment 4
+// Tests that a URI, a scheme and its colon and two slashes, is allowed per
+// MISRA Amendment 4
 #include <stdint.h>
 
 // See documentation at https://example.com/docs

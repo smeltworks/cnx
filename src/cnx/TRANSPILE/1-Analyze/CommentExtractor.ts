@@ -3,6 +3,7 @@ import ECommentType from "../../types/ECommentType";
 import CommentScanner from "../../PARSE/2-Parse/CommentScanner";
 import IComment from "../../types/IComment";
 import ICommentError from "./types/ICommentError";
+import ICommentReading from "./types/ICommentReading";
 import ILineSplice from "./types/ILineSplice";
 
 /**
@@ -40,12 +41,27 @@ class CommentExtractor {
     "\0",
   ]);
 
+  /** A backslash as every C compiler reads one */
+  private static readonly BACKSLASH = "\\";
+
   /**
    * The two spellings of a backslash. C99 and C++14 read the trigraph as one.
-   * A compiler that does not leaves it as text, so rejecting it everywhere
-   * costs a comment three characters and nothing else.
+   * A compiler that does not (a GNU mode, C23, C++17) leaves it as text, so a
+   * comment that ends a line in it has two readings (`readings`).
    */
-  private static readonly BACKSLASHES: readonly string[] = ["\\", "??/"];
+  private static readonly BACKSLASHES: readonly string[] = [
+    CommentExtractor.BACKSLASH,
+    "??/",
+  ];
+
+  /** A letter or a digit, which a URI's scheme ends in */
+  private static readonly LETTER_OR_DIGIT = /[A-Za-z0-9]/;
+
+  /** A letter, which a URI's scheme starts with */
+  private static readonly LETTER = /[A-Za-z]/;
+
+  /** What a URI's scheme is written with (RFC 3986) */
+  private static readonly SCHEME_CHARACTER = /[A-Za-z0-9+.-]/;
 
   /** What ends a line, behind a backslash and its skipped blanks */
   private static readonly LINE_ENDS: readonly string[] = ["\r\n", "\n", "\r"];
@@ -70,22 +86,65 @@ class CommentExtractor {
 
     for (const comment of this.comments) {
       // Once per comment: each search for a mark reads the text as C reads it
-      const kept = CommentExtractor.keptOffsets(comment.content);
-      const read = kept.map((offset) => comment.content[offset]).join("");
-      this.validateMisra31(comment, read, kept);
+      const readings = CommentExtractor.readings(comment.content);
+      for (const reading of readings) this.validateMisra31(comment, reading);
       this.validateMisra32(comment);
-      this.validateTerminator(comment, read, kept);
+      for (const reading of readings) {
+        this.validateTerminator(comment, reading);
+      }
     }
 
     return this.errors;
   }
 
+  /** Report `error`, once: two readings of a comment can hold the same mark */
+  private report(error: ICommentError): void {
+    const reported = this.errors.some(
+      (other) =>
+        other.code === error.code &&
+        other.message === error.message &&
+        other.span.line === error.span.line &&
+        other.span.column === error.span.column,
+    );
+    if (!reported) this.errors.push(error);
+  }
+
   /**
-   * The line splice that starts at `at` in `text`, when one does: a backslash
-   * with nothing but skipped blanks between it and the end of its line.
+   * The ways C reads `content`. There is one where no line ends in the
+   * trigraph. Where one does, a compiler that reads trigraphs joins the lines
+   * and one that does not reads the text as written, and a mark in either
+   * reading is a mark.
    */
-  private static spliceAt(text: string, at: number): ILineSplice | undefined {
-    const spelling = CommentExtractor.BACKSLASHES.find((backslash) =>
+  private static readings(content: string): ICommentReading[] {
+    const joined = CommentExtractor.keptOffsets(
+      content,
+      CommentExtractor.BACKSLASHES,
+    );
+    const trigraphAsText = CommentExtractor.keptOffsets(content, [
+      CommentExtractor.BACKSLASH,
+    ]);
+    // Reading the trigraph as a backslash drops more, or the same
+    const offsetsOfEach =
+      joined.length === trigraphAsText.length
+        ? [joined]
+        : [joined, trigraphAsText];
+    return offsetsOfEach.map((offsets) => ({
+      text: offsets.map((offset) => content[offset]).join(""),
+      offsets,
+    }));
+  }
+
+  /**
+   * The line splice that starts at `at` in `text`, when one does: a backslash,
+   * in one of the spellings of `backslashes`, with nothing but skipped blanks
+   * between it and the end of its line.
+   */
+  private static spliceAt(
+    text: string,
+    at: number,
+    backslashes: readonly string[],
+  ): ILineSplice | undefined {
+    const spelling = backslashes.find((backslash) =>
       text.startsWith(backslash, at),
     );
     if (spelling === undefined) return undefined;
@@ -102,7 +161,11 @@ class CommentExtractor {
   /** The first line splice in `text`, when it has one */
   private static firstSplice(text: string): ILineSplice | undefined {
     for (let at = 0; at < text.length; at += 1) {
-      const splice = CommentExtractor.spliceAt(text, at);
+      const splice = CommentExtractor.spliceAt(
+        text,
+        at,
+        CommentExtractor.BACKSLASHES,
+      );
       if (splice !== undefined) return splice;
     }
     return undefined;
@@ -110,13 +173,17 @@ class CommentExtractor {
 
   /**
    * The offsets of the characters of `text` that C keeps: all of them but its
-   * line splices. What C reads is those characters, in this order.
+   * line splices, for a compiler that reads a backslash in `backslashes`. What
+   * C reads is those characters, in this order.
    */
-  private static keptOffsets(text: string): number[] {
+  private static keptOffsets(
+    text: string,
+    backslashes: readonly string[],
+  ): number[] {
     const kept: number[] = [];
     let at = 0;
     while (at < text.length) {
-      const splice = CommentExtractor.spliceAt(text, at);
+      const splice = CommentExtractor.spliceAt(text, at, backslashes);
       if (splice === undefined) {
         kept.push(at);
         at += 1;
@@ -130,49 +197,60 @@ class CommentExtractor {
   /**
    * MISRA C:2012 Rule 3.1: No nested comment markers
    * The character sequences /* and // shall not appear within a comment.
-   * Exception: :// (URI pattern) is allowed per Amendment 4
+   * Exception: a URI, a scheme and :// behind it, is allowed per Amendment 4
    *
-   * `read` is the comment's text as C reads it, and `kept` says where each of
-   * its characters is written.
    */
-  private validateMisra31(
-    comment: IComment,
-    read: string,
-    kept: readonly number[],
-  ): void {
-    // Check for nested /* (not part of a URI)
-    const nestedBlockStart = read.indexOf("/*");
+  private validateMisra31(comment: IComment, reading: ICommentReading): void {
+    const read = reading.text;
+
+    // The `*` that closes a block comment makes a `/*` with a `/` before it
+    const closed = comment.type === ECommentType.Block ? `${read}*` : read;
+    const nestedBlockStart = closed.indexOf("/*");
     if (nestedBlockStart !== -1) {
-      this.errors.push({
+      this.report({
         code: "MISRA-3.1",
         message:
           "Nested comment marker '/*' found inside comment (MISRA C:2012 Rule 3.1)",
-        span: CommentExtractor.markerAt(comment, kept[nestedBlockStart]),
+        span: CommentExtractor.markerAt(
+          comment,
+          reading.offsets[nestedBlockStart],
+        ),
       });
     }
 
-    // Check for nested // (not part of a URI like ://)
-    // Find all // occurrences and check if preceded by :
-    let searchStart = 0;
-    while (true) {
-      const slashSlash = read.indexOf("//", searchStart);
-      if (slashSlash === -1) break;
-
-      // Check if this is part of a URI (preceded by :)
-      const isUri = slashSlash > 0 && read[slashSlash - 1] === ":";
-
-      if (!isUri) {
-        this.errors.push({
-          code: "MISRA-3.1",
-          message:
-            "Nested comment marker '//' found inside comment (MISRA C:2012 Rule 3.1)",
-          span: CommentExtractor.markerAt(comment, kept[slashSlash]),
-        });
-        break; // Only report first occurrence
-      }
-
-      searchStart = slashSlash + 2;
+    // Only the first `//` that no URI holds is reported
+    let slashSlash = read.indexOf("//");
+    while (slashSlash !== -1 && CommentExtractor.isInUri(read, slashSlash)) {
+      slashSlash = read.indexOf("//", slashSlash + 2);
     }
+    if (slashSlash === -1) return;
+
+    this.report({
+      code: "MISRA-3.1",
+      message:
+        "Nested comment marker '//' found inside comment (MISRA C:2012 Rule 3.1)",
+      span: CommentExtractor.markerAt(comment, reading.offsets[slashSlash]),
+    });
+  }
+
+  /**
+   * Whether the `//` at `slashSlash` is a URI's: a scheme and a colon stand
+   * right before it. A scheme starts with a letter and goes on in letters,
+   * digits, `+`, `-` and `.` (RFC 3986). It ends in a letter or a digit here,
+   * which is also all that the MISRA checker takes for one.
+   */
+  private static isInUri(read: string, slashSlash: number): boolean {
+    if (read[slashSlash - 1] !== ":") return false;
+
+    let at = slashSlash - 2;
+    if (at < 0 || !CommentExtractor.LETTER_OR_DIGIT.test(read[at])) {
+      return false;
+    }
+    while (at >= 0 && CommentExtractor.SCHEME_CHARACTER.test(read[at])) {
+      if (CommentExtractor.LETTER.test(read[at])) return true;
+      at -= 1;
+    }
+    return false;
   }
 
   /**
@@ -209,7 +287,7 @@ class CommentExtractor {
     const splice = CommentExtractor.firstSplice(`${comment.raw}\n`);
     if (splice === undefined) return;
 
-    this.errors.push({
+    this.report({
       code: "MISRA-3.2",
       message: `Line comment ends with '${splice.spelling}' which causes line-splice (MISRA C:2012 Rule 3.2)`,
       span: {
@@ -230,21 +308,20 @@ class CommentExtractor {
    */
   private validateTerminator(
     comment: IComment,
-    read: string,
-    kept: readonly number[],
+    reading: ICommentReading,
   ): void {
     if (comment.type !== ECommentType.Block) return;
 
-    const terminator = read.indexOf(CommentExtractor.TERMINATOR);
+    const terminator = reading.text.indexOf(CommentExtractor.TERMINATOR);
     if (terminator === -1) return;
 
-    this.errors.push({
+    this.report({
       code: "E0983",
       message:
         "A line splice joins '*' and '/', which ends the comment early in C",
       helpText:
         "C joins a line that ends in a backslash to the line below before it reads the comment, and ends the comment at the `*/` that makes; what follows would be compiled as code. Take out the backslash.",
-      span: CommentExtractor.markerAt(comment, kept[terminator]),
+      span: CommentExtractor.markerAt(comment, reading.offsets[terminator]),
       aboutItsPosition: true,
     });
   }

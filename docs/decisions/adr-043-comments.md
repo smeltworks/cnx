@@ -234,7 +234,10 @@ The character sequences `/*` and `//` shall not appear within a comment.
 /* This /* is an error */     // ERROR: nested /*
 /* http://example.com */      // OK: exception for URIs (Amendment 4)
 // TODO: fix /* later */      // ERROR: /* inside // comment
+/* ends in a slash /*/        // ERROR: the slash and the closing star are a /*
 ```
+
+The `*` that closes a block comment counts: a `/` right before it makes a `/*`.
 
 **Error message:**
 
@@ -274,6 +277,10 @@ it. So the marks of a comment are looked for in the joined text:
   compile what follows. It is an error (E0983), wherever the comment stands.
 - A `/*` or `//` that a splice joins is a nested marker under Rule 3.1.
 
+A compiler that has no trigraphs reads `??/` as three characters and joins
+nothing. So a comment with a line that ends in `??/` is read both ways, joined
+and as written, and a mark in either reading is an error.
+
 ```cnx
 /* the comment ends at the joined pair *\
 / and this would be compiled */   // ERROR: E0983
@@ -284,11 +291,14 @@ it. So the marks of a comment are looked for in the joined text:
 
 ### URI Exception (Amendment 4)
 
-URLs containing `://` are permitted inside comments:
+A URI is permitted inside a comment: a scheme, then `://`. A scheme starts with a
+letter, goes on in letters, digits, `+`, `-` and `.`, and ends in a letter or a
+digit. A `://` with no scheme before it is a nested `//`:
 
 ```cnx
 // See https://example.com/docs    // OK: URI exception
 /* Reference: http://spec.org */   // OK: URI exception
+/* Not a URI: :// */               // ERROR: no scheme before the colon
 ```
 
 ## Scope-Context Matrix
@@ -312,19 +322,19 @@ URLs containing `://` are permitted inside comments:
 | scope member       | imported transitive     | off      |
 | scope method       | imported transitive     | off      |
 | for header         | imported transitive     | off      |
-| global variable    | exercised from one away | warn     |
-| top-level function | exercised from one away | warn     |
-| scope member       | exercised from one away | warn     |
-| scope method       | exercised from one away | warn     |
-| for header         | exercised from one away | warn     |
-| global variable    | exercised through chain | warn     |
-| top-level function | exercised through chain | warn     |
-| scope member       | exercised through chain | warn     |
-| scope method       | exercised through chain | warn     |
-| for header         | exercised through chain | warn     |
+| global variable    | exercised from one away | error    |
+| top-level function | exercised from one away | error    |
+| scope member       | exercised from one away | error    |
+| scope method       | exercised from one away | error    |
+| for header         | exercised from one away | error    |
+| global variable    | exercised through chain | error    |
+| top-level function | exercised through chain | error    |
+| scope member       | exercised through chain | error    |
+| scope method       | exercised through chain | error    |
+| for header         | exercised through chain | error    |
 
 - off (imported): E0983 is about the text of a comment at its own position. A comment declares nothing another file names, so no position in one file is about a comment in another.
-- warn (exercised): an included file's comment is reported in that file, and the fixtures that reach each context from an includer are not written yet.
+- error (exercised): an included file's comment is reported in that file, whether one include away or two.
 
 ## Consequences
 

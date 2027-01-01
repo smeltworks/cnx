@@ -10,8 +10,23 @@ u32 splicedOpener <- 1;
 / nested */
 u32 splicedLineMarker <- 2;
 
+/* a slash that a splice puts before the comment's own end /\
+*/
+u32 splicedCloser <- 3;
+
+/* a slash right before the comment's own end /*/
+u32 slashBeforeCloser <- 4;
+
+/* A compiler that reads no trigraphs starts the line below with two slashes:
+   http:??/
+//example.com */
+u32 trigraphAsText <- 5;
+
 /* Silent: a slash and a star with no splice between them /
 * text */
 /* Silent: a URI across a splice https:/\
 /example.com */
-u32 splicedControl <- 3;
+/* Silent, every compiler joins these two lines into a URI: http:\
+//example.com */
+/* Silent: a slash and a blank before the comment's own end / */
+u32 splicedControl <- 6;

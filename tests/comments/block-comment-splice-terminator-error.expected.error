@@ -8,6 +8,7 @@
        help: C joins a line that ends in a backslash to the line below before it reads the comment, and ends the comment at the `*/` that makes; what follows would be compiled as code. Take out the backslash.
 22:43 error[E0983]: A line splice joins '*' and '/', which ends the comment early in C
        help: C joins a line that ends in a backslash to the line below before it reads the comment, and ends the comment at the `*/` that makes; what follows would be compiled as code. Take out the backslash.
+27:41 error[MISRA-3.1]: Nested comment marker '//' found inside comment (MISRA C:2012 Rule 3.1)
 26:5 error[E0983]: A line splice joins '*' and '/', which ends the comment early in C
        help: C joins a line that ends in a backslash to the line below before it reads the comment, and ends the comment at the `*/` that makes; what follows would be compiled as code. Take out the backslash.
 31:30 error[E0983]: A line splice joins '*' and '/', which ends the comment early in C

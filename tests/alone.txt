@@ -145,6 +145,7 @@ tests/bugs/issue-2474-header-name-own-include/struct-fields-error.test.cnx
 tests/bugs/issue-2474-header-name-own-include/width-by-header-over-error.test.cnx
 tests/bugs/issue-2584-duplicate-bitmap-field/cross-file-duplicate-field.test.cnx
 tests/bugs/issue-argument-count/called-in-included-error.test.cnx
+tests/comments/block-comment-splice-terminator-chain-error.test.cnx
 tests/comments/block-comment-splice-terminator-imported-error.test.cnx
 tests/include/empty-cnx-include-relayed-error.test.cnx
 

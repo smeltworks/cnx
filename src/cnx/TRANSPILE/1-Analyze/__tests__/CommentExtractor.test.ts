@@ -606,6 +606,53 @@ describe("CommentExtractor", () => {
         },
       );
 
+      it.each([
+        ["a block comment's text", "/* a /*/\nu8 a <- 1;\n"],
+        ["a splice before it", "/* a /\\\n*/\nu8 a <- 1;\n"],
+      ])(
+        "should read the comment's own end behind a slash that ends %s",
+        (_name, source) => {
+          expect(codesOf(source)).toEqual(["MISRA-3.1"]);
+        },
+      );
+
+      it.each([
+        [
+          "a slash and a blank before a block comment's end",
+          "/* a / */\nu8 a <- 1;\n",
+        ],
+        ["a slash that ends a line comment", "// a /\nu8 a <- 1;\n"],
+        ["a slash that ends a doc comment", "/// a /\nu8 a <- 1;\n"],
+        [
+          "a URI that a backslash joins for every compiler",
+          "/* see http:\\\n//example.com */\nu8 a <- 1;\n",
+        ],
+      ])("should accept %s", (_name, source) => {
+        expect(codesOf(source)).toEqual([]);
+      });
+
+      it("should read the text as written too where a line ends in the trigraph", () => {
+        const errors = new CommentExtractor(
+          CnxSourceParser.parse(
+            "/* see http:??/\n//example.com */\nu8 a <- 1;\n",
+          ).comments,
+        ).validate();
+
+        expect(errors.map((error) => error.code)).toEqual(["MISRA-3.1"]);
+        expect(errors[0].span).toEqual({
+          line: 2,
+          column: 0,
+          endLine: 2,
+          endColumn: 2,
+        });
+      });
+
+      it("should report a mark once that both readings hold", () => {
+        expect(codesOf("/* a /* b ??/\nc */\nu8 a <- 1;\n")).toEqual([
+          "MISRA-3.1",
+        ]);
+      });
+
       it("should report the early end at the star that is written", () => {
         const errors = new CommentExtractor(
           CnxSourceParser.parse(
@@ -616,6 +663,43 @@ describe("CommentExtractor", () => {
         expect(errors.map((error) => error.span)).toEqual([
           { line: 3, column: 4, endLine: 3, endColumn: 6 },
         ]);
+      });
+    });
+
+    describe("the URI exception", () => {
+      const codesOf = (source: string): string[] =>
+        new CommentExtractor(CnxSourceParser.parse(source).comments)
+          .validate()
+          .map((error) => error.code);
+
+      it.each([
+        ["a colon with no scheme", "/* see :// x */\nu8 a <- 1;\n"],
+        [
+          "a colon with no scheme in a line comment",
+          "// see :// x\nu8 a <- 1;\n",
+        ],
+        ["two colons in a doc comment", "/// x :://\nu8 a <- 1;\n"],
+        ["a scheme of digits", "/* 80:// x */\nu8 a <- 1;\n"],
+        ["a scheme that ends in a sign", "/* a+:// x */\nu8 a <- 1;\n"],
+        ["a colon that starts the text", "/*:// x */\nu8 a <- 1;\n"],
+      ])("should reject %s", (_name, source) => {
+        expect(codesOf(source)).toEqual(["MISRA-3.1"]);
+      });
+
+      it.each([
+        ["a scheme", "/* see http://example.com */\nu8 a <- 1;\n"],
+        [
+          "a scheme with nothing behind the slashes",
+          "/* https:// */\nu8 a <- 1;\n",
+        ],
+        ["a scheme with signs in it", "// svn+ssh://host\nu8 a <- 1;\n"],
+        ["a scheme of one letter", "/// C://logs\nu8 a <- 1;\n"],
+        ["a scheme behind a bracket", "/* (ftp://host) */\nu8 a <- 1;\n"],
+        ["a scheme that ends in a digit", "/* h2://host */\nu8 a <- 1;\n"],
+        ["a scheme behind digits and a sign", "/* 9-a://host */\nu8 a <- 1;\n"],
+        ["two URIs", "/* http://a and https://b */\nu8 a <- 1;\n"],
+      ])("should accept %s", (_name, source) => {
+        expect(codesOf(source)).toEqual([]);
       });
     });
 

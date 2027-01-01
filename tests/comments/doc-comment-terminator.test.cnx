@@ -16,7 +16,7 @@ u32 docEndsEarly <- 1;
 /// second line ends it */ here
 u32 docGroupEndsEarly <- 2;
 
-/// */ int docInjected(void){return 42;} :://
+/// */ int docInjected(void){return 42;}
 u32 docInjectionPad <- 3;
 
 /// ends in a backslash and a no-break space \ 

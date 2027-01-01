@@ -23,7 +23,7 @@ const uint32_t docEndsEarly = 1U;
 /// second line ends it */ here
 const uint32_t docGroupEndsEarly = 2U;
 
-/// */ int docInjected(void){return 42;} :://
+/// */ int docInjected(void){return 42;}
 const uint32_t docInjectionPad = 3U;
 
 /// ends in a backslash and a no-break space \ 
