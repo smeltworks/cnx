@@ -615,12 +615,17 @@ u32 MAX_SIZE <- 100;                // correct
 
 ## Comments
 
-- `//` line and `/* … */` block comments are preserved in the generated C.
-- `///` triple-slash becomes a **Doxygen** doc comment (`@param`, `@return`, …).
-- **No nested block markers** — a `/*` inside any comment is an error (MISRA 3.1).
+- `//` line, `///` doc and `/* … */` block comments are written to the generated C
+  unchanged. Doxygen reads `///` as a doc comment (`@param`, `@return`, …).
+- **No nested block markers** — a `/*` inside any comment is an error (MISRA 3.1),
+  and so is a `/` right before a block comment's closing `*/`.
 - **No line comment ending in a backslash `\`**, with or without blanks behind it
-  (MISRA 3.2): C reads the next line as part of the comment.
-- `://` (e.g. `https://…`) is allowed in comments (MISRA Amendment 4 exception).
+  (MISRA 3.2): C reads the next line as part of the comment. The trigraph `??/`
+  is a backslash to C99 and C++14, and is the same error.
+- **No block comment with `*` at a line's end behind a backslash and `/` starting
+  the next line** (E0983): C joins the two lines and ends the comment there.
+- A URI (a scheme, then `://`, e.g. `https://…`) is allowed in comments (MISRA Amendment 4
+  exception). A `://` with no scheme before it is an error.
 - Comments may appear mid-expression: `x <- 10 /* */ + 20;`.
 
 ## Constants

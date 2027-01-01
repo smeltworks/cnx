@@ -1,0 +1,16 @@
+// test-error
+// Tests: MISRA C:2012 Rule 3.2 - C99 and C++14 read the trigraph of two
+// question marks and a slash as a backslash, so a line comment that ends in it
+// takes the line below into itself.
+
+// A line comment ends in the trigraph ??/
+u32 trigraphLine <- 1;
+
+/// A doc comment ends in the trigraph ??/
+u32 trigraphDoc <- 2;
+
+// Silent: the trigraph ??/ with text behind it
+// Silent: two question marks ??
+/* Silent, a block comment ends at its own mark: ??/
+*/
+u32 trigraphControl <- 3;

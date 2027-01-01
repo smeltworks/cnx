@@ -1,0 +1,9 @@
+// test-error
+// test-adr: 043
+// ADR-043: a block comment that a line splice ends early in an included file
+// is reported in that file, since the C written for it is what ends early
+#include "block-comment-splice-terminator-lib.cnx"
+
+u32 spliceTerminatorImportedUse() {
+    return spliceTerminatorLibValue;
+}
