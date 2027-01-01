@@ -10,6 +10,7 @@ import invariant from "./invariant";
 import ParameterByValue from "./ParameterByValue";
 import type ICallbackShapeFacts from "./types/ICallbackShapeFacts";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
+import type ICallbackWiring from "../types/ICallbackWiring";
 import ParameterConst from "./ParameterConst";
 import ReturnBuffer from "./ReturnBuffer";
 import TypeCheckUtils from "./TypeCheckUtils";
@@ -44,11 +45,17 @@ class CallbackParameterShape {
     cName: string,
     symbol: IFunctionSymbol,
     facts: ICallbackShapeFacts,
+    wiring?: Omit<ICallbackWiring, "signature">,
   ): ICallbackTypeInfo {
     return {
       functionName: cName,
       returnType: CallbackParameterShape.returnType(symbol, facts),
-      parameters: CallbackParameterShape.parameters(cName, symbol, facts),
+      parameters: CallbackParameterShape.parameters(
+        cName,
+        symbol,
+        facts,
+        wiring,
+      ),
       typedefName: CallbackParameterShape.typedefName(cName),
       returnBuffer: ReturnBuffer.parameterFor(
         symbol.returnType,
@@ -70,6 +77,32 @@ class CallbackParameterShape {
       symbol.fullyQualifiedCName,
       symbol,
       facts,
+    );
+    return CallbackTypedefFormatter.spelling(
+      info.returnType,
+      info.parameters,
+      isCppMode,
+      info.returnBuffer,
+    );
+  }
+
+  /**
+   * #2886: the C signature 2.2 writes for a cnx function wired to a C
+   * callback, from the passing decisions 1.4 stored with the wiring. E0879
+   * compares a function with a C place by this one answer, instead of the
+   * `_fp` shape its declaration alone gives.
+   */
+  static wiredFunctionType(
+    symbol: IFunctionSymbol,
+    wiring: Omit<ICallbackWiring, "signature">,
+    facts: ICallbackShapeFacts,
+    isCppMode: boolean,
+  ): IFunctionPointerSpelling {
+    const info = CallbackParameterShape.typeInfo(
+      symbol.fullyQualifiedCName,
+      symbol,
+      facts,
+      wiring,
     );
     return CallbackTypedefFormatter.spelling(
       info.returnType,
@@ -111,6 +144,7 @@ class CallbackParameterShape {
     cName: string,
     symbol: IFunctionSymbol,
     facts: ICallbackShapeFacts,
+    wiring?: Omit<ICallbackWiring, "signature">,
   ): Array<Required<ICallbackTypedefParameter>> {
     const byValueFacts = CallbackParameterShape.byValueFacts(facts);
     return symbol.parameters.map((param, index) => {
@@ -130,27 +164,42 @@ class CallbackParameterShape {
         param.emittedName !== null,
         `1.4 settled the C name of ${cName}'s parameter ${param.name}`,
       );
+      const constDeclared = param.isArray
+        ? param.isConst
+        : ParameterConst.isWritten(param.isConst, typeName, isCallback);
+      const passing =
+        wiring === undefined
+          ? null
+          : ParameterByValue.passingOfDeclared(
+              cName,
+              index,
+              byValueFacts,
+              true,
+              wiring.takes[index],
+              symbol,
+            );
       return {
         name: param.emittedName,
         ...shape,
         // An array's elements are the caller's, so a read-only one's are const
         // whatever they are, as its prototype spells them
-        isConst: param.isArray
-          ? param.isConst
-          : ParameterConst.isWritten(param.isConst, typeName, isCallback),
+        isConst:
+          passing === null
+            ? constDeclared
+            : constDeclared || passing.typedefConst,
         isFunctionType: param.isCFunctionType === true,
         isArray: param.isArray,
         // ADR-071 Q6: a `mut` scalar is a pointer, as in its prototype
         // #1639: from the declaration, as a call through the type passes it
-        isPointer: !ParameterByValue.ofDeclared(
-          cName,
-          index,
-          byValueFacts,
-          false,
-        ),
+        // #2886: a wired function is passed as 1.4 settled its wiring
+        isPointer:
+          passing === null
+            ? !ParameterByValue.ofDeclared(cName, index, byValueFacts, false)
+            : !passing.byValue,
+        isTypedefPointer: passing?.typedefPointer === true,
         // Already folded to literals by the symbols layer, which is exactly
         // what MISRA Rule 18.8 needs -- a dimension that is still an
-        // identifier makes the typedef a variably-modified type.
+        // identifier makes the typedef a variably modified type.
         arrayDims: (param.arrayDimensions ?? [])
           .map((dimension) => `[${dimension}]`)
           .join(""),
@@ -160,6 +209,7 @@ class CallbackParameterShape {
 
   /** The by-value rule's facts, read off the same data */
   private static byValueFacts(facts: ICallbackShapeFacts): IByValueFacts {
+    if (facts.byValue !== undefined) return facts.byValue;
     return {
       program: facts.program,
       isKnownStruct: (typeName) =>

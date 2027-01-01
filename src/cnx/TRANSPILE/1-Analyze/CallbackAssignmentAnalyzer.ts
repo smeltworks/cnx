@@ -16,9 +16,8 @@
  *   compares.
  */
 
-import type ICallbackParameterTaking from "../../types/ICallbackParameterTaking";
 import type ICallbackWiring from "../../types/ICallbackWiring";
-import CTypeIdentity from "../../utils/CTypeIdentity";
+import CallbackMutMatch from "../../utils/CallbackMutMatch";
 import RegisterInstance from "../../utils/RegisterInstance";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import ProgramAccesses from "../../utils/ProgramAccesses";
@@ -106,7 +105,10 @@ class CallbackAssignmentCheck {
       (declaration) => declaration.kind === "parameter",
     );
     parameters.forEach((parameter, index) => {
-      const takes = this.takenAs(typedef.takes[index]);
+      const takes = CallbackMutMatch.takenAs(
+        typedef.takes[index],
+        this.context,
+      );
       if (takes === null || parameter.isConst === takes.isReadOnly) return;
       this.found.push({
         code: "E0879",
@@ -123,27 +125,6 @@ class CallbackAssignmentCheck {
         }),
       });
     });
-  }
-
-  /**
-   * Whether a parameter's `mut` is what the C typedef forbids, `isReadOnly`, or
-   * what it asks for, and what an E0879 says of it. Null where the typedef does
-   * not decide it, and for a type the run cannot read, which may be a pointer.
-   */
-  private takenAs(
-    taking: ICallbackParameterTaking | null,
-  ): { readonly isReadOnly: boolean; readonly words: string } | null {
-    if (taking === null) return null;
-    if (taking.by === "pointer") {
-      return { isReadOnly: false, words: "'s pointer is not const" };
-    }
-    if (taking.by === "pointer to const") {
-      return { isReadOnly: true, words: "'s pointer is const" };
-    }
-    const isCopy =
-      taking.by === "function" ||
-      (taking.type !== null && CTypeIdentity.isRead(taking.type, this.context));
-    return isCopy ? { isReadOnly: true, words: " takes a copy" } : null;
   }
 }
 

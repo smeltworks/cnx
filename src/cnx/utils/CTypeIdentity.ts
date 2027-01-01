@@ -14,7 +14,7 @@
  */
 import CallbackParameterShape from "./CallbackParameterShape";
 import DeclaredTypeFacts from "./DeclaredTypeFacts";
-import ForeignTypeFacts from "./ForeignTypeFacts";
+import ForeignSymbol from "./ForeignSymbol";
 import TypedefChain from "./TypedefChain";
 import TypedefParamParser from "./TypedefParamParser";
 import AnonymousStructName from "./AnonymousStructName";
@@ -490,7 +490,7 @@ class CTypeIdentity {
     }
     if (Object.values(CNX_TO_C_TYPE_MAP).includes(name)) return true;
     if (context.program.headerIntegerType(name) !== null) return true;
-    const symbol = ForeignTypeFacts.foreignSymbol(context.symbolTable, name);
+    const symbol = ForeignSymbol.of(context.symbolTable, name);
     if (symbol !== undefined) return symbol.kind !== "type";
     if (
       DeclaredTypeFacts.isStruct(context.symbols, context.symbolTable, name)

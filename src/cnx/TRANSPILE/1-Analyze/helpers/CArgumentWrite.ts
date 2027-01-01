@@ -4,7 +4,6 @@ import CPointerParameter from "../../../utils/CPointerParameter";
 import ScanfFormat from "../../../utils/ScanfFormat";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import CCallee from "./CCallee";
-import CFunctionPointerParameter from "./CFunctionPointerParameter";
 import type ICCallee from "../types/ICCallee";
 
 /**
@@ -85,12 +84,7 @@ class CArgumentWrite {
   ): boolean {
     const parameter = signature.parameters[index];
     if (parameter !== undefined) {
-      // C stores nothing through a pointer to a function it was handed
-      return (
-        CPointerParameter.writesThrough(parameter) &&
-        (("isReference" in parameter && parameter.isReference === true) ||
-          !CFunctionPointerParameter.pointsToFunction(parameter, context))
-      );
+      return CPointerParameter.writesThrough(parameter, context.symbolTable);
     }
     return (
       signature.isVariadic &&

@@ -120,9 +120,11 @@ class CallbackTypedefFormatter {
       return `${constModifier}${parameter.type}`;
     }
 
-    if (parameter.isStruct) {
-      // ADR-006: struct parameters become pointers in C, references in C++.
-      const pointerOrReference = isCppMode ? "&" : "*";
+    if (parameter.isStruct && parameter.isPointer !== false) {
+      // ADR-006: struct parameters become pointers in C, references in C++;
+      // a C typedef's pointer is `*` in both (#895, #2886)
+      const pointerOrReference =
+        parameter.isTypedefPointer === true ? "*" : isCppMode ? "&" : "*";
       return `${constModifier}${parameter.type}${pointerOrReference}`;
     }
 
@@ -135,8 +137,11 @@ class CallbackTypedefFormatter {
     }
 
     if (parameter.isPointer) {
-      // ...a reference in C++, as the prototype spells `mut u32 v` `uint32_t& v`
-      return `${parameter.type}${isCppMode ? "&" : "*"}`;
+      // ...a reference in C++, as the prototype spells `mut u32 v` `uint32_t& v`;
+      // a C typedef's pointer is `*` in both (#895, #2886)
+      const pointerOrReference =
+        parameter.isTypedefPointer === true ? "*" : isCppMode ? "&" : "*";
+      return `${constModifier}${parameter.type}${pointerOrReference}`;
     }
 
     // ADR-071: a read-only by-value parameter is `const`, as in its prototype;

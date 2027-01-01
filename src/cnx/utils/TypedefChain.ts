@@ -1,4 +1,4 @@
-import ForeignTypeFacts from "./ForeignTypeFacts";
+import ForeignSymbol from "./ForeignSymbol";
 import type ITypedefLink from "./types/ITypedefLink";
 import type TTypedefLookup from "./types/TTypedefLookup";
 
@@ -33,9 +33,7 @@ class TypedefChain {
     symbols: TTypedefLookup | null,
   ): ITypedefLink | null {
     const symbol =
-      symbols === null
-        ? undefined
-        : ForeignTypeFacts.foreignSymbol(symbols, name);
+      symbols === null ? undefined : ForeignSymbol.of(symbols, name);
     if (symbol?.kind !== "type" || typeof symbol.type !== "string") return null;
     return {
       type: symbol.type,

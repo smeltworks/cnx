@@ -20,12 +20,12 @@ interface IFunctionTypeFacts {
    */
   readonly cType: IFunctionPointerSpelling | null;
   /**
-   * A cnx function named as a value, which 2.2 writes in the shape of a C
-   * typedef it is wired to (#895): its C type is not the one its declaration
-   * spells, except its result and each `cstring` it takes (ADR-046), so those
-   * alone are compared with a C function pointer's (#2549)
+   * A wired function parameter whose `mut` a C typedef contradicts: its
+   * E0879 wording and declaration site belong to CallbackAssignmentAnalyzer
+   * (ADR-071), so the generic signature comparison leaves it to that check
+   * (#2886).
    */
-  readonly shapedByCTypedef: boolean;
+  readonly defersToMutRule?: boolean;
 }
 
 export default IFunctionTypeFacts;
