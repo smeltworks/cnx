@@ -12,6 +12,7 @@
  */
 
 import type IFileStats from "./IFileStats";
+import type IFileToWrite from "./IFileToWrite";
 
 interface IFileSystem {
   /**
@@ -22,17 +23,18 @@ interface IFileSystem {
 
   /**
    * Write content to a file, which must be inside `within` (#2861).
-   * @throws Error if a symbolic link between `within` and the file, the file
-   *   itself included, leads outside `within`
+   * @throws Error (E0983) if a symbolic link between `within` and the file,
+   *   the file itself included, leads outside `within`
    */
   writeFile(path: string, content: string, within: string): void;
 
   /**
-   * The symbolic link between `within` and `path`, `path` itself included,
-   * that leads outside `within`: what a write to `path` would go through
-   * (#2861). Null when there is none.
+   * Write every file, creating its directory first, or change nothing: each
+   * is asked about as `writeFile` asks before the first is written (#2861).
+   * @throws Error (E0983) for the first file a symbolic link would take
+   *   outside its `within`
    */
-  linkLeaving(path: string, within: string): string | null;
+  writeFiles(files: readonly IFileToWrite[]): void;
 
   /**
    * Check if a path exists (file or directory).

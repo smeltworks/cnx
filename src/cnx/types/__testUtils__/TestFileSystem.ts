@@ -1,3 +1,5 @@
+import { dirname } from "node:path";
+
 import IFileSystem from "../IFileSystem";
 
 /**
@@ -11,9 +13,20 @@ import IFileSystem from "../IFileSystem";
  */
 class TestFileSystem {
   static with(overrides: Partial<IFileSystem>): IFileSystem {
-    return {
+    const double: IFileSystem = {
       readFile: TestFileSystem.notStubbed("readFile"),
       writeFile: TestFileSystem.notStubbed("writeFile"),
+      // #2861: a double holds no symbolic link, so a batch is each file's
+      // directory made and the file written, by the members the test stubbed
+      writeFiles: (files) => {
+        for (const file of files) {
+          double.mkdir(dirname(file.path), {
+            recursive: true,
+            within: file.within,
+          });
+          double.writeFile(file.path, file.content, file.within);
+        }
+      },
       exists: TestFileSystem.notStubbed("exists"),
       isDirectory: TestFileSystem.notStubbed("isDirectory"),
       isFile: TestFileSystem.notStubbed("isFile"),
@@ -27,10 +40,9 @@ class TestFileSystem {
       removeDirectory: TestFileSystem.notStubbed("removeDirectory"),
       readdir: TestFileSystem.notStubbed("readdir"),
       stat: TestFileSystem.notStubbed("stat"),
-      // #2861: a double has no symbolic links, so none leads out of a tree
-      linkLeaving: () => null,
       ...overrides,
     };
+    return double;
   }
 
   /**

@@ -12,6 +12,13 @@ interface IOutputPaths {
   readonly source: string;
   /** The generated `.h`/`.hpp` */
   readonly header: string;
+  /**
+   * The tree `source` belongs to: 3.1 follows no symbolic link between it and
+   * `source` that leads outside it (#2861)
+   */
+  readonly sourceTree: string;
+  /** As `sourceTree`, for `header` */
+  readonly headerTree: string;
 }
 
 export default IOutputPaths;

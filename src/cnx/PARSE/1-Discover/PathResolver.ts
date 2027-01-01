@@ -6,7 +6,7 @@
  * including directory structure preservation.
  */
 
-import { join, basename, relative, dirname, resolve } from "node:path";
+import { join, basename, dirname, resolve } from "node:path";
 
 import IDiscoveredFile from "./types/IDiscoveredFile";
 import type TSourceExtension from "../../types/TSourceExtension";
@@ -14,6 +14,7 @@ import type THeaderExtension from "../../types/THeaderExtension";
 import IFileSystem from "../../types/IFileSystem";
 import CnxSourcePath from "../../utils/CnxSourcePath";
 import IncludePath from "../../utils/IncludePath";
+import PathWithin from "../../utils/PathWithin";
 
 /**
  * Configuration for PathResolver
@@ -34,6 +35,14 @@ interface IPathResolverConfig {
    * basename rather than against a base that would vary per run.
    */
   projectRoot?: string;
+  /**
+   * #2861: the person running cnx named `outDir`, where a symbolic link is
+   * theirs and is followed. Missing means the project's files or a default
+   * named it, and the project's tree holds it.
+   */
+  outDirNamedByUser?: boolean;
+  /** #2861: as `outDirNamedByUser`, of `headerOutDir` */
+  headerOutDirNamedByUser?: boolean;
 }
 
 /**
@@ -65,10 +74,10 @@ class PathResolver {
         continue;
       }
 
-      const relativePath = relative(resolvedInput, filePath);
+      const relativePath = PathWithin.tail(resolvedInput, filePath);
 
       // Check if file is under this input directory
-      if (relativePath && !relativePath.startsWith("..")) {
+      if (relativePath) {
         return relativePath;
       }
     }
@@ -136,13 +145,11 @@ class PathResolver {
    * work regardless. The caller keeps the author's spelling there.
    */
   getHeaderIncludePath(cnxPath: string, ext: THeaderExtension): string | null {
+    const header = this.headerPathFor(cnxPath, ext);
+    if (!PathWithin.tail(this.headerRoot(), header)) return null;
     // POSIX separators: this becomes the text inside `#include <...>`, which
     // is not a filesystem path in the generated C.
-    const includePath = IncludePath.relative(
-      this.headerRoot(),
-      this.headerPathFor(cnxPath, ext),
-    );
-    return !includePath || includePath.startsWith("..") ? null : includePath;
+    return IncludePath.relative(this.headerRoot(), header);
   }
 
   /**
@@ -188,10 +195,10 @@ class PathResolver {
     // layout (a shared tree inside the CWD nests its header).
     if (this.config.headerOutDir !== undefined) {
       const base = this.config.projectRoot ?? process.cwd();
-      const relativeFromBase = relative(resolve(base), resolve(cnxPath));
+      const relativeFromBase = PathWithin.tail(base, cnxPath);
 
       // Only keep the structure when the file really is under the base.
-      if (relativeFromBase && !relativeFromBase.startsWith("..")) {
+      if (relativeFromBase) {
         return join(
           this.config.headerOutDir,
           CnxSourcePath.withExtension(relativeFromBase, ext),
@@ -211,6 +218,58 @@ class PathResolver {
       dirname(cnxPath),
       CnxSourcePath.withExtension(basename(cnxPath), ext),
     );
+  }
+
+  /**
+   * #2861: the tree the `.c`/`.cpp` at `output`, placed here for the source at
+   * `cnxPath`, belongs to. 3.1 follows no symbolic link out of it.
+   */
+  sourceTree(cnxPath: string, output: string): string {
+    return this.treeOf(cnxPath, output, {
+      directory: this.config.outDir,
+      namedByUser: this.config.outDirNamedByUser === true,
+    });
+  }
+
+  /** #2861: as `sourceTree`, for the `.h`/`.hpp` at `output` */
+  headerTree(cnxPath: string, output: string): string {
+    return this.treeOf(
+      cnxPath,
+      output,
+      this.config.headerOutDir === undefined
+        ? {
+            directory: this.config.outDir,
+            namedByUser: this.config.outDirNamedByUser === true,
+          }
+        : {
+            directory: this.config.headerOutDir,
+            namedByUser: this.config.headerOutDirNamedByUser === true,
+          },
+    );
+  }
+
+  /**
+   * #2861: who named the directory an output is in decides its tree.
+   *
+   * - Beside its source: that directory, where the run read the source. Which
+   *   trees a run writes into is not decided here.
+   * - Under an output directory the person running cnx named: that directory.
+   *   A link at it is theirs.
+   * - Under one the project's files or a default named: the project, when it
+   *   holds the directory, so a link the repository placed on the way is
+   *   examined. A directory outside the project is its own tree.
+   */
+  private treeOf(
+    cnxPath: string,
+    output: string,
+    root: { directory: string; namedByUser: boolean },
+  ): string {
+    const directory = dirname(resolve(output));
+    if (directory === dirname(resolve(cnxPath))) return directory;
+    const named = resolve(root.directory);
+    if (root.namedByUser) return named;
+    const project = resolve(this.config.projectRoot ?? this.config.inputs[0]);
+    return PathWithin.tail(project, named) === null ? named : project;
   }
 }
 

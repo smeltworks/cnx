@@ -21,10 +21,21 @@ interface ITranspilerConfig {
   outDir: string;
 
   /**
+   * The person running cnx named `outDir`, on the command line. A symbolic
+   * link at it is theirs, and output follows it. Missing means the project's
+   * files or a default named it: a symbolic link between the project and an
+   * output that leads outside the project stops the run (E0983, #2861).
+   */
+  outDirNamedByUser?: boolean;
+
+  /**
    * Separate output directory for header files. Missing means `outDir`;
    * `""` is the current working directory, as for `outDir` (#2104).
    */
   headerOutDir?: string;
+
+  /** As `outDirNamedByUser`, of `headerOutDir` */
+  headerOutDirNamedByUser?: boolean;
 
   /** Preprocessor defines for C/C++ headers */
   defines?: Record<string, string | boolean>;

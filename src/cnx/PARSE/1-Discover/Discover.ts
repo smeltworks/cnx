@@ -687,6 +687,8 @@ class Discover {
                 ),
             source,
             header,
+            sourceTree: paths.sourceTree(file.path, source),
+            headerTree: paths.headerTree(file.path, header),
           },
         ];
       }),

@@ -22,9 +22,13 @@ import {
   unlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import type IFileStats from "../../types/IFileStats";
+import type IFileToWrite from "../../types/IFileToWrite";
 import IFileSystem from "../../types/IFileSystem";
+import CodedErrorText from "../../utils/CodedErrorText";
+import PathWithin from "../../utils/PathWithin";
+import invariant from "../../utils/invariant";
 
 /**
  * Node.js file system implementation
@@ -39,8 +43,15 @@ class NodeFileSystem implements IFileSystem {
     writeFileSync(path, content, "utf-8");
   }
 
-  linkLeaving(path: string, within: string): string | null {
-    return NodeFileSystem.linkOutOf(path, within, "followed");
+  writeFiles(files: readonly IFileToWrite[]): void {
+    // Every file is asked about before the first is written
+    for (const file of files) {
+      NodeFileSystem.confine(file.path, file.within, "followed");
+    }
+    for (const file of files) {
+      mkdirSync(dirname(file.path), { recursive: true });
+      writeFileSync(file.path, file.content, "utf-8");
+    }
   }
 
   exists(path: string): boolean {
@@ -114,7 +125,8 @@ class NodeFileSystem implements IFileSystem {
   /**
    * #2861: stop a change to `path` that would go through a symbolic link
    * leading outside `within`. Every method above that changes the filesystem
-   * asks here first, so no caller can forget to.
+   * asks here first, so no caller can forget to, and this is the one place
+   * that words the refusal.
    */
   private static confine(
     path: string,
@@ -124,7 +136,10 @@ class NodeFileSystem implements IFileSystem {
     const link = NodeFileSystem.linkOutOf(path, within, last);
     if (link !== null) {
       throw new Error(
-        `'${link}' is a symbolic link that leads outside '${within}', and '${path}' would be changed through it`,
+        CodedErrorText.of(
+          "E0983",
+          `'${path}' is not changed: '${link}' is a symbolic link that leads outside '${within}'`,
+        ),
       );
     }
   }
@@ -144,10 +159,8 @@ class NodeFileSystem implements IFileSystem {
     last: "followed" | "replaced",
   ): string | null {
     const root = resolve(within);
-    const tail = relative(root, resolve(path));
-    if (tail === ".." || tail.startsWith(`..${sep}`)) {
-      throw new Error(`'${path}' is not inside '${within}'`);
-    }
+    const tail = PathWithin.tail(root, path);
+    invariant(tail !== null, `'${path}' is inside its tree '${within}'`);
     const names = tail === "" ? [] : tail.split(sep);
     if (last === "replaced") names.pop();
     let current = root;
@@ -169,8 +182,7 @@ class NodeFileSystem implements IFileSystem {
   /** Whether the symbolic link at `link` names something inside `root` */
   private static staysInside(link: string, root: string): boolean {
     try {
-      const named = relative(realpathSync(root), realpathSync(link));
-      return named !== ".." && !named.startsWith(`..${sep}`);
+      return PathWithin.tail(realpathSync(root), realpathSync(link)) !== null;
     } catch {
       return false;
     }

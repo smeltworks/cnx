@@ -1,9 +1,11 @@
-import { dirname, sep } from "node:path";
+import { dirname } from "node:path";
 
 import IFileSystem from "../../types/IFileSystem";
 import type ICacheWriter from "../../PARSE/2-Parse/preprocessor/types/ICacheWriter";
 import type ICompilerRunWriter from "../../PARSE/2-Parse/preprocessor/types/ICompilerRunWriter";
-import type IRenderedOutput from "../../TRANSPILE/3-Render/types/IRenderedOutput";
+import type IFileToWrite from "../../types/IFileToWrite";
+import PathWithin from "../../utils/PathWithin";
+import invariant from "../../utils/invariant";
 
 /**
  * 3.1 Write: the only module that changes the filesystem (#1653, carrying
@@ -20,10 +22,8 @@ import type IRenderedOutput from "../../TRANSPILE/3-Render/types/IRenderedOutput
  */
 class Write {
   /** 3.1's entry: every file 2.3 rendered, written where 1.1 named it (#1991) */
-  static outputs(fs: IFileSystem, outputs: readonly IRenderedOutput[]): void {
-    for (const output of outputs) {
-      Write.file(fs, output.path, output.content, output.within);
-    }
+  static outputs(fs: IFileSystem, outputs: readonly IFileToWrite[]): void {
+    fs.writeFiles(outputs);
   }
 
   /**
@@ -75,13 +75,12 @@ class Write {
     const made: string[] = [];
     const treeOf = (path: string): string => {
       const tree = made.find(
-        (directory) => path === directory || path.startsWith(directory + sep),
+        (directory) => PathWithin.tail(directory, path) !== null,
       );
-      if (tree === undefined) {
-        throw new Error(
-          `'${path}' is in no temporary directory this compiler run made`,
-        );
-      }
+      invariant(
+        tree !== undefined,
+        `'${path}' is in a temporary directory this compiler run made`,
+      );
       return tree;
     };
     return {

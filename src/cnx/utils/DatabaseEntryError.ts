@@ -1,5 +1,6 @@
 import CodedErrorText from "./CodedErrorText";
-import { dirname, isAbsolute, relative } from "node:path";
+import { dirname } from "node:path";
+import PathWithin from "./PathWithin";
 import type ITranspileError from "../types/ITranspileError";
 
 /** What each code says cnx does not do with an entry */
@@ -21,8 +22,7 @@ class DatabaseEntryError {
    */
   static fileOf(databasePath: string | null, file: string): string {
     if (databasePath === null) return file;
-    const spelled = relative(dirname(databasePath), file);
-    return spelled.startsWith("..") || isAbsolute(spelled) ? file : spelled;
+    return PathWithin.tail(dirname(databasePath), file) ?? file;
   }
 
   /** E0975's help, whichever pass finds the entry it cannot read */

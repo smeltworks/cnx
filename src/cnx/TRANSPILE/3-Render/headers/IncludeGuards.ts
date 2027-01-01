@@ -1,8 +1,9 @@
-import { basename, relative, resolve } from "node:path";
+import { basename } from "node:path";
 
 import type IAnchorFacts from "../../../PARSE/1-Discover/types/IAnchorFacts";
 import type ITranspileError from "../../../types/ITranspileError";
 import CodedErrorText from "../../../utils/CodedErrorText";
+import PathWithin from "../../../utils/PathWithin";
 import HeaderGeneratorUtils from "./HeaderGeneratorUtils";
 
 /**
@@ -27,11 +28,7 @@ class IncludeGuards {
    */
   static identity(anchor: IAnchorFacts, sourcePath: string): string {
     const base = anchor.projectRoot ?? anchor.directory;
-    const relativePath = relative(base, resolve(sourcePath));
-
-    return relativePath.startsWith("..") || relativePath === ""
-      ? basename(sourcePath)
-      : relativePath;
+    return PathWithin.tail(base, sourcePath) || basename(sourcePath);
   }
 
   /**

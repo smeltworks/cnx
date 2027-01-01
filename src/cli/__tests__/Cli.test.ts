@@ -140,12 +140,22 @@ describe("Cli", () => {
     it("handles --clean flag", () => {
       mockParsedArgs.cleanMode = true;
       vi.mocked(ArgParser.parse).mockReturnValue(mockParsedArgs);
+      vi.mocked(CleanCommand.execute).mockReturnValue(0);
 
       const result = Cli.run();
 
       expect(CleanCommand.execute).toHaveBeenCalled();
       expect(result.shouldRun).toBe(false);
       expect(result.exitCode).toBe(0);
+    });
+
+    // #2861: a file `--clean` could not delete fails the command
+    it("exits with what --clean returns", () => {
+      mockParsedArgs.cleanMode = true;
+      vi.mocked(ArgParser.parse).mockReturnValue(mockParsedArgs);
+      vi.mocked(CleanCommand.execute).mockReturnValue(1);
+
+      expect(Cli.run().exitCode).toBe(1);
     });
 
     it("returns error when multiple input files specified", () => {
@@ -396,6 +406,8 @@ describe("Cli", () => {
       expect(result.config).toEqual({
         input: "a.cnx",
         outputPath: "build/",
+        outputNamedByUser: true,
+        headerOutNamedByUser: true,
         includeDirs: ["inc/"],
         defines: { DEBUG: true },
         verbose: true,

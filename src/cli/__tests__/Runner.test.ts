@@ -31,7 +31,10 @@ describe("Runner", () => {
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let mockConfig: ICliConfig;
-  let mockTranspilerInstance: { transpile: ReturnType<typeof vi.fn> };
+  let mockTranspilerInstance: {
+    transpile: ReturnType<typeof vi.fn>;
+    outputTreeOf: (path: string) => string;
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -63,6 +66,8 @@ describe("Runner", () => {
         outputFiles: ["/project/src/main.c"],
         errors: [],
       }),
+      // #2861: the user named the directory, so it is its own tree
+      outputTreeOf: (path: string) => dirname(path),
     };
     // vitest v4 requires function keyword for constructor mocks (not arrow functions)
     vi.mocked(Transpiler).mockImplementation(function () {
@@ -142,6 +147,27 @@ describe("Runner", () => {
         "/project/output/main.c",
         explicit,
       );
+    });
+
+    // #2861: a move the port refuses is the run's error, with its exit code
+    it("reports a move that fails as the run's error", async () => {
+      mockConfig.outputPath = "output/result.c";
+      const result = {
+        success: true,
+        outputFiles: ["/project/output/main.c"],
+        errors: [] as { message: string }[],
+      };
+      mockTranspilerInstance.transpile.mockResolvedValue(result);
+      vi.mocked(fs.renameSync).mockImplementationOnce(() => {
+        throw new Error("error[E0983]: refused");
+      });
+
+      await expect(Runner.execute(mockConfig)).resolves.toBe(1);
+
+      expect(result.errors.map((error) => error.message)).toEqual([
+        "error[E0983]: refused",
+      ]);
+      expect(result.outputFiles).toEqual(["/project/output/main.c"]);
     });
 
     it("passes all config options to Transpiler", async () => {

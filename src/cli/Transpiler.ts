@@ -65,9 +65,8 @@ import type IHeaderCompiler from "../cnx/PARSE/2-Parse/preprocessor/types/IHeade
 import type IRecordedRequirement from "../cnx/types/IRecordedRequirement";
 import type IRenderedFile from "./types/IRenderedFile";
 import RequirementAggregator from "../cnx/utils/RequirementAggregator";
-import type IRenderedOutput from "../cnx/TRANSPILE/3-Render/types/IRenderedOutput";
+import type IFileToWrite from "../cnx/types/IFileToWrite";
 import Write from "../cnx/WRITE/1-Write/Write";
-import WriteTree from "./WriteTree";
 import CaughtError from "../cnx/utils/CaughtError";
 import ProgramChecks from "../cnx/PARSE/4-Resolve/ProgramChecks";
 import IncludeGuards from "../cnx/TRANSPILE/3-Render/headers/IncludeGuards";
@@ -164,7 +163,9 @@ class Transpiler {
       input: config.input,
       includeDirs: config.includeDirs ?? [],
       outDir: config.outDir,
+      outDirNamedByUser: config.outDirNamedByUser ?? false,
       headerOutDir: config.headerOutDir,
+      headerOutDirNamedByUser: config.headerOutDirNamedByUser ?? false,
       compileCommands: config.compileCommands,
       defines: config.defines ?? {},
       cppRequired: config.cppRequired,
@@ -322,7 +323,7 @@ class Transpiler {
     // gated on `result.success`.
     const rejected = diagnostics.hasErrors();
     Transpiler._reportWarnings(input.cnxFiles, diagnostics, result);
-    const pendingWrites: IRenderedOutput[] = [];
+    const pendingWrites: IFileToWrite[] = [];
     const sourcesByPath = new Map<string, ISourceParts>();
     const emitted = input.cnxFiles.filter((file) =>
       Transpiler._producesOutput(file),
@@ -361,7 +362,7 @@ class Transpiler {
     // One gate for both halves of the output: a .c is written only when its
     // header is (#1233)
     if (result.success && input.writeOutputToDisk) {
-      const headers = this._headerOutputs(
+      const headers = Transpiler._headerOutputs(
         analysis.discovery,
         input.cnxFiles,
         renderedFiles,
@@ -373,39 +374,25 @@ class Transpiler {
           new Map(headers.map((header) => [header.path, header.content])),
         ),
       );
-      const outputs = [...pendingWrites, ...headers];
-      // #2861: asked of every output before one is written, so a refused
-      // link leaves no .c without its header (#1233)
-      const refused = outputs.flatMap((output) => {
-        const link = this.fs.linkLeaving(output.path, output.within);
-        return link === null ? [] : [{ output, link }];
-      });
-      if (refused.length > 0) {
-        result.success = false;
+      // 3.1 Write takes what 2.3 rendered, and nothing else (#1991). #2861:
+      // it writes every file or none, so a refused link leaves no .c without
+      // its header (#1233)
+      try {
+        Write.outputs(this.fs, [...pendingWrites, ...headers]);
+      } catch (err) {
         result.outputFiles.length = 0;
-        result.errors.push(
-          ...refused.map(({ output, link }) => ({
-            line: 1,
-            column: 0,
-            message: `'${link}' is a symbolic link that leads outside '${output.within}', and '${output.path}' would be written through it`,
-            severity: "error" as const,
-          })),
-        );
-        return;
+        throw err;
       }
-      // 3.1 Write takes what 2.3 rendered, and nothing else (#1991)
-      Write.outputs(this.fs, outputs);
       result.outputFiles.push(...headers.map((header) => header.path));
     }
   }
 
-  /** #2861: the tree the output at `output`, written for `source`, belongs to */
-  private _treeOf(source: string, output: string): string {
-    return WriteTree.ofOutput(
-      this.anchor.projectRoot ?? this.anchor.directory,
-      source,
-      output,
-    );
+  /**
+   * #2861: the tree a file the host places at `path`, in the output directory,
+   * belongs to. 1.1 decides it, as it does for each file it places there.
+   */
+  outputTreeOf(path: string): string {
+    return this.anchor.pathResolver.sourceTree(this.anchor.path, path);
   }
 
   /**
@@ -1003,17 +990,18 @@ class Transpiler {
     fileResult: IFileResult,
     result: ITranspilerResult,
     writeOutputToDisk: boolean,
-    pendingWrites: IRenderedOutput[],
+    pendingWrites: IFileToWrite[],
   ): void {
     let outputPath: string | undefined;
     if (writeOutputToDisk && fileResult.success && fileResult.code) {
-      outputPath = FileFacts.outputsOf(discovery, file.path).source;
+      const outputs = FileFacts.outputsOf(discovery, file.path);
+      outputPath = outputs.source;
       // #1233: queued, not written -- the caller flushes only if the whole run
       // succeeds, matching how Stage 6 already gates headers.
       pendingWrites.push({
         path: outputPath,
         content: fileResult.code,
-        within: this._treeOf(file.path, outputPath),
+        within: outputs.sourceTree,
       });
     }
 
@@ -1045,18 +1033,18 @@ class Transpiler {
    * (Stage 5.5) turns every record into text in one batch, reading no
    * CodeGenState at all. This only pairs that text with its path.
    */
-  private _headerOutputs(
+  private static _headerOutputs(
     discovery: TRunFacts,
     cnxFiles: readonly IPipelineFile[],
     renderedFiles: ReadonlyMap<string, IRenderedFile>,
-  ): IRenderedOutput[] {
+  ): IFileToWrite[] {
     return cnxFiles.flatMap((file) => {
       const content = Transpiler._producesOutput(file)
         ? renderedFiles.get(file.path)?.header
         : undefined;
       if (!content) return [];
-      const path = FileFacts.outputsOf(discovery, file.path).header;
-      return [{ path, content, within: this._treeOf(file.path, path) }];
+      const outputs = FileFacts.outputsOf(discovery, file.path);
+      return [{ path: outputs.header, content, within: outputs.headerTree }];
     });
   }
 

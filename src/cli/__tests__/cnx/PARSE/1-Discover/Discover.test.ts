@@ -110,6 +110,9 @@ describe("Discover", () => {
       selfInclude: "lib.h",
       source: "/out/src/lib.c",
       header: "/out/src/lib.h",
+      // #2861: an output directory outside the project is its own tree
+      sourceTree: "/out",
+      headerTree: "/out",
     });
   });
 

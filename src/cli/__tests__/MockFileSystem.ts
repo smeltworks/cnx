@@ -9,6 +9,7 @@
 import { dirname, basename } from "node:path";
 import type IFileStats from "../../cnx/types/IFileStats";
 import IFileSystem from "../../cnx/types/IFileSystem";
+import type IFileToWrite from "../../cnx/types/IFileToWrite";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetCatalogFile from "../TargetCatalogFile";
 
@@ -168,14 +169,17 @@ class MockFileSystem implements IFileSystem {
     return content;
   }
 
-  /** No link in memory leads anywhere a test did not put it */
-  linkLeaving(): string | null {
-    return null;
-  }
-
   writeFile(path: string, content: string): void {
     this.files.set(path, content);
     this.writeLog.push({ path, content });
+  }
+
+  /** In memory there is no symbolic link, so no file is refused */
+  writeFiles(files: readonly IFileToWrite[]): void {
+    for (const file of files) {
+      this.mkdir(dirname(file.path), { recursive: true });
+      this.writeFile(file.path, file.content);
+    }
   }
 
   // A symlink path exists whether or not its target does -- like POSIX,

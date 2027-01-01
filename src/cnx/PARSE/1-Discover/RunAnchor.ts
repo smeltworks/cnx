@@ -17,7 +17,14 @@ type TAnchorSettings = Pick<
   "includeDirs" | "defines" | "outDir"
 > &
   // #2104: unset is outDir; "" is the cwd.
-  Pick<ITranspilerConfig, "headerOutDir" | "compileCommands">;
+  Pick<
+    ITranspilerConfig,
+    | "headerOutDir"
+    | "compileCommands"
+    // #2861: unset is named by the project
+    | "outDirNamedByUser"
+    | "headerOutDirNamedByUser"
+  >;
 
 /** The database a run reads, and what its anchor takes from it */
 type TSettledDatabase = Pick<
@@ -69,7 +76,7 @@ class RunAnchor {
     fs: IFileSystem,
   ): IRunAnchor {
     const path = resolve(anchorPath);
-    const projectRoot = RunAnchor._projectRootFrom(anchorPath, fs);
+    const projectRoot = RunAnchor.projectRootFrom(anchorPath, fs);
     const databaseStamp = RunAnchor._databaseStamp(
       RunAnchor._databasePath(projectRoot, settings),
       fs,
@@ -100,7 +107,9 @@ class RunAnchor {
         {
           inputs: [directory],
           outDir: settings.outDir,
+          outDirNamedByUser: settings.outDirNamedByUser,
           headerOutDir: settings.headerOutDir,
+          headerOutDirNamedByUser: settings.headerOutDirNamedByUser,
           // Issue #1547: the stable base for files outside the entry's
           // directory. Same value `_guardIdentity` already measures
           // include-guard identity against, so a file's guard and its header
@@ -242,8 +251,9 @@ class RunAnchor {
    * Determine the project root by walking up from a run's anchor looking for
    * project markers. Returns undefined if no project root can be established,
    * which disables caching to avoid polluting the filesystem with .cnx directories.
+   * `--clean`, which starts no run, asks it too (#2861).
    */
-  private static _projectRootFrom(
+  static projectRootFrom(
     anchorPath: string,
     fs: IFileSystem,
   ): string | undefined {

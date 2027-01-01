@@ -472,4 +472,107 @@ describe("PathResolver", () => {
       expect(fs.getMkdirLog()).toEqual([]);
     });
   });
+  // #2861: who named the directory an output is in decides the tree 3.1
+  // follows no symbolic link out of
+  describe("sourceTree and headerTree", () => {
+    const fs = new MockFileSystem().addDirectory("/proj/src");
+    const resolverOf = (
+      config: Partial<ConstructorParameters<typeof PathResolver>[0]>,
+    ): PathResolver =>
+      new PathResolver(
+        { inputs: ["/proj/src"], outDir: "/proj/src", ...config },
+        fs,
+      );
+    const SOURCE = "/proj/src/main.cnx";
+
+    it.each([
+      {
+        name: "beside its source: that directory",
+        config: { projectRoot: "/proj" },
+        output: "/proj/src/main.c",
+        tree: "/proj/src",
+      },
+      {
+        name: "in a directory the project named, inside it: the project",
+        config: { projectRoot: "/proj", outDir: "/proj/build" },
+        output: "/proj/build/main.c",
+        tree: "/proj",
+      },
+      {
+        name: "with no project root: the entry's directory is the project",
+        config: { outDir: "/proj/src/build" },
+        output: "/proj/src/build/main.c",
+        tree: "/proj/src",
+      },
+      {
+        name: "in a directory the project named, outside it: that directory",
+        config: { projectRoot: "/proj", outDir: "/elsewhere/build" },
+        output: "/elsewhere/build/main.c",
+        tree: "/elsewhere/build",
+      },
+      {
+        name: "in a directory the user named: that directory",
+        config: {
+          projectRoot: "/proj",
+          outDir: "/proj/build",
+          outDirNamedByUser: true,
+        },
+        output: "/proj/build/sub/main.c",
+        tree: "/proj/build",
+      },
+    ])("a source $name", ({ config, output, tree }) => {
+      expect(resolverOf(config).sourceTree(SOURCE, output)).toBe(tree);
+    });
+
+    it.each([
+      {
+        name: "with no header directory: as a source in the output directory",
+        config: {
+          projectRoot: "/proj",
+          outDir: "/proj/build",
+          outDirNamedByUser: true,
+        },
+        output: "/proj/build/main.h",
+        tree: "/proj/build",
+      },
+      {
+        name: "in a header directory the project named: the project",
+        config: {
+          projectRoot: "/proj",
+          outDirNamedByUser: true,
+          headerOutDir: "/proj/include",
+        },
+        output: "/proj/include/main.h",
+        tree: "/proj",
+      },
+      {
+        name: "in a header directory the user named: that directory",
+        config: {
+          projectRoot: "/proj",
+          headerOutDir: "/proj/include",
+          headerOutDirNamedByUser: true,
+        },
+        output: "/proj/include/main.h",
+        tree: "/proj/include",
+      },
+    ])("a header $name", ({ config, output, tree }) => {
+      expect(resolverOf(config).headerTree(SOURCE, output)).toBe(tree);
+    });
+  });
+
+  // #2861: a directory whose name starts with two dots is inside its parent
+  it("keeps the structure of a directory named with two leading dots", () => {
+    const fs = new MockFileSystem().addDirectory("/proj/src");
+    const resolver = new PathResolver(
+      { inputs: ["/proj/src"], outDir: "/out" },
+      fs,
+    );
+
+    expect(resolver.getRelativePathFromInputs("/proj/src/..gen/a.cnx")).toBe(
+      "..gen/a.cnx",
+    );
+    expect(resolver.getHeaderIncludePath("/proj/src/..gen/a.cnx", ".h")).toBe(
+      "..gen/a.h",
+    );
+  });
 });

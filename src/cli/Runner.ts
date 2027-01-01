@@ -10,7 +10,7 @@ import ResultPrinter from "./ResultPrinter";
 import ITranspilerResult from "./types/ITranspilerResult";
 import InputExpansion from "../cnx/PARSE/1-Discover/InputExpansion";
 import NodeFileSystem from "../cnx/PARSE/1-Discover/NodeFileSystem";
-import WriteTree from "./WriteTree";
+import CaughtError from "../cnx/utils/CaughtError";
 import Write from "../cnx/WRITE/1-Write/Write";
 
 /** Result of determining output path */
@@ -40,7 +40,9 @@ class Runner {
         input: resolvedInput,
         includeDirs: config.includeDirs,
         outDir,
+        outDirNamedByUser: config.outputNamedByUser,
         headerOutDir: config.headerOutDir,
+        headerOutDirNamedByUser: config.headerOutNamedByUser,
         defines: config.defines,
         cppRequired: config.cppRequired,
         noCache: config.noCache,
@@ -63,7 +65,7 @@ class Runner {
       this._printCppEntryPointResult(result, resolvedInput);
     }
 
-    this._renameOutputIfNeeded(result, explicitOutputFile, resolvedInput);
+    this._renameOutputIfNeeded(result, explicitOutputFile, pipeline);
 
     ResultPrinter.print(result);
     return result.success ? 0 : 1;
@@ -109,7 +111,7 @@ class Runner {
   private static _renameOutputIfNeeded(
     result: ITranspilerResult,
     explicitOutputFile: string | null,
-    input: string,
+    pipeline: Transpiler,
   ): void {
     if (
       !explicitOutputFile ||
@@ -121,15 +123,25 @@ class Runner {
 
     const generatedFile = result.outputFiles[0];
     if (generatedFile !== explicitOutputFile) {
-      Write.move(
-        NodeFileSystem.instance,
-        generatedFile,
-        explicitOutputFile,
-        WriteTree.of(
-          WriteTree.baseOf(input, NodeFileSystem.instance),
-          dirname(explicitOutputFile),
-        ),
-      );
+      const tree = pipeline.outputTreeOf(explicitOutputFile);
+      try {
+        Write.move(
+          NodeFileSystem.instance,
+          generatedFile,
+          explicitOutputFile,
+          tree,
+        );
+      } catch (err) {
+        // #2861: a move the port refuses is the run's error, not a crash
+        result.errors.push({
+          line: 1,
+          column: 0,
+          message: CaughtError.messageOf(err),
+          severity: "error",
+        });
+        result.success = false;
+        return;
+      }
       result.outputFiles[0] = explicitOutputFile;
     }
   }
