@@ -3,6 +3,7 @@ import type ICFunctionSymbol from "../../../types/symbols/c/ICFunctionSymbol";
 import type IFunctionTypeFacts from "../../../types/IFunctionTypeFacts";
 import type IOperandType from "../../../types/IOperandType";
 import type TExpression from "../../../types/syntax/TExpression";
+import CallbackMutMatch from "../../../utils/CallbackMutMatch";
 import CallbackParameterShape from "../../../utils/CallbackParameterShape";
 import CPointerParameter from "../../../utils/CPointerParameter";
 import CTypeIdentity from "../../../utils/CTypeIdentity";
@@ -81,7 +82,6 @@ class FunctionTypeFacts {
       return cFunctions.map((cFunction) => ({
         callbackType: null,
         cType: FunctionPointerSpelling.ofCFunction(cFunction),
-        shapedByCTypedef: false,
       }));
     }
     return [FunctionTypeFacts.ofCnxValue(leaf, typed, context)];
@@ -117,12 +117,23 @@ class FunctionTypeFacts {
   ): IFunctionTypeFacts {
     const own = FunctionTypeFacts.ofType(typed, context);
     const named = FunctionReference.ofValue(leaf, context);
-    return named !== null &&
-      context.program
-        .callbackCompatibleFunctions()
-        .has(FunctionReference.cNameOf(named))
-      ? { ...own, shapedByCTypedef: true }
-      : own;
+    if (named === null) return own;
+    const wiring = context.program
+      .callbackCompatibleFunctions()
+      .get(FunctionReference.cNameOf(named));
+    if (wiring === undefined) return own;
+    const defersToMutRule = named.parameters.some((parameter, index) =>
+      CallbackMutMatch.contradicts(
+        parameter.isConst,
+        wiring.takes[index],
+        context,
+      ),
+    );
+    return {
+      ...own,
+      cType: wiring.signature,
+      ...(defersToMutRule && { defersToMutRule: true }),
+    };
   }
 
   /**
@@ -143,16 +154,14 @@ class FunctionTypeFacts {
       return "mismatch";
     }
     if (value.cType === null || place.cType === null) return "unknown";
-    if (place.callbackType === null && value.shapedByCTypedef) {
-      // 2.2 writes its parameters in its C typedef's shape, which 2.1 does not
-      // read (#2549). Its result and each `cstring` it takes are written as
-      // declared (ADR-046), so those are compared.
-      return CTypeIdentity.sameResult(place.cType, value.cType, context) ===
-        "mismatch" ||
-        FunctionTypeFacts.cstringParameterMismatch(value, place, context) !==
-          null
-        ? "mismatch"
-        : "unknown";
+    if (place.callbackType === null && value.defersToMutRule === true) {
+      return "unknown";
+    }
+    if (
+      place.callbackType === null &&
+      FunctionTypeFacts.cstringParameterMismatch(value, place, context) !== null
+    ) {
+      return "mismatch";
     }
     return CTypeIdentity.sameFunctionType(place.cType, value.cType, context);
   }
@@ -246,7 +255,6 @@ class FunctionTypeFacts {
       return {
         callbackType: callback,
         cType: FunctionTypeFacts.functionType(callback, context),
-        shapedByCTypedef: false,
       };
     }
     // A C function-pointer type is named by its C spelling
@@ -258,7 +266,6 @@ class FunctionTypeFacts {
         type.typeName,
         context.symbolTable,
       ),
-      shapedByCTypedef: false,
     };
   }
 

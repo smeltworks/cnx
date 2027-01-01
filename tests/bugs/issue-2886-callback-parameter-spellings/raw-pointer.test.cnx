@@ -1,0 +1,31 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// #2886: a C callback parameter spelled as a bare void (*)(T) takes its
+// point_t by value; a function passed nowhere keeps the ordinary parameter
+// rules.
+#include "shape.h"
+
+mut u16 seenRawPointer <- 0;
+
+void onRawPointer(point_t p) {
+    seenRawPointer <- p.x;
+}
+
+void onRawPointerPlain(point_t p) {
+    seenRawPointer <- p.y;
+}
+
+u32 runRawPointer() {
+    set_raw(onRawPointer);
+    if (seenRawPointer != 5) {
+        return 1;
+    }
+    point_t p <- { x: 5, y: 7 };
+    seenRawPointer <- 0;
+    onRawPointerPlain(p);
+    if (seenRawPointer != 7) {
+        return 2;
+    }
+    return 0;
+}

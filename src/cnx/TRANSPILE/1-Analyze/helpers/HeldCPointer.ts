@@ -119,7 +119,7 @@ class HeldCPointer {
     return (
       !(
         OperandTyper.typeOf(value, context) !== null &&
-        CPointerParameter.writesThrough(parameter)
+        CPointerParameter.writesThrough(parameter, context.symbolTable)
       ) &&
       (typeof length !== "number" ||
         typeof size !== "number" ||

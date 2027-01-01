@@ -1,5 +1,7 @@
 import type IProgram from "../types/IProgram";
 import type IByValueFacts from "./types/IByValueFacts";
+import type IParameterPassing from "../types/IParameterPassing";
+import type ICallbackParameterTaking from "../types/ICallbackParameterTaking";
 import type IFunctionSymbol from "../types/symbols/IFunctionSymbol";
 import type IParameterInfo from "../types/symbols/IParameterInfo";
 import SymbolGuards from "../types/symbols/SymbolGuards";
@@ -60,6 +62,75 @@ class ParameterByValue {
     return ParameterByValue.of(functionName, param, facts, isDirectCall);
   }
 
+  /**
+   * #895, #2886: how C declares parameter `paramIndex` of `functionName`,
+   * reading a C callback typedef it is wired to (`taking`) and otherwise its
+   * declaration. 1.4 settles a wired function's C signature with this rule,
+   * 2.2 plans its prototype with it, and the `_fp` shape checks a call with
+   * it, so the three cannot differ.
+   */
+  static passingOfDeclared(
+    functionName: string,
+    paramIndex: number,
+    facts: IByValueFacts,
+    isDirectCall: boolean,
+    taking: ICallbackParameterTaking | null | undefined,
+    settled?: IFunctionSymbol,
+  ): IParameterPassing {
+    const declared =
+      settled ?? ParameterByValue.settledFunction(functionName, facts);
+    const param = declared.parameters[paramIndex];
+    const isOpaqueHandle = param.isOpaqueHandle === true;
+    // ADR-072: a register argument is the instance's layout, through a pointer
+    if (param.isRegister === true) {
+      return ParameterByValue.passing(false, false, false, false, true);
+    }
+
+    // Issue #895: a C callback typedef the function is wired to decides
+    // pointer or value, as 1.4 read it (`ICallbackWiring`)
+    const by = isDirectCall ? taking?.by : undefined;
+    if (by === "pointer" || by === "pointer to const") {
+      return ParameterByValue.passing(
+        false,
+        true,
+        by === "pointer to const",
+        isOpaqueHandle,
+        true,
+      );
+    }
+    // A `mut` parameter keeps its pointer even where the typedef takes a copy:
+    // the copy would lose the write (#2146), which 2.1 reports (E0879). What
+    // the typedef does not decide is the declaration's: a pointer to a
+    // function, which is a value (ADR-029), and a `cstring` (ADR-046)
+    const byValue =
+      by === "value"
+        ? param.isConst
+        : ParameterByValue.of(functionName, param, facts, isDirectCall);
+    return ParameterByValue.passing(
+      byValue,
+      false,
+      false,
+      isOpaqueHandle,
+      false,
+    );
+  }
+
+  private static passing(
+    byValue: boolean,
+    typedefPointer: boolean,
+    typedefConst: boolean,
+    isOpaqueHandle: boolean,
+    cppPointer: boolean,
+  ): IParameterPassing {
+    return {
+      byValue,
+      typedefPointer,
+      typedefConst,
+      cppPointer,
+      argument: byValue || isOpaqueHandle ? "value" : "reference",
+    };
+  }
+
   private static of(
     functionName: string,
     param: IParameterInfo,
@@ -71,7 +142,11 @@ class ParameterByValue {
     const typeName = SymbolTypeResolver.getTypeName(param.type);
 
     // ADR-071 Q6: a read-only scalar, by its declaration (1.4)
-    if (program?.passByValueParams().get(functionName)?.has(param.name)) {
+    const isReadOnlyScalar =
+      facts.passesByValueScalar?.(functionName, param.name) ??
+      program?.passByValueParams().get(functionName)?.has(param.name) ??
+      false;
+    if (isReadOnlyScalar) {
       return true;
     }
 
@@ -91,11 +166,11 @@ class ParameterByValue {
 
     // #1603: a callback-compatible function whose typedef does not resolve
     // takes a struct by value, as such typedefs usually do
-    if (
-      isDirectCall &&
-      isKnownStruct &&
-      program?.callbackCompatibleFunctions().has(functionName)
-    ) {
+    const isCallbackCompatible =
+      facts.isCallbackCompatibleFunction?.(functionName) ??
+      program?.callbackCompatibleFunctions().has(functionName) ??
+      false;
+    if (isDirectCall && isKnownStruct && isCallbackCompatible) {
       return true;
     }
 
@@ -114,7 +189,9 @@ class ParameterByValue {
       ParameterByValue.isStringType(typeName) ||
       (ParameterByValue.isKnownPrimitiveType(typeName) &&
         !ParameterByValue.isPointerValuedPrimitive(typeName)) ||
-      (program?.knownEnums().has(typeName) ?? false)
+      (facts.isKnownEnum?.(typeName) ??
+        program?.knownEnums().has(typeName) ??
+        false)
     );
   }
 

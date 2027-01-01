@@ -779,10 +779,13 @@ describe("TypeAssignmentAnalyzer, a cstring parameter wired to a C function-poin
     const two = "void onLog(cstring first, cstring second) { }";
     const [found] = messages(two, "const char *first, char *second");
     expect(found).toContain("takes parameter 'second' as a cstring");
-    // #2549: a parameter of another type is compared by no rule here
+    // #2549: the wired signature is compared as 2.2 writes it, so a
+    // parameter of another type beside the cstring is E0879 too
     expect(
       messages("void onLog(u32 count, cstring msg) { }", "char c, text_t t"),
-    ).toEqual([]);
+    ).toEqual([
+      "E0879 Function 'onLog' signature does not match callback type 'log_cb_t'",
+    ]);
   });
 
   it("says what to declare, for a cstring and for an array of them", () => {

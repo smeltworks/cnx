@@ -9,6 +9,7 @@
  */
 
 import AnonymousStructName from "../../utils/AnonymousStructName";
+import CFunctionType from "../../utils/CFunctionType";
 import type IUnreadBitWidth from "../../types/IUnreadBitWidth";
 import DeclarationSite from "../../utils/DeclarationSite";
 import OpaqueTypeResolution from "../../utils/OpaqueTypeResolution";
@@ -1342,13 +1343,17 @@ class SymbolTable implements IResolvedSymbols {
         const array = reader.spelledArrayOf(parameter);
         const spelledPointer =
           array === null ? reader.spelledPointerOf(parameter) : null;
-        if (array === null && spelledPointer === null) return parameter;
-        changed = true;
-        return {
+        const settled = {
           ...parameter,
           ...array,
           ...(spelledPointer !== null && { spelledPointer }),
         };
+        const functionPointer = CFunctionType.readingOfParameter(
+          settled,
+          reader,
+        );
+        changed = true;
+        return { ...settled, functionPointer };
       });
       return changed ? { ...symbol, parameters } : symbol;
     });
