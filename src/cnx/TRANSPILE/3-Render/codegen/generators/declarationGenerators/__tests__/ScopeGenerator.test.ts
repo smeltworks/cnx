@@ -69,10 +69,14 @@ function createMockInput(withSymbols = false): IGeneratorInput {
   });
 }
 
-function createMockOrchestrator(options?: { queued?: string }): IOrchestrator {
+function createMockOrchestrator(options?: {
+  queued?: string;
+  forwarders?: string;
+}): IOrchestrator {
   return strictStub<IOrchestrator>({
     state,
     flushPendingTempDeclarations: vi.fn(() => options?.queued ?? ""),
+    forwarderDeclarations: vi.fn(() => options?.forwarders ?? ""),
     setCurrentScope: vi.fn(),
     enterFunctionContext: vi.fn(),
     movedParameterComments: vi.fn(() => ""),
@@ -362,6 +366,23 @@ describe("ScopeGenerator", () => {
       );
     });
 
+    it("declares the forwarding functions its initializer names above the declaration and its notes", () => {
+      const result = generateScope(
+        scope({ members: [member({ variable: regular() })] }),
+        createMockInput(),
+        STATE,
+        createMockOrchestrator({
+          queued: "/* note */",
+          forwarders:
+            "/* forwarding */\nstatic inline uint32_t forward(void);\n",
+        }),
+      );
+
+      expect(writtenOf(result)).toContain(
+        "/* forwarding */\nstatic inline uint32_t forward(void);\n/* note */\nuint32_t Driver__counter = 0;",
+      );
+    });
+
     it("omits the C-style dimensions the plan says are absent", () => {
       const result = generateScope(
         scope({
@@ -591,6 +612,23 @@ describe("ScopeGenerator", () => {
       expect(
         isPrivate ? block.publicFunctions : block.privateFunctions,
       ).toEqual([]);
+    });
+
+    it("declares the forwarding functions its body names above the function", () => {
+      const result = generateScope(
+        scope({ members: [functionMember()] }),
+        createMockInput(),
+        STATE,
+        createMockOrchestrator({
+          forwarders:
+            "/* forwarding */\nstatic inline uint32_t forward(void);\n",
+        }),
+      );
+
+      expect(blockOf(result).publicFunctions).toEqual([
+        "",
+        "/* forwarding */\nstatic inline uint32_t forward(void);\nvoid Driver__init(void) { }",
+      ]);
     });
 
     // Issue #281: the body renders FIRST so parameter modifications are tracked,

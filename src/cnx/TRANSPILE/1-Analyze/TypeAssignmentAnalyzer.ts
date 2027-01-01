@@ -9,19 +9,29 @@
  * It reports E0978, the pairs between which no conversion exists. The pairs
  * other rules still decide are theirs until they move into
  * `ValidTypeAssignment` (the #1498 plan's Step 3).
+ *
+ * ADR-029: a function compared with a place that holds one (`=`, `!=`) is
+ * written as it is written into that place. A place given `millis` holds
+ * the function cnx wrote to call it where C spells a number of theirs two
+ * ways, so `place = millis` compares it with that function, not with
+ * `millis`, which is of another C type and another address.
  */
 
 import CompoundValue from "./helpers/CompoundValue";
+import AdrProvenance from "../../instrumentation/AdrProvenance";
+import BindingSite from "../../utils/BindingSite";
 import invariant from "../../utils/invariant";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
 import ValidTypeCast from "../../utils/ValidTypeCast";
+import FunctionTypeFacts from "./helpers/FunctionTypeFacts";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import TypeAssignmentErrors from "./helpers/TypeAssignmentErrors";
 import TypeAssignmentInputs from "./helpers/TypeAssignmentInputs";
 import StructConversion from "./helpers/StructConversion";
 import ValuePositions from "./helpers/ValuePositions";
+import type IFunctionForwarding from "../../types/IFunctionForwarding";
 import type IOperandType from "../../types/IOperandType";
 import type ITypeAssignmentPair from "../../types/ITypeAssignmentPair";
 import type IValuePosition from "../../types/IValuePosition";
@@ -30,6 +40,7 @@ import type IValueSite from "../../types/IValueSite";
 import type TTypeAssignmentValue from "../../types/TTypeAssignmentValue";
 import type TTypeAssignmentVerdict from "../../types/TTypeAssignmentVerdict";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
+import type IFunctionTypeFacts from "../../types/IFunctionTypeFacts";
 import type TExpression from "../../types/syntax/TExpression";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type ITypeAssignmentError from "./types/ITypeAssignmentError";
@@ -39,6 +50,12 @@ import type ITypeAssignmentReport from "./types/ITypeAssignmentReport";
 
 /** A cast, `(T)e` */
 type TCast = Extract<TExpression, { kind: "cast" }>;
+
+/**
+ * ADR-029: the matrix of the rule that a function whose C type spells a
+ * number another way than its place's is called through one cnx writes
+ */
+const FORWARDED_FUNCTION = "forwarded-function";
 
 class TypeAssignmentAnalyzer {
   private readonly found: ITypeAssignmentError[] = [];
@@ -51,6 +68,8 @@ class TypeAssignmentAnalyzer {
   private readonly untyped: TExpression[] = [];
   /** Each leaf judged of its place's own type, which 2.2 reads (#2622) */
   private readonly sameType = new Set<TExpression>();
+  /** Each function called through one cnx writes (ADR-029), which 2.2 reads */
+  private readonly forwarded = new Map<TExpression, IFunctionForwarding>();
   /** Where 2.1 placed each value, read only to word a compound as written */
   private sites: ReadonlyMap<TExpression, IValueSite> = new Map();
 
@@ -68,6 +87,11 @@ class TypeAssignmentAnalyzer {
     for (const node of ExpressionNodes.ofProgram(program)) {
       if (node.kind === "cast" && this.checkCastOperand(node)) {
         rejectedCasts.add(node);
+      }
+      if (node.kind === "binary" && node.level === "equality") {
+        // Past its first pair a level compares a bool (ADR-001)
+        const [left, right] = node.operands;
+        this.forwardComparedPair(left, right);
       }
     }
     for (const [value, at] of positions.sites) {
@@ -154,6 +178,70 @@ class TypeAssignmentAnalyzer {
     return rejected;
   }
 
+  /**
+   * ADR-029: one operand of a comparison is written as a value of the
+   * other's type, the one that names a function. Of two that do, it is the
+   * right one: written so both, each would be of the other's type.
+   */
+  private forwardComparedPair(left: TExpression, right: TExpression): void {
+    if (this.namesFunction(right)) {
+      this.forwardCompared(left, right);
+    } else if (this.namesFunction(left)) {
+      this.forwardCompared(right, left);
+    }
+  }
+
+  /** Whether a value is a function's name, or has one in an arm */
+  private namesFunction(value: TExpression): boolean {
+    return NumberPointerConversion.landing(value).some((leaf) =>
+      FunctionTypeFacts.namesFunction(leaf, this.context),
+    );
+  }
+
+  /**
+   * ADR-029: the function `compared` names, beside a value of one function
+   * type, as it is written into a place of that type. A name C++ overloads
+   * share is of no one type, and neither is a ternary of two functions
+   */
+  private forwardCompared(holder: TExpression, compared: TExpression): void {
+    const [held, ...others] = NumberPointerConversion.landing(holder).flatMap(
+      (leaf) => this.functionTypesOf(leaf),
+    );
+    if (held === undefined || others.length > 0) return;
+    for (const leaf of NumberPointerConversion.landing(compared)) {
+      const { forwarding } = FunctionTypeFacts.matchOf(
+        this.functionTypesOf(leaf),
+        held,
+        this.context,
+      );
+      if (forwarding !== null) this.forward(leaf, forwarding);
+    }
+  }
+
+  /** The function types a value can be (`FunctionTypeFacts.typesOf`) */
+  private functionTypesOf(leaf: TExpression): IFunctionTypeFacts[] {
+    return FunctionTypeFacts.typesOf(
+      leaf,
+      OperandTyper.typeOf(leaf, this.context),
+      this.context,
+    );
+  }
+
+  /**
+   * Records the function cnx writes for `leaf` (ADR-029). The rule fired
+   * here, for the function the value names, wherever that function is
+   * declared: ADR-029's `forwarded-function` matrix
+   */
+  private forward(leaf: TExpression, forwarding: IFunctionForwarding): void {
+    this.forwarded.set(leaf, forwarding);
+    AdrProvenance.record(
+      "029",
+      leaf.span,
+      FORWARDED_FUNCTION,
+      BindingSite.ofOperands([leaf], this.context),
+    );
+  }
+
   private static isCastToStruct(conversion: TTypeAssignmentVerdict): boolean {
     return (
       conversion.kind === "noConversion" && conversion.reason === "castToStruct"
@@ -185,6 +273,15 @@ class TypeAssignmentAnalyzer {
    */
   public sameTypeValues(): ReadonlySet<TExpression> {
     return this.sameType;
+  }
+
+  /**
+   * ADR-029: each function that lands where its C type spells a number
+   * another way than the place's, as it lands, with the function 2.2 writes
+   * in the place's type to call it (`IFunctionForwarding`)
+   */
+  public forwardedFunctions(): ReadonlyMap<TExpression, IFunctionForwarding> {
+    return this.forwarded;
   }
 
   /** E0866's errors, which the whole-array step reports */
@@ -290,6 +387,9 @@ class TypeAssignmentAnalyzer {
     landing: Pick<ITypeAssignmentReport, "placeText" | "verb" | "site">,
   ): boolean {
     if (conversion.kind === "untypedValue") this.untyped.push(leaf);
+    // ADR-029: a pair has one only where the function is of its place's type
+    const forwarding = inputs.facts.forwarding;
+    if (forwarding !== null) this.forward(leaf, forwarding);
     const report: ITypeAssignmentReport = {
       leaf,
       value: inputs.value,

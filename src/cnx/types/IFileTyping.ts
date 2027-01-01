@@ -1,5 +1,6 @@
 import type IClampedBitmapWrites from "./IClampedBitmapWrites";
 import type IEvaluations from "./IEvaluations";
+import type IFunctionForwarding from "./IFunctionForwarding";
 import type IHeldCPointer from "./IHeldCPointer";
 import type IValuePositions from "./IValuePositions";
 import type TExpression from "./syntax/TExpression";
@@ -41,6 +42,14 @@ interface IFileTyping {
    * `&` is taken only where E0895 found the pointer one.
    */
   readonly heldCPointers: ReadonlyMap<TExpression, IHeldCPointer | null>;
+  /**
+   * ADR-029: each function that lands in a place whose C function type
+   * spells a number another way than its own, keyed as it lands, with the
+   * function cnx writes in the place's type to call it. 2.1 decides it with
+   * the E0879 it stands in for; 2.2 names that function and 2.3 writes its
+   * name where the value stands.
+   */
+  readonly forwardedFunctions: ReadonlyMap<TExpression, IFunctionForwarding>;
 }
 
 export default IFileTyping;

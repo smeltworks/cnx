@@ -17,12 +17,21 @@ import invariant from "../../../utils/invariant";
 import type IFunctionPointerSpelling from "../../../utils/types/IFunctionPointerSpelling";
 import type IFunctionTypePart from "../../../utils/types/IFunctionTypePart";
 import type TTypeMatch from "../../../utils/types/TTypeMatch";
+import type TFunctionMatch from "../../../types/TFunctionMatch";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type ICStringParameterMismatch from "../types/ICStringParameterMismatch";
 import CallbackSignature from "./CallbackSignature";
 import CCallee from "./CCallee";
+import FunctionForwarding from "./FunctionForwarding";
 import FunctionReference from "./FunctionReference";
 import IsrCallbackType from "./IsrCallbackType";
+
+/** Each answer with no function written between the two */
+const NOT_FORWARDED: Readonly<Record<TTypeMatch, TFunctionMatch>> = {
+  match: { signature: "match", forwarding: null },
+  mismatch: { signature: "mismatch", forwarding: null },
+  unknown: { signature: "unknown", forwarding: null },
+};
 
 /**
  * The function types E0879 compares (ADR-029, ADR-040, #1498): a function's,
@@ -39,12 +48,15 @@ import IsrCallbackType from "./IsrCallbackType";
  * its typedefs followed.
  *
  * Two C function types are compared by C type identity under the run's own
- * header compiler (#1619, `CTypeIdentity.sameFunctionType`). `unsigned long
- * millis(void)` matches `u32 tickSource()` where the compiler makes
- * `uint32_t` an `unsigned long` (arm-none-eabi-gcc, avr-gcc), and does not
- * where it makes it an `unsigned int` (x86-64 gcc): two C types of one width
- * are still two types (C11 6.2.7), and a call through a pointer of the other
- * is undefined (C11 6.3.2.3p8).
+ * header compiler (#1619, `CTypeIdentity.comparedFunctionTypes`). `unsigned
+ * long millis(void)` is of `u32 tickSource()`'s C type where the compiler
+ * makes `uint32_t` an `unsigned long` (arm-none-eabi-gcc, avr-gcc). Where it
+ * makes it an `unsigned int` of the same 32 bits (xtensa gcc), the two are
+ * one type in cnx and two in C (C11 6.2.7), and a call through a pointer of
+ * the other is undefined (C11 6.3.2.3p8): the function is of the place's
+ * type, and cnx writes a function of the place's C type to call it
+ * (`FunctionForwarding`). Where `unsigned long` is 64 bits (x86-64 gcc) it
+ * is another number, and E0879.
  *
  * A header parameter cnx reads no type from -- a pointer to a function, a
  * function-pointer or array typedef, an inner array size that is not a
@@ -79,9 +91,12 @@ class FunctionTypeFacts {
     // type is typed by the pointer's own type
     const cFunctions = FunctionTypeFacts.foreignFunctions(leaf, context);
     if (cFunctions.length > 0) {
+      // A name a C++ run's overloads share names no one function to call
+      const isOne = cFunctions.length === 1;
       return cFunctions.map((cFunction) => ({
         callbackType: null,
         cType: FunctionPointerSpelling.ofCFunction(cFunction),
+        calledAs: isOne ? cFunction.name : null,
       }));
     }
     return [FunctionTypeFacts.ofCnxValue(leaf, typed, context)];
@@ -98,15 +113,18 @@ class FunctionTypeFacts {
     types: ReadonlyArray<IFunctionTypeFacts>,
     place: IFunctionTypeFacts,
     context: IAnalysisContext,
-  ): TTypeMatch | null {
-    if (types.length === 0) return null;
+  ): TFunctionMatch {
+    if (types.length === 0) return { signature: null, forwarding: null };
     const found = types.map((own) =>
       FunctionTypeFacts.compare(own, place, context),
     );
-    if (found.includes("match")) return "match";
-    return found.every((match) => match === "mismatch")
-      ? "mismatch"
-      : "unknown";
+    // One function is its own answer, and only one is ever forwarded
+    if (found.length === 1) return found[0];
+    const matches = found.map((each) => each.signature);
+    if (matches.includes("match")) return NOT_FORWARDED.match;
+    return matches.every((match) => match === "mismatch")
+      ? NOT_FORWARDED.mismatch
+      : NOT_FORWARDED.unknown;
   }
 
   /** The function type of a value of cnx's: a cnx function, or a value of a function type */
@@ -115,12 +133,12 @@ class FunctionTypeFacts {
     typed: IOperandType,
     context: IAnalysisContext,
   ): IFunctionTypeFacts {
-    const own = FunctionTypeFacts.ofType(typed, context);
+    const typedAs = FunctionTypeFacts.ofType(typed, context);
     const named = FunctionReference.ofValue(leaf, context);
-    if (named === null) return own;
-    const wiring = context.program
-      .callbackCompatibleFunctions()
-      .get(FunctionReference.cNameOf(named));
+    if (named === null) return typedAs;
+    const calledAs = FunctionReference.cNameOf(named);
+    const own = { ...typedAs, calledAs };
+    const wiring = context.program.callbackCompatibleFunctions().get(calledAs);
     if (wiring === undefined) return own;
     const defersToMutRule = named.parameters.some((parameter, index) =>
       CallbackMutMatch.contradicts(
@@ -139,31 +157,40 @@ class FunctionTypeFacts {
   /**
    * E0879's question: whether a function's type is the function type its
    * place takes. A definite mismatch anywhere wins; otherwise any part whose
-   * type is not read is unknown
+   * type is not read is unknown. Two C function types that only the spelling
+   * of a number tells apart are one where cnx writes a function between
+   * them (`FunctionForwarding`)
    */
   private static compare(
     value: IFunctionTypeFacts,
     place: IFunctionTypeFacts,
     context: IAnalysisContext,
-  ): TTypeMatch {
+  ): TFunctionMatch {
     if (
       value.callbackType !== null &&
       place.callbackType !== null &&
       !CallbackSignature.matches(place.callbackType, value.callbackType)
     ) {
-      return "mismatch";
+      return NOT_FORWARDED.mismatch;
     }
-    if (value.cType === null || place.cType === null) return "unknown";
+    if (value.cType === null || place.cType === null) {
+      return NOT_FORWARDED.unknown;
+    }
     if (place.callbackType === null && value.defersToMutRule === true) {
-      return "unknown";
+      return NOT_FORWARDED.unknown;
     }
     if (
       place.callbackType === null &&
       FunctionTypeFacts.cstringParameterMismatch(value, place, context) !== null
     ) {
-      return "mismatch";
+      return NOT_FORWARDED.mismatch;
     }
-    return CTypeIdentity.sameFunctionType(place.cType, value.cType, context);
+    return FunctionForwarding.judge(
+      value.cType,
+      value.calledAs,
+      place.cType,
+      context,
+    );
   }
 
   /**
@@ -255,6 +282,7 @@ class FunctionTypeFacts {
       return {
         callbackType: callback,
         cType: FunctionTypeFacts.functionType(callback, context),
+        calledAs: null,
       };
     }
     // A C function-pointer type is named by its C spelling
@@ -266,6 +294,7 @@ class FunctionTypeFacts {
         type.typeName,
         context.symbolTable,
       ),
+      calledAs: null,
     };
   }
 

@@ -357,10 +357,10 @@ Following MISRA C Rule 11.1:
 
 ## Diagnostics
 
-| Code  | Reported when                                                                                                              | Asserted by                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ----- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0879 | A value's function type differs from the function type of the place it lands in                                            | `tests/adr-029/callback-signature-error.test.cnx`, `tests/adr-029/callback-signature-*-error.test.cnx`, `tests/adr-029/callback-imported-*-error.test.cnx`, `tests/adr-029/callback-scope-type-imported-error.test.cnx`, `tests/adr-029/callback-c-header-*-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`, `tests/adr-029/callback-c-landings-error.test.cnx`, `tests/adr-029/callback-cpp-landings-error.test.cnx` |
-| E0880 | A function that is itself used as a struct field's type, or a value of its type, lands in a place of another callback type | `tests/adr-029/callback-error-nominal.test.cnx`, `tests/adr-029/callback-uncovered-arms-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`                                                                                                                                                                                                                                                                               |
+| Code  | Reported when                                                                                                              | Asserted by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0879 | A value's function type differs from the function type of the place it lands in                                            | `tests/adr-029/callback-signature-error.test.cnx`, `tests/adr-029/callback-signature-*-error.test.cnx`, `tests/adr-029/callback-imported-*-error.test.cnx`, `tests/adr-029/callback-scope-type-imported-error.test.cnx`, `tests/adr-029/callback-c-header-*-error.test.cnx`, `tests/adr-029/callback-same-number-limits-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`, `tests/adr-029/callback-c-landings-error.test.cnx`, `tests/adr-029/callback-cpp-landings-error.test.cnx` |
+| E0880 | A function that is itself used as a struct field's type, or a value of its type, lands in a place of another callback type | `tests/adr-029/callback-error-nominal.test.cnx`, `tests/adr-029/callback-uncovered-arms-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`                                                                                                                                                                                                                                                                                                                                           |
 
 A value of a function type is held to the function type of the place it
 lands in, wherever a value lands: a declaration's initializer, an
@@ -374,16 +374,43 @@ Each is reported at the value's own position, and every offense in a file is
 reported rather than only the first.
 
 A function a C header declares is held to the same rule (#1619). Its C
-signature is compared with the callback type's `_fp` typedef, type by type, by
-C type identity under the compiler that read the run's headers, and so is any
-value in a place of a C function-pointer type: two C types
-match when that compiler would take them as the same type, not when they merely
-have one width. The compiler's own predefined macros (`__UINT32_TYPE__` and its
-siblings) say which C type each `uN`/`iN` is. So `unsigned long millis(void)`
-fills a `u32 tickSource()` slot on stm32f4 and AVR, where `uint32_t` is
-`unsigned long`, and is E0879 on a 64-bit host, where it is `unsigned int`;
-`unsigned int clock32(void)` is the other way round. A variadic C function
-matches no callback type. A pointer typedef counts its own `*`s
+signature is compared with the callback type's `_fp` typedef, type by type,
+under the compiler that read the run's headers, and so is any value in a place
+of a C function-pointer type. The compiler's own predefined macros
+(`__UINT32_TYPE__` and its siblings) say which C type each `uN`/`iN` is.
+
+A number passed or returned by value is compared as the cnx number it is: its
+width and its sign, or its floating width. So `unsigned long millis(void)`
+fills a `u32 tickSource()` slot wherever `unsigned long` is 32 unsigned bits:
+on stm32f4 and AVR, where `uint32_t` is `unsigned long`, and under an ESP32
+toolchain that makes it `unsigned int`. It is E0879 on a 64-bit host, where `unsigned long` is
+64 bits, and `int signedClock(void)` is E0879 everywhere. Where the compiler
+takes the two spellings as two C types, the generated C does not put the
+function's address in the slot. It writes a function of the slot's type that
+calls the function, with each such number cast, and the slot holds that one:
+no pointer to a function is converted (MISRA C:2012 Rule 11.1), and no
+function is called through a pointer of another type (C11 6.3.2.3p8). The
+written function stands for the one it calls, so a program has one of it, with
+one address: what one file attaches, another detaches by naming the same
+function. It is `static inline` where one C file of the run names it. Where
+more than one does, the first of them the run reaches defines it and declares
+it in its header (MISRA C:2012 Rule 8.4), and the others include that header.
+A comparison of a place with the function it was given (`clock.ticks = millis`)
+is written with that function as well, on either side of `=` and `!=`.
+
+That takes a value that names one function. A value that holds a pointer (a
+variable, a field or a parameter of a function type) names none, and neither
+does a name a C++ run's overloads share: each is E0879 where the C types
+differ. cnx writes the call, so it answers for each argument it passes on: a
+part that is not such a number must be the place's own C type. One that cnx
+cannot tell to be (a pointer to a function spelled another way, #2294) leaves
+the value E0879. Asserted by `tests/adr-029/callback-same-number-*.test.cnx`.
+
+Every other type is compared by C type identity: two C types match when that
+compiler would take them as the same type. A number behind a pointer or in an
+array is not passed by value, so `void fill(unsigned int *out)` does not fill
+a `void sink(mut u32 out)` slot where `uint32_t` is `unsigned long`. A
+variadic C function matches no callback type. A pointer typedef counts its own `*`s
 (`typedef Sample *SampleRef` is `Sample*`), and every dimension of an array
 parameter after the first is part of its type (`uint8_t g[4][8]` does not fill a
 `u8[4][4]` slot). A `const` or `volatile` pointee is part of the type, whether
@@ -567,7 +594,7 @@ initializer, and any call argument inside it, is a callback slot: the
 <!-- MATRIX-SEVERITY code: E0978 -->
 
 | Context            | Relationship            | Severity |
-| ------------------ | ----------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| ------------------ | ----------------------- | -------- |
 | top-level function | same file               | error    |
 | scope method       | same file               | warn     |
 | global variable    | same file               | error    |
@@ -592,7 +619,10 @@ initializer, and any call argument inside it, is a callback slot: the
 | scope method       | exercised through chain | warn     |
 | global variable    | exercised through chain | warn     |
 | scope member       | exercised through chain | warn     |
-| for header         | exercised through chain | warn     | Each `error` cell has a fixture; each `warn` cell is reachable and is an obligation not yet asserted. |
+| for header         | exercised through chain | warn     |
+
+Each `error` cell has a fixture; each `warn` cell is reachable and is an
+obligation not yet asserted.
 
 E0978 is about the declaration of the function a value names, wherever a value
 lands: a global's or a scope member's initializer, a function or a method, and
@@ -600,6 +630,47 @@ a `for` header's initializer. A function is a value of its own callback type
 and of no other, and a callback type takes only a function, so the rule has no
 context it cannot reach. A function is declared in an included file as readily
 as in this one, so each context is reached one and two includes away.
+
+The function cnx writes for a function whose C type spells a number another
+way than its place's (see [Diagnostics](#diagnostics)) has its own matrix:
+only a value that is written as such a function occupies it. The relationship
+is to the file that declares the function the value names.
+
+<!-- MATRIX-SEVERITY rule: forwarded-function -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | error    |
+| global variable    | same file               | error    |
+| scope member       | same file               | error    |
+| for header         | same file               | error    |
+| top-level function | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| global variable    | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| top-level function | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| global variable    | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| top-level function | exercised from one away | error    |
+| scope method       | exercised from one away | error    |
+| global variable    | exercised from one away | error    |
+| scope member       | exercised from one away | error    |
+| for header         | exercised from one away | error    |
+| top-level function | exercised through chain | error    |
+| scope method       | exercised through chain | error    |
+| global variable    | exercised through chain | error    |
+| scope member       | exercised through chain | error    |
+| for header         | exercised through chain | error    |
+
+Every cell is `error` and has a fixture: a function is named wherever a
+callback takes a value, and it is declared in the naming file, one include
+away or two. A function a C header declares is outside the include graph of
+cnx files, so a value that names one occupies no cell here; the fixtures that
+name one assert what cnx writes for it.
 
 ## Research: MISRA C Guidelines
 

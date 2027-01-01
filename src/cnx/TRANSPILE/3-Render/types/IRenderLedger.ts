@@ -40,6 +40,8 @@ interface IRenderLedger {
   readonly atomicLoads: Set<TAtomicReadSite>;
   /** The atomic load helpers written after the enum each follows (#1414) */
   readonly atomicLoadHelpers: Set<string>;
+  /** ADR-029: each value written as the forwarding function 2.2 planned for it */
+  readonly functionForwarders: Set<TExpression>;
 }
 
 export default IRenderLedger;

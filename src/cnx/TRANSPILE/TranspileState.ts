@@ -752,6 +752,13 @@ class TranspileState {
   /** Pending temp variable declarations for C++ mode */
   pendingTempDeclarations: string[] = [];
 
+  /**
+   * ADR-029: the declaration of each forwarding function the definition
+   * being written names, which it stands under
+   * (`IOrchestrator.forwarderDeclarations`)
+   */
+  pendingForwarderDeclarations: string[] = [];
+
   /** Counter for unique temp variable names */
   private tempVarCounter: number = 0;
 
@@ -1171,6 +1178,7 @@ class TranspileState {
     // C++ mode state
     this.cppMode = false;
     this.pendingTempDeclarations = [];
+    this.pendingForwarderDeclarations = [];
     this.tempVarCounter = 0;
 
     // Issue #948: Opaque scope variables (reset per-file)

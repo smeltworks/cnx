@@ -175,3 +175,18 @@ describe("FunctionPointerSpelling.pointerTo", () => {
     },
   );
 });
+
+// ADR-029: a function cnx writes is declared in the type its place returns
+describe("FunctionPointerSpelling.declared", () => {
+  it.each([
+    ["uint32_t", "tick(void)", "uint32_t tick(void)"],
+    ["const char*", "label(int code)", "const char* label(int code)"],
+    ["void (*)(char)", "tick(void)", "void (*tick(void))(char)"],
+    ["int (*)[3]", "rows(int a)", "int (*rows(int a))[3]"],
+  ])(
+    "writes a declarator of type %s where its name stands",
+    (type, declarator, declared) => {
+      expect(FunctionPointerSpelling.declared(type, declarator)).toBe(declared);
+    },
+  );
+});

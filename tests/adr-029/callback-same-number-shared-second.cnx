@@ -1,0 +1,10 @@
+// A file that does not include the first one and names the function cnx
+// writes for `same_shared_ticks` too: its C includes the first file's
+// header, which declares that function, and defines nothing.
+#pragma target host
+#include "callback-same-number-shared.h"
+
+i32 detachClockSameShared() {
+    i32 detached <- same_shared_detach(same_shared_ticks);
+    return detached;
+}
