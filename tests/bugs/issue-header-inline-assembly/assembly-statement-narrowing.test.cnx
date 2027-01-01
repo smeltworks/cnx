@@ -1,0 +1,9 @@
+// test-error
+// A header function behind inline assembly is held to its type. While the
+// header lost it, cnx could not type the call, and this narrowing compiled.
+#include "assembly-statement.h"
+
+u8 narrowedBoardTicks() {
+    u8 ticks <- boardTicks();
+    return ticks;
+}

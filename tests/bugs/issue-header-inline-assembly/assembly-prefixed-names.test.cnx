@@ -1,0 +1,21 @@
+// test-execution
+// A name that starts with the letters `asm` is a name. The lexer read
+// `asmVersion(void) { return 3U; }` as a block of assembly, since any text
+// could stand between `asm` and the brace, and the function was not declared.
+#include "assembly-prefixed-names.h"
+
+u32 runHeaderAssemblyPrefixedNames() {
+    u32 version <- asmVersion();
+    AssemblyLine line <- { asmAddress: 9 };
+    u32 count <- asmLineCount();
+    if (version != 3) {
+        return 1;
+    }
+    if (line.asmAddress != 9) {
+        return 2;
+    }
+    if (count != 5) {
+        return 3;
+    }
+    return 0;
+}

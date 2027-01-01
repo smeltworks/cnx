@@ -56,6 +56,10 @@ import { DeclaratorContext } from "./CParser.js";
 import { DirectDeclaratorContext } from "./CParser.js";
 import { VcSpecificModiferContext } from "./CParser.js";
 import { GccDeclaratorExtensionContext } from "./CParser.js";
+import { AssemblyWordContext } from "./CParser.js";
+import { AssemblyQualifierContext } from "./CParser.js";
+import { AssemblyStatementContext } from "./CParser.js";
+import { AssemblyTextContext } from "./CParser.js";
 import { GccAttributeSpecifierContext } from "./CParser.js";
 import { GccAttributeListContext } from "./CParser.js";
 import { GccAttributeContext } from "./CParser.js";
@@ -629,6 +633,46 @@ export class CListener implements ParseTreeListener {
      * @param ctx the parse tree
      */
     exitGccDeclaratorExtension?: (ctx: GccDeclaratorExtensionContext) => void;
+    /**
+     * Enter a parse tree produced by `CParser.assemblyWord`.
+     * @param ctx the parse tree
+     */
+    enterAssemblyWord?: (ctx: AssemblyWordContext) => void;
+    /**
+     * Exit a parse tree produced by `CParser.assemblyWord`.
+     * @param ctx the parse tree
+     */
+    exitAssemblyWord?: (ctx: AssemblyWordContext) => void;
+    /**
+     * Enter a parse tree produced by `CParser.assemblyQualifier`.
+     * @param ctx the parse tree
+     */
+    enterAssemblyQualifier?: (ctx: AssemblyQualifierContext) => void;
+    /**
+     * Exit a parse tree produced by `CParser.assemblyQualifier`.
+     * @param ctx the parse tree
+     */
+    exitAssemblyQualifier?: (ctx: AssemblyQualifierContext) => void;
+    /**
+     * Enter a parse tree produced by `CParser.assemblyStatement`.
+     * @param ctx the parse tree
+     */
+    enterAssemblyStatement?: (ctx: AssemblyStatementContext) => void;
+    /**
+     * Exit a parse tree produced by `CParser.assemblyStatement`.
+     * @param ctx the parse tree
+     */
+    exitAssemblyStatement?: (ctx: AssemblyStatementContext) => void;
+    /**
+     * Enter a parse tree produced by `CParser.assemblyText`.
+     * @param ctx the parse tree
+     */
+    enterAssemblyText?: (ctx: AssemblyTextContext) => void;
+    /**
+     * Exit a parse tree produced by `CParser.assemblyText`.
+     * @param ctx the parse tree
+     */
+    exitAssemblyText?: (ctx: AssemblyTextContext) => void;
     /**
      * Enter a parse tree produced by `CParser.gccAttributeSpecifier`.
      * @param ctx the parse tree
