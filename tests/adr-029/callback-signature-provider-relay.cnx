@@ -1,0 +1,8 @@
+// Helper (not a test): puts callback-signature-provider.cnx two includes away
+// from the fixture that includes this file.
+
+#include "callback-signature-provider.cnx"
+
+void wireThroughRelay(u32 ticks) {
+    wireInFunctionSignatureProvider(ticks);
+}

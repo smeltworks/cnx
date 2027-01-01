@@ -1,10 +1,30 @@
-11:59 error[E0879]: Function 'mismatchedDeclarations' signature does not match function 'plainDeclarations', which it is compared with
+15:74 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations' of 'heldGlobalComparedTransitive', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-15:45 error[E0879]: Function 'mismatchedDeclarations' signature does not match function 'plainDeclarations', which it is compared with
+16:77 error[E0880]: Cannot compare 'onUpDeclarations' with 'heldGlobalComparedTransitive' (expected onDownDeclarations type, got onUpDeclarations type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+17:71 error[E0978]: Cannot compare '5' with 'heldGlobalComparedTransitive': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: heldGlobalComparedTransitive(...)
+23:36 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations' of 'held', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-19:30 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations' of 'held', which it is compared with
+24:39 error[E0880]: Cannot compare 'onUpDeclarations' with 'held' (expected onDownDeclarations type, got onUpDeclarations type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+25:33 error[E0978]: Cannot compare '5' with 'held': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: held(...)
+29:35 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations' of 'wired', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-30:26 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations' of 'held', which it is compared with
+30:38 error[E0880]: Cannot compare 'onUpDeclarations' with 'wired' (expected onDownDeclarations type, got onUpDeclarations type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+31:32 error[E0978]: Cannot compare '5' with 'wired': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: wired(...)
+42:31 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations' of 'wired', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-37:35 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations' of 'held', which it is compared with
+43:34 error[E0880]: Cannot compare 'onUpDeclarations' with 'wired' (expected onDownDeclarations type, got onUpDeclarations type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+44:28 error[E0978]: Cannot compare '5' with 'wired': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: wired(...)
+51:40 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations' of 'wired', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+54:43 error[E0880]: Cannot compare 'onUpDeclarations' with 'wired' (expected onDownDeclarations type, got onUpDeclarations type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+57:37 error[E0978]: Cannot compare '5' with 'wired': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: wired(...)

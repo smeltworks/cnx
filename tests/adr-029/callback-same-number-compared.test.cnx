@@ -18,6 +18,19 @@ struct ClockSameCompared {
     tickSourceSameCompared ticks;
 }
 
+struct PairSameCompared {
+    tickSourceSameCompared first;
+    tickSourceSameCompared second;
+}
+
+// A ternary's arms are compared where the ternary is: the function beside
+// them is written as it is beside one of them, on either side
+bool behindTernarySameCompared(PairSameCompared pair, u32 choice) {
+    bool ternaryFirst <- (((choice = 1) ? pair.first : pair.second) = same_compared_wide);
+    bool ternarySecond <- (same_compared_wide = ((choice = 1) ? pair.first : pair.second));
+    return ternaryFirst && ternarySecond;
+}
+
 u32 runCallbackSameNumberCompared() {
     ClockSameCompared clock <- { ticks: same_compared_wide };
     if (clock.ticks != same_compared_wide) {
@@ -43,6 +56,18 @@ u32 runCallbackSameNumberCompared() {
     u64 called <- clock.ticks();
     if (called != 1) {
         return 6;
+    }
+    PairSameCompared pair <- {
+        first: same_compared_wide,
+        second: same_compared_wide
+    };
+    bool behindFirst <- behindTernarySameCompared(pair, 1);
+    if (behindFirst != true) {
+        return 7;
+    }
+    bool behindSecond <- behindTernarySameCompared(pair, 2);
+    if (behindSecond != true) {
+        return 8;
     }
     return 0;
 }

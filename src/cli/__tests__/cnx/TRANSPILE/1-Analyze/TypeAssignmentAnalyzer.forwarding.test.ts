@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 
 import TypeAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/TypeAssignmentAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import type THeaderMacro from "../../../../../cnx/types/THeaderMacro";
 import headerTable from "./headerTable";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
@@ -69,13 +70,18 @@ const PREAMBLE = [
 ];
 
 /** The analyzer's errors as it reports them, and each function it forwards */
-const reported = (body: string[], cppMode: boolean) => {
+const reported = (
+  body: string[],
+  cppMode: boolean,
+  macros?: Record<string, THeaderMacro>,
+) => {
   const { syntax, context } = testAnalysisContextFor(
     [...PREAMBLE, ...body].join("\n"),
     {
       symbolTable: headerTable("c", CLOCK_H.join("\n")),
       integerTypes: ARM,
       cppMode,
+      macros,
     },
   );
   const analyzer = new TypeAssignmentAnalyzer(context);
@@ -371,17 +377,215 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
       ]);
     });
 
-    it("writes none beside what is of no one function type", () => {
-      // A ternary of two functions, and a name a C++ run's overloads share
-      const arms = runAsC([
-        "bool f(bool early) {",
-        "    return ((early = true) ? now : millis) = clock32;",
-        "}",
-      ]);
-      const overloads = runAsCpp(["bool f() {", "    return pick = now;", "}"]);
+    it("writes none beside a name a C++ run's overloads share, which is of no one function type", () => {
+      expect(runAsCpp(["bool f() {", "    return pick = now;", "}"])).toEqual({
+        errors: [],
+        forwarded: [],
+      });
+    });
 
-      expect(arms).toEqual({ errors: [], forwarded: [] });
-      expect(overloads).toEqual({ errors: [], forwarded: [] });
+    describe("behind a ternary", () => {
+      const beside = (comparison: string) =>
+        runAsC([
+          "bool f(bool early, T other) {",
+          "    T t <- { tick: millis };",
+          `    return ${comparison};`,
+          "}",
+        ]);
+
+      it.each([
+        ["((early = true) ? t.tick : other.tick) = clock32"],
+        ["clock32 != ((early = true) ? t.tick : other.tick)"],
+        ["((early = true) ? now : millis) = clock32"],
+      ])("is written in %s as it is beside one arm", (comparison) => {
+        expect(beside(comparison)).toEqual({
+          errors: [],
+          forwarded: [CLOCK32],
+        });
+      });
+
+      it.each([
+        [
+          "((early = true) ? t.tick : other.tick) = signedClock",
+          "E0879 Function 'signedClock' signature does not match callback type 'tickSource' of 't.tick', which it is compared with",
+        ],
+        [
+          "countSink = ((early = true) ? t.tick : other.tick)",
+          "E0879 Function 'countSink' signature does not match callback type 'tickSource' of 't.tick', which it is compared with",
+        ],
+        [
+          "((early = true) ? t.tick : other.count) = millis",
+          "E0879 Value 'other.count' of type 'countSink' does not match callback type 'tickSource' of 't.tick', which it is compared with",
+        ],
+        [
+          "((early = true) ? now : countSink) = millis",
+          "E0879 Function 'countSink' signature does not match function 'now', which it is compared with",
+        ],
+      ])("rejects %s, an arm of another function type", (comparison, error) => {
+        expect(beside(comparison)).toEqual({ errors: [error], forwarded: [] });
+      });
+
+      // NEGATIVE CONTROL -- arms of one function type beside a function of it
+      it("takes arms of one function type beside a function of that type", () => {
+        expect(
+          beside("((early = true) ? t.tick : other.tick) = millis"),
+        ).toEqual({ errors: [], forwarded: [] });
+      });
+    });
+
+    describe("with a number", () => {
+      it.each([
+        [
+          "t.tick = 5",
+          "E0978 Cannot compare '5' with 't.tick': a function is compared only with a function (ADR-029)",
+        ],
+        [
+          "5 != t.tick",
+          "E0978 Cannot compare '5' with 't.tick': a function is compared only with a function (ADR-029)",
+        ],
+        [
+          "t.tick = true",
+          "E0978 Cannot compare 'true' with 't.tick': a function is compared only with a function (ADR-029)",
+        ],
+        [
+          "now = 5",
+          "E0978 Cannot compare '5' with function 'now': a function is compared only with a function (ADR-029)",
+        ],
+        [
+          "hook = 5",
+          "E0978 Cannot compare '5' with 'hook': a function is compared only with a function (ADR-029)",
+        ],
+        [
+          "t.tick = ((t.tick = millis) ? millis : 5)",
+          "E0978 Cannot compare '5' with 't.tick': a function is compared only with a function (ADR-029)",
+        ],
+      ])("rejects %s", (comparison, error) => {
+        expect(compared(comparison)).toEqual({
+          errors: [error],
+          forwarded: [],
+        });
+      });
+
+      it("rejects a number a header's macro names, which 2.1 folds and does not type", () => {
+        const { found } = reported(
+          [
+            "bool f() {",
+            "    T t <- { tick: millis };",
+            "    return t.tick = NONE;",
+            "}",
+          ],
+          false,
+          {
+            NONE: {
+              kind: "integer",
+              valueByIntBits: new Map([
+                [16, 0],
+                [32, 0],
+              ]),
+            },
+          },
+        );
+
+        expect(found.map((error) => `${error.code} ${error.message}`)).toEqual([
+          "E0978 Cannot compare 'NONE' with 't.tick': a function is compared only with a function (ADR-029)",
+        ]);
+      });
+
+      it("rejects one beside a name a C++ run's overloads share, about its own position", () => {
+        const [error] = reported(
+          ["bool f() {", "    return pick = 5;", "}"],
+          true,
+        ).found;
+
+        expect(`${error.code} ${error.message}`).toBe(
+          "E0978 Cannot compare '5' with function 'pick': a function is compared only with a function (ADR-029)",
+        );
+        expect(error.aboutItsPosition).toBe(true);
+      });
+
+      // NEGATIVE CONTROL -- ADR-046's null check is no number, and a call's
+      // result is compared as the number it is
+      it.each([["hook != C_NULL"], ["t.tick() = 5"], ["clock32() = 5"]])(
+        "takes %s",
+        (comparison) => {
+          expect(compared(comparison)).toEqual({ errors: [], forwarded: [] });
+        },
+      );
+
+      it("leaves an enum, a struct and a string to the rule each has beside what it is not", () => {
+        const { errors } = runAsC([
+          "enum Color { RED, GREEN }",
+          "struct Point { u32 x; }",
+          "bool f(T t, Point point, string<8> name) {",
+          "    bool enumerated <- (t.tick = Color.RED);",
+          "    bool whole <- (t.tick = point);",
+          "    bool text <- (t.tick = name);",
+          "    return enumerated && whole && text;",
+          "}",
+        ]);
+
+        expect(errors).toEqual([]);
+      });
+    });
+
+    describe("a name that is a callback type", () => {
+      const beside = (comparison: string) =>
+        runAsC([
+          "u32 otherSource() { return 2; }",
+          "struct Other { otherSource tick; }",
+          "bool f(bool early, T t, Other other) {",
+          `    return ${comparison};`,
+          "}",
+        ]);
+      const NOMINAL =
+        "E0880 Cannot compare 'otherSource' with 't.tick' (expected tickSource type, got otherSource type - nominal typing)";
+
+      it.each([
+        ["t.tick = otherSource"],
+        ["otherSource != t.tick"],
+        ["((early = true) ? other.tick : otherSource) = t.tick"],
+        ["otherSource = ((early = true) ? other.tick : t.tick)"],
+      ])(
+        "is rejected in %s, beside a value of another callback type",
+        (comparison) => {
+          expect(beside(comparison)).toEqual({
+            errors: [NOMINAL],
+            forwarded: [],
+          });
+        },
+      );
+
+      it("is rejected once, however many arms are of another callback type", () => {
+        expect(
+          beside("otherSource = ((early = true) ? t.tick : t.tick)").errors,
+        ).toEqual([NOMINAL]);
+      });
+
+      // NEGATIVE CONTROL -- two values can hold one plain function; a value
+      // holds its own type's function and a plain one; two names are no
+      // value's; and the name beside a value in its own operand is not
+      // compared with it
+      it.each([
+        ["t.tick = other.tick"],
+        ["t.tick = tickSource"],
+        ["other.tick = otherSource"],
+        ["t.tick = now"],
+        ["tickSource = otherSource"],
+        ["((early = true) ? t.tick : otherSource) = other.tick"],
+      ])("takes %s", (comparison) => {
+        expect(beside(comparison)).toEqual({ errors: [], forwarded: [] });
+      });
+
+      // NEGATIVE CONTROL -- a C function pointer is no callback type
+      it("is taken beside a value of a C function-pointer type", () => {
+        expect(beside("hook = tickSource").errors).toEqual([]);
+      });
+
+      it("is one mistake where its signature differs too", () => {
+        expect(beside("t.tick = countSink").errors).toEqual([
+          "E0879 Function 'countSink' signature does not match callback type 'tickSource' of 't.tick', which it is compared with",
+        ]);
+      });
     });
 
     // NEGATIVE CONTROL -- a function of the place's own C type is compared
@@ -469,6 +673,42 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
         line: undefined,
         aboutItsPosition: true,
       });
+      // A parenthesized name is the function it names
+      expect(about("(now) = signedClock")).toEqual({
+        line: lineOf("u32 now()"),
+        aboutItsPosition: undefined,
+      });
+      // A C function is declared by its header
+      expect(about("millis = signedClock")).toEqual({
+        line: CLOCK_H.findIndex((line) => line.includes("millis(void)")) + 1,
+        aboutItsPosition: undefined,
+      });
+      // E0978 and E0880 are about the same declaration as E0879
+      expect(about("t.tick = 5")).toEqual({
+        line: lineOf("u32 tickSource()"),
+        aboutItsPosition: undefined,
+      });
+      const [nominal] = reported(
+        [
+          "u32 otherSource() { return 2; }",
+          "struct Other { otherSource tick; }",
+          "bool f(T t) {",
+          "    return t.tick = otherSource;",
+          "}",
+        ],
+        false,
+      ).found;
+      expect(nominal.code).toBe("E0880");
+      expect(nominal.declaredAt?.line).toBe(lineOf("u32 tickSource()"));
+    });
+
+    it("words a parenthesized name as the function it names", () => {
+      expect(compared("(now) = signedClock").errors).toEqual([
+        "E0879 Function 'signedClock' signature does not match function 'now', which it is compared with",
+      ]);
+      expect(compared("(millis) = signedClock").errors).toEqual([
+        "E0879 Function 'signedClock' signature does not match function 'millis', which it is compared with",
+      ]);
     });
 
     it("writes none past the first pair of a level, which compares a bool", () => {

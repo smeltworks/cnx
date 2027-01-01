@@ -357,10 +357,11 @@ Following MISRA C Rule 11.1:
 
 ## Diagnostics
 
-| Code  | Reported when                                                                                                              | Asserted by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ----- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0879 | A value's function type differs from the function type of the place it lands in, or of the value it is compared with       | `tests/adr-029/callback-signature-error.test.cnx`, `tests/adr-029/callback-signature-*-error.test.cnx`, `tests/adr-029/callback-imported-*-error.test.cnx`, `tests/adr-029/callback-scope-type-imported-error.test.cnx`, `tests/adr-029/callback-c-header-*-error.test.cnx`, `tests/adr-029/callback-same-number-limits-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`, `tests/adr-029/callback-c-landings-error.test.cnx`, `tests/adr-029/callback-cpp-landings-error.test.cnx`, `tests/adr-029/callback-compared-error.test.cnx`, `tests/adr-029/callback-compared-*-error.test.cnx` |
-| E0880 | A function that is itself used as a struct field's type, or a value of its type, lands in a place of another callback type | `tests/adr-029/callback-error-nominal.test.cnx`, `tests/adr-029/callback-uncovered-arms-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Code  | Reported when                                                                                                                                                                                                   | Asserted by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0879 | A value's function type differs from the function type of the place it lands in, or of the value it is compared with                                                                                            | `tests/adr-029/callback-signature-error.test.cnx`, `tests/adr-029/callback-signature-*-error.test.cnx`, `tests/adr-029/callback-imported-*-error.test.cnx`, `tests/adr-029/callback-scope-type-imported-error.test.cnx`, `tests/adr-029/callback-c-header-*-error.test.cnx`, `tests/adr-029/callback-same-number-limits-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`, `tests/adr-029/callback-c-landings-error.test.cnx`, `tests/adr-029/callback-cpp-landings-error.test.cnx`, `tests/adr-029/callback-compared-error.test.cnx`, `tests/adr-029/callback-compared-*-error.test.cnx` |
+| E0880 | A function that is itself used as a struct field's type, or a value of its type, lands in a place of another callback type; or such a function is named in a comparison beside a value of another callback type | `tests/adr-029/callback-error-nominal.test.cnx`, `tests/adr-029/callback-uncovered-arms-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`, `tests/adr-029/callback-compared-error.test.cnx`, `tests/adr-029/callback-compared-*-error.test.cnx`                                                                                                                                                                                                                                                                                                                                           |
+| E0978 | A number is compared with a function or a value of a function type (the landing's E0978 is [ADR-024](adr-024-type-casting.md)'s)                                                                                | `tests/adr-029/callback-compared-error.test.cnx`, `tests/adr-029/callback-compared-*-error.test.cnx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 A value of a function type is held to the function type of the place it
 lands in, wherever a value lands: a declaration's initializer, an
@@ -373,12 +374,29 @@ function-pointer type, whether a typedef spells it or it is written inline.
 Each is reported at the value's own position, and every offense in a file is
 reported rather than only the first.
 
-A comparison (`=`, `!=`) holds its operands to the same rule. A function, or
-a value of a function type, is compared with one of its own function type:
-`clock.ticks = sinkFunction` is E0879 where `clock.ticks` is of another
-signature, at the operand that names a function, or the right one of two
-names or two values. C would compare two pointer types there, which C++
-rejects and C only warns of.
+A comparison (`=`, `!=`) holds a function to what a landing does, in three
+parts. Every arm of both operands is judged, a ternary's arms and a
+parenthesized value included, since C compares them all as one type: each
+against the first arm that is a value of a function type, or against the
+first that names a function where every arm names one.
+
+- **E0879**: an arm of another signature. `clock.ticks = sinkFunction` is
+  E0879 where `clock.ticks` is of another signature, at the arm that names a
+  function, or the later of two names or two values. C would compare two
+  pointer types there, which C++ rejects and C only warns of.
+- **E0978**: an arm that is a number: a literal, a value of an integer,
+  floating, Boolean or character type, a bitmap, or a constant such as a
+  header's `#define NONE 0`. `clock.ticks = 5` is C's comparison of a pointer
+  with an integer. `C_NULL` is ADR-046's null check and is not a number. An
+  enum, a struct and a string each have a rule of their own beside what they
+  are not (E0434, E0971, E0929).
+- **E0880**: an arm that names a callback type, beside a value of another
+  callback type on the other side of the operator. `pair.first = tickB` is
+  E0880 where `first` is a `tickA`: the field never holds `tickB` (§2), so
+  the two are never equal. Two values of two callback types stay comparable,
+  `pair.first = pair.second`, since both can hold one plain function; and
+  two names are no value's, so they are held to the signature only. Owner
+  ruling on #2942, 2027-01-01.
 
 A function a C header declares is held to the same rule (#1619). Its C
 signature is compared with the callback type's `_fp` typedef, type by type,
@@ -559,6 +577,11 @@ No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obl
 | scope method       | exercised through chain | error    |
 | for header         | exercised through chain | error    |
 
+Every cell is `error`. An `exercised` cell is a landing reported in the file a
+fixture includes, one include away
+(`tests/adr-029/callback-signature-exercised-error.test.cnx`) or two
+(`tests/adr-029/callback-signature-exercised-chain-error.test.cnx`).
+
 <!-- MATRIX-SEVERITY code: E0880 -->
 
 | Context            | Relationship            | Severity |
@@ -679,11 +702,11 @@ away or two. A function a C header declares is outside the include graph of
 cnx files, so a value that names one occupies no cell here; the fixtures that
 name one assert what cnx writes for it.
 
-A comparison of a function with a value of another function type (E0879, see
-[Diagnostics](#diagnostics)) has its own matrix: only that comparison
-occupies it, so a landing that is E0879 does not stand in for it. The
-relationship is to the file that declares what the compared value is judged
-against: the function the other operand names, or the callback type it is of.
+A comparison that holds a function to those three parts (see
+[Diagnostics](#diagnostics)) has its own matrix: only a comparison occupies
+it, so a landing that is rejected does not stand in for one. The relationship
+is to the file that declares what the arm is judged against: the function the
+other arm names, or the callback type it is a value of.
 
 <!-- MATRIX-SEVERITY rule: compared-function -->
 
@@ -715,10 +738,13 @@ against: the function the other operand names, or the callback type it is of.
 | scope member       | exercised through chain | error    |
 | for header         | exercised through chain | error    |
 
-Every cell is `error` and has a fixture, `tests/adr-029/callback-compared-*-error.test.cnx`:
-a comparison is written wherever a value is, beside a function or a callback
-type declared in its own file, one include away or two, and a file a fixture
-includes, directly or through another, reports its own.
+Every cell is `error` and has a fixture,
+`tests/adr-029/callback-compared-error.test.cnx` for the same file and
+`tests/adr-029/callback-compared-*-error.test.cnx` for the rest: a comparison
+is written wherever a value is, beside a function or a callback type declared
+in its own file, one include away or two, and a file a fixture includes,
+directly or through another, reports its own. Each fixture asserts all three
+errors in each of its five contexts.
 
 ## Research: MISRA C Guidelines
 

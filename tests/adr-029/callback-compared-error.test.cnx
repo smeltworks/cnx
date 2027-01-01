@@ -1,9 +1,10 @@
 // test-error
 // test-adr: 029
 // ADR-029: a function is compared (`=`, `!=`) only with a function or a
-// value of its own function type. One of another signature beside a
-// callback reached C as a comparison of two pointer types, which C++ rejects
-// and C only warns of, and which is never true.
+// value of its own function type. One of another signature reached C as a
+// comparison of two pointer types, and a number as a comparison of a pointer
+// with an integer: C++ rejects both and C only warns. A named callback type
+// beside a value of another callback type is never equal to it.
 #pragma target host
 #include "callback-compared.h"
 
@@ -11,56 +12,126 @@ u64 tickSourceCompared() {
     return 0;
 }
 
-void sinkCompared(u64 ticks) {}
-
-u64 otherSourceCompared() {
+u64 tockSourceCompared() {
     return 1;
 }
 
+u64 plainSourceCompared() {
+    return 2;
+}
+
+void sinkCompared(u64 ticks) {}
+
+// Each is a field's type, which makes it a callback type of its own
 struct ClockCompared {
     tickSourceCompared ticks;
+    tickSourceCompared alt;
+    tockSourceCompared tocks;
     sinkCompared sink;
 }
 
-// ASSERTION 6 -- in a global's initializer
-bool otherGlobalCompared <- (otherSourceCompared = sinkCompared);
+// The place the global and the scope member below compare
+tickSourceCompared heldGlobalCompared <- plainSourceCompared;
+
+// ASSERTIONS 1-3 -- in a global's initializer: another signature (E0879),
+// another callback type by name (E0880), a number (E0978)
+bool signatureGlobalCompared <- (heldGlobalCompared = sinkCompared);
+bool callbackTypeGlobalCompared <- (heldGlobalCompared = tockSourceCompared);
+bool numberGlobalCompared <- (heldGlobalCompared = 5);
 
 scope WatchCompared {
-    // ASSERTION 7 -- in a scope member's initializer
-    bool otherMember <- (otherSourceCompared = sinkCompared);
+    tickSourceCompared held <- plainSourceCompared;
 
-    bool comparedInMethod(ClockCompared clock) {
-        // ASSERTION 8 -- in a scope method
-        bool other <- (clock.ticks = sinkCompared);
-        return other;
+    // ASSERTIONS 4-6 -- in a scope member's initializer
+    bool signatureMember <- (held = sinkCompared);
+    bool callbackTypeMember <- (held = tockSourceCompared);
+    bool numberMember <- (held = 5);
+
+    bool comparedInMethod(tickSourceCompared wired) {
+        // ASSERTIONS 7-9 -- in a scope method
+        bool signature <- (wired = sinkCompared);
+        bool callbackType <- (wired = tockSourceCompared);
+        bool number <- (wired = 5);
+        return signature && callbackType && number;
     }
 }
 
-u32 comparedInForHeader(ClockCompared clock) {
+bool comparedInFunctionCompared(tickSourceCompared wired) {
+    // NEGATIVE CONTROL -- a plain function of the signature, and the
+    // callback type's own function
+    bool same <- (wired = plainSourceCompared);
+    bool own <- (wired = tickSourceCompared);
+    // ASSERTIONS 10-12 -- in a function
+    bool signature <- (wired = sinkCompared);
+    bool callbackType <- (wired = tockSourceCompared);
+    bool number <- (wired = 5);
+    return same && own && signature && callbackType && number;
+}
+
+u32 comparedInForHeaderCompared(tickSourceCompared wired) {
     mut u32 passes <- 0;
-    // ASSERTION 9 -- in a `for` header's declaration
-    for (mut bool other <- (clock.ticks = sinkCompared); other = true; other <- false) {
+    // ASSERTIONS 13-15 -- in a `for` header's declaration
+    for (mut bool signature <- (wired = sinkCompared); signature = true; signature <- false) {
+        passes +<- 1;
+    }
+    for (mut bool callbackType <- (wired = tockSourceCompared); callbackType = true; callbackType <- false) {
+        passes +<- 1;
+    }
+    for (mut bool number <- (wired = 5); number = true; number <- false) {
         passes +<- 1;
     }
     return passes;
 }
 
-bool comparedInFunction(ClockCompared clock) {
-    // NEGATIVE CONTROL -- a function of the callback's type, named or held
-    bool same <- (clock.ticks = otherSourceCompared);
+bool comparedEachWay(ClockCompared clock, u32 choice) {
+    // NEGATIVE CONTROL -- a place beside itself; two values of two callback
+    // types, which can hold one plain function; two names of one signature;
+    // C's function of the same number under another C type, compared as the
+    // function cnx writes to call it; ADR-046's null check
     bool sameHeld <- (clock.ticks = clock.ticks);
-    // NEGATIVE CONTROL -- C's function of the same number under another C
-    // type, compared as the function cnx writes to call it
+    bool twoValues <- (clock.ticks = clock.tocks);
+    bool twoNames <- (tickSourceCompared = tockSourceCompared);
     bool sameNumber <- (clock.ticks = compared_wide);
-    // ASSERTION 1 -- a cnx function of another signature
-    bool other <- (clock.ticks = sinkCompared);
-    // ASSERTION 2 -- the same, named first and under `!=`
-    bool otherFirst <- (sinkCompared != clock.ticks);
-    // ASSERTION 3 -- a C function of another number
+    bool nothing <- (compared_hook != C_NULL);
+    // ASSERTION 16 -- E0879: named first and under `!=`
+    bool first <- (sinkCompared != clock.ticks);
+    // ASSERTION 17 -- E0879: a C function of another number
     bool otherNumber <- (clock.ticks = compared_signed);
-    // ASSERTION 4 -- a value of another callback type
+    // ASSERTION 18 -- E0879: a value of another signature
     bool otherHeld <- (clock.ticks = clock.sink);
-    // ASSERTION 5 -- two names of two signatures
-    bool otherNames <- (otherSourceCompared = sinkCompared);
-    return same && sameHeld && sameNumber && other && otherFirst && otherNumber && otherHeld && otherNames;
+    // ASSERTION 19 -- E0879: two names of two signatures
+    bool otherNames <- (plainSourceCompared = sinkCompared);
+    // ASSERTION 20 -- E0879: a C function as the one compared against
+    bool otherThanC <- (compared_signed = sinkCompared);
+    // ASSERTION 21 -- E0880: the name first
+    bool typeFirst <- (tockSourceCompared != clock.ticks);
+    // ASSERTION 22 -- E0978: the number first, and a bool
+    bool numberFirst <- (5 = clock.ticks);
+    bool truth <- (clock.ticks = true);
+    // ASSERTION 23 -- E0978: a number beside a named function, and beside a
+    // C function pointer
+    bool numberNamed <- (plainSourceCompared = 5);
+    bool numberHook <- (compared_hook = 5);
+    return sameHeld && twoValues && twoNames && sameNumber && nothing && first && otherNumber && otherHeld && otherNames && otherThanC && typeFirst && numberFirst && truth && numberNamed && numberHook;
+}
+
+bool comparedBehindTernary(ClockCompared clock, u32 choice) {
+    // NEGATIVE CONTROL -- two arms of one callback type beside a function of
+    // it, on either side
+    bool same <- (((choice = 1) ? clock.ticks : clock.alt) = plainSourceCompared);
+    bool sameSecond <- (plainSourceCompared = ((choice = 1) ? clock.ticks : clock.alt));
+    // ASSERTION 24 -- E0879: a function beside a ternary of another signature
+    bool other <- (((choice = 1) ? clock.ticks : clock.alt) = sinkCompared);
+    // ASSERTION 25 -- E0879: the same, the ternary second
+    bool otherSecond <- (sinkCompared = ((choice = 1) ? clock.ticks : clock.alt));
+    // ASSERTION 26 -- E0879: an arm of another signature than its ternary's
+    // other arm
+    bool otherArm <- (((choice = 1) ? clock.ticks : clock.sink) = plainSourceCompared);
+    // ASSERTION 27 -- E0880: a named callback type beside an arm of another
+    bool typeArm <- (((choice = 1) ? clock.ticks : clock.alt) = tockSourceCompared);
+    // ASSERTION 28 -- E0978: a number beside a ternary of functions, and a
+    // number in an arm
+    bool numberArms <- (((choice = 1) ? clock.ticks : clock.alt) = 5);
+    bool numberArm <- (clock.ticks = ((choice = 1) ? plainSourceCompared : 5));
+    return same && sameSecond && other && otherSecond && otherArm && typeArm && numberArms && numberArm;
 }

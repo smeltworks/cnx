@@ -6,4 +6,7 @@
 unsigned long long compared_wide(void);
 int compared_signed(void);
 
+// A function pointer C holds, which only C can set to null
+extern unsigned long (*compared_hook)(void);
+
 #endif

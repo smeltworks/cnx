@@ -7,34 +7,54 @@
 
 #include "callback-relay.cnx"
 
-// ASSERTION 1 -- in a global's initializer
-bool otherGlobalComparedTransitive <- (plainDeclarations = mismatchedDeclarations);
+// The place the global and the scope member below compare
+onDownDeclarations heldGlobalComparedTransitive <- plainDeclarations;
+
+// ASSERTIONS 1-3 -- in a global's initializer: another signature (E0879),
+// another callback type by name (E0880), a number (E0978)
+bool signatureGlobalComparedTransitive <- (heldGlobalComparedTransitive = mismatchedDeclarations);
+bool callbackTypeGlobalComparedTransitive <- (heldGlobalComparedTransitive = onUpDeclarations);
+bool numberGlobalComparedTransitive <- (heldGlobalComparedTransitive = 5);
 
 scope WatchComparedTransitive {
-    // ASSERTION 2 -- in a scope member's initializer
-    bool otherMember <- (plainDeclarations = mismatchedDeclarations);
+    onDownDeclarations held <- plainDeclarations;
 
-    bool comparedInMethod(onDownDeclarations held) {
-        // ASSERTION 3 -- in a scope method
-        bool other <- (held = mismatchedDeclarations);
-        return other;
+    // ASSERTIONS 4-6 -- in a scope member's initializer
+    bool signatureMember <- (held = mismatchedDeclarations);
+    bool callbackTypeMember <- (held = onUpDeclarations);
+    bool numberMember <- (held = 5);
+
+    bool comparedInMethod(onDownDeclarations wired) {
+        // ASSERTIONS 7-9 -- in a scope method
+        bool signature <- (wired = mismatchedDeclarations);
+        bool callbackType <- (wired = onUpDeclarations);
+        bool number <- (wired = 5);
+        return signature && callbackType && number;
     }
 }
 
-bool comparedInFunctionComparedTransitive(onDownDeclarations held) {
-    // NEGATIVE CONTROL -- the imported plain function matches
-    // onDownDeclarations
-    bool same <- (held = plainDeclarations);
-    // ASSERTION 4 -- in a function: the imported function whose return type
-    // differs
-    bool other <- (held = mismatchedDeclarations);
-    return same && other;
+bool comparedInFunctionComparedTransitive(onDownDeclarations wired) {
+    // NEGATIVE CONTROL -- a plain function of the signature, and the
+    // callback type's own function
+    bool same <- (wired = plainDeclarations);
+    bool own <- (wired = onDownDeclarations);
+    // ASSERTIONS 10-12 -- in a function
+    bool signature <- (wired = mismatchedDeclarations);
+    bool callbackType <- (wired = onUpDeclarations);
+    bool number <- (wired = 5);
+    return same && own && signature && callbackType && number;
 }
 
-u32 comparedInForHeaderComparedTransitive(onDownDeclarations held) {
+u32 comparedInForHeaderComparedTransitive(onDownDeclarations wired) {
     mut u32 passes <- 0;
-    // ASSERTION 5 -- in a `for` header's declaration
-    for (mut bool other <- (held = mismatchedDeclarations); other = true; other <- false) {
+    // ASSERTIONS 13-15 -- in a `for` header's declaration
+    for (mut bool signature <- (wired = mismatchedDeclarations); signature = true; signature <- false) {
+        passes +<- 1;
+    }
+    for (mut bool callbackType <- (wired = onUpDeclarations); callbackType = true; callbackType <- false) {
+        passes +<- 1;
+    }
+    for (mut bool number <- (wired = 5); number = true; number <- false) {
         passes +<- 1;
     }
     return passes;

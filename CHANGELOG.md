@@ -9,12 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **A callback compared with a function of another signature is E0879.** `clock.ticks = sink`,
-  where `sink` is not of the callback's type, reached C as a comparison of two pointer types:
-  a g++ error, a gcc warning, and never true. cnx did not check the comparison at all. A
-  function, or a value of a function type, is now compared (`=`, `!=`) only with one of its
-  own function type, by the rule that decides what a callback takes. A program that compared
-  two function types is rejected where it compiled as C with a warning.
+- **A function is compared only with a function of its own type.** `clock.ticks = sink`,
+  where `sink` is not of the callback's signature, reached C as a comparison of two pointer
+  types, and `clock.ticks = 5` as a comparison of a pointer with an integer: each a g++ error,
+  a gcc warning, and never true. cnx did not check the comparison at all. A comparison (`=`,
+  `!=`) now holds a function, or a value of a function type, to what a landing does, in every
+  arm of both operands, a ternary's included. Another signature is E0879. A number is E0978;
+  `C_NULL` is still the null check of a C function pointer. A named callback type beside a
+  value of another callback type (`pair.first = tickB`, where `first` is a `tickA`) is E0880,
+  since the value never holds that function; two values of two callback types stay comparable
+  (`pair.first = pair.second`), since both can hold one plain function. A function beside a
+  ternary of places (`((early = true) ? a.tick : b.tick) = millis`) is compared as the
+  function the places were given, as it already was beside one place. A program that made one
+  of these comparisons is rejected where it compiled as C with a warning.
 
 - **A C function is a callback wherever its numbers are the callback type's, however C spells
   them.** `unsigned long millis(void)` was E0879 in a `u32 tickSource()` slot under a compiler

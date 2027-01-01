@@ -3,6 +3,6 @@
 
 #include "callback-compared-provider.cnx"
 
-bool comparedThroughRelay(onTickComparedProvider held) {
-    return comparedInFunctionProvider(held);
+bool comparedThroughRelay(onTickComparedProvider wired) {
+    return comparedInFunctionComparedProvider(wired);
 }

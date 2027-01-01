@@ -1,10 +1,30 @@
-tests/adr-029/callback-compared-provider.cnx:12:62 error[E0879]: Function 'otherComparedProvider' signature does not match function 'onTickComparedProvider', which it is compared with
+tests/adr-029/callback-compared-provider.cnx:27:70 error[E0879]: Function 'otherComparedProvider' signature does not match callback type 'onTickComparedProvider' of 'heldGlobalComparedProvider', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-tests/adr-029/callback-compared-provider.cnx:16:50 error[E0879]: Function 'otherComparedProvider' signature does not match function 'onTickComparedProvider', which it is compared with
+tests/adr-029/callback-compared-provider.cnx:28:73 error[E0880]: Cannot compare 'onTockComparedProvider' with 'heldGlobalComparedProvider' (expected onTickComparedProvider type, got onTockComparedProvider type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+tests/adr-029/callback-compared-provider.cnx:29:67 error[E0978]: Cannot compare '5' with 'heldGlobalComparedProvider': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: heldGlobalComparedProvider(...)
+tests/adr-029/callback-compared-provider.cnx:35:36 error[E0879]: Function 'otherComparedProvider' signature does not match callback type 'onTickComparedProvider' of 'held', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-tests/adr-029/callback-compared-provider.cnx:20:30 error[E0879]: Function 'otherComparedProvider' signature does not match callback type 'onTickComparedProvider' of 'held', which it is compared with
+tests/adr-029/callback-compared-provider.cnx:36:39 error[E0880]: Cannot compare 'onTockComparedProvider' with 'held' (expected onTickComparedProvider type, got onTockComparedProvider type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+tests/adr-029/callback-compared-provider.cnx:37:33 error[E0978]: Cannot compare '5' with 'held': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: held(...)
+tests/adr-029/callback-compared-provider.cnx:41:35 error[E0879]: Function 'otherComparedProvider' signature does not match callback type 'onTickComparedProvider' of 'wired', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-tests/adr-029/callback-compared-provider.cnx:29:26 error[E0879]: Function 'otherComparedProvider' signature does not match callback type 'onTickComparedProvider' of 'held', which it is compared with
+tests/adr-029/callback-compared-provider.cnx:42:38 error[E0880]: Cannot compare 'onTockComparedProvider' with 'wired' (expected onTickComparedProvider type, got onTockComparedProvider type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+tests/adr-029/callback-compared-provider.cnx:43:32 error[E0978]: Cannot compare '5' with 'wired': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: wired(...)
+tests/adr-029/callback-compared-provider.cnx:54:31 error[E0879]: Function 'otherComparedProvider' signature does not match callback type 'onTickComparedProvider' of 'wired', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-tests/adr-029/callback-compared-provider.cnx:36:35 error[E0879]: Function 'otherComparedProvider' signature does not match callback type 'onTickComparedProvider' of 'held', which it is compared with
+tests/adr-029/callback-compared-provider.cnx:55:34 error[E0880]: Cannot compare 'onTockComparedProvider' with 'wired' (expected onTickComparedProvider type, got onTockComparedProvider type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+tests/adr-029/callback-compared-provider.cnx:56:28 error[E0978]: Cannot compare '5' with 'wired': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: wired(...)
+tests/adr-029/callback-compared-provider.cnx:63:40 error[E0879]: Function 'otherComparedProvider' signature does not match callback type 'onTickComparedProvider' of 'wired', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+tests/adr-029/callback-compared-provider.cnx:66:43 error[E0880]: Cannot compare 'onTockComparedProvider' with 'wired' (expected onTickComparedProvider type, got onTockComparedProvider type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+tests/adr-029/callback-compared-provider.cnx:69:37 error[E0978]: Cannot compare '5' with 'wired': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: wired(...)
