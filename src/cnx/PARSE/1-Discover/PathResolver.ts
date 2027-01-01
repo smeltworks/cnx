@@ -120,13 +120,13 @@ class PathResolver {
 
   /** Where the `.c`/`.cpp` for `cnxPath` goes */
   private sourcePathFor(cnxPath: string, ext: TSourceExtension): string {
-    if (!this.owns(cnxPath)) {
+    const place = this.placerOf(cnxPath);
+    if (!place.own) {
       // #2151: another project's file goes where that project's run puts it;
       // a file in no project, beside where it really is
-      const home = this.home(cnxPath);
       return (
-        this.other(home)?.sourcePathFor(home, ext) ??
-        PathResolver.beside(home, ext)
+        place.other?.sourcePathFor(place.path, ext) ??
+        PathResolver.beside(place.path, ext)
       );
     }
     const relativePath = this.getRelativePathFromInputs(cnxPath);
@@ -153,11 +153,16 @@ class PathResolver {
     const path = resolve(cnxPath);
     let owned = this.owned.get(path);
     if (owned === undefined) {
-      const home = this.home(path);
-      owned = this.trees().some((tree) => PathWithin.tail(tree, home) !== null);
+      owned = this.within(path);
       this.owned.set(path, owned);
     }
     return owned;
+  }
+
+  /** Whether `path` is in the entry's directory or the run's project, by where it really is */
+  private within(path: string): boolean {
+    const real = this.real(path);
+    return this.trees().some((tree) => PathWithin.tail(tree, real) !== null);
   }
 
   /**
@@ -293,6 +298,22 @@ class PathResolver {
     return other;
   }
 
+  /**
+   * #2151: the one answer to who places `cnxPath`: the run (`own`), another
+   * project's resolver (`other`), or neither, for a file in no project.
+   * `path` is what the file is placed by: the run's own file as the run
+   * names it, any other file where it really is.
+   */
+  private placerOf(cnxPath: string): {
+    own: boolean;
+    other: PathResolver | null;
+    path: string;
+  } {
+    if (this.owns(cnxPath)) return { own: true, other: null, path: cnxPath };
+    const home = this.home(cnxPath);
+    return { own: false, other: this.other(home), path: home };
+  }
+
   /** A file generated beside its cnx source */
   private static beside(cnxPath: string, ext: string): string {
     return join(
@@ -338,9 +359,9 @@ class PathResolver {
    * root, which is the directory a build puts on the search path for it.
    */
   getHeaderIncludePath(cnxPath: string, ext: THeaderExtension): string | null {
-    const other = this.owns(cnxPath) ? null : this.other(this.home(cnxPath));
-    if (other !== null) {
-      return other.getHeaderIncludePath(this.home(cnxPath), ext);
+    const place = this.placerOf(cnxPath);
+    if (place.other !== null) {
+      return place.other.getHeaderIncludePath(place.path, ext);
     }
     const header = this.headerPathFor(cnxPath, ext);
     if (!PathWithin.tail(this.headerRoot(), header)) return null;
@@ -367,15 +388,17 @@ class PathResolver {
   headerPathFor(cnxPath: string, ext: THeaderExtension): string {
     // #2151: another project's header goes where that project's run puts it.
     // This run's header directory does not move it.
-    const home = this.owns(cnxPath) ? null : this.home(cnxPath);
-    const other = home === null ? null : this.other(home);
-    if (home !== null && other !== null) return other.headerPathFor(home, ext);
+    const place = this.placerOf(cnxPath);
+    if (place.other !== null) {
+      return place.other.headerPathFor(place.path, ext);
+    }
     // A file in no project is placed from where it really is
-    const path = home ?? cnxPath;
+    const path = place.path;
     const headerDir = this.headerRoot();
 
-    const relativePath =
-      home === null ? this.getRelativePathFromInputs(path) : null;
+    const relativePath = place.own
+      ? this.getRelativePathFromInputs(path)
+      : null;
     if (relativePath) {
       // File is under an input directory - preserve structure
       return join(headerDir, CnxSourcePath.withExtension(relativePath, ext));
@@ -422,10 +445,11 @@ class PathResolver {
    * `cnxPath`, belongs to. 3.1 follows no symbolic link out of it.
    */
   sourceTree(cnxPath: string, output: string): string {
-    const home = this.owns(cnxPath) ? null : this.home(cnxPath);
-    const other = home === null ? null : this.other(home);
-    if (home !== null && other !== null) return other.sourceTree(home, output);
-    return this.treeOf(home ?? cnxPath, output, {
+    const place = this.placerOf(cnxPath);
+    if (place.other !== null) {
+      return place.other.sourceTree(place.path, output);
+    }
+    return this.treeOf(place.path, output, {
       directory: this.config.outDir,
       namedByUser: this.config.outDirNamedByUser === true,
     });
@@ -433,11 +457,12 @@ class PathResolver {
 
   /** #2861: as `sourceTree`, for the `.h`/`.hpp` at `output` */
   headerTree(cnxPath: string, output: string): string {
-    const home = this.owns(cnxPath) ? null : this.home(cnxPath);
-    const other = home === null ? null : this.other(home);
-    if (home !== null && other !== null) return other.headerTree(home, output);
+    const place = this.placerOf(cnxPath);
+    if (place.other !== null) {
+      return place.other.headerTree(place.path, output);
+    }
     return this.treeOf(
-      home ?? cnxPath,
+      place.path,
       output,
       this.config.headerOutDir === undefined
         ? {
@@ -477,27 +502,33 @@ class PathResolver {
 
   /**
    * #2151: whether `output`, generated from `cnxPath`, is written outside
-   * what the run names: into another project, or beside a source that is in
-   * no project. There the run replaces only what cnx generated.
+   * what the run names: into another project, or beside a source, in a
+   * directory outside the run's project. That is a source in no project, and
+   * the run's own file reached by a path outside the project. There the run
+   * replaces only what cnx generated.
    */
   writesElsewhere(cnxPath: string, output: string): boolean {
-    if (this.owns(cnxPath)) return false;
-    const home = this.home(cnxPath);
+    const place = this.placerOf(cnxPath);
+    if (place.other !== null) return true;
+    const directory = dirname(resolve(output));
     return (
-      this.other(home) !== null || dirname(resolve(output)) === dirname(home)
+      directory === dirname(resolve(place.path)) && !this.within(directory)
     );
   }
 
   /**
    * #2151: whether `output`, placed for another project's `cnxPath`, is
    * inside that project, by where it really is. A config read from another
-   * project names no place outside it for this run.
+   * project names no place outside it for this run. Only such a config
+   * places a file by what it names, so any other file's answer is yes.
    */
   placedInOwnProject(cnxPath: string, output: string): boolean {
-    const home = this.home(cnxPath);
-    const project = this.real(this.rootOf(home) ?? dirname(home));
+    const place = this.placerOf(cnxPath);
+    const root = place.other === null ? null : this.rootOf(place.path);
+    if (root === null) return true;
     return (
-      PathWithin.tail(project, this.real(dirname(resolve(output)))) !== null
+      PathWithin.tail(this.real(root), this.real(dirname(resolve(output)))) !==
+      null
     );
   }
 

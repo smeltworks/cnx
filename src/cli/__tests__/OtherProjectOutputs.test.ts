@@ -371,7 +371,7 @@ describe("a cnx file of another project is generated where that project puts it 
     }
 
     it.each(["lib.c", "lib.h"])(
-      "is not replaced in another project when cnx did not generate it: %s",
+      "is not replaced beside a source in no project when cnx did not generate it: %s",
       async (name) => {
         const victim = includeVictim();
         write(join(victim, name), HAND_WRITTEN);
@@ -387,7 +387,7 @@ describe("a cnx file of another project is generated where that project puts it 
       },
     );
 
-    it("control: is replaced in another project when cnx generated it", async () => {
+    it("control: is replaced beside a source in no project when cnx generated it", async () => {
       const victim = includeVictim();
       write(join(victim, "lib.c"), STALE);
       write(join(victim, "lib.h"), STALE);
@@ -412,6 +412,43 @@ describe("a cnx file of another project is generated where that project puts it 
 
       expect(run).toEqual({ exitCode: 0, printed: "" });
       expect(filesOf(app)["shared/part.c"]).toContain("part(void)");
+    });
+
+    /** `main.cnx` includes its project's own `part.cnx` through a link in `elsewhere/` */
+    function includeThroughOutsideLink(): string {
+      const elsewhere = join(base, "elsewhere");
+      write(join(app, "shared/part.cnx"), PART);
+      mkdirSync(elsewhere);
+      symlinkSync(join(app, "shared/part.cnx"), join(elsewhere, "part.cnx"));
+      write(
+        join(app, "src/main.cnx"),
+        '#include "../../elsewhere/part.cnx"\n\nu32 run() {\n    return part();\n}\n',
+      );
+      configure(app, { target: "host" });
+      return elsewhere;
+    }
+
+    it("is not replaced beside a link outside the project that leads to the run's own file", async () => {
+      const elsewhere = includeThroughOutsideLink();
+      write(join(elsewhere, "part.c"), HAND_WRITTEN);
+      const before = filesOf(base);
+
+      const run = await consumer();
+
+      expect(run.exitCode).toBe(1);
+      expect(run.printed).toContain("error[E0985]");
+      expect(run.printed).toContain(join(elsewhere, "part.c"));
+      expect(filesOf(base)).toEqual(before);
+    });
+
+    it("control: is replaced beside such a link when cnx generated it", async () => {
+      const elsewhere = includeThroughOutsideLink();
+      write(join(elsewhere, "part.c"), STALE);
+
+      const run = await consumer();
+
+      expect(run).toEqual({ exitCode: 0, printed: "" });
+      expect(filesOf(elsewhere)["part.c"]).toContain("part(void)");
     });
 
     it("is not replaced where the library's config puts its header", async () => {

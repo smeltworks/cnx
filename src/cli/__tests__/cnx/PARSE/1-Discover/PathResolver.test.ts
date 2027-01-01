@@ -1000,6 +1000,40 @@ describe("PathResolver", () => {
       },
     );
 
+    it("an output beside a link outside the project, to the run's own file, is written elsewhere", () => {
+      const link = "/elsewhere/part.cnx";
+      const resolver = consumer(
+        {},
+        disk().addSymlink(link, "/app/shared/part.cnx"),
+      );
+      const source = resolver.getOutputPath(file(link), ".c");
+
+      expect(resolver.owns(link)).toBe(true);
+      expect(source).toBe("/elsewhere/part.c");
+      expect(resolver.writesElsewhere(link, source)).toBe(true);
+      // No other project's config placed it
+      expect(resolver.placedInOwnProject(link, source)).toBe(true);
+    });
+
+    it("an output beside the run's own file is not, in an entry's directory that is a link", () => {
+      const resolver = new PathResolver(
+        { inputs: ["/work"], outDir: "/work", projectRoot: "/app" },
+        disk()
+          .addSymlink("/work", "/app/src")
+          .addSymlink("/work/main.cnx", MAIN),
+      );
+
+      expect(resolver.writesElsewhere("/work/main.cnx", "/work/main.c")).toBe(
+        false,
+      );
+    });
+
+    it("an output of a file in no project is placed in its own project, whatever is asked", () => {
+      expect(consumer({}).placedInOwnProject(LOOSE, "/anywhere/Thing.c")).toBe(
+        true,
+      );
+    });
+
     it.each([
       {
         name: "inside that project",
