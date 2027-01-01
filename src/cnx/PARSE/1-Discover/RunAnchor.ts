@@ -24,6 +24,7 @@ type TAnchorSettings = Pick<
     // #2861: unset is named by the project
     | "outDirNamedByUser"
     | "headerOutDirNamedByUser"
+    | "projectPlaces"
   >;
 
 /** The database a run reads, and what its anchor takes from it */
@@ -110,6 +111,7 @@ class RunAnchor {
           outDirNamedByUser: settings.outDirNamedByUser,
           headerOutDir: settings.headerOutDir,
           headerOutDirNamedByUser: settings.headerOutDirNamedByUser,
+          projectPlaces: settings.projectPlaces,
           // Issue #1547: the stable base for files outside the entry's
           // directory. Same value `_guardIdentity` already measures
           // include-guard identity against, so a file's guard and its header

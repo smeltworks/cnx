@@ -9,6 +9,8 @@
  * _executePipeline(). There is ONE pipeline for all transpilation.
  */
 
+import { resolve } from "node:path";
+import CodedErrorText from "../cnx/utils/CodedErrorText";
 import type THeaderDeclarationCache from "../cnx/PARSE/2-Parse/types/THeaderDeclarationCache";
 
 import IFileSystem from "../cnx/types/IFileSystem";
@@ -166,6 +168,7 @@ class Transpiler {
       outDirNamedByUser: config.outDirNamedByUser ?? false,
       headerOutDir: config.headerOutDir,
       headerOutDirNamedByUser: config.headerOutDirNamedByUser ?? false,
+      projectPlaces: config.projectPlaces ?? (() => ({ root: undefined })),
       compileCommands: config.compileCommands,
       defines: config.defines ?? {},
       cppRequired: config.cppRequired,
@@ -377,6 +380,26 @@ class Transpiler {
       // 3.1 Write takes what 2.3 rendered, and nothing else (#1991). #2861:
       // it writes every file or none, so a refused link leaves no .c without
       // its header (#1233)
+      // #2151: cnx replaces only a file cnx generated
+      const inTheWay = new Set(
+        input.cnxFiles.flatMap((file) =>
+          FileFacts.outputsOf(analysis.discovery, file.path).inTheWay.map(
+            (path) => resolve(path),
+          ),
+        ),
+      );
+      const blocked = [...pendingWrites, ...headers].find((file) =>
+        inTheWay.has(resolve(file.path)),
+      );
+      if (blocked !== undefined) {
+        result.outputFiles.length = 0;
+        throw new Error(
+          CodedErrorText.of(
+            "E0984",
+            `'${blocked.path}' is not replaced: cnx did not generate the file that is there`,
+          ),
+        );
+      }
       try {
         Write.outputs(this.fs, [...pendingWrites, ...headers]);
       } catch (err) {

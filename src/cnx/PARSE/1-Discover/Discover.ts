@@ -524,6 +524,7 @@ class Discover {
       anchor: {
         directory: this.anchor.directory,
         projectRoot: this.anchor.projectRoot,
+        otherRoots: this._otherRoots(files.cnxFiles),
         defines: this.anchor.defines,
         // ADR-049's build-system rung, from the text discovery read. The
         // build machine's environment too: PlatformIO appends its
@@ -637,6 +638,13 @@ class Discover {
     );
   }
 
+  /** #2151: a file is at `path`, and cnx did not generate it */
+  private _isNotGenerated(path: string): boolean {
+    if (!this.fs.exists(path) || !this.fs.isFile(path)) return false;
+    const text = this._textOf(path);
+    return text === null || !CnxMarkerDetector.isCnxGenerated(text);
+  }
+
   private _textOf(path: string): string | null {
     try {
       return this.fs.readFile(path);
@@ -663,6 +671,24 @@ class Discover {
    * source run's file is named by its basename, as a files run names a file
    * outside every input directory.
    */
+  /**
+   * #2151: the guard base of each cnx file of another project: that project's
+   * root, or the file's directory when no project marker is above it.
+   */
+  private _otherRoots(
+    files: readonly IPipelineFile[],
+  ): ReadonlyMap<string, string> {
+    const paths = this.anchor.pathResolver;
+    return new Map(
+      files
+        .filter((file) => !paths.owns(file.path))
+        .map((file): [string, string] => [
+          resolve(file.path),
+          paths.placesOf(file.path).root ?? dirname(resolve(file.path)),
+        ]),
+    );
+  }
+
   private _outputs(
     files: readonly IDiscoveredFile[],
     cppMode: boolean,
@@ -689,6 +715,9 @@ class Discover {
             header,
             sourceTree: paths.sourceTree(file.path, source),
             headerTree: paths.headerTree(file.path, header),
+            inTheWay: writeOutputToDisk
+              ? [source, header].filter((path) => this._isNotGenerated(path))
+              : [],
           },
         ];
       }),

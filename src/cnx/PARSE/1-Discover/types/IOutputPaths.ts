@@ -19,6 +19,11 @@ interface IOutputPaths {
   readonly sourceTree: string;
   /** As `sourceTree`, for `header` */
   readonly headerTree: string;
+  /**
+   * #2151: of `source` and `header`, each where a file cnx did not generate
+   * already is, as 1.1 read it. cnx replaces only what it generated.
+   */
+  readonly inTheWay: readonly string[];
 }
 
 export default IOutputPaths;

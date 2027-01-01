@@ -1,3 +1,4 @@
+import type IProjectPlaces from "./IProjectPlaces";
 import type IConfiguredDatabase from "./IConfiguredDatabase";
 
 /**
@@ -36,6 +37,11 @@ interface ITranspilerConfig {
 
   /** As `outDirNamedByUser`, of `headerOutDir` */
   headerOutDirNamedByUser?: boolean;
+  /**
+   * #2151: the output places the project holding a directory names. A cnx
+   * file of another project is written where its own project puts it.
+   */
+  projectPlaces?: (directory: string) => IProjectPlaces;
 
   /** Preprocessor defines for C/C++ headers */
   defines?: Record<string, string | boolean>;

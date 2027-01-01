@@ -1,4 +1,4 @@
-import { basename } from "node:path";
+import { basename, resolve } from "node:path";
 
 import type IAnchorFacts from "../../../PARSE/1-Discover/types/IAnchorFacts";
 import type ITranspileError from "../../../types/ITranspileError";
@@ -27,7 +27,10 @@ class IncludeGuards {
    * map two files onto one guard; that is what E0203 is for.
    */
   static identity(anchor: IAnchorFacts, sourcePath: string): string {
-    const base = anchor.projectRoot ?? anchor.directory;
+    const base =
+      anchor.otherRoots?.get(resolve(sourcePath)) ??
+      anchor.projectRoot ??
+      anchor.directory;
     return PathWithin.tail(base, sourcePath) || basename(sourcePath);
   }
 

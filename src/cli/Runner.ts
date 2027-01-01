@@ -3,6 +3,7 @@
  * Executes the transpiler with the given configuration
  */
 
+import ProjectPlaces from "./ProjectPlaces";
 import { basename, dirname, resolve } from "node:path";
 import Transpiler from "./Transpiler";
 import ICliConfig from "./types/ICliConfig";
@@ -43,6 +44,8 @@ class Runner {
         outDirNamedByUser: config.outputNamedByUser,
         headerOutDir: config.headerOutDir,
         headerOutDirNamedByUser: config.headerOutNamedByUser,
+        projectPlaces: (directory) =>
+          ProjectPlaces.of(directory, NodeFileSystem.instance),
         defines: config.defines,
         cppRequired: config.cppRequired,
         noCache: config.noCache,
