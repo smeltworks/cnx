@@ -9,8 +9,9 @@ const workflows = join(repoRoot, ".github", "workflows");
 
 /**
  * A workflow of this repository, as the tests that hold one to a rule read it.
- * Each test names the shape it reads; where the workflows are and how one is
- * parsed is said here alone.
+ * Each test names the shape it reads. Where the workflows are and how one is
+ * parsed is said here for every test; `scripts/gate-roster.ts`, which is no
+ * test, reads `pr-checks.yml` for itself.
  */
 class WorkflowFile {
   /** The parsed `.github/workflows/<fileName>` */

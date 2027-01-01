@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import WorkflowFile from "./WorkflowFile";
+import WorkflowTokens from "./WorkflowTokens";
 
 interface IStep {
   name?: string;
@@ -45,10 +46,6 @@ function stepsOf(job: IJob): IStep[] {
   return job.steps ?? [];
 }
 
-function mentions(value: unknown, text: string): boolean {
-  return JSON.stringify(value ?? null).includes(text);
-}
-
 function grants(job: IJob, permission: string): boolean {
   return job.permissions?.[permission] === "write";
 }
@@ -69,21 +66,23 @@ function checkouts(job: IJob): IStep[] {
   return stepsOf(job).filter((step) => actionOf(step) === "actions/checkout");
 }
 
+function givesNpmToken(value: unknown): boolean {
+  return WorkflowTokens.secret(value, "NPM_TOKEN");
+}
+
 /**
  * A job holds a credential when it can publish: the npm token, the right to
  * ask for an OIDC token, or the right to write the repository's contents.
  */
 function holdsCredential(job: IJob): boolean {
   return (
-    mentions(job, NPM_TOKEN) ||
-    grants(job, "id-token") ||
-    grants(job, "contents")
+    givesNpmToken(job) || grants(job, "id-token") || grants(job, "contents")
   );
 }
 
 const credentialJobs = jobs.filter(([, job]) => holdsCredential(job));
 const codeJobs = jobs.filter(([, job]) => !holdsCredential(job));
-const publishJobs = jobs.filter(([, job]) => mentions(job, NPM_TOKEN));
+const publishJobs = jobs.filter(([, job]) => givesNpmToken(job));
 const packJobs = jobs.filter(([, job]) => stepsOf(job).some(packs));
 
 function onlyJob(found: [string, IJob][]): IJob {
@@ -146,7 +145,7 @@ function proofExit(
 describe("publish.yml — repository code and publish credentials never share a job", () => {
   it("grants no permission at the workflow level: a job with no block of its own gets none", () => {
     expect(publish.permissions).toEqual({});
-    expect(mentions(publish.env, "secrets.")).toBe(false);
+    expect(WorkflowTokens.named(publish.env)).toEqual([]);
   });
 
   it("holds the npm token and the OIDC permission in one job, the one that publishes", () => {
@@ -160,18 +159,20 @@ describe("publish.yml — repository code and publish credentials never share a 
 
   it("puts the npm token in the environment of the publish step alone", () => {
     const job = onlyJob(publishJobs);
-    const holders = stepsOf(job).filter((step) => mentions(step, NPM_TOKEN));
+    const holders = stepsOf(job).filter(givesNpmToken);
     expect(holders).toHaveLength(1);
     expect(holders[0].env).toEqual({ NODE_AUTH_TOKEN: NPM_TOKEN });
-    expect(mentions(job.env, "secrets.")).toBe(false);
+    expect(WorkflowTokens.named(job.env)).toEqual([]);
   });
 
   it("names two secrets, each once, in whatever way a workflow can spell one", () => {
-    const written = JSON.stringify(publish);
-    expect(written.match(/\bsecrets\b|\bgithub\.token\b/g)).toEqual([
-      "secrets",
-      "secrets",
+    // GitHub reads `SECRETS.npm_token`, `toJSON(secrets)` and
+    // `github['token']` too, so every spelling is counted, not one.
+    expect(WorkflowTokens.named(publish)).toEqual([
+      "secrets.npm_token",
+      "secrets.github_token",
     ]);
+    const written = JSON.stringify(publish);
     expect(written.split(NPM_TOKEN)).toHaveLength(2);
     expect(written.split(GITHUB_TOKEN)).toHaveLength(2);
   });
@@ -235,13 +236,13 @@ describe("publish.yml — repository code and publish credentials never share a 
     expect(codeJobs.length).toBeGreaterThan(0);
     for (const [, job] of codeJobs) {
       expect(job.permissions?.contents ?? "none").not.toBe("write");
-      expect(mentions(job.env, "secrets.")).toBe(false);
+      expect(WorkflowTokens.named(job.env)).toEqual([]);
     }
   });
 
   it("hands the job token to one step of repository code: the release's attribution", () => {
     const holders = codeJobs.flatMap(([, job]) =>
-      stepsOf(job).filter((step) => mentions(step, "secrets.")),
+      stepsOf(job).filter((step) => WorkflowTokens.named(step).length > 0),
     );
     expect(holders).toHaveLength(1);
     expect(holders[0].run).toBe("npm run release:milestones");
@@ -258,17 +259,15 @@ describe("publish.yml — repository code and publish credentials never share a 
 });
 
 /**
- * The pack job proves on every release that it holds nothing, before it runs
- * the build and the tests. The step is run here as the runner runs it.
+ * The pack job proves on every release that its environment and its git
+ * configuration hold nothing, before any command of the repository or of a
+ * package runs. The step is run here as the runner runs it.
  */
 describe("publish.yml — the pack job's proof that it holds no credential", () => {
-  it("runs before the release checks", () => {
+  it("runs directly after the checkout: no command, install or local action comes before it", () => {
     const steps = stepsOf(onlyJob(packJobs));
     const proof = steps.findIndex(proves);
-    expect(proof).toBeGreaterThanOrEqual(0);
-    expect(
-      steps.findIndex((step) => step.run === "npm run prepublishOnly"),
-    ).toBeGreaterThan(proof);
+    expect(steps.slice(0, proof).map(actionOf)).toEqual(["actions/checkout"]);
   });
 
   it("passes in a job that holds none", () => {

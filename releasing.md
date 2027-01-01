@@ -83,12 +83,15 @@ The GitHub Actions workflow will automatically publish to npm when a new tag is 
 `publish.yml` keeps the repository's code and the publish credentials in
 different jobs:
 
-| Job         | Runs                                                                    | Holds                                    |
-| ----------- | ----------------------------------------------------------------------- | ---------------------------------------- |
-| `pack`      | install, the release checks (`npm run prepublishOnly`), then `npm pack` | nothing; a step fails the job if it does |
-| `publish`   | `npm publish` of the packed file, with scripts off                      | the npm token and `id-token: write`      |
-| `release`   | the GitHub release                                                      | `contents: write`                        |
-| `attribute` | `npm run release:milestones`                                            | a token for issues and pull requests     |
+| Job         | Runs                                                                    | Holds                                     |
+| ----------- | ----------------------------------------------------------------------- | ----------------------------------------- |
+| `pack`      | install, the release checks (`npm run prepublishOnly`), then `npm pack` | no secret, and a token that can only read |
+| `publish`   | `npm publish` of the packed file, with scripts off                      | the npm token and `id-token: write`       |
+| `release`   | the GitHub release                                                      | `contents: write`                         |
+| `attribute` | `npm run release:milestones`                                            | a token for issues and pull requests      |
+
+`pack` names no secret, and its first step after the checkout fails the job if
+its environment or its git configuration holds a credential.
 
 A step added to `publish` or `release` must run none of the repository's code:
 no checkout, no local action, no `npm run`. `npm publish` of a packed file runs
