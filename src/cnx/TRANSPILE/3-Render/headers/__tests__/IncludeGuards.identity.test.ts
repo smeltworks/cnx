@@ -23,6 +23,25 @@ describe("IncludeGuards.identity", () => {
     expect(IncludeGuards.identity(anchor, path)).toBe(identity);
   });
 
+  // #2151: the path 1.1 found the file has in its own project
+  it("has the path another project's file has in that project", () => {
+    const withLibrary = {
+      ...anchor,
+      otherProjectPaths: new Map([["/elsewhere/lib/a.cnx", "lib/a.cnx"]]),
+    };
+
+    expect(IncludeGuards.identity(withLibrary, "/elsewhere/lib/a.cnx")).toBe(
+      "lib/a.cnx",
+    );
+    // Control: a file that is not in the list is measured as before
+    expect(IncludeGuards.identity(withLibrary, "/elsewhere/lib/b.cnx")).toBe(
+      "b.cnx",
+    );
+    expect(IncludeGuards.identity(withLibrary, "/proj/src/a.cnx")).toBe(
+      "src/a.cnx",
+    );
+  });
+
   it("measures from the entry's directory when there is no project root", () => {
     expect(
       IncludeGuards.identity(

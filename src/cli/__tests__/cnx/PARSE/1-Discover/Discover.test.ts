@@ -113,6 +113,8 @@ describe("Discover", () => {
       // #2861: an output directory outside the project is its own tree
       sourceTree: "/out",
       headerTree: "/out",
+      // #2151: only another project's file can be refused
+      refusals: [],
     });
   });
 
@@ -224,6 +226,8 @@ describe("Discover", () => {
     expect(graph.anchor).toEqual({
       directory: "/proj/src",
       projectRoot: undefined,
+      // #2151: every file is the run's own
+      otherProjectPaths: new Map(),
       defines: { BOARD: "uno" },
       platformio: null,
       configuredCompiler: null,

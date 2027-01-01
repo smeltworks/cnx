@@ -525,7 +525,7 @@ class Discover {
       anchor: {
         directory: this.anchor.directory,
         projectRoot: this.anchor.projectRoot,
-        otherRoots: this._otherRoots(files.cnxFiles),
+        otherProjectPaths: this._otherProjectPaths(files.cnxFiles),
         defines: this.anchor.defines,
         // ADR-049's build-system rung, from the text discovery read. The
         // build machine's environment too: PlatformIO appends its
@@ -656,12 +656,12 @@ class Discover {
     }
     if (!this.fs.exists(output) || !this.fs.isFile(output)) return [];
     const text = this._textOf(output);
-    return text !== null && GeneratedBanner.isToolOutput(text)
+    return text !== null && GeneratedBanner.marker().test(text)
       ? []
       : [
           CodedErrorText.of(
             "E0984",
-            `'${output}' is not replaced: cnx did not generate the file that is there, and it is in another project`,
+            `'${output}' is not replaced: it is in another project, and the file that is there does not say that cnx generated it`,
           ),
         ];
   }
@@ -693,10 +693,10 @@ class Discover {
    * outside every input directory.
    */
   /**
-   * #2151: the guard base of each cnx file of another project: that project's
-   * root, or the file's directory when no project marker is above it.
+   * #2151: the path each cnx file of another project has within that
+   * project, by the file's resolved path
    */
-  private _otherRoots(
+  private _otherProjectPaths(
     files: readonly IPipelineFile[],
   ): ReadonlyMap<string, string> {
     const paths = this.anchor.pathResolver;
@@ -705,7 +705,7 @@ class Discover {
         .filter((file) => !paths.owns(file.path))
         .map((file): [string, string] => [
           resolve(file.path),
-          paths.placesOf(file.path).root ?? dirname(resolve(file.path)),
+          paths.pathInOwnProject(file.path),
         ]),
     );
   }

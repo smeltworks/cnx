@@ -21,10 +21,10 @@ interface IAnchorFacts {
 
   /**
    * #2151: for each cnx file of another project, by its resolved path, the
-   * base its include guard is measured from: that project's root, so the
-   * guard is the one the project's own run gives the file.
+   * path it has within that project. Its include guard is made from it, so
+   * the guard is the one the project's own run gives the file.
    */
-  readonly otherRoots?: ReadonlyMap<string, string>;
+  readonly otherProjectPaths?: ReadonlyMap<string, string>;
 
   /** The compile database's defines beneath the caller's, which win. */
   readonly defines: Readonly<Record<string, string | boolean>>;

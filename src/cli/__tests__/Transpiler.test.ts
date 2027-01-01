@@ -497,13 +497,13 @@ describe("Transpiler", () => {
         },
       );
 
-      // #2104: the same rule for a file outside every input directory, and
-      // for the #include that names its header.
+      // #2151: a file outside the entry's directory, with no project root
+      // above both, is no part of the run's project. The run's header
+      // directory does not move its header, and the #include names it there.
       it.each(["", "."])(
-        "writes a sideways include's header relative to the cwd when headerOutDir is %j",
+        "writes a sideways include's header beside its source when headerOutDir is %j",
         async (headerOutDir) => {
-          // With no project root the base is the cwd (#1467); pinned so the
-          // file is outside it wherever the suite runs.
+          // Where the shell is does not decide it
           vi.spyOn(process, "cwd").mockReturnValue("/elsewhere");
           mockFs.addFile(
             "/project/src/main.cnx",
@@ -527,10 +527,15 @@ describe("Transpiler", () => {
 
           await transpiler.transpile({ kind: "files" });
 
-          expect(mockFs.getWriteLog().map((w) => w.path)).toContain("util.h");
+          expect(mockFs.getWriteLog().map((w) => w.path)).toEqual(
+            expect.arrayContaining([
+              "/project/lib/util.c",
+              "/project/lib/util.h",
+            ]),
+          );
           // Spelled from main.c's directory (#2272), so it needs no -I
           expect(mockFs.getWrittenContent("/project/build/main.c")).toContain(
-            '#include "../../elsewhere/util.h"',
+            '#include "../lib/util.h"',
           );
         },
       );

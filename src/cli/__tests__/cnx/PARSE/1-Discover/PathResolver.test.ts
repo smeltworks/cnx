@@ -2,14 +2,15 @@
  * Unit tests for PathResolver
  */
 
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import PathResolver from "../../../../../cnx/PARSE/1-Discover/PathResolver";
 import IDiscoveredFile from "../../../../../cnx/PARSE/1-Discover/types/IDiscoveredFile";
 import EFileType from "../../../../../cnx/PARSE/1-Discover/types/EFileType";
 import NodeFileSystem from "../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 import MockFileSystem from "../../../MockFileSystem";
+import type IProjectPlaces from "../../../../../cnx/types/IProjectPlaces";
 
 describe("PathResolver", () => {
   const testDir = join(process.cwd(), "test-path-resolver-tmp");
@@ -265,11 +266,12 @@ describe("PathResolver", () => {
      * while the code took the CWD-relative path. Asserting the whole path makes
      * it a test of the decision rather than of the filename.
      *
-     * With no projectRoot the CWD is the base, which is the layout issue #1467
-     * pins: no project root means no config file, so headerOutDir can only have
-     * come from `--header-out`, and a flag is relative to the shell.
+     * #2151: with no projectRoot the run's own tree is the entry's directory
+     * alone, so this file is no part of the run's project and the run's header
+     * directory does not move its header. Where the shell is does not count:
+     * this file is under the CWD.
      */
-    it("keeps structure relative to the CWD when no projectRoot is given", () => {
+    it("leaves a file outside the entry's directory beside its source when no projectRoot is given", () => {
       const resolver = new PathResolver(
         {
           inputs: [srcDir],
@@ -279,16 +281,13 @@ describe("PathResolver", () => {
         NodeFileSystem.instance,
       );
 
-      // Create file in testDir (not under srcDir input, but under the CWD)
       const filePath = join(testDir, "standalone.cnx");
       writeFileSync(filePath, "");
       const file = createFile(filePath);
 
       const result = resolver.getHeaderOutputPath(file, ".h");
 
-      expect(result).toBe(
-        join(headerDir, relative(process.cwd(), testDir), "standalone.h"),
-      );
+      expect(result).toBe(join(testDir, "standalone.h"));
     });
 
     /**
@@ -386,7 +385,8 @@ describe("PathResolver", () => {
         }
       });
 
-      it("falls back to the basename for a file outside the project root", () => {
+      // #2151: the run's header directory is for the run's own project
+      it("leaves a file outside the project root beside its source", () => {
         const outsideDir = join(testDir, "..", "path-resolver-outside-tmp");
         mkdirSync(outsideDir, { recursive: true });
         const filePath = join(outsideDir, "stray.cnx");
@@ -404,7 +404,7 @@ describe("PathResolver", () => {
 
         const result = resolver.getHeaderOutputPath(createFile(filePath), ".h");
 
-        expect(result).toBe(join(headerDir, "stray.h"));
+        expect(result).toBe(join(outsideDir, "stray.h"));
 
         rmSync(outsideDir, { recursive: true, force: true });
       });
@@ -558,6 +558,221 @@ describe("PathResolver", () => {
     ])("a header $name", ({ config, output, tree }) => {
       expect(resolverOf(config).headerTree(SOURCE, output)).toBe(tree);
     });
+  });
+
+  /**
+   * #2151: a cnx file outside the entry's directory and the project root is
+   * another project's. The run generates it, and that project places it.
+   */
+  describe("a file of another project (#2151)", () => {
+    const LIB = "/lib/src/Lib.cnx";
+    const file = (path: string): IDiscoveredFile => ({
+      path,
+      type: EFileType.Cnx,
+    });
+
+    function disk(): MockFileSystem {
+      return new MockFileSystem()
+        .addFile("/app/src/main.cnx", "")
+        .addFile("/app/shared/part.cnx", "")
+        .addFile("/appendix/part.cnx", "")
+        .addFile(LIB, "");
+    }
+
+    /** The consumer in `/app`, which names `build/` and `include/` for itself */
+    function consumer(
+      places: IProjectPlaces | undefined,
+      fs: MockFileSystem = disk(),
+    ): PathResolver {
+      return new PathResolver(
+        {
+          inputs: ["/app/src"],
+          outDir: "/app/build",
+          headerOutDir: "/app/include",
+          projectRoot: "/app",
+          projectPlaces: places === undefined ? undefined : () => places,
+        },
+        fs,
+      );
+    }
+
+    it.each([
+      { name: "in the entry's directory", path: "/app/src/main.cnx", is: true },
+      { name: "in the project", path: "/app/shared/part.cnx", is: true },
+      { name: "in another directory", path: LIB, is: false },
+      // `/appendix` starts with the letters of `/app` and is not inside it
+      {
+        name: "beside the project",
+        path: "/appendix/part.cnx",
+        is: false,
+      },
+    ])("a file $name is the run's own: $is", ({ path, is }) => {
+      expect(consumer({ root: "/lib" }).owns(path)).toBe(is);
+    });
+
+    it("goes by where a file really is, in both directions", () => {
+      const fs = disk()
+        .addSymlink("/app/vendor/Lib.cnx", LIB)
+        .addSymlink("/elsewhere/part.cnx", "/app/shared/part.cnx");
+      const resolver = consumer({ root: "/lib" }, fs);
+
+      expect(resolver.owns("/app/vendor/Lib.cnx")).toBe(false);
+      expect(resolver.owns("/elsewhere/part.cnx")).toBe(true);
+      // Placed from where it is, beside the real source
+      expect(resolver.getOutputPath(file("/app/vendor/Lib.cnx"), ".c")).toBe(
+        "/lib/src/Lib.c",
+      );
+      expect(resolver.pathInOwnProject("/app/vendor/Lib.cnx")).toBe(
+        "src/Lib.cnx",
+      );
+    });
+
+    it.each([
+      {
+        name: "a directory for each",
+        places: {
+          root: "/lib",
+          outDir: "/lib/build",
+          headerOutDir: "/lib/inc",
+        },
+        source: "/lib/build/Lib.c",
+        header: "/lib/inc/Lib.h",
+        sourceTree: "/lib",
+        headerTree: "/lib",
+      },
+      {
+        name: "one directory, which holds the header too",
+        places: { root: "/lib", outDir: "/lib/build" },
+        source: "/lib/build/Lib.c",
+        header: "/lib/build/Lib.h",
+        sourceTree: "/lib",
+        headerTree: "/lib",
+      },
+      {
+        name: "a header directory alone",
+        places: { root: "/lib", headerOutDir: "/lib/inc" },
+        source: "/lib/src/Lib.c",
+        header: "/lib/inc/Lib.h",
+        sourceTree: "/lib/src",
+        headerTree: "/lib",
+      },
+      {
+        name: "no directory",
+        places: { root: "/lib" },
+        source: "/lib/src/Lib.c",
+        header: "/lib/src/Lib.h",
+        sourceTree: "/lib/src",
+        headerTree: "/lib/src",
+      },
+      {
+        name: "nothing, having no project marker",
+        places: { root: undefined },
+        source: "/lib/src/Lib.c",
+        header: "/lib/src/Lib.h",
+        sourceTree: "/lib/src",
+        headerTree: "/lib/src",
+      },
+      {
+        name: "nothing, no project's config being read",
+        places: undefined,
+        source: "/lib/src/Lib.c",
+        header: "/lib/src/Lib.h",
+        sourceTree: "/lib/src",
+        headerTree: "/lib/src",
+      },
+    ])(
+      "is placed by its project, which names $name",
+      ({ places, source, header, sourceTree, headerTree }) => {
+        const resolver = consumer(places);
+
+        expect(resolver.getOutputPath(file(LIB), ".c")).toBe(source);
+        expect(resolver.getHeaderOutputPath(file(LIB), ".h")).toBe(header);
+        expect(resolver.sourceTree(LIB, source)).toBe(sourceTree);
+        expect(resolver.headerTree(LIB, header)).toBe(headerTree);
+      },
+    );
+
+    it("control: the run's own file is placed by the run", () => {
+      const resolver = consumer({ root: "/lib", outDir: "/lib/build" });
+
+      expect(resolver.getOutputPath(file("/app/src/main.cnx"), ".c")).toBe(
+        "/app/build/main.c",
+      );
+      expect(
+        resolver.getHeaderOutputPath(file("/app/shared/part.cnx"), ".h"),
+      ).toBe("/app/include/shared/part.h");
+    });
+
+    it.each([
+      { name: "a project", root: "/lib", path: "src/Lib.cnx" },
+      { name: "no project", root: undefined, path: "Lib.cnx" },
+    ])("has the path it has in $name", ({ root, path }) => {
+      expect(consumer({ root }).pathInOwnProject(LIB)).toBe(path);
+    });
+
+    it("asks a directory's project once, and never for the run's own file", () => {
+      const places = vi.fn((): IProjectPlaces => ({ root: "/lib" }));
+      const fs = disk().addFile("/lib/src/Other.cnx", "");
+      const resolver = new PathResolver(
+        {
+          inputs: ["/app/src"],
+          outDir: "/app/build",
+          projectRoot: "/app",
+          projectPlaces: places,
+        },
+        fs,
+      );
+
+      resolver.getOutputPath(file("/app/src/main.cnx"), ".c");
+      resolver.getHeaderOutputPath(file("/app/shared/part.cnx"), ".h");
+      expect(places).not.toHaveBeenCalled();
+
+      resolver.getOutputPath(file(LIB), ".c");
+      resolver.getHeaderOutputPath(file(LIB), ".h");
+      resolver.getOutputPath(file("/lib/src/Other.cnx"), ".c");
+      resolver.pathInOwnProject(LIB);
+      expect(places.mock.calls).toEqual([["/lib/src"]]);
+    });
+
+    it.each([
+      {
+        name: "inside that project",
+        headerOutDir: "/lib/inc",
+        plant: (fs: MockFileSystem) => fs.addDirectory("/lib/inc"),
+        inside: true,
+      },
+      {
+        name: "outside it by its path",
+        headerOutDir: "/elsewhere",
+        plant: (fs: MockFileSystem) => fs.addDirectory("/elsewhere"),
+        inside: false,
+      },
+      {
+        name: "outside it through a link",
+        headerOutDir: "/lib/inc",
+        plant: (fs: MockFileSystem) =>
+          fs.addDirectory("/elsewhere").addSymlink("/lib/inc", "/elsewhere"),
+        inside: false,
+      },
+      // `/library` starts with the letters of `/lib` and is not inside it
+      {
+        name: "beside it",
+        headerOutDir: "/library",
+        plant: (fs: MockFileSystem) => fs.addDirectory("/library"),
+        inside: false,
+      },
+    ])(
+      "a place its config names $name is in its own project: $inside",
+      ({ headerOutDir, plant, inside }) => {
+        const resolver = consumer(
+          { root: "/lib", headerOutDir },
+          plant(disk().addDirectory("/lib")),
+        );
+        const header = resolver.getHeaderOutputPath(file(LIB), ".h");
+
+        expect(resolver.placedInOwnProject(LIB, header)).toBe(inside);
+      },
+    );
   });
 
   // #2861: a directory whose name starts with two dots is inside its parent

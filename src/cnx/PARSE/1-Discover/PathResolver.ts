@@ -30,10 +30,10 @@ interface IPathResolverConfig {
   /**
    * Issue #1547: the base that a discovered file's path is made relative to
    * when it falls outside every input directory. Derived by
-   * `Transpiler.determineProjectRoot()` -- the nearest directory holding a
-   * project marker, `cnx.config.json` among them, so it lands on the
-   * directory cosmiconfig found -- never read from the process. Absent means "no stable base", and the header is placed by
-   * basename rather than against a base that would vary per run.
+   * `RunAnchor.projectRootFrom()` -- the nearest directory holding a project
+   * marker, `cnx.config.json` among them, so it lands on the directory
+   * cosmiconfig found -- never read from the process. Absent means the run's
+   * own tree is the entry's directory alone.
    */
   projectRoot?: string;
   /**
@@ -110,8 +110,11 @@ class PathResolver {
    */
   getOutputPath(file: IDiscoveredFile, ext: TSourceExtension): string {
     if (!this.owns(file.path)) {
-      const places = this.placesOf(file.path);
-      return PathResolver.named(places.outDir, file.path, ext);
+      return PathResolver.named(
+        this.placesOf(file.path).outDir,
+        this.home(file.path),
+        ext,
+      );
     }
     const relativePath = this.getRelativePathFromInputs(file.path);
     if (relativePath) {
@@ -136,11 +139,20 @@ class PathResolver {
     const path = resolve(cnxPath);
     let owned = this.owned.get(path);
     if (owned === undefined) {
-      const real = this.real(path);
-      owned = this.trees().some((tree) => PathWithin.tail(tree, real) !== null);
+      const home = this.home(path);
+      owned = this.trees().some((tree) => PathWithin.tail(tree, home) !== null);
       this.owned.set(path, owned);
     }
     return owned;
+  }
+
+  /**
+   * #2151: where `cnxPath` really is. Another project's file is found, and
+   * its output placed, from here: a link in the run's project that leads to
+   * it names no project.
+   */
+  private home(cnxPath: string): string {
+    return this.real(resolve(cnxPath));
   }
 
   /** The entry's directory and the project, as the directories they really are */
@@ -173,10 +185,10 @@ class PathResolver {
 
   /**
    * #2151: the places the project holding `cnxPath` names, and that project's
-   * root. The run's own for a file it owns.
+   * root. Asked of another project's file only.
    */
   placesOf(cnxPath: string): IProjectPlaces {
-    const directory = dirname(resolve(cnxPath));
+    const directory = dirname(this.home(cnxPath));
     let places = this.places.get(directory);
     if (places === undefined) {
       places = this.config.projectPlaces?.(directory) ?? { root: undefined };
@@ -265,7 +277,7 @@ class PathResolver {
       const places = this.placesOf(cnxPath);
       return PathResolver.named(
         places.headerOutDir ?? places.outDir,
-        cnxPath,
+        this.home(cnxPath),
         ext,
       );
     }
@@ -277,39 +289,25 @@ class PathResolver {
       return join(headerDir, CnxSourcePath.withExtension(relativePath, ext));
     }
 
-    // Issue #489: a file outside every input directory still has to land
-    // somewhere under an explicit headerOutDir, keeping its directory structure.
+    // Issue #489: a file of the project outside the entry's directory still
+    // lands under an explicit headerOutDir, keeping its directory structure.
     //
-    // Issue #1547: that structure is measured from the PROJECT ROOT, not from
-    // `process.cwd()`. Anchoring headerOutDir alone fixed only the header root;
-    // the subpath built inside it was still derived from wherever the shell
-    // happened to be, so a sideways or upward `#include` -- any file not under
-    // the entry's own directory -- wrote its header to a different place per
-    // run, and `getHeaderIncludePath` derives from this method, so the
-    // `#include` emitted into the generated .c moved with it. Two runs of the
-    // same project differed only by CWD and both exited 0.
-    //
-    // With no project root the CWD remains the base, and that is not a
-    // leftover: no project root means no config file was found, so an explicit
-    // headerOutDir can only have come from `--header-out` -- a path typed at
-    // the shell, which the CWD is the correct base for. Issue #1467 pins that
-    // layout (a shared tree inside the CWD nests its header).
+    // Issue #1547: that structure is measured from the PROJECT ROOT, never
+    // from the shell's directory, so two runs of one project that differ only
+    // by where they were started write the same files. #2151: a file the run
+    // owns outside the entry's directory is inside the project root, so the
+    // root is always there to measure from; a file that is not is placed by
+    // its own project, above.
     if (this.config.headerOutDir !== undefined) {
-      const base = this.config.projectRoot ?? process.cwd();
-      const relativeFromBase = PathWithin.tail(base, cnxPath);
-
-      // Only keep the structure when the file really is under the base.
-      if (relativeFromBase) {
-        return join(
-          this.config.headerOutDir,
-          CnxSourcePath.withExtension(relativeFromBase, ext),
-        );
-      }
-
-      // File outside the base: place by basename.
+      const relativeFromRoot =
+        this.config.projectRoot === undefined
+          ? null
+          : PathWithin.tail(this.config.projectRoot, cnxPath);
+      // Reached by a path that is outside the root as written, and inside it
+      // by where it really is: by basename
       return join(
         this.config.headerOutDir,
-        CnxSourcePath.withExtension(basename(cnxPath), ext),
+        CnxSourcePath.withExtension(relativeFromRoot ?? basename(cnxPath), ext),
       );
     }
 
@@ -382,9 +380,23 @@ class PathResolver {
    * config names outside it (`placedInOwnProject`).
    */
   private otherTree(cnxPath: string, output: string): string {
-    const beside = dirname(resolve(cnxPath));
+    const beside = dirname(this.home(cnxPath));
     if (dirname(resolve(output)) === beside) return beside;
     return resolve(this.placesOf(cnxPath).root ?? beside);
+  }
+
+  /**
+   * #2151: the path another project's `cnxPath` has within that project,
+   * which its include guard is made from: the guard that project's own run
+   * gives the file. Its basename when no project marker is above it.
+   */
+  pathInOwnProject(cnxPath: string): string {
+    const home = this.home(cnxPath);
+    const root = this.placesOf(cnxPath).root;
+    return (
+      (root === undefined ? null : PathWithin.tail(root, home)) ??
+      basename(home)
+    );
   }
 
   /**

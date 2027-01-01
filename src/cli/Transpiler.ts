@@ -384,11 +384,8 @@ class Transpiler {
         .flatMap(
           (file) => FileFacts.outputsOf(analysis.discovery, file.path).refusals,
         )[0];
-      if (refusal !== undefined) {
-        result.outputFiles.length = 0;
-        throw new Error(refusal);
-      }
       try {
+        if (refusal !== undefined) throw new Error(refusal);
         Write.outputs(this.fs, [...pendingWrites, ...headers]);
       } catch (err) {
         result.outputFiles.length = 0;

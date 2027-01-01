@@ -22,16 +22,17 @@ class IncludeGuards {
    * for can/config.cnx — otherwise separately-compiled translation units
    * reintroduce the collision as soon as a consumer includes both headers.
    *
-   * Falls back to the input directory when no project marker is found, and to
-   * the basename for a file outside that base. Both fallbacks can in principle
-   * map two files onto one guard; that is what E0203 is for.
+   * Falls back to the input directory when no project marker is found. A
+   * file of another project has the path it has in that project, which 1.1
+   * found (#2151), so its guard is the one its own project's run gives it.
+   * Two files can in principle map onto one guard; that is what E0203 is for.
    */
   static identity(anchor: IAnchorFacts, sourcePath: string): string {
-    const base =
-      anchor.otherRoots?.get(resolve(sourcePath)) ??
-      anchor.projectRoot ??
-      anchor.directory;
-    return PathWithin.tail(base, sourcePath) || basename(sourcePath);
+    return (
+      anchor.otherProjectPaths?.get(resolve(sourcePath)) ??
+      (PathWithin.tail(anchor.projectRoot ?? anchor.directory, sourcePath) ||
+        basename(sourcePath))
+    );
   }
 
   /**
