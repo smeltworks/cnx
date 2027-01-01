@@ -1,5 +1,6 @@
 import type IAnchorFacts from "../../PARSE/1-Discover/types/IAnchorFacts";
 import type IFileIncludes from "../../PARSE/1-Discover/types/IFileIncludes";
+import type IFunctionForwarding from "../../types/IFunctionForwarding";
 import type IHeaderIncludePlan from "../../types/IHeaderIncludePlan";
 import type IPublicInterfacePlan from "../../types/IPublicInterfacePlan";
 
@@ -18,6 +19,11 @@ interface IHeaderSetup {
   readonly publicInterface: IPublicInterfacePlan;
   /** The header's includes, decided by `PlanOptions.of` with what it declares */
   readonly headerIncludes: IHeaderIncludePlan;
+  /**
+   * ADR-029: the forwarding functions the file's C defines with external
+   * linkage, which the header declares (`ForwardingHomes`)
+   */
+  readonly forwardingFunctions: ReadonlyArray<IFunctionForwarding>;
 }
 
 export default IHeaderSetup;

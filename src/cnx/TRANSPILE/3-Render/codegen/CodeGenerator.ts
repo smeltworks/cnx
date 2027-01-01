@@ -60,6 +60,7 @@ import SymbolLookupHelper from "../../2-Plan/SymbolLookupHelper";
 import type IPlannedFunctionParameter from "../../2-Plan/types/IPlannedFunctionParameter";
 // Phase 5: Cast validation helper for improved testability
 // Issue #793: Function context lifecycle and parameter processing helper
+import ForwardingFunctionText from "./helpers/ForwardingFunctionText";
 import FunctionContextManager from "./helpers/FunctionContextManager";
 // Global state for code generation (simplifies debugging, eliminates DI complexity)
 import CallbackTypedefFormatter from "../../../utils/CallbackTypedefFormatter";
@@ -533,6 +534,13 @@ export default class CodeGenerator implements IOrchestrator {
 
   movedParameterComments(): string {
     return FunctionContextManager.movedParameterComments(this.state);
+  }
+
+  forwarderDeclarations(): string {
+    const declarations = this.state.pendingForwarderDeclarations;
+    if (declarations.length === 0) return "";
+    this.state.pendingForwarderDeclarations = [];
+    return [ForwardingFunctionText.NOTE, ...declarations, ""].join("\n");
   }
 
   exitFunctionContext(): void {

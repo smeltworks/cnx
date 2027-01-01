@@ -1,0 +1,81 @@
+// test-error
+// test-adr: 043
+// ADR-043: C joins a line that ends in a backslash to the line below before it
+// reads a comment, so a star and a slash on two lines end a block comment
+// early. Each flagged comment holds such a pair.
+/* before an include *\
+/ joined */
+#include <stdint.h>
+
+/* before a directive *\
+/ joined */
+#define SPLICE_TERMINATOR_FLAG
+
+/* before a declaration *\
+/ joined */
+u32 spliceEndsEarly <- 0;
+
+/* the trigraph is a backslash in C99 and C++14 *??/
+/ joined */
+u32 spliceTrigraph <- 0;
+
+/* blanks behind the backslash are skipped *\ 
+/ joined */
+u32 spliceBlanks <- 0;
+
+/* a *\
+/ int spliceInjected(void){return 42;} ::// */
+mut u32 spliceInjectionPad <- 0;
+
+u32 spliceTerminatorBody() {
+    /* inside a function body *\
+/ joined */
+    return 1;
+}
+
+u32 spliceInsideDeclaration <-
+    /* inside a declaration *\
+/ joined */
+    5;
+
+scope SpliceTerminatorScope {
+    /* before a scope member *\
+/ joined */
+    u32 spliceScopeMember <- 0;
+
+    u32 spliceScopeMemberInside <-
+        /* inside a scope member *\
+/ joined */
+        0;
+
+    u32 spliceScopeMethod() {
+        /* inside a scope method *\
+/ joined */
+        return 1;
+    }
+}
+
+u32 spliceTerminatorLoop() {
+    mut u32 spliceLoopTotal <- 0;
+    for (mut u32 spliceLoopIndex <-
+        /* inside a for header *\
+/ joined */
+        0; spliceLoopIndex < 3; spliceLoopIndex +<- 1) {
+        spliceLoopTotal +<- spliceLoopIndex;
+    }
+    return spliceLoopTotal;
+}
+
+// Controls, none of them reported.
+/* A backslash before the comment's own end: C:\logs\
+*/
+/* Text behind the backslash: *\ x
+/ still a comment */
+/* No splice between the two: *
+/ still a comment */
+/* The star of the comment's own start is no terminator's */
+/*\
+/ still a comment */
+// A line comment, where */ ends nothing
+/// A doc comment, where */ ends nothing
+u32 spliceTerminatorControl <- 0;

@@ -22,14 +22,12 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-/**
- * Doubles the input value
- * @param value The input to double
- * @return The doubled value
- */
+/// Doubles the input value
+/// @param value The input to double
+/// @return The doubled value
 uint32_t doubleValueDoc(const uint32_t value) {
     return cnx_clamp_mul_u32(value, 2U);
 }
 
-/** Maximum buffer size constant */
+/// Maximum buffer size constant
 extern const uint32_t MAX_BUFFER = 256U;

@@ -86,11 +86,22 @@ class FunctionPointerSpelling {
    * and returns a `void (*)(char)` is a `void (*(*)(P))(char)`.
    */
   static pointerTo(type: IFunctionPointerSpelling): string {
-    const pointer = `(*)${type.parameters}`;
-    const place = FunctionPointerSpelling.namePlace(type.result);
+    return FunctionPointerSpelling.declared(
+      type.result,
+      `(*)${type.parameters}`,
+    );
+  }
+
+  /**
+   * A declarator of type `type`, standing where a name of that type would:
+   * `uint32_t tick(void)` for `tick(void)` of type `uint32_t`, and
+   * `void (*tick(void))(char)` for one of type `void (*)(char)`
+   */
+  static declared(type: string, declarator: string): string {
+    const place = FunctionPointerSpelling.namePlace(type);
     return place === null
-      ? `${type.result} ${pointer}`
-      : type.result.slice(0, place) + pointer + type.result.slice(place);
+      ? `${type} ${declarator}`
+      : type.slice(0, place) + declarator + type.slice(place);
   }
 
   /**

@@ -1,6 +1,7 @@
 import type IPlannedSafeDivision from "./IPlannedSafeDivision";
 import type IPlannedOverflowHelper from "./IPlannedOverflowHelper";
 import type IPlannedAtomicLoad from "./IPlannedAtomicLoad";
+import type IPlannedForwardingFunction from "./IPlannedForwardingFunction";
 import type IPlannedBlock from "./IPlannedBlock";
 import type IRecordedRequirement from "./IRecordedRequirement";
 
@@ -105,6 +106,12 @@ interface IEmissionPlan {
   readonly lengthHelpers: readonly string[];
   /** ADR-049 (#1414): the atomic load helpers, sorted by name */
   readonly atomicLoads: readonly IPlannedAtomicLoad[];
+  /**
+   * ADR-029: the functions cnx writes in the type a place takes, sorted by
+   * name: one of a name for each C that defines it (`definedIn`), which
+   * writes it under its last declaration
+   */
+  readonly forwardingFunctions: readonly IPlannedForwardingFunction[];
 
   /**
    * #1997: the requirements no planned block carries -- the mode baseline, the

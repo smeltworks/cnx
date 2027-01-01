@@ -1,0 +1,48 @@
+// test-adr: 029
+// ADR-029 on stm32f4, where arm-none-eabi-gcc makes uint32_t an unsigned
+// long and int32_t a long: a function whose C type spells a number as `int`
+// is of a place's type that spells it `int32_t`, and is called through a
+// function of the type the place takes, which passes each parameter on.
+#pragma target stm32f4
+#include "callback-same-number-arm.h"
+
+u32 tickSourceSameArm() {
+    return 0;
+}
+
+// Each parameter is passed on as the place's typedef writes it: a struct by
+// its pointer, an array, and a pointer to a function
+i32 sendSameArm(same_arm_frame frame, mut u8[4] bytes, same_arm_done_t done) {
+    bytes[0] <- 1;
+    return frame.length;
+}
+
+struct LinkSameArm {
+    tickSourceSameArm clock;
+    tickSourceSameArm millis;
+}
+
+mut LinkSameArm linkSameArm <- {
+    clock: same_arm_clock,
+    millis: same_arm_millis
+};
+
+void receivedSameArm(i32 count) {}
+
+scope RadioSameArm {
+    tickSourceSameArm source <- same_arm_clock;
+
+    void heard(i32 count) {}
+
+    public void listen() {
+        same_arm_on_receive(heard);
+        same_arm_on_receive(receivedSameArm);
+        linkSameArm.clock <- same_arm_clock;
+    }
+}
+
+void testCallbackSameNumberArm() {
+    same_arm_on_receive(receivedSameArm);
+    same_arm_on_send(sendSameArm);
+    RadioSameArm.listen();
+}

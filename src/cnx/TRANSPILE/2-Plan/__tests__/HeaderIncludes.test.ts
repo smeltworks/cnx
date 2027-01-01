@@ -16,7 +16,7 @@ import type TPrimitiveKind from "../../../types/TPrimitiveKind";
 const decide = (
   symbols: TSymbol[],
   writtenIncludes: readonly string[] = [],
-): string[] => HeaderIncludes.decide(symbols, writtenIncludes);
+): string[] => HeaderIncludes.decide(symbols, writtenIncludes, []);
 
 describe("HeaderIncludes.decide (#1517)", () => {
   it.each([
@@ -119,5 +119,19 @@ describe("HeaderIncludes.decide (#1517)", () => {
     );
 
     expect(decide([decorated]).length > 0).toBe(expected);
+  });
+
+  it("includes the header of a C type the header spells beyond its symbols' (ADR-029)", () => {
+    // A forwarding function the header declares repeats a C header's types
+    expect(HeaderIncludes.decide([], [], ["uint32_t", "bool"])).toEqual([
+      "<stdint.h>",
+      "<stdbool.h>",
+    ]);
+    // NEGATIVE CONTROL -- a type no system header declares includes none
+    expect(HeaderIncludes.decide([], [], ["int"])).toEqual([]);
+    // One the source's own include already writes is not written twice
+    expect(
+      HeaderIncludes.decide([], ["#include <stdint.h>"], ["uint32_t"]),
+    ).toEqual([]);
   });
 });

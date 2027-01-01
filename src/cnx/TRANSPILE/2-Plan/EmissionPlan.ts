@@ -47,6 +47,7 @@
 import type IEmissionFacts from "../../types/IEmissionFacts";
 import type IEmissionPlan from "../../types/IEmissionPlan";
 import type IPlannedBlock from "../../types/IPlannedBlock";
+import type IPlannedForwardingFunction from "../../types/IPlannedForwardingFunction";
 import type IRecordedRequirement from "../../types/IRecordedRequirement";
 import type TRequirementKey from "../../types/TRequirementKey";
 import SYSTEM_INCLUDE_TARGETS from "./SYSTEM_INCLUDE_TARGETS";
@@ -119,6 +120,9 @@ class EmissionPlan {
       atomicLoads: [...facts.atomicLoads.values()].sort((a, b) =>
         a.helper.localeCompare(b.helper),
       ),
+      forwardingFunctions: EmissionPlan.forwardingFunctions(
+        facts.forwardingFunctions,
+      ),
       formRequirements: EmissionPlan.decideFormRequirements(facts),
     };
 
@@ -179,11 +183,27 @@ class EmissionPlan {
         plans.flatMap((each) => each.atomicLoads),
         (load) => load.helper,
       ).sort((a, b) => byName(a.helper, b.helper)),
+      forwardingFunctions: EmissionPlan.forwardingFunctions(
+        plans.flatMap((each) => each.forwardingFunctions),
+      ),
       formRequirements: EmissionPlan.mergeRequirements(
         plans.flatMap((each) => each.formRequirements),
       ),
     };
     return Object.freeze(plan);
+  }
+
+  /**
+   * ADR-029: one function of a name for each C that defines it, by name. Two
+   * of one name have one body (`IPlannedForwardingFunction`).
+   */
+  private static forwardingFunctions(
+    planned: readonly IPlannedForwardingFunction[],
+  ): IPlannedForwardingFunction[] {
+    return EmissionPlan.once(
+      planned,
+      (each) => `${each.definedIn}\n${each.name}`,
+    ).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /** The first entry of each key, in the order given */

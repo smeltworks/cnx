@@ -1,0 +1,12 @@
+31:34 error[E0879]: Function 'same_limit_signed' signature does not match callback type 'tickSourceLimit'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+34:33 error[E0879]: Function 'same_limit_short' signature does not match callback type 'tickSourceLimit'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+38:32 error[E0879]: Value 'same_limit_hook' of type 'unsigned int (*)(void)' does not match callback type 'tickSourceLimit'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+41:59 error[E0879]: Function 'same_limit_fill' signature does not match callback type 'fillLimit'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+46:19 error[E0879]: Function 'same_limit_format' signature does not match callback type 'unsigned long (*)(unsigned long first,...)'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+50:20 error[E0879]: Function 'eachLimit' signature does not match callback type 'same_limit_each_t'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

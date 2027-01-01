@@ -722,9 +722,9 @@ function runAnalyzers(
     {
       // Last, and does not halt: comment findings are reported alongside
       // whatever else the file produced.
-      label: "comment validation (MISRA C:2012 Rules 3.1, 3.2 -- ADR-043)",
+      label:
+        "comment validation (MISRA C:2012 Rules 3.1, 3.2 and E0983 -- ADR-043)",
       run: () => new CommentExtractor(comments).validate(),
-      format: (e) => CodedErrorText.of(`MISRA-${e.rule}`, e.message),
       advisory: true,
     },
   ];
@@ -759,6 +759,7 @@ function runAnalyzers(
           clampedBitmapWrites: enumTypeSafety.clampedWrites(),
           sameTypeValues: typeAssignments.sameTypeValues(),
           heldCPointers: heldCPointers(),
+          forwardedFunctions: typeAssignments.forwardedFunctions(),
         },
   };
 }

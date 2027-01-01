@@ -87,7 +87,7 @@ class CommentScanner {
     switch (token.type) {
       case CnxLexer.DOC_COMMENT:
         type = ECommentType.Doc;
-        content = text.slice(3).trim(); // Remove ///
+        content = text.slice(3); // Remove ///
         break;
       case CnxLexer.LINE_COMMENT:
         type = ECommentType.Line;

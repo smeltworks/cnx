@@ -204,7 +204,10 @@ function renderRegularVariable(
   // Rendered first, so a note it queues is written above the declaration.
   const initializer = plan.renderInitializer();
   const queued = orchestrator.flushPendingTempDeclarations();
-  const notes = plan.note + (queued === "" ? "" : queued + "\n");
+  const notes =
+    orchestrator.forwarderDeclarations() +
+    plan.note +
+    (queued === "" ? "" : queued + "\n");
 
   // Build declaration with all dimensions
   let decl = `${notes}${staticPrefix}${qualifiers}${type} ${plan.fullName}`;
@@ -268,7 +271,10 @@ function renderScopeFunction(
     returnBuffer === null ? "" : `${ReturnBuffer.SIGNATURE_COMMENT}\n`;
   const declared = `${prefix}${signature.returnType} ${plan.fullName}(${signature.params})`;
   const lines: string[] = [];
-  lines.push("", `${moveComments}${lowered}${declared} ${body}`);
+  lines.push(
+    "",
+    `${orchestrator.forwarderDeclarations()}${moveComments}${lowered}${declared} ${body}`,
+  );
 
   // ADR-029: Generate callback typedef only if used as a type
   orchestrator.recordCallbackTypedef(plan.fullName);

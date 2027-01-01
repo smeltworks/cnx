@@ -1,11 +1,13 @@
-import ForeignTypeFacts from "../../../../utils/ForeignTypeFacts";
+import ForeignTypeFacts from "./ForeignTypeFacts";
 
 /**
  * The type names a file's C spells that a system header declares (#1991):
  * `uint8_t`, `size_t`, `bool`, each a type `ForeignTypeFacts.declaringHeader`
  * names a header for. 2.3 checks them against the C types 2.2 planned the
  * file's headers from, so a spelling changed in 2.3 alone cannot silently
- * drop a header.
+ * drop a header. 2.2 reads them the same way out of a C spelling it plans
+ * whole, a header's parameter list that a function cnx writes repeats
+ * (ADR-029).
  *
  * Comments, string and character literals, and preprocessor directives are
  * left out: none of them are C types 2.3 writes.
