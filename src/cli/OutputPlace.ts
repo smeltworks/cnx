@@ -21,24 +21,13 @@ class OutputPlace {
       return { outDir: dirname(entry), explicitOutputFile: null };
     }
 
-    const isExplicitFile =
-      /\.(c|cpp)$/.test(outputPath) && !outputPath.endsWith("/");
-
-    // Directory path
-    if (fs.isDirectory(outputPath) || outputPath.endsWith("/")) {
-      return { outDir: outputPath, explicitOutputFile: null };
-    }
-
-    // Explicit output file
-    if (isExplicitFile) {
-      return {
-        outDir: dirname(outputPath),
-        explicitOutputFile: resolve(outputPath),
-      };
-    }
-
-    // Default: treat as directory
-    return { outDir: outputPath, explicitOutputFile: null };
+    // A name that ends as a source file's does is the entry's file, unless a
+    // directory has that name
+    const namesFile =
+      /\.(c|cpp)$/.test(outputPath) && !fs.isDirectory(outputPath);
+    return namesFile
+      ? { outDir: dirname(outputPath), explicitOutputFile: resolve(outputPath) }
+      : { outDir: outputPath, explicitOutputFile: null };
   }
 }
 

@@ -436,9 +436,8 @@ class Transpiler {
     const graph = discovered.graph;
     const files = new Map<string, INamedOutput>();
     for (const outputs of [graph.outputs.c, graph.outputs.cpp]) {
-      for (const file of graph.cnxFiles) {
-        const named = outputs.get(file.path);
-        if (named === undefined || !Transpiler._producesOutput(file)) continue;
+      // A files run generates every cnx file it finds
+      for (const named of outputs.values()) {
         files.set(named.source, {
           path: named.source,
           tree: named.sourceTree,
