@@ -58,7 +58,8 @@ uint64_t NearSameReach__read(void) {
 static inline unsigned long long cnx_forward_nearOwnTicksSameReach_as_unsigned_long_long(void);
 uint64_t readNearSameReach(void) {
     uint64_t fromHeader = 0ULL;
-    for (const uint64_t first = same_reach_read(cnx_forward_nearOwnTicksSameReach_as_unsigned_long_long); fromHeader < first; fromHeader = cnx_clamp_add_u64(fromHeader, 1ULL)) {
+    for (uint64_t step = same_reach_read(cnx_forward_nearOwnTicksSameReach_as_unsigned_long_long); step < 4; step = cnx_clamp_add_u64(step, 1ULL)) {
+        fromHeader = cnx_clamp_add_u64(fromHeader, 1ULL);
     }
     const uint64_t fromGlobal = same_reach_read(nearHeldSameReach);
     const uint64_t fromFunction = same_reach_read(cnx_forward_nearOwnTicksSameReach_as_unsigned_long_long);

@@ -58,12 +58,19 @@ u64 functionSameReach() {
     return fromOwn + fromNear + fromFar;
 }
 
-// for header: same file, imported direct, imported transitive
+// for header: same file, imported direct, imported transitive. Each loop
+// starts at what its function returns, so it runs once, twice and three times
 u64 headersSameReach() {
     mut u64 passes <- 0;
-    for (u64 fromOwn <- same_reach_read(ownTicksSameReach); passes < fromOwn; passes +<- 1) {}
-    for (u64 fromNear <- same_reach_read(nearTicksSameReach); passes < 1 + fromNear; passes +<- 1) {}
-    for (u64 fromFar <- same_reach_read(farTicksSameReach); passes < 4 + fromFar; passes +<- 1) {}
+    for (mut u64 step <- same_reach_read(ownTicksSameReach); step < 2; step +<- 1) {
+        passes +<- 1;
+    }
+    for (mut u64 step <- same_reach_read(nearTicksSameReach); step < 5; step +<- 1) {
+        passes +<- 1;
+    }
+    for (mut u64 step <- same_reach_read(farTicksSameReach); step < 10; step +<- 1) {
+        passes +<- 1;
+    }
     return passes;
 }
 
@@ -85,7 +92,7 @@ u32 runCallbackSameNumberReach() {
         return 4;
     }
     u64 headers <- headersSameReach();
-    if (headers != 11) {
+    if (headers != 6) {
         return 5;
     }
     // Each included file's five places: one in its `for` header, then its

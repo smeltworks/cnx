@@ -99,18 +99,22 @@ uint64_t functionSameReach(void) {
     return cnx_clamp_add_u64(cnx_clamp_add_u64(fromOwn, fromNear), fromFar);
 }
 
-// for header: same file, imported direct, imported transitive
+// for header: same file, imported direct, imported transitive. Each loop
+// starts at what its function returns, so it runs once, twice and three times
 /* MISRA C:2012 Rule 11.1: function called through one of the type its place takes (its own type spells a number of the same width and sign another way, so its address would be converted to a pointer to another function type, through which a call is undefined by C11 6.3.2.3p8). */
 static inline unsigned long long cnx_forward_ownTicksSameReach_as_unsigned_long_long(void);
 static inline unsigned long long cnx_forward_nearTicksSameReach_as_unsigned_long_long(void);
 static inline unsigned long long cnx_forward_farTicksSameReach_as_unsigned_long_long(void);
 uint64_t headersSameReach(void) {
     uint64_t passes = 0ULL;
-    for (const uint64_t fromOwn = same_reach_read(cnx_forward_ownTicksSameReach_as_unsigned_long_long); passes < fromOwn; passes = cnx_clamp_add_u64(passes, 1ULL)) {
+    for (uint64_t step = same_reach_read(cnx_forward_ownTicksSameReach_as_unsigned_long_long); step < 2; step = cnx_clamp_add_u64(step, 1ULL)) {
+        passes = cnx_clamp_add_u64(passes, 1ULL);
     }
-    for (const uint64_t fromNear = same_reach_read(cnx_forward_nearTicksSameReach_as_unsigned_long_long); passes < cnx_clamp_add_u64(1, fromNear); passes = cnx_clamp_add_u64(passes, 1ULL)) {
+    for (uint64_t step = same_reach_read(cnx_forward_nearTicksSameReach_as_unsigned_long_long); step < 5; step = cnx_clamp_add_u64(step, 1ULL)) {
+        passes = cnx_clamp_add_u64(passes, 1ULL);
     }
-    for (const uint64_t fromFar = same_reach_read(cnx_forward_farTicksSameReach_as_unsigned_long_long); passes < cnx_clamp_add_u64(4, fromFar); passes = cnx_clamp_add_u64(passes, 1ULL)) {
+    for (uint64_t step = same_reach_read(cnx_forward_farTicksSameReach_as_unsigned_long_long); step < 10; step = cnx_clamp_add_u64(step, 1ULL)) {
+        passes = cnx_clamp_add_u64(passes, 1ULL);
     }
     return passes;
 }
@@ -133,7 +137,7 @@ uint32_t runCallbackSameNumberReach(void) {
         return 4U;
     }
     const uint64_t headers = headersSameReach();
-    if (headers != 11) {
+    if (headers != 6) {
         return 5U;
     }
     const uint64_t near = readNearSameReach();

@@ -28,7 +28,9 @@ scope FarSameReach {
 
 u64 readFarSameReach() {
     mut u64 fromHeader <- 0;
-    for (u64 first <- same_reach_read(farOwnTicksSameReach); fromHeader < first; fromHeader +<- 1) {}
+    for (mut u64 step <- same_reach_read(farOwnTicksSameReach); step < 10; step +<- 1) {
+        fromHeader +<- 1;
+    }
     u64 fromGlobal <- same_reach_read(farHeldSameReach);
     u64 fromFunction <- same_reach_read(farOwnTicksSameReach);
     u64 fromScope <- FarSameReach.read();
