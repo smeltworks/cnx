@@ -120,24 +120,21 @@ class PathResolver {
 
   /** Where the `.c`/`.cpp` for `cnxPath` goes */
   private sourcePathFor(cnxPath: string, ext: TSourceExtension): string {
+    // #2151: another project's file goes where that project's run puts it
     const place = this.placerOf(cnxPath);
-    if (!place.own) {
-      // #2151: another project's file goes where that project's run puts it;
-      // a file in no project, beside where it really is
-      return (
-        place.other?.sourcePathFor(place.path, ext) ??
-        PathResolver.beside(place.path, ext)
-      );
+    if (place.other !== null) {
+      return place.other.sourcePathFor(place.path, ext);
     }
-    const relativePath = this.getRelativePathFromInputs(cnxPath);
+    const relativePath = this.getRelativePathFromInputs(place.path);
     if (relativePath) {
       // File is under an input directory - preserve structure
       const outputRelative = CnxSourcePath.withExtension(relativePath, ext);
       return join(this.config.outDir, outputRelative);
     }
 
-    // A file of the project outside the entry's directory: beside its source
-    return PathResolver.beside(cnxPath, ext);
+    // Beside its source: a file of the project outside the entry's
+    // directory, and a file in no project, where it really is
+    return PathResolver.beside(place.path, ext);
   }
 
   /**
@@ -299,19 +296,20 @@ class PathResolver {
   }
 
   /**
-   * #2151: the one answer to who places `cnxPath`: the run (`own`), another
-   * project's resolver (`other`), or neither, for a file in no project.
-   * `path` is what the file is placed by: the run's own file as the run
-   * names it, any other file where it really is.
+   * #2151: the one answer to who places `cnxPath`: another project's
+   * resolver (`other`), or this run, for its own file and for a file in no
+   * project. `path` is what the file is placed by: the run's own file as the
+   * run names it, any other file where it really is. That is outside every
+   * input directory, so the run's rule for its own files places a file in no
+   * project too, beside its source or by its name in the header directory.
    */
   private placerOf(cnxPath: string): {
-    own: boolean;
     other: PathResolver | null;
     path: string;
   } {
-    if (this.owns(cnxPath)) return { own: true, other: null, path: cnxPath };
+    if (this.owns(cnxPath)) return { other: null, path: cnxPath };
     const home = this.home(cnxPath);
-    return { own: false, other: this.other(home), path: home };
+    return { other: this.other(home), path: home };
   }
 
   /** A file generated beside its cnx source */
@@ -396,9 +394,7 @@ class PathResolver {
     const path = place.path;
     const headerDir = this.headerRoot();
 
-    const relativePath = place.own
-      ? this.getRelativePathFromInputs(path)
-      : null;
+    const relativePath = this.getRelativePathFromInputs(path);
     if (relativePath) {
       // File is under an input directory - preserve structure
       return join(headerDir, CnxSourcePath.withExtension(relativePath, ext));

@@ -1028,6 +1028,17 @@ describe("PathResolver", () => {
       );
     });
 
+    it("an output in a directory the run names outside its project is not written elsewhere", () => {
+      const resolver = new PathResolver(
+        { inputs: ["/app/src"], outDir: "/out", projectRoot: "/app" },
+        disk(),
+      );
+      const source = resolver.getOutputPath(file(MAIN), ".c");
+
+      expect(source).toBe("/out/main.c");
+      expect(resolver.writesElsewhere(MAIN, source)).toBe(false);
+    });
+
     it("an output of a file in no project is placed in its own project, whatever is asked", () => {
       expect(consumer({}).placedInOwnProject(LOOSE, "/anywhere/Thing.c")).toBe(
         true,
