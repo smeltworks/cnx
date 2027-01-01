@@ -1,0 +1,23 @@
+// test-error
+// Tests: MISRA C:2012 Rule 3.1 - the exception of Amendment 4 is for a URI, a
+// scheme with a colon and two slashes behind it. A colon alone is no scheme.
+
+/* a colon with no scheme :// x */
+u32 uriNoScheme <- 1;
+
+// a colon with no scheme, in a line comment :// x
+u32 uriNoSchemeLine <- 2;
+
+/// two colons, which C++ reads as a scope :://
+u32 uriTwoColons <- 3;
+
+/* a scheme is not all digits 80:// x */
+u32 uriDigits <- 4;
+
+/* a scheme does not end in a sign a+:// x */
+u32 uriSign <- 5;
+
+// Silent: http://example.com and https://example.com/docs
+/* Silent: a scheme with signs in it svn+ssh://host and a drive C://logs */
+/// Silent: a scheme behind a bracket (ftp://host) and one with a digit h2://host
+u32 uriControl <- 6;

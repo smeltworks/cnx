@@ -1,0 +1,7 @@
+// Included by block-comment-splice-terminator-chain-error.test.cnx, and
+// includes the file whose comments end early
+#include "block-comment-splice-terminator-lib.cnx"
+
+u32 spliceTerminatorMiddleUse() {
+    return spliceTerminatorLibValue;
+}

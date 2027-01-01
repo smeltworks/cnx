@@ -30,6 +30,12 @@ on:
     # report the PR red rather than leaving it untouched.
     types: [opened, synchronize, reopened, edited]
 
+# What each job's token may do is stated here, not left to the repository's
+# default, which is a setting outside this file. A job that needs more states
+# its own (#2859; scripts/__tests__/workflow-token-steps.test.ts).
+permissions:
+  contents: read
+
 # One run at a time, across every pull request and every push to main, queued
 # first in, first out. Overlapping runs share the self-hosted runners, and that
 # overlap is what pushed full-transpile tests past vitest's 5s default (#1564,

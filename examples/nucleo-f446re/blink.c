@@ -156,10 +156,8 @@ volatile uint32_t tick_count = 0U;
 // =============================================================================
 // SysTick Interrupt Service Routine
 // =============================================================================
-/**
- * SysTick_Handler is called every 1ms by the hardware
- * This function name is defined by ARM Cortex-M vector table
- */
+/// SysTick_Handler is called every 1ms by the hardware
+/// This function name is defined by ARM Cortex-M vector table
 void SysTick_Handler(void) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */

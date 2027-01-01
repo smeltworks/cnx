@@ -1,0 +1,12 @@
+// test-error
+// MISRA 3.1: a nested marker is reported where it stands, behind the blanks a
+// documentation comment starts with and on the line of a block comment it is on
+#include <stdint.h>
+
+///    blanks first, then /* nested
+u32 markerBehindBlanks <- 0;
+
+/* the first line holds none
+   the second holds /* nested
+*/
+u32 markerOnSecondLine <- 0;
