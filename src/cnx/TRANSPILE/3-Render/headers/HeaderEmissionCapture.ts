@@ -138,6 +138,9 @@ class HeaderEmissionCapture {
         // enforces, so a live reference here would be correct only by
         // coincidence with reset()'s current implementation.
         generatedStructInits: new Set(state.generatedStructInits),
+        // ADR-029: 2.2 decided which forwarding functions this file's C
+        // defines for the whole program; the header declares those
+        forwardingFunctions: request.forwardingFunctions,
         // #1453: same contract, same reason -- copied at capture, never read
         // live by the render.
         registerBlocks: [...state.exportedRegisterBlocks],

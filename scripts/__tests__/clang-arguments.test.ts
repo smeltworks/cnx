@@ -105,8 +105,10 @@ describe("ClangArguments", () => {
   );
 
   // arm-none-eabi-gcc makes uint32_t an unsigned long, and clang an unsigned
-  // int: a file cnx wrote for the one does not compile as the other (ADR-029)
-  it("gives clang the C type the target's compiler has for each exact-width type, in place of its own", () => {
+  // int: a file cnx wrote for the one does not compile as the other (ADR-029).
+  // The same holds for a least and a fast type. clang keeps its own size_t
+  // and wint_t, which it knows without the macro.
+  it("gives clang the C type the target's compiler has for each <stdint.h> type a width names, in place of its own", () => {
     StandIns.program(
       dir,
       "typed-gcc",
@@ -116,6 +118,9 @@ describe("ClangArguments", () => {
     echo '#define __INT8_TYPE__ signed char'
     echo '#define __SIZE_TYPE__ unsigned int'
     echo '#define __UINT_LEAST32_TYPE__ long unsigned int'
+    echo '#define __INT_FAST8_TYPE__ int'
+    echo '#define __WINT_TYPE__ unsigned int'
+    echo '#define __INTMAX_TYPE__ long long int'
     echo '#define __INT32_MAX__ 0x7fffffffL'
     ;;
   *)
@@ -131,8 +136,12 @@ esac`,
     const args = ClangArguments.of(StandIns.file("/a.test.c", "typed"));
 
     expect(args.slice(args.indexOf("/headers") + 1)).toEqual([
+      "-U__INT_FAST8_TYPE__",
+      "-D__INT_FAST8_TYPE__=int",
       "-U__INT8_TYPE__",
       "-D__INT8_TYPE__=signed char",
+      "-U__UINT_LEAST32_TYPE__",
+      "-D__UINT_LEAST32_TYPE__=long unsigned int",
       "-U__UINT32_TYPE__",
       "-D__UINT32_TYPE__=long unsigned int",
     ]);

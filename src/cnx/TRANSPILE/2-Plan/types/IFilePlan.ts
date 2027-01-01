@@ -205,6 +205,12 @@ interface IFilePlan {
     TExpression,
     IPlannedForwardingFunction
   >;
+  /**
+   * ADR-029: the `#include` of the header that declares each forwarding
+   * function the file's C names and another file's C defines
+   * (`IForwardingHomeFacts.homeHeaders`)
+   */
+  readonly forwardingHomeHeaders: ReadonlyArray<string>;
   /** ADR-051: each written `safe_div`/`safe_mod` call, and how it is written */
   readonly safeDivisions: ReadonlyMap<TExpression, IPlannedSafeDivisionCall>;
   /** ADR-044: each written `+ - * / %` chain, and the overflow helpers it calls (null: none) */

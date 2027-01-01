@@ -20,11 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   returned by value is now compared as the cnx number it is: its width and sign, or its floating
   width. Where the compiler takes the two spellings as two C types, the C puts no converted
   pointer in the slot (MISRA C:2012 Rule 11.1; a call through one is undefined, C11 6.3.2.3p8).
-  It writes a `static inline` function of the slot's type that calls the function, each such
-  number cast, and the slot holds that function. A number of another width or sign is still
-  E0879, and so is one behind a pointer or in an array, which is not passed by value. A value
-  that holds a pointer to a function (a variable, a field, a parameter) names no function to
-  call, so it is still E0879 where the C types differ, as is a name that C++ overloads share.
+  It writes a function of the slot's type that calls the function, each such number cast, and
+  the slot holds that function. The written function has one address in the program, so what
+  one file attaches another can detach: it is `static inline` where one C file names it, and
+  where more than one does, the first of them defines it and declares it in its header. A
+  number of another width or sign is still E0879, and so is one behind a pointer or in an
+  array, which is not passed by value. A value that holds a pointer to a function (a variable,
+  a field, a parameter) names no function to call, so it is still E0879 where the C types
+  differ, as is a name that C++ overloads share, and a function with a part cnx cannot tell to
+  be the slot's own (a pointer to a function spelled another way).
 
 - **A plain `asm` in a C header no longer hides what follows it.** The C lexer skipped from any word
   that starts with `asm` to the next `}`, a rule meant for an `asm { ... }` block. So

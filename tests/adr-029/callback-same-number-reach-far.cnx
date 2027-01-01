@@ -1,0 +1,36 @@
+// Two includes from the entry file. `farTicksSameReach` is the function the
+// entry names in its `imported transitive` cells. `farOwnTicksSameReach` is
+// named in this file's five places, the `exercised through chain` column.
+// Each file names another function, so each C holds the function cnx writes
+// for what it names, whichever files a run writes.
+#pragma target host
+#include "callback-same-number-reach.h"
+
+u64 farTicksSameReach() {
+    return 7;
+}
+
+u64 farOwnTicksSameReach() {
+    return 5;
+}
+
+same_reach_source_t farHeldSameReach <- farOwnTicksSameReach;
+
+scope FarSameReach {
+    same_reach_source_t held <- farOwnTicksSameReach;
+
+    u64 read() {
+        u64 fromMember <- same_reach_read(held);
+        u64 fromMethod <- same_reach_read(farOwnTicksSameReach);
+        return fromMember + fromMethod;
+    }
+}
+
+u64 readFarSameReach() {
+    mut u64 fromHeader <- 0;
+    for (u64 first <- same_reach_read(farOwnTicksSameReach); fromHeader < first; fromHeader +<- 1) {}
+    u64 fromGlobal <- same_reach_read(farHeldSameReach);
+    u64 fromFunction <- same_reach_read(farOwnTicksSameReach);
+    u64 fromScope <- FarSameReach.read();
+    return fromHeader + fromGlobal + fromFunction + fromScope;
+}

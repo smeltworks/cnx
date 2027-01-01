@@ -5,7 +5,8 @@
 // into one C, its home's. The function cnx writes for a function whose C
 // type spells a number another way than its place's is defined by the C
 // that holds the value: the home's for a value in a later part, whose
-// private functions no other C declares.
+// private functions no other C declares. One that a second C names too is
+// defined once, by the first of them the run reaches.
 #pragma target host
 #include "callback-same-number-parts-home.cnx"
 #include "callback-same-number-parts-later.cnx"

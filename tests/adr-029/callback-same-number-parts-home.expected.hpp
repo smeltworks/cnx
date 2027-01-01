@@ -7,6 +7,7 @@
  */
 
 #include <stdint.h>
+#include "../../../../../tests/adr-029/callback-same-number-parts.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -15,6 +16,8 @@ extern "C" {
 /* Function prototypes */
 uint64_t ClockSameParts__tickSource(void);
 uint64_t ClockSameParts__viaHome(void);
+/* MISRA C:2012 Rule 8.4: declaration for the ADR-029 forwarding functions more than one file names (each has one definition, with external linkage, so that it has one address). */
+uint64_t cnx_forward_same_parts_ticks_as_unsigned_long(void);
 
 #ifdef __cplusplus
 }

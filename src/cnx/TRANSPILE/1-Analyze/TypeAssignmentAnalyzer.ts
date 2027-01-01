@@ -12,6 +12,8 @@
  */
 
 import CompoundValue from "./helpers/CompoundValue";
+import AdrProvenance from "../../instrumentation/AdrProvenance";
+import BindingSite from "../../utils/BindingSite";
 import invariant from "../../utils/invariant";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
@@ -40,6 +42,12 @@ import type ITypeAssignmentReport from "./types/ITypeAssignmentReport";
 
 /** A cast, `(T)e` */
 type TCast = Extract<TExpression, { kind: "cast" }>;
+
+/**
+ * ADR-029: the matrix of the rule that a function whose C type spells a
+ * number another way than its place's is called through one cnx writes
+ */
+const FORWARDED_FUNCTION = "forwarded-function";
 
 class TypeAssignmentAnalyzer {
   private readonly found: ITypeAssignmentError[] = [];
@@ -304,7 +312,17 @@ class TypeAssignmentAnalyzer {
     if (conversion.kind === "untypedValue") this.untyped.push(leaf);
     // ADR-029: a pair has one only where the function is of its place's type
     const forwarding = inputs.facts.forwarding;
-    if (forwarding !== null) this.forwarded.set(leaf, forwarding);
+    if (forwarding !== null) {
+      this.forwarded.set(leaf, forwarding);
+      // The rule fired here, for the function the value names, wherever
+      // that function is declared: ADR-029's `forwarded-function` matrix
+      AdrProvenance.record(
+        "029",
+        leaf.span,
+        FORWARDED_FUNCTION,
+        BindingSite.ofOperands([leaf], this.context),
+      );
+    }
     const report: ITypeAssignmentReport = {
       leaf,
       value: inputs.value,

@@ -3,8 +3,18 @@ import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 import type ITargetCompiler from "../types/ITargetCompiler";
 import ToolProcess from "../utils/ToolProcess";
 
-/** `__INT8_TYPE__` to `__UINT64_TYPE__`: the type of an `intN_t` or `uintN_t`. */
-const FIXED_WIDTH_TYPE_MACRO = /^__U?INT(?:8|16|32|64)_TYPE__$/;
+/**
+ * The type of each `<stdint.h>` type a width names: `__INT8_TYPE__` to
+ * `__UINT64_TYPE__` for `intN_t` and `uintN_t`, and the `_LEAST` and `_FAST`
+ * ones for `int_leastN_t` and `int_fastN_t`. The library declares each from
+ * its macro and the compiler has no type of its own for one. It has for the
+ * others (`__SIZE_TYPE__`, `__WINT_TYPE__`, `__CHAR32_TYPE__`, ...): the type
+ * of a `sizeof`, of a `%lc` argument, of a `U'x'`. A macro does not change
+ * that, so clang with GCC's `__WINT_TYPE__` warns that a `wint_t` is not the
+ * `wint_t` its format takes.
+ */
+const WIDTH_NAMED_TYPE_MACRO =
+  /^__U?INT(?:_LEAST|_FAST)?(?:8|16|32|64)_TYPE__$/;
 
 /** What compilers answered, by the command line that asked. */
 type TAnswers<TAnswer> = Map<string, TAnswer>;
@@ -36,15 +46,16 @@ class GccFacts {
   }
 
   /**
-   * The C type it gives each exact-width `<stdint.h>` type, with the macro
+   * The C type it gives each `<stdint.h>` type a width names, with the macro
    * that names it, by the macros' names: `__UINT32_TYPE__` is a
-   * `long unsigned int` for arm-none-eabi-gcc.
+   * `long unsigned int` for arm-none-eabi-gcc, and `__INT_FAST8_TYPE__` an
+   * `int`.
    */
-  static fixedWidthTypes(
+  static widthNamedTypes(
     toolchain: IGccToolchain,
   ): ReadonlyArray<readonly [macro: string, cType: string]> {
     return [...GccFacts.predefinedMacros(toolchain)]
-      .filter(([macro]) => FIXED_WIDTH_TYPE_MACRO.test(macro))
+      .filter(([macro]) => WIDTH_NAMED_TYPE_MACRO.test(macro))
       .sort(([one], [other]) => one.localeCompare(other));
   }
 

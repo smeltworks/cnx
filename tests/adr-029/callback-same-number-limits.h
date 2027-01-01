@@ -20,4 +20,9 @@ void same_limit_fill(unsigned int *out);
 unsigned int same_limit_format(unsigned int first, ...);
 void same_limit_log(unsigned long (*format)(unsigned long first, ...));
 
+// A pointer to a function, which the two spell another way: cnx reads no
+// type from it, so it cannot say that the call it would write passes it on
+typedef void (*same_limit_each_t)(int value, void (*done)(int total));
+void same_limit_each(same_limit_each_t each);
+
 #endif

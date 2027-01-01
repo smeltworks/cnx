@@ -17,7 +17,7 @@ import invariant from "../../../utils/invariant";
 import type IFunctionPointerSpelling from "../../../utils/types/IFunctionPointerSpelling";
 import type IFunctionTypePart from "../../../utils/types/IFunctionTypePart";
 import type TTypeMatch from "../../../utils/types/TTypeMatch";
-import type ITypeAssignmentPair from "../../../types/ITypeAssignmentPair";
+import type TFunctionMatch from "../../../types/TFunctionMatch";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type ICStringParameterMismatch from "../types/ICStringParameterMismatch";
 import CallbackSignature from "./CallbackSignature";
@@ -25,9 +25,6 @@ import CCallee from "./CCallee";
 import FunctionForwarding from "./FunctionForwarding";
 import FunctionReference from "./FunctionReference";
 import IsrCallbackType from "./IsrCallbackType";
-
-/** E0879's answer for a function and its place, and what 2.2 writes for it */
-type TFunctionMatch = Pick<ITypeAssignmentPair, "signature" | "forwarding">;
 
 /** Each answer with no function written between the two */
 const NOT_FORWARDED: Readonly<Record<TTypeMatch, TFunctionMatch>> = {

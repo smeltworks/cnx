@@ -1,0 +1,17 @@
+// The first file the run reaches that names the two functions cnx writes
+// here, one for its own `ticksSameShared` and one for C's
+// `same_shared_ticks`: its C defines both, and its header declares them.
+#pragma target host
+#include "callback-same-number-shared.h"
+
+u64 ticksSameShared() {
+    return 5;
+}
+
+void attachSameShared() {
+    same_shared_attach(ticksSameShared);
+}
+
+void attachClockSameShared() {
+    same_shared_attach(same_shared_ticks);
+}

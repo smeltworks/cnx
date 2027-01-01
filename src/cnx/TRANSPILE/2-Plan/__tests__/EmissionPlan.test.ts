@@ -570,7 +570,7 @@ describe("EmissionPlan (2.2 Plan)", () => {
       returnsValue: true,
       resultCast: "uint32_t",
       parameters: [],
-      numbers: ["unsigned int"],
+      isShared: false,
     });
     const namesOf = (plan: {
       forwardingFunctions: readonly { name: string; definedIn: string }[];

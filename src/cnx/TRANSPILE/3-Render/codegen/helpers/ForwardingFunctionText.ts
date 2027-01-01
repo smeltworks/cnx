@@ -1,3 +1,4 @@
+import type IFunctionForwarding from "../../../../types/IFunctionForwarding";
 import type IPlannedForwardingFunction from "../../../../types/IPlannedForwardingFunction";
 import FunctionPointerSpelling from "../../../../utils/FunctionPointerSpelling";
 import ComplianceAnnotations from "../../../2-Plan/ComplianceAnnotations";
@@ -8,11 +9,12 @@ import CppModeHelper from "../../../2-Plan/CppModeHelper";
  * a function whose own C type spells a number another way
  * (`IFunctionForwarding`).
  *
- * It is declared above each function or variable that names it, where every
+ * One a single C names is `static inline` there, as every helper cnx writes
+ * is: declared above each function or variable that names it, where every
  * type of its signature is declared, and defined at the end of the file,
- * where the function it calls is. `static inline`, as every helper cnx
- * writes is: a C that holds another file's declarations holds that file's
- * helpers too, used there or not.
+ * where the function it calls is. One that several C files name has one
+ * definition, so one address: it has external linkage, and the header of
+ * the file that defines it declares it (`ForwardingHomes`).
  */
 class ForwardingFunctionText {
   /**
@@ -23,8 +25,28 @@ class ForwardingFunctionText {
     ComplianceAnnotations.FORWARDING_FUNCTION,
   );
 
+  /** Why a header declares such a function: one line above them */
+  private static readonly PROTOTYPE_NOTE = ComplianceAnnotations.render(
+    ComplianceAnnotations.FORWARDING_PROTOTYPE,
+  );
+
   static declaration(planned: IPlannedForwardingFunction): string {
-    return `${ForwardingFunctionText.signature(planned)};`;
+    return `${ForwardingFunctionText.signature(planned, planned.isShared)};`;
+  }
+
+  /**
+   * The header's declarations of the functions its C defines with external
+   * linkage, under their one note; none for a file that defines none
+   */
+  static prototypeLines(shared: ReadonlyArray<IFunctionForwarding>): string[] {
+    if (shared.length === 0) return [];
+    return [
+      ForwardingFunctionText.PROTOTYPE_NOTE,
+      ...shared.map(
+        (forwarding) =>
+          `${ForwardingFunctionText.signature(forwarding, true)};`,
+      ),
+    ];
   }
 
   /** Its definition: the call, each number C tells apart converted by a cast */
@@ -43,21 +65,28 @@ class ForwardingFunctionText {
         ? call
         : CppModeHelper.cast(planned.resultCast, call, mode);
     return [
-      `${ForwardingFunctionText.signature(planned)} {`,
+      `${ForwardingFunctionText.signature(planned, planned.isShared)} {`,
       planned.returnsValue ? `    return ${value};` : `    ${value};`,
       "}",
     ];
   }
 
-  private static signature(planned: IPlannedForwardingFunction): string {
+  private static signature(
+    forwarding: IFunctionForwarding,
+    isShared: boolean,
+  ): string {
     const parameters =
-      planned.parameters.length === 0
+      forwarding.parameters.length === 0
         ? "void"
-        : planned.parameters
+        : forwarding.parameters
             .map((parameter) => parameter.declaration)
             .join(", ");
-    const declarator = `${planned.name}(${parameters})`;
-    return `static inline ${FunctionPointerSpelling.declared(planned.result, declarator)}`;
+    const declarator = `${forwarding.name}(${parameters})`;
+    const declared = FunctionPointerSpelling.declared(
+      forwarding.result,
+      declarator,
+    );
+    return isShared ? declared : `static inline ${declared}`;
   }
 }
 

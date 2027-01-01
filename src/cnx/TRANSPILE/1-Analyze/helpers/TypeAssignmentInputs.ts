@@ -10,6 +10,7 @@ import FunctionTypeFacts from "./FunctionTypeFacts";
 import type ITypeAssignmentPlaceShape from "../../../types/ITypeAssignmentPlaceShape";
 import type IValueFacts from "../../../types/IValueFacts";
 import type ITypeAssignmentPair from "../../../types/ITypeAssignmentPair";
+import type TFunctionMatch from "../../../types/TFunctionMatch";
 import type IPlaceFacts from "../../../types/IPlaceFacts";
 import type ICPointerPlace from "../../../types/ICPointerPlace";
 import type IOperandType from "../../../types/IOperandType";
@@ -202,7 +203,7 @@ class TypeAssignmentInputs {
     value: IValueFacts,
     place: IPlaceFacts,
     context: IAnalysisContext,
-  ): Pick<ITypeAssignmentPair, "signature" | "forwarding"> {
+  ): TFunctionMatch {
     if (place.function === null) return { signature: null, forwarding: null };
     return FunctionTypeFacts.matchOf(value.function, place.function, context);
   }

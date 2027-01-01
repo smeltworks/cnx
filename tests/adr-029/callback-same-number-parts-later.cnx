@@ -2,7 +2,8 @@
 // function of this file. The part names a function cnx writes for the
 // scope's private `hidden`, which only the home's C declares, so the home
 // defines that one and this file's C does not. Both name the one cnx writes
-// for `same_parts_ticks`, so each C defines it, once.
+// for `same_parts_ticks`, so the home's C, which the run reaches first,
+// defines it for both, and the home's header declares it.
 #pragma target host
 #include "callback-same-number-parts-home.cnx"
 #include "callback-same-number-parts.h"

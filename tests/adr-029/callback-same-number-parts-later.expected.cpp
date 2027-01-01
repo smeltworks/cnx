@@ -12,7 +12,8 @@
 // function of this file. The part names a function cnx writes for the
 // scope's private `hidden`, which only the home's C declares, so the home
 // defines that one and this file's C does not. Both name the one cnx writes
-// for `same_parts_ticks`, so each C defines it, once.
+// for `same_parts_ticks`, so the home's C, which the run reaches first,
+// defines it for both, and the home's header declares it.
 
 #include <stdint.h>
 
@@ -32,15 +33,8 @@ static inline uint64_t cnx_clamp_add_u64(uint64_t a, uint64_t b) {
 
 typedef uint64_t (*ClockSameParts__tickSource_fp)(void);
 
-/* MISRA C:2012 Rule 11.1: function called through one of the type its place takes (its own type spells a number of the same width and sign another way, so its address would be converted to a pointer to another function type, through which a call is undefined by C11 6.3.2.3p8). */
-static inline uint64_t cnx_forward_same_parts_ticks_as_unsigned_long(void);
 uint64_t clockSamePartsFromFile(void) {
     const ClockSameParts__tickSource_fp source = cnx_forward_same_parts_ticks_as_unsigned_long;
     const uint64_t read = source();
     return read;
-}
-
-/* MISRA C:2012 Rule 11.1: function called through one of the type its place takes (its own type spells a number of the same width and sign another way, so its address would be converted to a pointer to another function type, through which a call is undefined by C11 6.3.2.3p8). */
-static inline uint64_t cnx_forward_same_parts_ticks_as_unsigned_long(void) {
-    return static_cast<uint64_t>(same_parts_ticks());
 }

@@ -16,6 +16,10 @@ void fillLimit(mut u32 out) {
     out <- 1;
 }
 
+void doneLimit(i32 total) {}
+
+void eachLimit(i32 value, doneLimit done) {}
+
 struct TimerLimit {
     tickSourceLimit tick;
     fillLimit fill;
@@ -40,4 +44,8 @@ void testCallbackSameNumberLimits() {
     // ASSERTION -- the function takes any number of arguments, which no
     // function cnx writes can pass on
     same_limit_log(same_limit_format);
+    // ASSERTION -- `value` is the same number, and `done` is a pointer to a
+    // function the header spells another way than `doneLimit`'s type: cnx
+    // writes the call only where it knows each part it passes on is right
+    same_limit_each(eachLimit);
 }

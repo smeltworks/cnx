@@ -44,8 +44,6 @@ uint64_t ClockSameParts__tickSource(void) {
     return 0ULL;
 }
 
-/* MISRA C:2012 Rule 11.1: function called through one of the type its place takes (its own type spells a number of the same width and sign another way, so its address would be converted to a pointer to another function type, through which a call is undefined by C11 6.3.2.3p8). */
-static inline uint64_t cnx_forward_same_parts_ticks_as_unsigned_long(void);
 uint64_t ClockSameParts__viaHome(void) {
     const ClockSameParts__tickSource_fp source = cnx_forward_same_parts_ticks_as_unsigned_long;
     const uint64_t read = source();
@@ -53,7 +51,6 @@ uint64_t ClockSameParts__viaHome(void) {
 }
 
 /* MISRA C:2012 Rule 11.1: function called through one of the type its place takes (its own type spells a number of the same width and sign another way, so its address would be converted to a pointer to another function type, through which a call is undefined by C11 6.3.2.3p8). */
-static inline uint64_t cnx_forward_same_parts_ticks_as_unsigned_long(void);
 static inline unsigned long long cnx_forward_ClockSameParts__hidden_as_unsigned_long_long(void);
 uint64_t ClockSameParts__viaLater(void) {
     const ClockSameParts__tickSource_fp source = cnx_forward_same_parts_ticks_as_unsigned_long;
@@ -67,6 +64,6 @@ static inline unsigned long long cnx_forward_ClockSameParts__hidden_as_unsigned_
     return static_cast<unsigned long long>(ClockSameParts__hidden());
 }
 
-static inline uint64_t cnx_forward_same_parts_ticks_as_unsigned_long(void) {
+uint64_t cnx_forward_same_parts_ticks_as_unsigned_long(void) {
     return static_cast<uint64_t>(same_parts_ticks());
 }

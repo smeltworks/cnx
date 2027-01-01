@@ -10,10 +10,16 @@ import type IForwardedParameter from "./IForwardedParameter";
  * C:2012 Rule 11.1 forbids. So cnx writes a function of the type the place
  * takes, which calls the function, and the place holds that one.
  *
- * 2.1 decides it with the E0879 it stands in for (`FunctionForwarding`), 2.2
- * names the function, and 2.3 writes it.
+ * 2.1 decides it with the E0879 it stands in for (`FunctionForwarding`), and
+ * names it; 2.2 says which C defines it, and 2.3 writes it.
  */
 interface IFunctionForwarding {
+  /**
+   * Its C name, which the called function and each number of the place's
+   * type make (`ReservedCnxName.forwardingFunction`): two of one name have
+   * one body
+   */
+  readonly name: string;
   /** The C name the function is called by */
   readonly callee: string;
   /** What the place's function type returns, as the place writes it */
@@ -29,12 +35,6 @@ interface IFunctionForwarding {
   readonly resultCast: string | null;
   /** Each parameter the place's function type takes, in its order */
   readonly parameters: ReadonlyArray<IForwardedParameter>;
-  /**
-   * Each number of the place's function type as its compiler names it, the
-   * result's first: what tells the functions cnx writes for one callee apart
-   * (`ReservedCnxName.forwardingFunction`)
-   */
-  readonly numbers: ReadonlyArray<string>;
 }
 
 export default IFunctionForwarding;

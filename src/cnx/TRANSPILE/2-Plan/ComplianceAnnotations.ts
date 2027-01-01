@@ -53,6 +53,17 @@ class ComplianceAnnotations {
     why: "its own type spells a number of the same width and sign another way, so its address would be converted to a pointer to another function type, through which a call is undefined by C11 6.3.2.3p8",
   };
 
+  /**
+   * ADR-029: a forwarding function more than one C of the run names has one
+   * definition, with external linkage, and the header of the file that
+   * defines it declares it (`ForwardingHomes`)
+   */
+  static readonly FORWARDING_PROTOTYPE: IComplianceAnnotation = {
+    citation: `${ComplianceAnnotations.MISRA} 8.4`,
+    what: "declaration for the ADR-029 forwarding functions more than one file names",
+    why: "each has one definition, with external linkage, so that it has one address",
+  };
+
   /** ADR-029's generated init function needs a declaration before its definition. */
   static readonly INIT_PROTOTYPE: IComplianceAnnotation = {
     citation: `${ComplianceAnnotations.MISRA} 8.4`,
@@ -300,6 +311,7 @@ class ComplianceAnnotations {
       ComplianceAnnotations.FOREVER_LOOP,
       ComplianceAnnotations.INIT_PROTOTYPE,
       ComplianceAnnotations.FORWARDING_FUNCTION,
+      ComplianceAnnotations.FORWARDING_PROTOTYPE,
       ComplianceAnnotations.STRING_SELF_COPY,
       ComplianceAnnotations.STRING_BUILT_APART,
       ComplianceAnnotations.RANGE_READ_APART,

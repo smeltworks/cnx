@@ -192,7 +192,7 @@ describe("PlannedRequirements", () => {
       returnsValue: true,
       resultCast: "uint32_t",
       parameters: [],
-      numbers: ["unsigned int"],
+      isShared: false,
     };
     expect(requirements.forwardingFunctions).toEqual([]);
     requirements.forwardingFunction(planned);

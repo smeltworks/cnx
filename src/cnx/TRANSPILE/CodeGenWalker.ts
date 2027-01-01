@@ -1123,7 +1123,9 @@ class CodeGenWalker {
    * type (`IFunctionForwarding`). Its declaration is queued for above the
    * definition being written, once for that definition: each one declares
    * what it names, since a scope's C is written in the order C needs, not
-   * the order its members are rendered in (ADR-016).
+   * the order its members are rendered in (ADR-016). One that several C
+   * files name is declared by a header the file includes instead
+   * (`ForwardingHomes`).
    */
   private forwardedThrough(value: TExpression, written: string): string {
     const planned = CodeGenWalker.decidedAt(
@@ -1132,6 +1134,7 @@ class CodeGenWalker {
       this.rendering.functionForwarders,
     );
     if (planned === null) return written;
+    if (planned.isShared) return planned.name;
     const declaration = ForwardingFunctionText.declaration(planned);
     const pending = this.host.state.pendingForwarderDeclarations;
     if (!pending.includes(declaration)) pending.push(declaration);
@@ -2133,6 +2136,11 @@ class CodeGenWalker {
     // ADR-016: the later parts of the file's scopes, whose variables it names
     if (plan.scopeHomes.laterPartHeaders.length > 0) {
       includes.push(...plan.scopeHomes.laterPartHeaders, "");
+    }
+    // ADR-029: the homes of the forwarding functions it names and another
+    // file's C defines
+    if (plan.forwardingHomeHeaders.length > 0) {
+      includes.push(...plan.forwardingHomeHeaders, "");
     }
 
     const directives: string[] = [];

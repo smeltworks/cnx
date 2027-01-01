@@ -1,8 +1,10 @@
 /**
  * ADR-029, end to end: a function whose C type spells a number another way
  * than its place's is written into the place as a function of the place's
- * type, which calls it. The C declares that function above each definition
- * that names it and defines it once, in the C that holds the value.
+ * type, which calls it. Where one C names that function it is `static`
+ * there: declared above each definition that names it and defined once.
+ * Where several C files name it, it has one definition in the program, so
+ * one address: its home defines it and the home's header declares it.
  *
  * The host's compiler makes `uint64_t` an `unsigned long`, so `unsigned long
  * long` is the same number under another C type. `tests/adr-029/
@@ -68,6 +70,21 @@ describe("a function whose C type spells a number another way than its place's",
     return (name: string): string =>
       result.files.find((file) => file.sourcePath === join(project, name))
         ?.code ?? "";
+  }
+
+  /** Each file's header beside its C, by the source's name */
+  async function outputsOf(files: Record<string, string>, entry: string) {
+    const result = await transpiled(files, entry);
+    expect(result.errors).toEqual([]);
+    return (name: string): { code: string; header: string } => {
+      const written = result.files.find(
+        (file) => file.sourcePath === join(project, name),
+      );
+      return {
+        code: written?.code ?? "",
+        header: written?.headerCode ?? "",
+      };
+    };
   }
 
   it("is declared above each definition that names it, and defined once under them all", async () => {
@@ -175,7 +192,7 @@ void listen() {
     ]);
   });
 
-  it("is defined by the C that holds the value: a scope's home for a later part of it", async () => {
+  it("is static in the C that holds the value: a scope's home for a later part of it", async () => {
     const codeOf = await sourcesOf(
       {
         "clock.h": CLOCK_H,
@@ -202,11 +219,6 @@ scope Watch {
         return read + fromHidden;
     }
 }
-
-u64 fromFile() {
-    Watch.tickSource source <- wide_ticks;
-    return source();
-}
 `,
         "main.cnx": `#include "home.cnx"
 #include "later.cnx"
@@ -221,13 +233,206 @@ u64 total() {
     const hidden =
       "static inline unsigned long long cnx_forward_Watch__hidden_as_unsigned_long_long(void) {";
 
-    // The home's C holds the part, and `hidden`, which no other C declares
+    // The home's C holds the part, and `hidden`, which no other C declares.
+    // One C names each function, so each is `static` there.
     expect(countOf(codeOf("home.cnx"), hidden)).toBe(1);
     expect(countOf(codeOf("home.cnx"), DEFINITION)).toBe(1);
-    // The part's own file defines only what its own function names
-    expect(codeOf("later.cnx")).not.toContain("Watch__hidden");
-    expect(countOf(codeOf("later.cnx"), DEFINITION)).toBe(1);
+    // The part's own file holds none of its scope's blocks
+    expect(codeOf("later.cnx")).not.toContain("cnx_forward_");
     // NEGATIVE CONTROL -- a file that names none defines none
     expect(codeOf("main.cnx")).not.toContain("cnx_forward_");
+  });
+
+  describe("named by more than one C of the run", () => {
+    const SHARED_DEFINITION = `uint64_t ${FORWARDER}(void) {`;
+    const SHARED_DECLARATION = `uint64_t ${FORWARDER}(void);`;
+    const NOTE =
+      "/* MISRA C:2012 Rule 8.4: declaration for the ADR-029 forwarding functions more than one file names (each has one definition, with external linkage, so that it has one address). */";
+
+    const READER = (name: string, includes: string): string => `${includes}
+u64 tickSource${name}() {
+    return 0;
+}
+
+u64 read${name}() {
+    tickSource${name} source <- wide_ticks;
+    return source();
+}
+`;
+
+    it("has one definition, in the first file the run reaches that names it, whose header declares it", async () => {
+      const outputOf = await outputsOf(
+        {
+          "clock.h": CLOCK_H,
+          "first.cnx": READER("First", `#include "clock.h"`),
+          "main.cnx": READER(
+            "Main",
+            `#include "clock.h"\n#include "first.cnx"`,
+          ),
+        },
+        "main.cnx",
+      );
+      const first = outputOf("first.cnx");
+      const main = outputOf("main.cnx");
+
+      // The run reaches a file after the files it includes: `first.cnx` is
+      // the home, and `main.cnx`, which includes it, defines nothing
+      expect(countOf(first.code, SHARED_DEFINITION)).toBe(1);
+      expect(first.code).not.toContain("static inline");
+      expect(first.code).not.toContain(SHARED_DECLARATION);
+      expect(first.header).toContain(`${NOTE}\n${SHARED_DECLARATION}`);
+      expect(first.header).toContain('#include "clock.h"');
+      expect(main.code).toContain(`tickSourceMain_fp source = ${FORWARDER};`);
+      expect(main.code).not.toContain(`${FORWARDER}(void)`);
+      expect(main.header).not.toContain(FORWARDER);
+      // It includes the home itself, so its C names the home's header once
+      expect(countOf(main.code, '#include "first.h"')).toBe(1);
+    });
+
+    it("is static in a run of one source, which writes that source alone", async () => {
+      // An editor's server asks for one file. Its run does not write the
+      // file it includes, so one C names the function: its own
+      const main = READER("Main", `#include "clock.h"\n#include "first.cnx"`);
+      writeFileSync(join(project, "clock.h"), CLOCK_H);
+      writeFileSync(
+        join(project, "first.cnx"),
+        READER("First", `#include "clock.h"`),
+      );
+      writeFileSync(join(project, "main.cnx"), main);
+
+      const result = await new Transpiler(
+        { target: "host", input: "", outDir: "", noCache: true },
+        NodeFileSystem.instance,
+      ).transpile({
+        kind: "source",
+        source: main,
+        sourcePath: join(project, "main.cnx"),
+      });
+
+      expect(result.errors).toEqual([]);
+      expect(result.files.map((file) => file.sourcePath)).toEqual([
+        join(project, "main.cnx"),
+      ]);
+      const [written] = result.files;
+      expect(countOf(written.code, DEFINITION)).toBe(1);
+      expect(written.headerCode ?? "").not.toContain(FORWARDER);
+    });
+
+    it("is reached through the home's header by a file that does not include the home", async () => {
+      const outputOf = await outputsOf(
+        {
+          "clock.h": CLOCK_H,
+          "first.cnx": READER("First", `#include "clock.h"`),
+          "second.cnx": READER("Second", `#include "clock.h"`),
+          "main.cnx": `#include "first.cnx"
+#include "second.cnx"
+
+u64 total() {
+    return readFirst() + readSecond();
+}
+`,
+        },
+        "main.cnx",
+      );
+      const second = outputOf("second.cnx");
+
+      expect(countOf(outputOf("first.cnx").code, SHARED_DEFINITION)).toBe(1);
+      expect(second.code).toContain('#include "first.h"');
+      expect(second.code).not.toContain(`${FORWARDER}(void)`);
+      // NEGATIVE CONTROL -- a file that names none includes no home for it
+      expect(countOf(outputOf("main.cnx").code, '#include "first.h"')).toBe(1);
+      expect(outputOf("main.cnx").code).not.toContain(FORWARDER);
+    });
+
+    it("stays static where a scope's home holds every value that names it", async () => {
+      // Two source files name it, and one C holds both: the home's
+      const outputOf = await outputsOf(
+        {
+          "clock.h": CLOCK_H,
+          "home.cnx": `#include "clock.h"
+
+scope Watch {
+    public u64 tickSource() {
+        return 0;
+    }
+
+    public u64 viaHome() {
+        tickSource source <- wide_ticks;
+        return source();
+    }
+}
+`,
+          "later.cnx": `#include "home.cnx"
+#include "clock.h"
+
+scope Watch {
+    public u64 viaLater() {
+        tickSource source <- wide_ticks;
+        return source();
+    }
+}
+`,
+          "main.cnx": `#include "home.cnx"
+#include "later.cnx"
+
+u64 total() {
+    return Watch.viaHome() + Watch.viaLater();
+}
+`,
+        },
+        "main.cnx",
+      );
+
+      expect(countOf(outputOf("home.cnx").code, DEFINITION)).toBe(1);
+      expect(outputOf("home.cnx").header).not.toContain(FORWARDER);
+    });
+
+    it("is defined by a scope's home where a later part and another file name it", async () => {
+      const outputOf = await outputsOf(
+        {
+          "clock.h": CLOCK_H,
+          "home.cnx": `#include "clock.h"
+
+scope Watch {
+    public u64 tickSource() {
+        return 0;
+    }
+}
+`,
+          "later.cnx": `#include "home.cnx"
+#include "clock.h"
+
+scope Watch {
+    public u64 viaLater() {
+        tickSource source <- wide_ticks;
+        return source();
+    }
+}
+
+u64 fromFile() {
+    Watch.tickSource source <- wide_ticks;
+    return source();
+}
+`,
+          "main.cnx": `#include "home.cnx"
+#include "later.cnx"
+
+u64 total() {
+    return Watch.viaLater() + fromFile();
+}
+`,
+        },
+        "main.cnx",
+      );
+
+      // The part's value is held by the home's C, which the run reaches
+      // first; the part's own file names the same function from `fromFile`
+      expect(countOf(outputOf("home.cnx").code, SHARED_DEFINITION)).toBe(1);
+      expect(outputOf("home.cnx").header).toContain(SHARED_DECLARATION);
+      expect(outputOf("later.cnx").code).not.toContain(`${FORWARDER}(void)`);
+      expect(outputOf("later.cnx").code).toContain(
+        `Watch__tickSource_fp source = ${FORWARDER};`,
+      );
+    });
   });
 });

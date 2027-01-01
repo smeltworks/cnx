@@ -42,6 +42,11 @@ const CLOCK_H = [
   "void fixed(uint32_t code);",
   "typedef void (*fixed_fn)(unsigned long code);",
   "void onFixed(fixed_fn handler);",
+  "typedef void (*each_fn)(int value, void (*done)(int total));",
+  "void onEach(each_fn each);",
+  "typedef void (*done_fn)(void);",
+  "typedef void (*each_done_fn)(int value, done_fn done);",
+  "void onEachDone(each_done_fn each);",
   "unsigned int pick(void);",
   "unsigned int pick(int which);",
   "unsigned long pickLong(void);",
@@ -57,6 +62,9 @@ const PREAMBLE = [
   "void fillSink(mut u32 out) { out <- 1; }",
   "void received(i32 count) { }",
   "u32 now() { return 1; }",
+  "void doneSink(i32 total) { }",
+  "void eachSink(i32 value, doneSink done) { }",
+  "void eachDoneSink(i32 value, done_fn done) { }",
   "struct T { tickSource tick; countSink count; fillSink fill; }",
 ];
 
@@ -86,12 +94,12 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
       errors: [],
       forwarded: [
         {
+          name: "cnx_forward_clock32_as_unsigned_long",
           callee: "clock32",
           result: "uint32_t",
           returnsValue: true,
           resultCast: "uint32_t",
           parameters: [],
-          numbers: ["unsigned long"],
         },
       ],
     });
@@ -112,6 +120,7 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
   it("passes each parameter on, cast only where C tells its type apart", () => {
     expect(runAsC(["T t <- { count: onCount };"]).forwarded).toEqual([
       {
+        name: "cnx_forward_onCount_as_long",
         callee: "onCount",
         result: "void",
         returnsValue: false,
@@ -128,7 +137,6 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
             castTo: null,
           },
         ],
-        numbers: ["long"],
       },
     ]);
   });
@@ -138,6 +146,7 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
       errors: [],
       forwarded: [
         {
+          name: "cnx_forward_received_as_int",
           callee: "received",
           result: "void",
           returnsValue: false,
@@ -149,25 +158,48 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
               castTo: "int32_t",
             },
           ],
-          numbers: ["int"],
         },
       ],
     });
     expect(runAsC(["void f() { onInline(now); }"]).forwarded).toEqual([
       {
+        name: "cnx_forward_now_as_unsigned_int",
         callee: "now",
         result: "unsigned int",
         returnsValue: true,
         resultCast: "unsigned int",
         parameters: [],
-        numbers: ["unsigned int"],
       },
     ]);
   });
 
+  // NEGATIVE CONTROL for the pointer to a function that is rejected below:
+  // this one is spelled as the place spells it, so it is passed on as it is
+  it("passes on a pointer to a function that both spell alike", () => {
+    expect(runAsC(["void f() { onEachDone(eachDoneSink); }"])).toEqual({
+      errors: [],
+      forwarded: [
+        expect.objectContaining({
+          callee: "eachDoneSink",
+          parameters: [
+            expect.objectContaining({ castTo: "int32_t" }),
+            {
+              name: "cnx_parameter_2",
+              declaration: "done_fn cnx_parameter_2",
+              castTo: null,
+            },
+          ],
+        }),
+      ],
+    });
+  });
+
   it("takes a C function where C takes a pointer to another spelling", () => {
     expect(runAsC(["void f() { onInline(millis); }"]).forwarded).toEqual([
-      expect.objectContaining({ callee: "millis", numbers: ["unsigned int"] }),
+      expect.objectContaining({
+        callee: "millis",
+        name: "cnx_forward_millis_as_unsigned_int",
+      }),
     ]);
     expect(runAsC(["void f() { onFixed(fixed); }"]).forwarded).toEqual([]);
   });
@@ -224,6 +256,11 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
       "a parameter cnx finds no one place for a name in",
       "void f() { onNested(nested); }",
       "E0879 Function 'nested' signature does not match callback type 'nested_fn'",
+    ],
+    [
+      "a part that is no number and that cnx cannot tell to be the place's, a pointer to a function spelled another way",
+      "void f() { onEach(eachSink); }",
+      "E0879 Function 'eachSink' signature does not match callback type 'each_fn'",
     ],
   ])("still rejects %s", (_case, body, error) => {
     expect(runAsC([body])).toEqual({ errors: [error], forwarded: [] });

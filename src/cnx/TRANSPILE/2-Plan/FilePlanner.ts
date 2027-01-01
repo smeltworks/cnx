@@ -4,6 +4,8 @@ import RegisterInstance from "../../utils/RegisterInstance";
 import RegisterAddress from "../../utils/RegisterAddress";
 import BindingSite from "../../utils/BindingSite";
 import SubscriptDepthValidator from "./SubscriptDepthValidator";
+import ForwardingFunctionTypes from "./ForwardingFunctionTypes";
+import HoldingFile from "./HoldingFile";
 import ScopeHomePlan from "./ScopeHomePlan";
 import UnwrittenIncludes from "./UnwrittenIncludes";
 import type TTypeInfo from "../../types/TTypeInfo";
@@ -178,7 +180,6 @@ import type IPlannedWholeArrayWrite from "./types/IPlannedWholeArrayWrite";
 import SliceSource from "./SliceSource";
 import type IPlannedFunctionParameter from "./types/IPlannedFunctionParameter";
 import ReservedCnxName from "../../utils/ReservedCnxName";
-import WrittenCTypes from "../../utils/WrittenCTypes";
 import invariant from "../../utils/invariant";
 import CallExprUtils from "./CallExprUtils";
 import FunctionCatalog from "./FunctionCatalog";
@@ -2233,9 +2234,11 @@ class FilePlanner {
       functionForwarders: this.planFunctionForwarders(
         typing.forwardedFunctions,
         options.scopeHomes.homes,
+        options.forwardingHomes.homes,
         decidedCTypes,
         requirements,
       ),
+      forwardingHomeHeaders: options.forwardingHomes.homeHeaders,
       cTypes: this.planCTypes(
         program,
         unwritten,
@@ -4997,58 +5000,48 @@ class FilePlanner {
   /**
    * ADR-029: each function 2.1 found landing where its C type spells a
    * number another way than the place's, and the function 2.3 writes in its
-   * place: the one 2.1 described, under its name, defined by the C that
-   * holds the value. A later part of a scope is written into the scope's
-   * home, whose C declares what the part's functions call. The function
-   * repeats the place's types as a header spells them, and casts to the
-   * called function's, so each type of them a system header declares is one
-   * the file writes.
+   * place: the one 2.1 described, in the C that defines it. That is the C
+   * that holds the value, where no other C of the run names the function: a
+   * later part of a scope is written into the scope's home, whose C declares
+   * what the part's functions call. One that several name is defined by its
+   * home alone (`ForwardingHomes`). The function repeats the place's types
+   * as a header spells them, and casts to the called function's, so each
+   * type of them a system header declares is one the defining file writes.
    */
   private planFunctionForwarders(
     forwarded: ReadonlyMap<TExpression, IFunctionForwarding>,
     scopeHomes: ReadonlyMap<string, string>,
+    sharedHomes: ReadonlyMap<string, string>,
     cTypes: Set<string>,
     requirements: PlannedRequirements,
   ): ReadonlyMap<TExpression, IPlannedForwardingFunction> {
     const typing = this.state.typingContext();
-    const homesByScopePath = FilePlanner.homesByScopePath(scopeHomes, typing);
+    const homesByScopePath = HoldingFile.homesByScopePath(
+      scopeHomes,
+      typing.program,
+    );
     const planned = new Map<TExpression, IPlannedForwardingFunction>();
     for (const [value, forwarding] of forwarded) {
+      const holder = HoldingFile.of(
+        value,
+        typing.sourceFile,
+        typing.program,
+        homesByScopePath,
+      );
+      const home = sharedHomes.get(forwarding.name);
       const written = {
         ...forwarding,
-        name: ReservedCnxName.forwardingFunction(
-          forwarding.callee,
-          forwarding.numbers,
-        ),
-        definedIn: FilePlanner.holdingFileOf(value, typing, homesByScopePath),
+        definedIn: home ?? holder,
+        isShared: home !== undefined,
       };
       requirements.forwardingFunction(written);
       planned.set(value, written);
-      const spelled = [
-        forwarding.result,
-        ...forwarding.parameters.flatMap((parameter) => [
-          parameter.declaration,
-          parameter.castTo ?? "",
-        ]),
-      ];
-      for (const cType of WrittenCTypes.of(spelled.join("\n"))) {
+      if (written.definedIn !== holder) continue;
+      for (const cType of ForwardingFunctionTypes.defined(forwarding)) {
         cTypes.add(cType);
       }
     }
     return planned;
-  }
-
-  /** The home of each scope the run writes from several files, by the scope's path */
-  private static homesByScopePath(
-    scopeHomes: ReadonlyMap<string, string>,
-    typing: ITypingContext,
-  ): ReadonlyMap<string, string> {
-    return new Map(
-      [...scopeHomes].map(([scopeName, home]) => [
-        typing.program.scopePathOf(scopeName),
-        home,
-      ]),
-    );
   }
 
   /**
@@ -5084,13 +5077,17 @@ class FilePlanner {
     // defines -- not a header, nor one it includes -- comes after that
     // definition. A later part's block is written in its scope's home, whose
     // C holds the scope's types from every part.
-    const homesByScopePath = FilePlanner.homesByScopePath(scopeHomes, typing);
+    const homesByScopePath = HoldingFile.homesByScopePath(
+      scopeHomes,
+      typing.program,
+    );
     const loads = new Map<TAtomicReadSite, IPlannedAtomicLoad>();
     for (const expression of expressions) {
       if (skipped.has(expression)) continue;
-      const targetFile = FilePlanner.holdingFileOf(
+      const targetFile = HoldingFile.of(
         expression,
-        typing,
+        typing.sourceFile,
+        typing.program,
         homesByScopePath,
       );
       for (const read of FilePlanner.valuesRead(expression, typing)) {
@@ -5165,19 +5162,6 @@ class FilePlanner {
           ? targetFile
           : null,
     };
-  }
-
-  /** The file whose C holds the expression: its scope's home, or its own */
-  private static holdingFileOf(
-    expression: TExpression,
-    typing: ITypingContext,
-    homesByScopePath: ReadonlyMap<string, string>,
-  ): string {
-    const frame = typing.program.lexicalFrameAt(
-      typing.sourceFile,
-      expression.span,
-    );
-    return homesByScopePath.get(frame.scopePath) ?? typing.sourceFile;
   }
 
   /** Whether `symbol`'s definition is written into `targetFile`'s C */

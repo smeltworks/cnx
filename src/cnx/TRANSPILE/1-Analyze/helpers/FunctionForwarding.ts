@@ -1,6 +1,6 @@
 import type IForwardedParameter from "../../../types/IForwardedParameter";
 import type IFunctionForwarding from "../../../types/IFunctionForwarding";
-import type ITypeAssignmentPair from "../../../types/ITypeAssignmentPair";
+import type TFunctionMatch from "../../../types/TFunctionMatch";
 import CTypeIdentity from "../../../utils/CTypeIdentity";
 import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
 import NamedParameter from "../../../utils/NamedParameter";
@@ -11,9 +11,6 @@ import TypedefParamParser from "../../../utils/TypedefParamParser";
 import type IFunctionPartComparison from "../../../utils/types/IFunctionPartComparison";
 import type IFunctionPointerSpelling from "../../../utils/types/IFunctionPointerSpelling";
 import type IAnalysisContext from "../types/IAnalysisContext";
-
-/** E0879's answer for a function and its place, and what 2.2 writes for it */
-type TFunctionMatch = Pick<ITypeAssignmentPair, "signature" | "forwarding">;
 
 /**
  * ADR-029: a function whose C type differs from its place's only in how a
@@ -31,6 +28,12 @@ type TFunctionMatch = Pick<ITypeAssignmentPair, "signature" | "forwarding">;
  * It stands in for an E0879 only where cnx can write that function: the value
  * names one function, every part C tells apart is one number in cnx, and each
  * parameter of the place can be declared under a name.
+ *
+ * cnx writes the call in that function, so it answers for each argument of
+ * it. A part that is no number is passed on as it is, which is right only
+ * where it is known to be the type the called function takes: a part the run
+ * reads no type from, a pointer to a function spelled another way, leaves the
+ * E0879 standing (#2294 is what reads it).
  */
 class FunctionForwarding {
   /**
@@ -53,28 +56,27 @@ class FunctionForwarding {
     const numbers = parts.map((part) =>
       FunctionForwarding.numberOf(part, context),
     );
-    const isToldApartByMore = parts.some(
-      (part, index) => part.match === "mismatch" && numbers[index] === null,
+    // Every part that is no number is passed on as it is
+    const isPassedOnAsItIs = parts.every(
+      (part, index) => numbers[index] !== null || part.match === "match",
     );
     const [result, ...taken] = parts;
     const parameters = FunctionForwarding.parametersOf(place.parameters, taken);
-    if (isToldApartByMore || parameters === null) {
+    if (!isPassedOnAsItIs || parameters === null) {
       return { signature: "mismatch", forwarding: null };
     }
     const forwarding: IFunctionForwarding = {
+      name: ReservedCnxName.forwardingFunction(
+        calledAs,
+        numbers.filter((number) => number !== null),
+      ),
       callee: calledAs,
       result: place.result,
       returnsValue: !TypedefChain.namesVoid(place.result, context.symbolTable),
       resultCast: result.match === "mismatch" ? result.one.type : null,
       parameters,
-      numbers: numbers.filter((number) => number !== null),
     };
-    // What is left for C to compare is every part that is no number
-    const others = parts.filter((_, index) => numbers[index] === null);
-    return {
-      signature: CTypeIdentity.combined(others.map((part) => part.match)),
-      forwarding,
-    };
+    return { signature: "match", forwarding };
   }
 
   /**

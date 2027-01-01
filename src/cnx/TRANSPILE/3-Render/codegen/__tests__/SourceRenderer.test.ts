@@ -672,7 +672,7 @@ describe("SourceRenderer (2.3's source step)", () => {
       returnsValue: true,
       resultCast: "uint32_t",
       parameters: [],
-      numbers: ["unsigned int"],
+      isShared: false,
     });
     const definition = (callee: string): string =>
       `static inline uint32_t cnx_forward_${callee}_as_unsigned_int(void) {`;

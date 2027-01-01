@@ -1,0 +1,44 @@
+// test-execution
+// test-adr: 029
+// test-link: callback-same-number-shared.c
+// ADR-029: the function cnx writes for a function whose C type spells a
+// number another way than its place's stands for that function, so it has
+// one address in the program. What one file attaches, another detaches by
+// naming the same function: more than one C names the function cnx writes,
+// so one C defines it and the rest reach it through that file's header.
+#pragma target host
+#include "callback-same-number-shared.h"
+#include "callback-same-number-shared-first.cnx"
+#include "callback-same-number-shared-second.cnx"
+
+// A global's initializer names the function cnx writes for `ticksSameShared`
+// as well: the value it holds is the one the first file attaches
+same_shared_source_t heldSameShared <- ticksSameShared;
+
+u32 runCallbackSameNumberShared() {
+    // A cnx function, attached by the first file and detached here
+    attachSameShared();
+    i32 detached <- same_shared_detach(ticksSameShared);
+    if (detached != 1) {
+        return 1;
+    }
+    // A C function, attached by the first file and detached by the second
+    attachClockSameShared();
+    i32 detachedClock <- detachClockSameShared();
+    if (detachedClock != 1) {
+        return 2;
+    }
+    // NEGATIVE CONTROL -- the C lets go only of the source it holds
+    attachSameShared();
+    i32 detachedOther <- detachClockSameShared();
+    if (detachedOther != 0) {
+        return 3;
+    }
+    // What the first file attached, detached by the value a global holds
+    attachSameShared();
+    i32 detachedHeld <- same_shared_detach(heldSameShared);
+    if (detachedHeld != 1) {
+        return 4;
+    }
+    return 0;
+}

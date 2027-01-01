@@ -55,21 +55,22 @@ class ClangArguments {
       // their place would use builtins that clang does not have.
       "-nostdlibinc",
       ...GccFacts.headerArguments(file.compiler, language, "-idirafter"),
-      ...ClangArguments.fixedWidthTypes(file),
+      ...ClangArguments.widthNamedTypes(file),
       ...TargetMatrix.cmsisArguments(toolchain),
     ];
   }
 
   /**
-   * The C type of each exact-width `<stdint.h>` type, as the target's GCC has
-   * it. clang has its own for the same target: `uint32_t` is an `unsigned
-   * long` for arm-none-eabi-gcc and an `unsigned int` for clang, which are two
-   * types, and a pointer to a function that returns one is not a pointer to a
-   * function that returns the other. cnx writes the file for GCC's (ADR-029).
-   * clang predefines each macro, so its own goes first.
+   * The C type of each `<stdint.h>` type a width names, as the target's GCC
+   * has it. clang has its own for the same target: `uint32_t` is an `unsigned
+   * long` for arm-none-eabi-gcc and an `unsigned int` for clang, and
+   * `int_fast8_t` an `int` and a `signed char`. Each pair is two types, and a
+   * pointer to a function that returns one is not a pointer to a function
+   * that returns the other. cnx writes the file for GCC's (ADR-029). clang
+   * predefines each macro, so its own goes first.
    */
-  private static fixedWidthTypes(file: IGeneratedFile): string[] {
-    return GccFacts.fixedWidthTypes(file.compiler.toolchain).flatMap(
+  private static widthNamedTypes(file: IGeneratedFile): string[] {
+    return GccFacts.widthNamedTypes(file.compiler.toolchain).flatMap(
       ([macro, cType]) => [`-U${macro}`, `-D${macro}=${cType}`],
     );
   }

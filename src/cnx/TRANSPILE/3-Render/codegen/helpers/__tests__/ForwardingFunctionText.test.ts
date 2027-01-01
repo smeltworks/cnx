@@ -19,7 +19,7 @@ const MILLIS: IPlannedForwardingFunction = {
   returnsValue: true,
   resultCast: "uint32_t",
   parameters: [],
-  numbers: ["unsigned int"],
+  isShared: false,
 };
 
 /** `void received(int32_t count, const char *label)` where the place takes `int` */
@@ -42,7 +42,7 @@ const RECEIVED: IPlannedForwardingFunction = {
       castTo: null,
     },
   ],
-  numbers: ["int"],
+  isShared: false,
 };
 
 describe("ForwardingFunctionText", () => {
@@ -95,6 +95,36 @@ describe("ForwardingFunctionText", () => {
       "    received((int32_t)cnx_parameter_1, cnx_parameter_2);",
       "}",
     ]);
+  });
+
+  describe("one that more than one C of the run names", () => {
+    const SHARED = { ...MILLIS, isShared: true };
+
+    it("is declared and defined with external linkage, so that it has one address", () => {
+      expect(ForwardingFunctionText.declaration(SHARED)).toBe(
+        "uint32_t cnx_forward_millis_as_unsigned_int(void);",
+      );
+      expect(ForwardingFunctionText.definition(SHARED, C)).toEqual([
+        "uint32_t cnx_forward_millis_as_unsigned_int(void) {",
+        "    return (uint32_t)millis();",
+        "}",
+      ]);
+    });
+
+    it("is declared by its home's header, each under the one note that says why", () => {
+      expect(ForwardingFunctionText.prototypeLines([MILLIS, RECEIVED])).toEqual(
+        [
+          "/* MISRA C:2012 Rule 8.4: declaration for the ADR-029 forwarding functions more than one file names (each has one definition, with external linkage, so that it has one address). */",
+          "uint32_t cnx_forward_millis_as_unsigned_int(void);",
+          "void cnx_forward_received_as_int(int cnx_parameter_1, const char* cnx_parameter_2);",
+        ],
+      );
+    });
+
+    // NEGATIVE CONTROL -- a header that declares none writes no note
+    it("leaves a header that declares none as it is", () => {
+      expect(ForwardingFunctionText.prototypeLines([])).toEqual([]);
+    });
   });
 
   it("says why the function is there, in the house form of a compliance note", () => {

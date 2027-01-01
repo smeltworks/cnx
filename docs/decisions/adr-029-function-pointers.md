@@ -386,14 +386,23 @@ on stm32f4 and AVR, where `uint32_t` is `unsigned long`, and under an ESP32
 toolchain that makes it `unsigned int`. It is E0879 on a 64-bit host, where `unsigned long` is
 64 bits, and `int signedClock(void)` is E0879 everywhere. Where the compiler
 takes the two spellings as two C types, the generated C does not put the
-function's address in the slot. It writes a `static inline` function of the
-slot's type that calls the function, with each such number cast, and the slot
-holds that one: no pointer to a function is converted (MISRA C:2012 Rule
-11.1), and no function is called through a pointer of another type (C11
-6.3.2.3p8). That takes a value that names one function. A value that holds a
-pointer (a variable, a field or a parameter of a function type) names none,
-and neither does a name a C++ run's overloads share: each is E0879 where the C
-types differ. Asserted by `tests/adr-029/callback-same-number-*.test.cnx`.
+function's address in the slot. It writes a function of the slot's type that
+calls the function, with each such number cast, and the slot holds that one:
+no pointer to a function is converted (MISRA C:2012 Rule 11.1), and no
+function is called through a pointer of another type (C11 6.3.2.3p8). The
+written function stands for the one it calls, so a program has one of it, with
+one address: what one file attaches, another detaches by naming the same
+function. It is `static inline` where one C file of the run names it. Where
+more than one does, the first of them the run reaches defines it and declares
+it in its header (MISRA C:2012 Rule 8.4), and the others include that header.
+
+That takes a value that names one function. A value that holds a pointer (a
+variable, a field or a parameter of a function type) names none, and neither
+does a name a C++ run's overloads share: each is E0879 where the C types
+differ. cnx writes the call, so it answers for each argument it passes on: a
+part that is not such a number must be the place's own C type. One that cnx
+cannot tell to be (a pointer to a function spelled another way, #2294) leaves
+the value E0879. Asserted by `tests/adr-029/callback-same-number-*.test.cnx`.
 
 Every other type is compared by C type identity: two C types match when that
 compiler would take them as the same type. A number behind a pointer or in an
@@ -583,7 +592,7 @@ initializer, and any call argument inside it, is a callback slot: the
 <!-- MATRIX-SEVERITY code: E0978 -->
 
 | Context            | Relationship            | Severity |
-| ------------------ | ----------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| ------------------ | ----------------------- | -------- |
 | top-level function | same file               | error    |
 | scope method       | same file               | warn     |
 | global variable    | same file               | error    |
@@ -608,7 +617,10 @@ initializer, and any call argument inside it, is a callback slot: the
 | scope method       | exercised through chain | warn     |
 | global variable    | exercised through chain | warn     |
 | scope member       | exercised through chain | warn     |
-| for header         | exercised through chain | warn     | Each `error` cell has a fixture; each `warn` cell is reachable and is an obligation not yet asserted. |
+| for header         | exercised through chain | warn     |
+
+Each `error` cell has a fixture; each `warn` cell is reachable and is an
+obligation not yet asserted.
 
 E0978 is about the declaration of the function a value names, wherever a value
 lands: a global's or a scope member's initializer, a function or a method, and
@@ -616,6 +628,47 @@ a `for` header's initializer. A function is a value of its own callback type
 and of no other, and a callback type takes only a function, so the rule has no
 context it cannot reach. A function is declared in an included file as readily
 as in this one, so each context is reached one and two includes away.
+
+The function cnx writes for a function whose C type spells a number another
+way than its place's (see [Diagnostics](#diagnostics)) has its own matrix:
+only a value that is written as such a function occupies it. The relationship
+is to the file that declares the function the value names.
+
+<!-- MATRIX-SEVERITY rule: forwarded-function -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | error    |
+| global variable    | same file               | error    |
+| scope member       | same file               | error    |
+| for header         | same file               | error    |
+| top-level function | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| global variable    | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| top-level function | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| global variable    | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| top-level function | exercised from one away | error    |
+| scope method       | exercised from one away | error    |
+| global variable    | exercised from one away | error    |
+| scope member       | exercised from one away | error    |
+| for header         | exercised from one away | error    |
+| top-level function | exercised through chain | error    |
+| scope method       | exercised through chain | error    |
+| global variable    | exercised through chain | error    |
+| scope member       | exercised through chain | error    |
+| for header         | exercised through chain | error    |
+
+Every cell is `error` and has a fixture: a function is named wherever a
+callback takes a value, and it is declared in the naming file, one include
+away or two. A function a C header declares is outside the include graph of
+cnx files, so a value that names one occupies no cell here; the fixtures that
+name one assert what cnx writes for it.
 
 ## Research: MISRA C Guidelines
 
