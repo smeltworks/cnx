@@ -280,6 +280,10 @@ class MockFileSystem implements IFileSystem {
   stat(path: string): IFileStats {
     const mtime = this.fileMtimes.get(path);
     if (mtime === undefined) {
+      // A folder's times are fixed: the double models no change to one
+      if (this.directories.has(this.normalizePath(path))) {
+        return { mtimeMs: 0, ctimeMs: 0 };
+      }
       throw new Error(`ENOENT: no such file or directory, stat '${path}'`);
     }
     return { mtimeMs: mtime, ctimeMs: mtime };

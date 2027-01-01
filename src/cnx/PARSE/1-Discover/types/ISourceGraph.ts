@@ -36,6 +36,19 @@ interface ISourceGraph {
   readonly cnxFiles: readonly IPipelineFile[];
 
   /**
+   * #2938: a source run's program above its root: the workspace's cnx files
+   * that reach the root through `.cnx` includes, each after the files it
+   * includes as `cnxFiles` are, each with the text discovery read. None is a file of `cnxFiles`. ADR-049: a file with
+   * no target declaration takes its program's, so 1.2 reads these files'
+   * target pragmas, and nothing else of them. Empty for a files run, and for
+   * a source run given no workspace.
+   */
+  readonly includedBy: readonly {
+    readonly path: string;
+    readonly source: string;
+  }[];
+
+  /**
    * The paths of the cnx files in the order the run reaches their text: each
    * after the files it includes, a file's includes in the order it names
    * them, each file once. ADR-016: the first part of a scope in this order is

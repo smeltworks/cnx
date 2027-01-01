@@ -67,7 +67,7 @@ class ToolchainFolders {
    * `localeCompare`, which would make the order E0516 lists its candidates
    * in depend on the reader's locale.
    */
-  private static byCodeUnit(left: string, right: string): number {
+  static byCodeUnit(left: string, right: string): number {
     return Number(left > right) - Number(left < right);
   }
 }

@@ -1303,4 +1303,175 @@ describe("Discover", () => {
       expect(second.anchor).toBe(first.anchor);
     });
   });
+
+  describe("the files that include an editor's file (#2938)", () => {
+    const editor = { ...settings, input: "" };
+
+    /** `main.cnx` includes `drive.cnx`, which includes `motor.cnx`. */
+    function workspace(): MockFileSystem {
+      return new MockFileSystem()
+        .addFile(
+          "/proj/src/main.cnx",
+          '#pragma target teensy41\n#include "lib/drive.cnx"\n\nvoid main() { }\n',
+        )
+        .addFile(
+          "/proj/src/lib/drive.cnx",
+          '#include "motor.cnx"\n\nvoid drive() { }\n',
+        )
+        .addFile("/proj/src/lib/motor.cnx", "void spin() { }\n")
+        .addFile("/proj/src/lib/unrelated.cnx", "void idle() { }\n")
+        .addFile("/proj/src/notes.txt", '#include "lib/motor.cnx"\n');
+    }
+
+    function includedBy(
+      files: MockFileSystem,
+      input: Partial<Extract<TTranspileInput, { kind: "source" }>> = {},
+      remembered?: Parameters<typeof Discover.run>[5],
+    ): string[] {
+      fs = files;
+      const anchor = RunAnchor.at(editor.input, null, editor, fs);
+      const { graph, errors } = Discover.run(
+        {
+          kind: "source",
+          source: "void spin() { }\n",
+          sourcePath: "/proj/src/lib/motor.cnx",
+          workspaceDir: "/proj",
+          ...input,
+        },
+        anchor,
+        editor,
+        fs,
+        [],
+        remembered,
+      );
+      expect(errors).toEqual([]);
+      return graph.includedBy.map((file) => file.path);
+    }
+
+    it("lists the cnx files that reach it, each after the files it includes", () => {
+      expect(includedBy(workspace())).toEqual([
+        "/proj/src/lib/drive.cnx",
+        "/proj/src/main.cnx",
+      ]);
+    });
+
+    it("carries each file's text", () => {
+      fs = workspace();
+      const anchor = RunAnchor.at(editor.input, null, editor, fs);
+      const { graph } = Discover.run(
+        {
+          kind: "source",
+          source: "void spin() { }\n",
+          sourcePath: "/proj/src/lib/motor.cnx",
+          workspaceDir: "/proj",
+        },
+        anchor,
+        editor,
+        fs,
+        [],
+      );
+
+      expect(graph.includedBy.map((file) => file.source)).toEqual([
+        fs.readFile("/proj/src/lib/drive.cnx"),
+        fs.readFile("/proj/src/main.cnx"),
+      ]);
+    });
+
+    it("lists none when the input names no workspace", () => {
+      expect(includedBy(workspace(), { workspaceDir: undefined })).toEqual([]);
+    });
+
+    it("searches the workspace it is given, not the folders above it", () => {
+      expect(
+        includedBy(workspace(), { workspaceDir: "/proj/src/lib" }),
+      ).toEqual(["/proj/src/lib/drive.cnx"]);
+    });
+
+    it("leaves out a file the text itself reaches", () => {
+      expect(
+        includedBy(workspace(), {
+          source: '#include "drive.cnx"\n\nvoid spin() { }\n',
+        }),
+      ).toEqual(["/proj/src/main.cnx"]);
+    });
+
+    // `app.cnx` sorts ahead of `lib/drive.cnx`, and is as near to the text
+    it("lists a file after one it includes, though both include the text", () => {
+      const twoWays = new MockFileSystem()
+        .addFile(
+          "/proj/src/app.cnx",
+          '#include "lib/motor.cnx"\n#include "lib/drive.cnx"\n\nvoid main() { }\n',
+        )
+        .addFile("/proj/src/lib/drive.cnx", '#include "motor.cnx"\n')
+        .addFile("/proj/src/lib/motor.cnx", "void spin() { }\n");
+
+      expect(includedBy(twoWays)).toEqual([
+        "/proj/src/lib/drive.cnx",
+        "/proj/src/app.cnx",
+      ]);
+    });
+
+    it("lists two files that include it in one order, however their folder lists them", () => {
+      const motor = "/proj/src/motor.cnx";
+      const entries = (first: string, second: string) =>
+        new MockFileSystem()
+          .addFile(`/proj/src/${first}.cnx`, '#include "motor.cnx"\n')
+          .addFile(`/proj/src/${second}.cnx`, '#include "motor.cnx"\n')
+          .addFile(motor, "void spin() { }\n");
+
+      const oneWay = includedBy(entries("bench", "main"), {
+        sourcePath: motor,
+      });
+      const otherWay = includedBy(entries("main", "bench"), {
+        sourcePath: motor,
+      });
+
+      expect(oneWay).toHaveLength(2);
+      expect(otherWay).toEqual(oneWay);
+    });
+
+    it("lists two files that include each other, when one includes it", () => {
+      const looped = new MockFileSystem()
+        .addFile("/proj/src/a.cnx", '#include "b.cnx"\n#include "motor.cnx"\n')
+        .addFile("/proj/src/b.cnx", '#include "a.cnx"\n')
+        .addFile("/proj/src/motor.cnx", "void spin() { }\n");
+
+      expect(
+        includedBy(looped, { sourcePath: "/proj/src/motor.cnx" }).sort(),
+      ).toEqual(["/proj/src/a.cnx", "/proj/src/b.cnx"]);
+    });
+
+    it("passes over a file it cannot read", () => {
+      class Unreadable extends MockFileSystem {
+        override readFile(path: string): string {
+          if (path === "/proj/src/lib/drive.cnx") {
+            throw new Error(`EACCES: permission denied, open '${path}'`);
+          }
+          return super.readFile(path);
+        }
+      }
+      const files = new Unreadable()
+        .addFile("/proj/src/lib/drive.cnx", '#include "motor.cnx"\n')
+        .addFile("/proj/src/lib/motor.cnx", "void spin() { }\n")
+        .addFile(
+          "/proj/src/main.cnx",
+          '#include "lib/motor.cnx"\n\nvoid main() { }\n',
+        );
+
+      expect(includedBy(files)).toEqual(["/proj/src/main.cnx"]);
+    });
+
+    it("remembers the folders it listed in the map it is given", () => {
+      const remembered: NonNullable<Parameters<typeof Discover.run>[5]> =
+        new Map();
+
+      includedBy(workspace(), {}, remembered);
+
+      expect([...remembered.keys()].sort()).toEqual([
+        "/proj",
+        "/proj/src",
+        "/proj/src/lib",
+      ]);
+    });
+  });
 });

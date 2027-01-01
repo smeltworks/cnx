@@ -33,6 +33,7 @@ class Parse {
     graph: Pick<
       ISourceGraph,
       | "cnxFiles"
+      | "includedBy"
       | "reachOrder"
       | "targetCatalog"
       | "headerFiles"
@@ -121,7 +122,10 @@ class Parse {
    * `#pragma` lines 1.2 parses, so each header can be read with its compiler
    */
   private static _target(
-    graph: Pick<ISourceGraph, "targetCatalog" | "anchor" | "run">,
+    graph: Pick<
+      ISourceGraph,
+      "targetCatalog" | "anchor" | "run" | "includedBy"
+    >,
     sources: readonly IParsedSource[],
   ): TRunTarget {
     return RunTarget.resolve({
@@ -136,10 +140,18 @@ class Parse {
       buildMachinePlatform: graph.targetCatalog.buildMachinePlatform,
       // ADR-049's build-system rung, read once by 1.1 (#1444, owner ruling 3)
       platformio: graph.anchor.platformio,
-      files: sources.map(({ file, syntax }) => ({
-        sourcePath: file.path,
-        directives: syntax.targetDirectives,
-      })),
+      // #2938: then the files that include the root, dependencies first as
+      // the run's own are, so the last to declare is still the entry
+      files: [
+        ...sources.map(({ file, syntax }) => ({
+          sourcePath: file.path,
+          directives: syntax.targetDirectives,
+        })),
+        ...graph.includedBy.map((file) => ({
+          sourcePath: file.path,
+          directives: SourceSyntax.of(file.source).targetDirectives,
+        })),
+      ],
     });
   }
 
