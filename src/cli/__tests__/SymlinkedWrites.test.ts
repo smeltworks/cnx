@@ -263,6 +263,26 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
     },
   );
 
+  // A run on text, as an editor starts one, writes no output but keeps a cache
+  it("a run on source text refuses a link at the .cnx directory", async () => {
+    symlinkSync(outside, join(project, ".cnx"), "dir");
+    const before = outsideNow();
+
+    const result = await new Transpiler(
+      { input: join(project, "main.cnx"), outDir: project, target: "host" },
+      NodeFileSystem.instance,
+    ).transpile({
+      kind: "source",
+      source: ANSWER,
+      sourcePath: join(project, "main.cnx"),
+    });
+
+    expect(outsideNow()).toEqual(before);
+    expect(result.errors.map((error) => error.message).join("\n")).toContain(
+      "error[E0983]",
+    );
+  });
+
   // The sweep deletes only where the run has just written, so the write is
   // what stops it above. This is the deletion alone, as the cache makes it.
   it("the cache deletes no entry through a linked cache directory", () => {

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **cnx changes nothing outside a project through a symbolic link the project holds** (#2861). A
+  repository could check in a symbolic link at a path cnx writes or cleans up: a generated `.c`, the
+  `headerOut` directory, `.cnx/`, a cache directory, `cnx_build.py` or `platformio.ini`. A transpile,
+  `--clean` or `--pio-install` then wrote or deleted what the link named, outside the project, and
+  exited 0. Such a link now stops the command with E0983 and exit code 1, before anything is written.
+  A link that stays inside the project is followed. So is a link at a directory named on the command
+  line (`-o`, `--header-out`), which is yours; a directory the config file names is the project's.
+  `--clean` exits 1 when a file could not be deleted, where it exited 0.
+
 ## [0.5.1] - 2026-12-31
 
 ### Added

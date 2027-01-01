@@ -131,7 +131,7 @@ the pass just before it returned, and nothing else (#1991, owner ruling). Whatev
 pass needs, every pass in between carries forward, and the host calls the eight entries in
 order. `src/cli/__tests__/PassChain.test.ts` checks each hand-off at run time: every entry
 takes objects its predecessor returned, or reached from them, and no other argument; 3.1 writes only to paths 1.1
-named; and 2.2, 2.3 and the header step give one run's answers again, on fresh objects,
+named, each inside the tree 1.1 named with it, which no symbolic link takes the write out of (#2861); and 2.2, 2.3 and the header step give one run's answers again, on fresh objects,
 after a second run with other sources. That last check is what catches a value kept in a
 static or on the host, which identity alone cannot. A module may import code or types from a lower-numbered pass in its own layer, or
 from any earlier layer, and nothing else. So "which pass owns this module?"
