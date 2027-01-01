@@ -31,12 +31,20 @@ describe("ProjectPlaces.of", () => {
     {
       name: "an output file, whose directory holds the run's other files",
       config: { output: "build/firmware.c" },
-      places: { outDir: "/lib/build", headerOutDir: undefined },
+      places: {
+        outDir: "/lib/build",
+        headerOutDir: undefined,
+        entryOutput: "/lib/build/firmware.c",
+      },
     },
     {
       name: "a C++ output file",
       config: { output: "build/firmware.cpp" },
-      places: { outDir: "/lib/build", headerOutDir: undefined },
+      places: {
+        outDir: "/lib/build",
+        headerOutDir: undefined,
+        entryOutput: "/lib/build/firmware.cpp",
+      },
     },
     {
       name: "a directory whose name ends as no source file's does",

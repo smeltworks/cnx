@@ -49,7 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   repository could check in a symbolic link at a path cnx writes or cleans up: a generated `.c`, the
   `headerOut` directory, `.cnx/`, a cache directory, `cnx_build.py` or `platformio.ini`. A transpile,
   `--clean` or `--pio-install` then wrote or deleted what the link named, outside the project, and
-  exited 0. Such a link now stops the command with E0984 and exit code 1, before anything is written.
+  exited 0. Such a link now stops the command with E0984 and exit code 1: no generated file is
+  written, and nothing outside the project changes.
   A link that stays inside the project is followed. So is a link at a directory named on the command
   line (`-o`, `--header-out`), which is yours; a directory the config file names is the project's.
   `--clean` exits 1 when a file could not be deleted, where it exited 0.
@@ -67,9 +68,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/somewhere/lib.cnx` replaced `/somewhere/lib.c` and `/somewhere/lib.h`, whatever they were, even
   with `-o build/`. A file there that does not carry cnx's generated banner now stops the run with
   E0985 and exit code 1, before any generated file is written. A config of another project that names a
-  directory outside that project, by a path or through a symbolic link, stops it with E0986. Inside
-  the run's own project, and in an output directory the run names, a generated file still replaces
-  whatever is at its path.
+  directory outside that project, by a path or through a symbolic link, stops it with E0986. The
+  same holds for a directory outside the project that the project's own config names
+  (`"headerOut": "../shared"`): a file there that cnx did not generate is E0985. Inside the run's
+  own project, and in an output directory typed on the command line (`-o`, `--header-out`), a
+  generated file still replaces whatever is at its path.
+- **`--clean` deletes the files the run of the same command line writes** (#2056, #2866). It named
+  its files by rules of its own: the entry alone, in the `-o` directory alone. So every included
+  file's `.c` and `.h` stayed on disk, a file outside the entry's directory was looked for in the
+  wrong place, nothing was deleted when no `-o` was given, and `cnx foo.c --clean -o .` deleted
+  `foo.c` itself. It now deletes each file the run names, in C and in C++, and nothing else. A file
+  the run would not replace is not deleted either: outside the project, one that cnx did not
+  generate is E0985 and exit code 1. An error that stops the run from finding its files is printed,
+  and the exit code is 1.
+- **`-o <file>.c` names the entry's output** (#2901). With an entry that includes a cnx file,
+  `cnx main.cnx -o renamed.c` put the included file's code in `renamed.c` and left the entry's in
+  `main.c`: every file was written under its own name, and the first one written was renamed. The
+  entry's code is now written as `renamed.c`, and each included file keeps its own name. The name
+  is an output path like any other, so a symbolic link out of the project on the way to it is
+  E0984, and a file at it outside the project that cnx did not generate is E0985. With a C or C++
+  entry, which has no output of its own, the command is refused.
 
 ## [0.5.1] - 2026-12-31
 

@@ -651,7 +651,7 @@ class Discover {
       return [
         CodedErrorText.of(
           "E0986",
-          `'${output}' is not written: the config of the project that holds '${cnxPath}' names a directory outside that project`,
+          `'${output}' is left as it is: the config of the project that holds '${cnxPath}' names a directory outside that project`,
         ),
       ];
     }
@@ -662,7 +662,7 @@ class Discover {
       : [
           CodedErrorText.of(
             "E0985",
-            `'${output}' is not replaced: it is outside this run's project, and the file that is there does not say that cnx generated it`,
+            `'${output}' is left as it is: it is outside this run's project, and the file that is there does not say that cnx generated it`,
           ),
         ];
   }
@@ -735,11 +735,14 @@ class Discover {
             header,
             sourceTree: paths.sourceTree(file.path, source),
             headerTree: paths.headerTree(file.path, header),
-            refusals: writeOutputToDisk
-              ? [source, header].flatMap((path) =>
-                  this._refusalOf(file.path, path),
-                )
-              : [],
+            refusals: {
+              source: writeOutputToDisk
+                ? this._refusalOf(file.path, source)
+                : [],
+              header: writeOutputToDisk
+                ? this._refusalOf(file.path, header)
+                : [],
+            },
           },
         ];
       }),

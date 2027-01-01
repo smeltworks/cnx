@@ -1028,15 +1028,60 @@ describe("PathResolver", () => {
       );
     });
 
-    it("an output in a directory the run names outside its project is not written elsewhere", () => {
+    it.each([
+      { name: "a config names", typed: {}, is: true },
+      {
+        name: "the command line names for sources",
+        typed: { outDirNamedByUser: true },
+        is: false,
+      },
+      {
+        name: "the command line names for headers",
+        typed: { headerOutDirNamedByUser: true },
+        is: false,
+      },
+    ])(
+      "an output in a directory outside the project that $name is written elsewhere: $is",
+      ({ typed, is }) => {
+        const resolver = new PathResolver(
+          {
+            inputs: ["/app/src"],
+            outDir: "/out/c",
+            headerOutDir: "/out/h",
+            projectRoot: "/app",
+            ...typed,
+          },
+          disk(),
+        );
+        const source = resolver.getOutputPath(file(MAIN), ".c");
+        const header = resolver.getHeaderOutputPath(file(MAIN), ".h");
+
+        expect([source, header]).toEqual(["/out/c/main.c", "/out/h/main.h"]);
+        // Each flag is of its own directory
+        expect([
+          resolver.writesElsewhere(MAIN, source),
+          resolver.writesElsewhere(MAIN, header),
+        ]).toEqual([
+          typed.outDirNamedByUser === true ? is : true,
+          typed.headerOutDirNamedByUser === true ? is : true,
+        ]);
+      },
+    );
+
+    it("an output below a directory the command line names is not written elsewhere", () => {
       const resolver = new PathResolver(
-        { inputs: ["/app/src"], outDir: "/out", projectRoot: "/app" },
+        {
+          inputs: ["/app/src"],
+          outDir: "/out",
+          outDirNamedByUser: true,
+          projectRoot: "/app",
+        },
         disk(),
       );
-      const source = resolver.getOutputPath(file(MAIN), ".c");
 
-      expect(source).toBe("/out/main.c");
-      expect(resolver.writesElsewhere(MAIN, source)).toBe(false);
+      expect(resolver.writesElsewhere(MAIN, "/out/deep/part.c")).toBe(false);
+      // Not a directory that only starts with its name
+      expect(resolver.writesElsewhere(MAIN, "/outer/part.c")).toBe(true);
     });
 
     it("an output of a file in no project is placed in its own project, whatever is asked", () => {

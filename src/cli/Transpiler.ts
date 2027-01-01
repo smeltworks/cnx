@@ -32,6 +32,7 @@ import EHeaderLanguage from "../cnx/PARSE/1-Discover/types/EHeaderLanguage";
 import ErrorLocation from "../cnx/utils/ErrorLocation";
 import ITranspilerConfig from "../cnx/types/ITranspilerConfig";
 import ITranspilerResult from "./types/ITranspilerResult";
+import type INamedOutput from "./types/INamedOutput";
 import IFileResult from "../cnx/types/IFileResult";
 import type IRunAnchor from "../cnx/PARSE/1-Discover/types/IRunAnchor";
 import IPipelineFile from "../cnx/PARSE/1-Discover/types/IPipelineFile";
@@ -79,12 +80,20 @@ import IncludeGuards from "../cnx/TRANSPILE/3-Render/headers/IncludeGuards";
 type TRunConfig = Required<
   Omit<
     ITranspilerConfig,
-    "cppRequired" | "headerOutDir" | "compileCommands" | "projectPlaces"
+    | "cppRequired"
+    | "headerOutDir"
+    | "compileCommands"
+    | "projectPlaces"
+    | "entryOutput"
   >
 > &
   Pick<
     ITranspilerConfig,
-    "cppRequired" | "headerOutDir" | "compileCommands" | "projectPlaces"
+    | "cppRequired"
+    | "headerOutDir"
+    | "compileCommands"
+    | "projectPlaces"
+    | "entryOutput"
   >;
 
 /**
@@ -173,6 +182,7 @@ class Transpiler {
       headerOutDir: config.headerOutDir,
       headerOutDirNamedByUser: config.headerOutDirNamedByUser ?? false,
       projectPlaces: config.projectPlaces,
+      entryOutput: config.entryOutput,
       compileCommands: config.compileCommands,
       defines: config.defines ?? {},
       cppRequired: config.cppRequired,
@@ -387,9 +397,13 @@ class Transpiler {
       // #2151: what 1.1 refused of another project's files stops the run
       const refusal = input.cnxFiles
         .filter((file) => Transpiler._producesOutput(file))
-        .flatMap(
-          (file) => FileFacts.outputsOf(analysis.discovery, file.path).refusals,
-        )[0];
+        .flatMap((file) => {
+          const refused = FileFacts.outputsOf(
+            analysis.discovery,
+            file.path,
+          ).refusals;
+          return [...refused.source, ...refused.header];
+        })[0];
       try {
         if (refusal !== undefined) throw new Error(refusal);
         Write.outputs(this.fs, [...pendingWrites, ...headers]);
@@ -402,11 +416,42 @@ class Transpiler {
   }
 
   /**
-   * #2861: the tree a file the host places at `path`, in the output directory,
-   * belongs to. 1.1 decides it, as it does for each file it places there.
+   * #2056: every file a run of this command line writes, in C and in C++, as
+   * 1.1 names it: its tree, and why the run may not replace what is there. A
+   * clean removes these, so it names no file the run does not, and the run
+   * before it may have been in either language.
    */
-  outputTreeOf(path: string): string {
-    return this.anchor.pathResolver.sourceTree(this.anchor.path, path);
+  namedOutputs(): {
+    readonly files: readonly INamedOutput[];
+    readonly errors: readonly ITranspileError[];
+  } {
+    const discovered = Discover.run(
+      { kind: "files" },
+      this.anchor,
+      this.config,
+      this.fs,
+      [],
+    );
+    this.anchor = discovered.anchor;
+    const graph = discovered.graph;
+    const files = new Map<string, INamedOutput>();
+    for (const outputs of [graph.outputs.c, graph.outputs.cpp]) {
+      for (const file of graph.cnxFiles) {
+        const named = outputs.get(file.path);
+        if (named === undefined || !Transpiler._producesOutput(file)) continue;
+        files.set(named.source, {
+          path: named.source,
+          tree: named.sourceTree,
+          refusals: named.refusals.source,
+        });
+        files.set(named.header, {
+          path: named.header,
+          tree: named.headerTree,
+          refusals: named.refusals.header,
+        });
+      }
+    }
+    return { files: [...files.values()], errors: discovered.errors };
   }
 
   /**

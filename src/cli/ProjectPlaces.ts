@@ -20,9 +20,11 @@ class ProjectPlaces {
       { inputFiles: [entry] },
       ConfigLoader.load(dirname(entry), fs),
     );
+    const place = OutputPlace.of(config.outputPath, entry, fs);
     return {
-      outDir: OutputPlace.of(config.outputPath, entry, fs).outDir,
+      outDir: place.outDir,
       headerOutDir: config.headerOutDir,
+      entryOutput: place.explicitOutputFile ?? undefined,
     };
   }
 }

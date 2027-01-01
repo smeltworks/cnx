@@ -20,13 +20,16 @@ interface IOutputPaths {
   /** As `sourceTree`, for `header` */
   readonly headerTree: string;
   /**
-   * #2151: why the run may not write `source` or `header`, as coded error
-   * text; empty when it may. Only a file written outside what the run names
-   * has any: a file cnx did not generate is already there (E0985), or the
-   * config of the project that holds the source names a directory outside
-   * that project (E0986).
+   * #2151: why the run may not write `source`, and why not `header`, as coded
+   * error text; empty when it may. Only a file written outside the run's own
+   * places has any: a file cnx did not generate is already there (E0985), or
+   * the config of the project that holds the source names a directory
+   * outside that project (E0986). A clean removes no file that has one.
    */
-  readonly refusals: readonly string[];
+  readonly refusals: {
+    readonly source: readonly string[];
+    readonly header: readonly string[];
+  };
 }
 
 export default IOutputPaths;

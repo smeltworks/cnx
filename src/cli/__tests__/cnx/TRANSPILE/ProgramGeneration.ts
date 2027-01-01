@@ -232,7 +232,7 @@ class ProgramGeneration {
               header: sourcePath,
               sourceTree: dirname(sourcePath),
               headerTree: dirname(sourcePath),
-              refusals: [],
+              refusals: { source: [], header: [] },
             },
           ],
         ]),

@@ -114,7 +114,7 @@ describe("Discover", () => {
       sourceTree: "/out",
       headerTree: "/out",
       // #2151: only another project's file can be refused
-      refusals: [],
+      refusals: { source: [], header: [] },
     });
   });
 

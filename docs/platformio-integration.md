@@ -60,10 +60,13 @@ by where the file really is, so a link to the library is the library.
   needs nothing: the generated include names the header where it is.
 - Outside your project, cnx replaces only a file that cnx generated. Any other
   file at that path stops the run (E0985), and no generated file is written. A file an
-  older cnx generated is replaced by a run of cnx in the library.
+  older cnx generated is replaced by a run of cnx in the library. A directory
+  outside your project that your own config names is outside too. One you type
+  on the command line (`-o`, `--header-out`) is yours.
 - A library's config that names a directory outside the library, by a path or
-  through a symbolic link, stops your run (E0986). The library's own run writes
-  where its config's path says.
+  through a symbolic link, stops your run (E0986).
+- `--clean` deletes what the run of the same command line writes, the
+  library's generated files among them, and no file the run would not replace.
 
 A cnx file in no project is placed by the run that includes it: its `.c` beside
 it, and its header in your `headerOut`, or beside it when you name none.

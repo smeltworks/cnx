@@ -149,12 +149,13 @@ describe("Cli", () => {
       expect(result.exitCode).toBe(0);
     });
 
-    // #2861: `--clean` is told which output directories the arguments named
+    // #2056: `--clean` takes the run's own config, which says who named each
+    // output directory (#2861)
     it.each([
       { outputPath: "build/", headerOutDir: undefined, named: [true, false] },
       { outputPath: "", headerOutDir: "include/", named: [false, true] },
     ])(
-      "tells --clean who named $outputPath and $headerOutDir",
+      "hands --clean the run's config: $outputPath and $headerOutDir",
       ({ outputPath, headerOutDir, named }) => {
         mockParsedArgs.cleanMode = true;
         mockParsedArgs.outputPath = outputPath;
@@ -163,10 +164,13 @@ describe("Cli", () => {
 
         Cli.run();
 
-        expect(vi.mocked(CleanCommand.execute).mock.calls[0][3]).toEqual({
-          outDir: named[0],
-          headerOutDir: named[1],
-        });
+        const config = vi.mocked(CleanCommand.execute).mock.calls[0][0];
+        expect([
+          config.outputPath,
+          config.headerOutDir,
+          config.outputNamedByUser,
+          config.headerOutNamedByUser,
+        ]).toEqual([outputPath, headerOutDir, ...named]);
       },
     );
 

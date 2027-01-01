@@ -4,16 +4,11 @@
  */
 
 import { basename, resolve } from "node:path";
-import OutputPlace from "./OutputPlace";
-import ProjectPlaces from "./ProjectPlaces";
-import Transpiler from "./Transpiler";
 import ICliConfig from "./types/ICliConfig";
 import ResultPrinter from "./ResultPrinter";
+import RunPipeline from "./RunPipeline";
 import ITranspilerResult from "./types/ITranspilerResult";
 import InputExpansion from "../cnx/PARSE/1-Discover/InputExpansion";
-import NodeFileSystem from "../cnx/PARSE/1-Discover/NodeFileSystem";
-import CaughtError from "../cnx/utils/CaughtError";
-import Write from "../cnx/WRITE/1-Write/Write";
 
 /**
  * Execute the transpiler
@@ -26,33 +21,11 @@ class Runner {
    */
   static async execute(config: ICliConfig): Promise<number> {
     const resolvedInput = resolve(config.input);
-    const { outDir, explicitOutputFile } = OutputPlace.of(
-      config.outputPath,
-      resolvedInput,
-      NodeFileSystem.instance,
-    );
-
-    const pipeline = new Transpiler(
-      {
-        input: resolvedInput,
-        includeDirs: config.includeDirs,
-        outDir,
-        outDirNamedByUser: config.outputNamedByUser,
-        headerOutDir: config.headerOutDir,
-        headerOutDirNamedByUser: config.headerOutNamedByUser,
-        projectPlaces: (entry) =>
-          ProjectPlaces.of(entry, NodeFileSystem.instance),
-        defines: config.defines,
-        cppRequired: config.cppRequired,
-        noCache: config.noCache,
-        parseOnly: config.parseOnly,
-        target: config.target,
-        compileCommands: config.compileCommands,
-        pioEnv: config.pioEnv,
-        debugMode: config.debugMode,
-      },
-      NodeFileSystem.instance,
-    );
+    const pipeline = RunPipeline.of(config);
+    if (typeof pipeline === "string") {
+      console.error(`Error: ${pipeline}`);
+      return 1;
+    }
 
     if (InputExpansion.isCppEntryPoint(resolvedInput)) {
       console.log(`Scanning ${basename(resolvedInput)} for cnx includes...`);
@@ -64,51 +37,8 @@ class Runner {
       this._printCppEntryPointResult(result, resolvedInput);
     }
 
-    this._renameOutputIfNeeded(result, explicitOutputFile, pipeline);
-
     ResultPrinter.print(result);
     return result.success ? 0 : 1;
-  }
-
-  /**
-   * Rename output file if explicit filename was specified.
-   */
-  private static _renameOutputIfNeeded(
-    result: ITranspilerResult,
-    explicitOutputFile: string | null,
-    pipeline: Transpiler,
-  ): void {
-    if (
-      !explicitOutputFile ||
-      !result.success ||
-      result.outputFiles.length === 0
-    ) {
-      return;
-    }
-
-    const generatedFile = result.outputFiles[0];
-    if (generatedFile !== explicitOutputFile) {
-      const tree = pipeline.outputTreeOf(explicitOutputFile);
-      try {
-        Write.move(
-          NodeFileSystem.instance,
-          generatedFile,
-          explicitOutputFile,
-          tree,
-        );
-      } catch (err) {
-        // #2861: a move the port refuses is the run's error, not a crash
-        result.errors.push({
-          line: 1,
-          column: 0,
-          message: CaughtError.messageOf(err),
-          severity: "error",
-        });
-        result.success = false;
-        return;
-      }
-      result.outputFiles[0] = explicitOutputFile;
-    }
   }
 
   /**

@@ -126,48 +126,27 @@ describe("Runner", () => {
       expect(transpilerCall.outDir).toBeDefined();
     });
 
-    it("handles explicit output filename", async () => {
+    // #2901: the name is the entry's output path, which 1.1 decides
+    it("hands an explicit output filename to the run", async () => {
       mockConfig.outputPath = "output/result.c";
-
-      mockTranspilerInstance.transpile.mockResolvedValue({
-        success: true,
-        outputFiles: ["/project/output/main.c"],
-        errors: [],
-      });
 
       await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
-      // #1653: 3.1 Write creates the destination's directory, then moves the
-      // file into it. Mocked, or the test makes a real ./output/ (#1826 review).
-      const explicit = resolve("output/result.c");
-      expect(fs.mkdirSync).toHaveBeenCalledWith(dirname(explicit), {
-        recursive: true,
-      });
-      expect(fs.renameSync).toHaveBeenCalledWith(
-        "/project/output/main.c",
-        explicit,
-      );
+      const transpilerCall = vi.mocked(Transpiler).mock.calls[0][0];
+      expect(transpilerCall.entryOutput).toBe(resolve("output/result.c"));
+      expect(transpilerCall.outDir).toBe("output");
+      // The run writes it: nothing is renamed afterwards
+      expect(fs.renameSync).not.toHaveBeenCalled();
     });
 
-    // #2861: a move the port refuses is the run's error, with its exit code
-    it("reports a move that fails as the run's error", async () => {
-      mockConfig.outputPath = "output/result.c";
-      const result = {
-        success: true,
-        outputFiles: ["/project/output/main.c"],
-        errors: [] as { message: string }[],
-      };
-      mockTranspilerInstance.transpile.mockResolvedValue(result);
-      vi.mocked(fs.renameSync).mockImplementationOnce(() => {
-        throw new Error("error[E0984]: refused");
-      });
+    it("hands no output filename to the run when a directory is named", async () => {
+      mockConfig.outputPath = "output/";
 
-      await expect(Runner.execute(mockConfig)).resolves.toBe(1);
+      await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
-      expect(result.errors.map((error) => error.message)).toEqual([
-        "error[E0984]: refused",
-      ]);
-      expect(result.outputFiles).toEqual(["/project/output/main.c"]);
+      expect(vi.mocked(Transpiler).mock.calls[0][0].entryOutput).toBe(
+        undefined,
+      );
     });
 
     it("passes all config options to Transpiler", async () => {
@@ -220,20 +199,6 @@ describe("Runner", () => {
       });
 
       await expect(Runner.execute(mockConfig)).resolves.toBe(1);
-    });
-
-    it("doesn't rename when generated file matches explicit path", async () => {
-      mockConfig.outputPath = "/project/output/main.c";
-
-      mockTranspilerInstance.transpile.mockResolvedValue({
-        success: true,
-        outputFiles: ["/project/output/main.c"],
-        errors: [],
-      });
-
-      await expect(Runner.execute(mockConfig)).resolves.toBe(0);
-
-      expect(fs.renameSync).not.toHaveBeenCalled();
     });
 
     describe("C++ entry point", () => {

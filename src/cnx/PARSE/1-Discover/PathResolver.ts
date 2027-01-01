@@ -2,8 +2,8 @@
  * PathResolver
  * Handles path calculations for output files.
  *
- * Consolidates path resolution logic used by Transpiler and CleanCommand,
- * including directory structure preservation.
+ * The one place an output's path is decided. A run and a clean both read the
+ * paths 1.1 names with it.
  */
 
 import { join, basename, dirname, resolve, sep } from "node:path";
@@ -51,6 +51,11 @@ interface IPathResolverConfig {
    * beside its entry.
    */
   projectPlaces?: (entry: string) => IProjectPlaces;
+  /**
+   * #2901: the file the source of `entry`, the run's entry, is written as,
+   * when the run names one. The other files keep their own names.
+   */
+  entryOutput?: { entry: string; file: string };
 }
 
 /**
@@ -124,6 +129,11 @@ class PathResolver {
     const place = this.placerOf(cnxPath);
     if (place.other !== null) {
       return place.other.sourcePathFor(place.path, ext);
+    }
+    // #2901: the run names the entry's file, in either language
+    const named = this.config.entryOutput;
+    if (named !== undefined && resolve(place.path) === resolve(named.entry)) {
+      return resolve(named.file);
     }
     const relativePath = this.getRelativePathFromInputs(place.path);
     if (relativePath) {
@@ -286,6 +296,10 @@ class PathResolver {
           inputs: [dirname(entry)],
           outDir: places.outDir,
           headerOutDir: places.headerOutDir,
+          entryOutput:
+            places.entryOutput === undefined
+              ? undefined
+              : { entry, file: places.entryOutput },
           projectRoot: root,
         },
         this.fs,
@@ -497,18 +511,32 @@ class PathResolver {
   }
 
   /**
-   * #2151: whether `output`, generated from `cnxPath`, is written outside
-   * what the run names: into another project, or beside a source, in a
-   * directory outside the run's project. That is a source in no project, and
-   * the run's own file reached by a path outside the project. There the run
-   * replaces only what cnx generated.
+   * #2151: whether `output`, generated from `cnxPath`, is written outside the
+   * run's own places: its project, the entry's directory, and an output
+   * directory typed on the command line. Outside them are another project, a
+   * directory beside a source that is outside the project, and a directory
+   * outside the project that a config names. There the run replaces, and a
+   * clean removes, only what cnx generated.
    */
   writesElsewhere(cnxPath: string, output: string): boolean {
-    const place = this.placerOf(cnxPath);
-    if (place.other !== null) return true;
+    if (this.placerOf(cnxPath).other !== null) return true;
     const directory = dirname(resolve(output));
-    return (
-      directory === dirname(resolve(place.path)) && !this.within(directory)
+    return !this.within(directory) && !this.typed(directory);
+  }
+
+  /** Whether `directory` is an output directory the person running cnx typed, or is under one */
+  private typed(directory: string): boolean {
+    return [
+      { named: this.config.outDir, byUser: this.config.outDirNamedByUser },
+      {
+        named: this.config.headerOutDir,
+        byUser: this.config.headerOutDirNamedByUser,
+      },
+    ].some(
+      (root) =>
+        root.byUser === true &&
+        root.named !== undefined &&
+        PathWithin.tail(root.named, directory) !== null,
     );
   }
 

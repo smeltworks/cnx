@@ -37,6 +37,13 @@ interface ITranspilerConfig {
 
   /** As `outDirNamedByUser`, of `headerOutDir` */
   headerOutDirNamedByUser?: boolean;
+
+  /**
+   * #2901: the file the entry's source is written as, when the run names one
+   * (`-o main.c`). Missing: it is named after the entry, as every other file
+   * is after its source.
+   */
+  entryOutput?: string;
   /**
    * #2151: where a run of another project, started at `entry`, writes its
    * files. A cnx file of another project is written where that project's own

@@ -465,6 +465,59 @@ describe("a cnx file of another project is generated where that project puts it 
     });
   });
 
+  describe("a directory outside the project that the run names", () => {
+    const OUTSIDE = [
+      { key: "output", typed: "outputPath", name: "main.c" },
+      { key: "headerOut", typed: "headerOutDir", name: "main.h" },
+    ] as const;
+
+    beforeEach(() => {
+      write(join(app, "src/main.cnx"), PART);
+    });
+
+    it.each(OUTSIDE)(
+      "is not replaced there by the config's $key when cnx did not generate it",
+      async ({ key, name }) => {
+        configure(app, { target: "host", [key]: "../victim" });
+        write(join(base, "victim", name), HAND_WRITTEN);
+        const before = filesOf(base);
+
+        const run = await consumer();
+
+        expect(run.exitCode).toBe(1);
+        expect(run.printed).toContain("error[E0985]");
+        expect(run.printed).toContain(join(base, "victim", name));
+        expect(filesOf(base)).toEqual(before);
+      },
+    );
+
+    it.each(OUTSIDE)(
+      "control: is replaced there by the config's $key when cnx generated it",
+      async ({ key, name }) => {
+        configure(app, { target: "host", [key]: "../victim" });
+        write(join(base, "victim", name), STALE);
+
+        const run = await consumer();
+
+        expect(run).toEqual({ exitCode: 0, printed: "" });
+        expect(filesOf(join(base, "victim"))[name]).toContain("part(void)");
+      },
+    );
+
+    it.each(OUTSIDE)(
+      "control: is replaced there, whatever it is, when the command line names it: $typed",
+      async ({ typed, name }) => {
+        configure(app, { target: "host" });
+        write(join(base, "victim", name), HAND_WRITTEN);
+
+        const run = await consumer({ [typed]: join(base, "victim") });
+
+        expect(run).toEqual({ exitCode: 0, printed: "" });
+        expect(filesOf(join(base, "victim"))[name]).toContain("part(void)");
+      },
+    );
+  });
+
   describe("a config of another project that names a place outside it", () => {
     beforeEach(() => {
       configure(app, { target: "host", include: ["../lib/src/"] });
