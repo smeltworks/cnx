@@ -11,12 +11,15 @@
  * `ValidTypeAssignment` (the #1498 plan's Step 3).
  *
  * ADR-029: a function compared with a place that holds one (`=`, `!=`) is
- * written as it is written into that place. A place given `millis` holds
+ * judged and written as it is into that place. A place given `millis` holds
  * the function cnx wrote to call it where C spells a number of theirs two
  * ways, so `place = millis` compares it with that function, not with
- * `millis`, which is of another C type and another address.
+ * `millis`, which is of another C type and another address. One of another
+ * function type is E0879: C would compare two pointer types, which C++
+ * rejects and C only warns of.
  */
 
+import CallbackConversion from "./helpers/CallbackConversion";
 import CompoundValue from "./helpers/CompoundValue";
 import AdrProvenance from "../../instrumentation/AdrProvenance";
 import BindingSite from "../../utils/BindingSite";
@@ -91,7 +94,7 @@ class TypeAssignmentAnalyzer {
       if (node.kind === "binary" && node.level === "equality") {
         // Past its first pair a level compares a bool (ADR-001)
         const [left, right] = node.operands;
-        this.forwardComparedPair(left, right);
+        this.checkComparedPair(left, right);
       }
     }
     for (const [value, at] of positions.sites) {
@@ -179,15 +182,16 @@ class TypeAssignmentAnalyzer {
   }
 
   /**
-   * ADR-029: one operand of a comparison is written as a value of the
-   * other's type, the one that names a function. Of two that do, it is the
-   * right one: written so both, each would be of the other's type.
+   * ADR-029: one operand of a comparison is compared as a value of the
+   * other's type. It is the one that names a function, and of two names or
+   * two values the right one: written so both, each would be of the other's
+   * type.
    */
-  private forwardComparedPair(left: TExpression, right: TExpression): void {
-    if (this.namesFunction(right)) {
-      this.forwardCompared(left, right);
-    } else if (this.namesFunction(left)) {
-      this.forwardCompared(right, left);
+  private checkComparedPair(left: TExpression, right: TExpression): void {
+    if (this.namesFunction(left) && !this.namesFunction(right)) {
+      this.checkCompared(right, left);
+    } else {
+      this.checkCompared(left, right);
     }
   }
 
@@ -199,22 +203,34 @@ class TypeAssignmentAnalyzer {
   }
 
   /**
-   * ADR-029: the function `compared` names, beside a value of one function
-   * type, as it is written into a place of that type. A name C++ overloads
-   * share is of no one type, and neither is a ternary of two functions
+   * ADR-029: `compared`, beside a value of one function type, as it is
+   * judged and written into a place of that type: E0879 where its type is
+   * not that function type, and the function cnx writes where only C tells
+   * the two apart. A name C++ overloads share is of no one type, and neither
+   * is a ternary of two functions
    */
-  private forwardCompared(holder: TExpression, compared: TExpression): void {
+  private checkCompared(holder: TExpression, compared: TExpression): void {
     const [held, ...others] = NumberPointerConversion.landing(holder).flatMap(
       (leaf) => this.functionTypesOf(leaf),
     );
     if (held === undefined || others.length > 0) return;
     for (const leaf of NumberPointerConversion.landing(compared)) {
-      const { forwarding } = FunctionTypeFacts.matchOf(
+      const { signature, forwarding } = FunctionTypeFacts.matchOf(
         this.functionTypesOf(leaf),
         held,
         this.context,
       );
       if (forwarding !== null) this.forward(leaf, forwarding);
+      if (signature === "mismatch") {
+        this.found.push(
+          CallbackConversion.comparedWithOther(
+            leaf,
+            holder,
+            held,
+            this.context,
+          ),
+        );
+      }
     }
   }
 

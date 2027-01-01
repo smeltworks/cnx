@@ -68,7 +68,8 @@ const PREAMBLE = [
   "struct T { tickSource tick; countSink count; fillSink fill; }",
 ];
 
-const analyzed = (body: string[], cppMode: boolean) => {
+/** The analyzer's errors as it reports them, and each function it forwards */
+const reported = (body: string[], cppMode: boolean) => {
   const { syntax, context } = testAnalysisContextFor(
     [...PREAMBLE, ...body].join("\n"),
     {
@@ -78,10 +79,13 @@ const analyzed = (body: string[], cppMode: boolean) => {
     },
   );
   const analyzer = new TypeAssignmentAnalyzer(context);
-  const errors = analyzer
-    .analyze(syntax, ValuePositions.of(syntax, context))
-    .map((e) => `${e.code} ${e.message}`);
-  return { errors, forwarded: [...analyzer.forwardedFunctions().values()] };
+  const found = analyzer.analyze(syntax, ValuePositions.of(syntax, context));
+  return { found, forwarded: [...analyzer.forwardedFunctions().values()] };
+};
+
+const analyzed = (body: string[], cppMode: boolean) => {
+  const { found, forwarded } = reported(body, cppMode);
+  return { errors: found.map((e) => `${e.code} ${e.message}`), forwarded };
 };
 
 const runAsC = (body: string[]) => analyzed(body, false);
@@ -399,6 +403,72 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
 
       expect(errors).toEqual([]);
       expect(forwarded).toEqual([]);
+    });
+
+    it.each([
+      [
+        "t.tick = signedClock",
+        "E0879 Function 'signedClock' signature does not match callback type 'tickSource' of 't.tick', which it is compared with",
+      ],
+      [
+        "countSink != t.tick",
+        "E0879 Function 'countSink' signature does not match callback type 'tickSource' of 't.tick', which it is compared with",
+      ],
+      [
+        "t.tick = t.count",
+        "E0879 Value 't.count' of type 'countSink' does not match callback type 'tickSource' of 't.tick', which it is compared with",
+      ],
+      [
+        "now = signedClock",
+        "E0879 Function 'signedClock' signature does not match function 'now', which it is compared with",
+      ],
+      [
+        "t.tick = ((t.tick = millis) ? millis : shortClock)",
+        "E0879 Function 'shortClock' signature does not match callback type 'tickSource' of 't.tick', which it is compared with",
+      ],
+    ])("rejects %s, of another function type", (comparison, error) => {
+      expect(compared(comparison)).toEqual({ errors: [error], forwarded: [] });
+    });
+
+    it("rejects a value that holds a function of the same number under another C type", () => {
+      // `hook` holds a pointer, and C converts no pointer to a function
+      expect(compared("t.tick = hook").errors).toEqual([
+        "E0879 Value 'hook' of type 'unsigned int (*)(void)' does not match callback type 'tickSource' of 't.tick', which it is compared with",
+      ]);
+    });
+
+    it("is about the declaration of the callback type it is compared with, or the function", () => {
+      const about = (comparison: string) => {
+        const [error] = reported(
+          [
+            "bool f() {",
+            "    T t <- { tick: millis };",
+            `    return ${comparison};`,
+            "}",
+          ],
+          false,
+        ).found;
+        return {
+          line: error.declaredAt?.line,
+          aboutItsPosition: error.aboutItsPosition,
+        };
+      };
+      const lineOf = (declaration: string): number =>
+        PREAMBLE.findIndex((line) => line.startsWith(declaration)) + 1;
+
+      expect(about("t.tick = signedClock")).toEqual({
+        line: lineOf("u32 tickSource()"),
+        aboutItsPosition: undefined,
+      });
+      expect(about("now = signedClock")).toEqual({
+        line: lineOf("u32 now()"),
+        aboutItsPosition: undefined,
+      });
+      // A C type no typedef names has no declaration to be about
+      expect(about("hook = signedClock")).toEqual({
+        line: undefined,
+        aboutItsPosition: true,
+      });
     });
 
     it("writes none past the first pair of a level, which compares a bool", () => {

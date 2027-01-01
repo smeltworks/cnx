@@ -1,0 +1,43 @@
+// test-error
+// test-adr: 029
+// ADR-029: a function is compared (`=`, `!=`) only with a function or a
+// value of its own function type. One of another signature beside a
+// callback reached C as a comparison of two pointer types, which C++ rejects
+// and C only warns of, and which is never true.
+#pragma target host
+#include "callback-compared.h"
+
+u64 tickSourceCompared() {
+    return 0;
+}
+
+void sinkCompared(u64 ticks) {}
+
+u64 otherSourceCompared() {
+    return 1;
+}
+
+struct ClockCompared {
+    tickSourceCompared ticks;
+    sinkCompared sink;
+}
+
+bool comparedInFunction(ClockCompared clock) {
+    // NEGATIVE CONTROL -- a function of the callback's type, named or held
+    bool same <- (clock.ticks = otherSourceCompared);
+    bool sameHeld <- (clock.ticks = clock.ticks);
+    // NEGATIVE CONTROL -- C's function of the same number under another C
+    // type, compared as the function cnx writes to call it
+    bool sameNumber <- (clock.ticks = compared_wide);
+    // ASSERTION 1 -- a cnx function of another signature
+    bool other <- (clock.ticks = sinkCompared);
+    // ASSERTION 2 -- the same, named first and under `!=`
+    bool otherFirst <- (sinkCompared != clock.ticks);
+    // ASSERTION 3 -- a C function of another number
+    bool otherNumber <- (clock.ticks = compared_signed);
+    // ASSERTION 4 -- a value of another callback type
+    bool otherHeld <- (clock.ticks = clock.sink);
+    // ASSERTION 5 -- two names of two signatures
+    bool otherNames <- (otherSourceCompared = sinkCompared);
+    return same && sameHeld && sameNumber && other && otherFirst && otherNumber && otherHeld && otherNames;
+}

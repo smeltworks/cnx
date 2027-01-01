@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A callback compared with a function of another signature is E0879.** `clock.ticks = sink`,
+  where `sink` is not of the callback's type, reached C as a comparison of two pointer types:
+  a g++ error, a gcc warning, and never true. cnx did not check the comparison at all. A
+  function, or a value of a function type, is now compared (`=`, `!=`) only with one of its
+  own function type, by the rule that decides what a callback takes. A program that compared
+  two function types is rejected where it compiled as C with a warning.
+
 - **A C function is a callback wherever its numbers are the callback type's, however C spells
   them.** `unsigned long millis(void)` was E0879 in a `u32 tickSource()` slot under a compiler
   that makes `uint32_t` an `unsigned int` of the same 32 bits (the ESP32 Arduino core's xtensa

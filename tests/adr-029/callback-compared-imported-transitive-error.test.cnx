@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 029
+// ADR-029 at a comparison across TWO include hops -- the `imported
+// transitive` column of the E0879 matrix. The callback type the compared
+// place is of, and each function beside it, are declared in the included
+// file.
+
+#include "callback-relay.cnx"
+
+bool comparedImported(onDownDeclarations held) {
+    // NEGATIVE CONTROL -- the imported plain function matches
+    // onDownDeclarations
+    bool same <- (held = plainDeclarations);
+    // ASSERTION -- E0879: the imported function whose return type differs
+    bool other <- (held = mismatchedDeclarations);
+    return same && other;
+}

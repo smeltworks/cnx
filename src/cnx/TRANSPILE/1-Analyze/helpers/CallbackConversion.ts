@@ -1,8 +1,12 @@
 import BindingSite from "../../../utils/BindingSite";
+import OperandTyper from "../../../utils/OperandTyper";
 import CStringArgument from "../../../utils/CStringArgument";
 import TypeResolver from "../../../utils/TypeResolver";
 import invariant from "../../../utils/invariant";
+import type IFunctionTypeFacts from "../../../types/IFunctionTypeFacts";
 import type IOperandType from "../../../types/IOperandType";
+import type ISourceSite from "../../../types/ISourceSite";
+import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import ISR_TYPE_NAME from "../../../utils/constants/ISR_TYPE_NAME";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
@@ -122,6 +126,50 @@ class CallbackConversion {
     );
   }
 
+  /**
+   * E0879 at a comparison (`=`, `!=`): `compared` is of another function
+   * type than `holder`, the operand it is compared with. The error is about
+   * the function `holder` names, or the declaration of the function type
+   * `held` it holds, as one about a place is
+   */
+  static comparedWithOther(
+    compared: TExpression,
+    holder: TExpression,
+    held: IFunctionTypeFacts,
+    context: IAnalysisContext,
+  ): IBaseAnalysisError {
+    const what = FunctionTypeFacts.namesFunction(compared, context)
+      ? `Function '${compared.written}' signature does not match`
+      : `Value '${compared.written}' of type '${CallbackConversion.typeOf(compared, context)}' does not match`;
+    const isNamed = FunctionTypeFacts.namesFunction(holder, context);
+    const other = isNamed
+      ? `function '${holder.written}'`
+      : `callback type '${CallbackConversion.typeOf(holder, context)}' of '${holder.written}'`;
+    return {
+      code: "E0879",
+      span: compared.span,
+      message: `${what} ${other}, which it is compared with`,
+      helpText:
+        "A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).",
+      ...CallbackConversion.aboutDeclaration(
+        isNamed
+          ? BindingSite.ofOperands([holder], context)
+          : CallbackConversion.functionTypeSite(
+              held.callbackType,
+              OperandTyper.typeOf(holder, context)?.typeName ?? null,
+              context,
+            ),
+      ),
+    };
+  }
+
+  /** The function type of a value 2.1 typed as a function, as written */
+  private static typeOf(value: TExpression, context: IAnalysisContext): string {
+    const type = OperandTyper.typeOf(value, context);
+    invariant(type !== null, "a value judged as a function is typed");
+    return CallbackConversion.functionTypeText(type, context);
+  }
+
   static nominalCallback(
     report: ITypeAssignmentReport,
     context: IAnalysisContext,
@@ -156,12 +204,35 @@ class CallbackConversion {
     report: ITypeAssignmentReport,
     context: IAnalysisContext,
   ): Pick<IBaseAnalysisError, "declaredAt" | "aboutItsPosition"> {
-    const callbackType = report.facts.place.function?.callbackType ?? null;
-    if (callbackType?.name === ISR_TYPE_NAME) return { aboutItsPosition: true };
-    const declaredAt =
-      callbackType === null
-        ? BindingSite.ofCName(report.place?.typeName ?? null, context)
-        : BindingSite.ofSymbol(callbackType);
+    return CallbackConversion.aboutDeclaration(
+      CallbackConversion.functionTypeSite(
+        report.facts.place.function?.callbackType ?? null,
+        report.place?.typeName ?? null,
+        context,
+      ),
+    );
+  }
+
+  /**
+   * Where a function type is declared: the cnx callback type's function, or
+   * the C typedef a C type is of; undefined for `ISR`, and for a C type no
+   * typedef names
+   */
+  private static functionTypeSite(
+    callbackType: IFunctionSymbol | null,
+    typeName: string | null,
+    context: IAnalysisContext,
+  ): ISourceSite | undefined {
+    if (callbackType?.name === ISR_TYPE_NAME) return undefined;
+    return callbackType === null
+      ? BindingSite.ofCName(typeName, context)
+      : BindingSite.ofSymbol(callbackType);
+  }
+
+  /** An error about a declaration, or about its own position where it has none */
+  private static aboutDeclaration(
+    declaredAt: ISourceSite | undefined,
+  ): Pick<IBaseAnalysisError, "declaredAt" | "aboutItsPosition"> {
     return declaredAt === undefined
       ? { aboutItsPosition: true }
       : { declaredAt };
@@ -234,7 +305,20 @@ class CallbackConversion {
     report: ITypeAssignmentReport,
     context: IAnalysisContext,
   ): string {
-    const type = CallbackConversion.functionValue(report);
+    return CallbackConversion.functionTypeText(
+      CallbackConversion.functionValue(report),
+      context,
+    );
+  }
+
+  /**
+   * A function type as its author writes it: a cnx callback type's name, or
+   * the C type of a C function pointer
+   */
+  private static functionTypeText(
+    type: IOperandType,
+    context: IAnalysisContext,
+  ): string {
     const name = type.callbackTypeName;
     if (name !== null) {
       const callbackType = context.program.symbolByCName(name);
