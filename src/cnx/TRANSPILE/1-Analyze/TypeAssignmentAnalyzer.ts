@@ -220,10 +220,9 @@ class TypeAssignmentAnalyzer {
 
   /** The function types a value can be (`FunctionTypeFacts.typesOf`) */
   private functionTypesOf(leaf: TExpression): IFunctionTypeFacts[] {
-    const value = TypeAssignmentInputs.value(leaf, this.context);
     return FunctionTypeFacts.typesOf(
       leaf,
-      value.kind === "typed" ? value.type : null,
+      OperandTyper.typeOf(leaf, this.context),
       this.context,
     );
   }
