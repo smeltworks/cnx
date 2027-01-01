@@ -78,20 +78,20 @@ void toggleLED() {
 Generates:
 
 ```c
-/* Initialize the LED controller */
-#define GPIO7__DR_SET (*(volatile uint32_t*)(0x42004084U))  /* Atomic set register (not emitted yet, #1366) */
+// Initialize the LED controller
+#define GPIO7__DR_SET (*(volatile uint32_t*)(0x42004084U))  // Atomic set register (not emitted yet, #1366)
 
-/**
- * Toggle the onboard LED
- */
+/// Toggle the onboard LED
 void toggleLED(void) {
-    GPIO7_DR_SET = (1 << 3);  /* Bit 3 = LED pin */
+    GPIO7_DR_SET = (1 << 3);  // Bit 3 = LED pin
 }
 ```
 
 ### Documentation Comments
 
-Triple-slash (`///`) indicates documentation comments that generate Doxygen-compatible output:
+Triple-slash (`///`) indicates documentation comments. They are written to the
+generated C as they stand: `///` is a line comment to C99 and C++, and a
+documentation comment to Doxygen.
 
 ```cnx
 /// Brief description of the function.
@@ -105,11 +105,9 @@ u32 processValue(u32 value) {
 Generates:
 
 ```c
-/**
- * Brief description of the function.
- * @param value The input value to process
- * @return The processed result
- */
+/// Brief description of the function.
+/// @param value The input value to process
+/// @return The processed result
 uint32_t processValue(uint32_t value) {
     return value * 2;
 }
@@ -136,18 +134,22 @@ struct UARTConfig {
 
 ### Comment Conversion Rules
 
-| cnx             | Generated C     | Notes                              |
-| --------------- | --------------- | ---------------------------------- |
-| `// comment`    | `/* comment */` | Single-line → block for C89 compat |
-| `/* comment */` | `/* comment */` | Passed through unchanged           |
-| `/// doc`       | `/** doc */`    | Doxygen-style                      |
+| cnx             | Generated C     | Notes                                           |
+| --------------- | --------------- | ----------------------------------------------- |
+| `// comment`    | `// comment`    | Unchanged                                       |
+| `/* comment */` | `/* comment */` | Unchanged                                       |
+| `/// doc`       | `/// doc`       | Unchanged; Doxygen reads it as it does `/** */` |
 
-**Option: C99 mode**
-If targeting C99+, line comments can pass through unchanged:
+No comment is rewritten into another form. The text of a line comment may hold
+`*/`, which is text there and ends a block comment:
 
-```c
-// comment  // Same as input (C99+)
+```cnx
+/// Clears the bits that match the pattern 0x*/8
+u32 clearMask <- 0;
 ```
+
+Written as `/** ... */`, that comment would end at the pattern, and C would
+compile the rest of the line.
 
 ### Special Comment Markers
 
@@ -184,11 +186,11 @@ transpilation rather than being discarded, so all three reach the generated C.
 
 ### Output Form
 
-| Written in cnx | Emitted in C                              |
-| -------------- | ----------------------------------------- |
-| `// text`      | `/* text */` where C89 output is required |
-| `/* text */`   | unchanged                                 |
-| `/// text`     | `/** text */` (Doxygen)                   |
+| Written in cnx | Emitted in C |
+| -------------- | ------------ |
+| `// text`      | unchanged    |
+| `/* text */`   | unchanged    |
+| `/// text`     | unchanged    |
 
 A comment keeps its position relative to the construct it documents, per the
 association rules below. The generated C is a certification artifact and a reviewer
@@ -232,7 +234,10 @@ The character sequences `/*` and `//` shall not appear within a comment.
 /* This /* is an error */     // ERROR: nested /*
 /* http://example.com */      // OK: exception for URIs (Amendment 4)
 // TODO: fix /* later */      // ERROR: /* inside // comment
+/* ends in a slash /*/        // ERROR: the slash and the closing star are a /*
 ```
+
+The `*` that closes a block comment counts: a `/` right before it makes a `/*`.
 
 **Error message:**
 
@@ -243,11 +248,16 @@ Error: Nested comment marker '/*' found inside comment (MISRA C:2012 Rule 3.1)
 
 ### Rule 3.2: No Line-Splice in Line Comments (Required)
 
-Line comments ending with `\` cause undefined behavior (next line is silently commented):
+Line comments ending with `\` cause undefined behavior (next line is silently commented).
+The trigraph `??/` is a backslash to C99 and C++14, so a line comment ending in
+it is the same error:
 
 ```cnx
 // This ends with backslash \    // ERROR: line splice
 x <- 5;                          // This would be commented out!
+
+// This ends with the trigraph ??/
+y <- 5;                          // ERROR above: the same splice
 ```
 
 **Error message:**
@@ -257,14 +267,74 @@ Error: Line comment ends with '\\' which causes line-splice (MISRA C:2012 Rule 3
   --> file.cnx:3:1
 ```
 
+### A Comment Is Checked as C Reads It
+
+C joins a line that ends in a backslash to the line below before it reads a
+comment. The backslash may be written `\` or `??/`, and blanks may stand behind
+it. So the marks of a comment are looked for in the joined text:
+
+- A `*` and a `/` that a splice joins end a block comment early, and C would
+  compile what follows. It is an error (E0983), wherever the comment stands.
+- A `/*` or `//` that a splice joins is a nested marker under Rule 3.1.
+
+A compiler that has no trigraphs reads `??/` as three characters and joins
+nothing. So a comment with a line that ends in `??/` is read both ways, joined
+and as written, and a mark in either reading is an error.
+
+```cnx
+/* the comment ends at the joined pair *\
+/ and this would be compiled */   // ERROR: E0983
+
+/* the backslash ends no line that a slash follows: C:\logs\
+*/                                // OK
+```
+
 ### URI Exception (Amendment 4)
 
-URLs containing `://` are permitted inside comments:
+A URI is permitted inside a comment: a scheme, then `://`. A scheme starts with a
+letter, goes on in letters, digits, `+`, `-` and `.`, and ends in a letter or a
+digit. A `://` with no scheme before it is a nested `//`:
 
 ```cnx
 // See https://example.com/docs    // OK: URI exception
 /* Reference: http://spec.org */   // OK: URI exception
+/* Not a URI: :// */               // ERROR: no scheme before the colon
 ```
+
+## Scope-Context Matrix
+
+<!-- MATRIX-SEVERITY code: E0983 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | off      |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | off      |
+| for header         | imported direct         | off      |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | off      |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | off      |
+| for header         | imported transitive     | off      |
+| global variable    | exercised from one away | error    |
+| top-level function | exercised from one away | error    |
+| scope member       | exercised from one away | error    |
+| scope method       | exercised from one away | error    |
+| for header         | exercised from one away | error    |
+| global variable    | exercised through chain | error    |
+| top-level function | exercised through chain | error    |
+| scope member       | exercised through chain | error    |
+| scope method       | exercised through chain | error    |
+| for header         | exercised through chain | error    |
+
+- off (imported): E0983 is about the text of a comment at its own position. A comment declares nothing another file names, so no position in one file is about a comment in another.
+- error (exercised): an included file's comment is reported in that file, whether one include away or two.
 
 ## Consequences
 

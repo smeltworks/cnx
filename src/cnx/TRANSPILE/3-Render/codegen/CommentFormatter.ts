@@ -4,9 +4,12 @@ import IComment from "../../../types/IComment";
 /**
  * Formats comments for C output (ADR-043)
  *
- * - Line comments: Keep as // (C99+ mode)
- * - Block comments: Keep as block comments
- * - Doc comments: Convert /// to Doxygen format
+ * - Line comments: kept as `//`
+ * - Doc comments: kept as `///`, which Doxygen reads as documentation
+ * - Block comments: kept as block comments
+ *
+ * A `//` or `///` comment is written as it stands in the source. C ends it at
+ * the end of its line, so nothing in its text ends it early.
  */
 class CommentFormatter {
   /**
@@ -16,80 +19,19 @@ class CommentFormatter {
    * @returns Formatted comment string
    */
   format(comment: IComment, indent: string = ""): string {
-    switch (comment.type) {
-      case ECommentType.Line:
-        return `${indent}//${comment.content}`;
-
-      case ECommentType.Block:
-        return this.formatBlockComment(comment, indent);
-
-      case ECommentType.Doc:
-        return this.formatDocComment(comment, indent);
-    }
-  }
-
-  /**
-   * Format consecutive doc comments as a single Doxygen block
-   * @param comments Array of consecutive doc comments
-   * @param indent Indentation string
-   * @returns Formatted Doxygen comment block
-   */
-  formatDocCommentGroup(comments: IComment[], indent: string = ""): string {
-    if (comments.length === 0) return "";
-
-    if (comments.length === 1) {
-      return this.formatDocComment(comments[0], indent);
-    }
-
-    // Multiple doc comments -> single /** ... */ block
-    const lines: string[] = [];
-    lines.push(`${indent}/**`);
-
-    for (const comment of comments) {
-      const content = comment.content.trim();
-      if (content) {
-        lines.push(`${indent} * ${content}`);
-      } else {
-        lines.push(`${indent} *`);
-      }
-    }
-
-    lines.push(`${indent} */`);
-    return lines.join("\n");
+    return comment.type === ECommentType.Block
+      ? this.formatBlockComment(comment, indent)
+      : `${indent}${comment.raw}`;
   }
 
   /**
    * Format leading comments (comments that appear before code)
-   * Groups consecutive doc comments into Doxygen blocks
    * @param comments Array of comments
    * @param indent Indentation string
    * @returns Array of formatted comment strings
    */
   formatLeadingComments(comments: IComment[], indent: string = ""): string[] {
-    if (comments.length === 0) return [];
-
-    const result: string[] = [];
-    let docGroup: IComment[] = [];
-
-    for (const comment of comments) {
-      if (comment.type === ECommentType.Doc) {
-        docGroup.push(comment);
-      } else {
-        // Flush any accumulated doc comments
-        if (docGroup.length > 0) {
-          result.push(this.formatDocCommentGroup(docGroup, indent));
-          docGroup = [];
-        }
-        result.push(this.format(comment, indent));
-      }
-    }
-
-    // Flush remaining doc comments
-    if (docGroup.length > 0) {
-      result.push(this.formatDocCommentGroup(docGroup, indent));
-    }
-
-    return result;
+    return comments.map((comment) => this.format(comment, indent));
   }
 
   /**
@@ -117,17 +59,6 @@ class CommentFormatter {
     }
 
     return result.join("\n");
-  }
-
-  /**
-   * Format a single doc comment as Doxygen
-   */
-  private formatDocComment(comment: IComment, indent: string): string {
-    const content = comment.content.trim();
-    if (!content) {
-      return `${indent}/** */`;
-    }
-    return `${indent}/** ${content} */`;
   }
 }
 

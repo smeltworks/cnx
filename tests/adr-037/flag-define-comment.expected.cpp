@@ -15,7 +15,7 @@
 #define BLOCK_COMMENT
 /* set for debug builds */
 #define DOC_COMMENT
-/** set for debug builds */
+/// set for debug builds
 #define TWO_COMMENTS
 /* first */
 // second
