@@ -324,11 +324,16 @@ u64 read${name}() {
           "clock.h": CLOCK_H,
           "first.cnx": READER("First", `#include "clock.h"`),
           "second.cnx": READER("Second", `#include "clock.h"`),
+          "third.cnx": `u64 readThird() {
+    return 3;
+}
+`,
           "main.cnx": `#include "first.cnx"
 #include "second.cnx"
+#include "third.cnx"
 
 u64 total() {
-    return readFirst() + readSecond();
+    return readFirst() + readSecond() + readThird();
 }
 `,
         },
@@ -339,7 +344,9 @@ u64 total() {
       expect(countOf(outputOf("first.cnx").code, SHARED_DEFINITION)).toBe(1);
       expect(second.code).toContain('#include "first.h"');
       expect(second.code).not.toContain(`${FORWARDER}(void)`);
-      // NEGATIVE CONTROL -- a file that names none includes no home for it
+      // NEGATIVE CONTROL -- a file that names none includes no home for it:
+      // one that does not include the home, and one that includes it itself
+      expect(outputOf("third.cnx").code).not.toContain('#include "first.h"');
       expect(countOf(outputOf("main.cnx").code, '#include "first.h"')).toBe(1);
       expect(outputOf("main.cnx").code).not.toContain(FORWARDER);
     });
