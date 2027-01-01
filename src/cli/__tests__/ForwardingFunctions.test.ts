@@ -441,5 +441,44 @@ u64 total() {
         `Watch__tickSource_fp source = ${FORWARDER};`,
       );
     });
+
+    it("leaves what only its definition spells to the C that defines it", async () => {
+      // The definition casts to `uint64_t`, which its prototype does not
+      // name: `<stdint.h>` is for the home's C, not for the C that names it
+      const outputOf = await outputsOf(
+        {
+          "sink.h": `#ifndef SINK_H
+#define SINK_H
+typedef void (*long_sink_t)(unsigned long long ticks);
+void on_long(long_sink_t sink);
+#endif
+`,
+          "first.cnx": `#include "sink.h"
+
+void taken(u64 ticks) {}
+
+void attachFirst() {
+    on_long(taken);
+}
+`,
+          "main.cnx": `#include "sink.h"
+#include "first.cnx"
+
+void attachMain() {
+    on_long(taken);
+}
+`,
+        },
+        "main.cnx",
+      );
+      const shared = "cnx_forward_taken_as_unsigned_long_long";
+
+      expect(outputOf("first.cnx").code).toContain(
+        `void ${shared}(unsigned long long cnx_parameter_1) {\n    taken((uint64_t)cnx_parameter_1);`,
+      );
+      expect(outputOf("first.cnx").code).toContain("#include <stdint.h>");
+      expect(outputOf("main.cnx").code).toContain(`on_long(${shared});`);
+      expect(outputOf("main.cnx").code).not.toContain("#include <stdint.h>");
+    });
   });
 });
