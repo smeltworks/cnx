@@ -346,11 +346,46 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
       expect(forwarded).toEqual([CLOCK32]);
     });
 
+    it("writes the right one of two names as a value of the left one's type", () => {
+      expect(compared("now = clock32")).toEqual({
+        errors: [],
+        forwarded: [CLOCK32],
+      });
+      expect(compared("clock32 = now")).toEqual({
+        errors: [],
+        forwarded: [
+          expect.objectContaining({ name: "cnx_forward_now_as_unsigned_int" }),
+        ],
+      });
+    });
+
+    it("writes a C function beside another as a value of the left one's type", () => {
+      expect(compared("clock32 = millis").forwarded).toEqual([
+        expect.objectContaining({
+          name: "cnx_forward_millis_as_unsigned_int",
+        }),
+      ]);
+    });
+
+    it("writes none beside what is of no one function type", () => {
+      // A ternary of two functions, and a name a C++ run's overloads share
+      const arms = runAsC([
+        "bool f(bool early) {",
+        "    return ((early = true) ? now : millis) = clock32;",
+        "}",
+      ]);
+      const overloads = runAsCpp(["bool f() {", "    return pick = now;", "}"]);
+
+      expect(arms).toEqual({ errors: [], forwarded: [] });
+      expect(overloads).toEqual({ errors: [], forwarded: [] });
+    });
+
     // NEGATIVE CONTROL -- a function of the place's own C type is compared
-    // as it is, and so are two names, and a value beside a value
+    // as it is, and so are two names of one C type, and a value beside a
+    // value
     it.each([
       ["t.tick = millis"],
-      ["clock32 = millis"],
+      ["now = millis"],
       ["t.tick = t.tick"],
       ["t.tick = other.tick"],
     ])("writes no function for %s", (comparison) => {

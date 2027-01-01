@@ -40,7 +40,7 @@ import type IValueSite from "../../types/IValueSite";
 import type TTypeAssignmentValue from "../../types/TTypeAssignmentValue";
 import type TTypeAssignmentVerdict from "../../types/TTypeAssignmentVerdict";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
-import type ITypeAssignmentPlaceShape from "../../types/ITypeAssignmentPlaceShape";
+import type IFunctionTypeFacts from "../../types/IFunctionTypeFacts";
 import type TExpression from "../../types/syntax/TExpression";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type ITypeAssignmentError from "./types/ITypeAssignmentError";
@@ -56,13 +56,6 @@ type TCast = Extract<TExpression, { kind: "cast" }>;
  * number another way than its place's is called through one cnx writes
  */
 const FORWARDED_FUNCTION = "forwarded-function";
-
-/** A place that takes a whole value: a cast's type, a compared place */
-const WHOLE_VALUE: ITypeAssignmentPlaceShape = {
-  wholeString: true,
-  writesPartOfTarget: false,
-  arrayPlace: null,
-};
 
 class TypeAssignmentAnalyzer {
   private readonly found: ITypeAssignmentError[] = [];
@@ -98,8 +91,7 @@ class TypeAssignmentAnalyzer {
       if (node.kind === "binary" && node.level === "equality") {
         // Past its first pair a level compares a bool (ADR-001)
         const [left, right] = node.operands;
-        this.forwardCompared(left, right);
-        this.forwardCompared(right, left);
+        this.forwardComparedPair(left, right);
       }
     }
     for (const [value, at] of positions.sites) {
@@ -159,7 +151,7 @@ class TypeAssignmentAnalyzer {
     if (place === null) return false;
     const placeFacts = TypeAssignmentInputs.placeFacts(
       place,
-      WHOLE_VALUE,
+      { wholeString: true, writesPartOfTarget: false, arrayPlace: null },
       this.context,
     );
     let rejected = false;
@@ -187,24 +179,53 @@ class TypeAssignmentAnalyzer {
   }
 
   /**
-   * ADR-029: the function `compared` names, beside a place that holds one,
-   * as it is written into that place. A name is no place: two named
-   * functions are compared as they are.
+   * ADR-029: one operand of a comparison is written as a value of the
+   * other's type, the one that names a function. Of two that do, it is the
+   * right one: written so both, each would be of the other's type.
+   */
+  private forwardComparedPair(left: TExpression, right: TExpression): void {
+    if (this.namesFunction(right)) {
+      this.forwardCompared(left, right);
+    } else if (this.namesFunction(left)) {
+      this.forwardCompared(right, left);
+    }
+  }
+
+  /** Whether a value is a function's name, or has one in an arm */
+  private namesFunction(value: TExpression): boolean {
+    return NumberPointerConversion.landing(value).some((leaf) =>
+      FunctionTypeFacts.namesFunction(leaf, this.context),
+    );
+  }
+
+  /**
+   * ADR-029: the function `compared` names, beside a value of one function
+   * type, as it is written into a place of that type. A name C++ overloads
+   * share is of no one type, and neither is a ternary of two functions
    */
   private forwardCompared(holder: TExpression, compared: TExpression): void {
-    if (FunctionTypeFacts.namesFunction(holder, this.context)) return;
-    const place = OperandTyper.typeOf(holder, this.context);
-    if (place === null) return;
-    const placeFacts = TypeAssignmentInputs.placeFacts(
-      place,
-      WHOLE_VALUE,
+    const [held, ...others] = NumberPointerConversion.landing(holder).flatMap(
+      (leaf) => this.functionTypesOf(leaf),
+    );
+    if (held === undefined || others.length > 0) return;
+    for (const leaf of NumberPointerConversion.landing(compared)) {
+      const { forwarding } = FunctionTypeFacts.matchOf(
+        this.functionTypesOf(leaf),
+        held,
+        this.context,
+      );
+      if (forwarding !== null) this.forward(leaf, forwarding);
+    }
+  }
+
+  /** The function types a value can be (`FunctionTypeFacts.typesOf`) */
+  private functionTypesOf(leaf: TExpression): IFunctionTypeFacts[] {
+    const value = TypeAssignmentInputs.value(leaf, this.context);
+    return FunctionTypeFacts.typesOf(
+      leaf,
+      value.kind === "typed" ? value.type : null,
       this.context,
     );
-    if (placeFacts.function === null) return;
-    for (const leaf of NumberPointerConversion.landing(compared)) {
-      const { facts } = TypeAssignmentInputs.of(leaf, placeFacts, this.context);
-      if (facts.forwarding !== null) this.forward(leaf, facts.forwarding);
-    }
   }
 
   /**
