@@ -42,7 +42,7 @@ the same directory whether you run `cnx` from the project root or from `src/`,
 while `--header-out include` follows your shell.
 
 A symbolic link in the project that leads outside it stops cnx from writing
-through it (E0983): the repository named that path, not you. A directory you
+through it (E0984): the repository named that path, not you. A directory you
 name with `-o` or `--header-out` may be a link of your own.
 
 Example (Teensy + a C++ library such as FlexCAN_T4):

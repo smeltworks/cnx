@@ -380,7 +380,7 @@ describe("a cnx file of another project is generated where that project puts it 
         const run = await consumer({ outputPath: join(app, "build") });
 
         expect(run.exitCode).toBe(1);
-        expect(run.printed).toContain("error[E0984]");
+        expect(run.printed).toContain("error[E0985]");
         expect(run.printed).toContain(join(victim, name));
         // Nothing at all is written, the consumer's own files included
         expect(filesOf(base)).toEqual(before);
@@ -422,7 +422,7 @@ describe("a cnx file of another project is generated where that project puts it 
       const run = await consumer();
 
       expect(run.exitCode).toBe(1);
-      expect(run.printed).toContain("error[E0984]");
+      expect(run.printed).toContain("error[E0985]");
       expect(run.printed).toContain(join(lib, "include/Lib.h"));
       expect(filesOf(base)).toEqual(before);
     });
@@ -450,7 +450,7 @@ describe("a cnx file of another project is generated where that project puts it 
       const run = await consumer();
 
       expect(run.exitCode).toBe(1);
-      expect(run.printed).toContain("error[E0985]");
+      expect(run.printed).toContain("error[E0986]");
       expect(filesOf(base)).toEqual(before);
       expect(filesOf(join(base, "elsewhere"))).toEqual({});
     });

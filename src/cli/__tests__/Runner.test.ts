@@ -159,13 +159,13 @@ describe("Runner", () => {
       };
       mockTranspilerInstance.transpile.mockResolvedValue(result);
       vi.mocked(fs.renameSync).mockImplementationOnce(() => {
-        throw new Error("error[E0983]: refused");
+        throw new Error("error[E0984]: refused");
       });
 
       await expect(Runner.execute(mockConfig)).resolves.toBe(1);
 
       expect(result.errors.map((error) => error.message)).toEqual([
-        "error[E0983]: refused",
+        "error[E0984]: refused",
       ]);
       expect(result.outputFiles).toEqual(["/project/output/main.c"]);
     });

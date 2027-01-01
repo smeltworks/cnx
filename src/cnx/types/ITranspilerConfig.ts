@@ -25,7 +25,7 @@ interface ITranspilerConfig {
    * The person running cnx named `outDir`, on the command line. A symbolic
    * link at it is theirs, and output follows it. Missing means the project's
    * files or a default named it: a symbolic link between the project and an
-   * output that leads outside the project stops the run (E0983, #2861).
+   * output that leads outside the project stops the run (E0984, #2861).
    */
   outDirNamedByUser?: boolean;
 

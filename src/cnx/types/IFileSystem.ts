@@ -23,7 +23,7 @@ interface IFileSystem {
 
   /**
    * Write content to a file, which must be inside `within` (#2861).
-   * @throws Error (E0983) if a symbolic link between `within` and the file,
+   * @throws Error (E0984) if a symbolic link between `within` and the file,
    *   the file itself included, leads outside `within`
    */
   writeFile(path: string, content: string, within: string): void;
@@ -31,7 +31,7 @@ interface IFileSystem {
   /**
    * Write every file, creating its directory first, or change nothing: each
    * is asked about as `writeFile` asks before the first is written (#2861).
-   * @throws Error (E0983) for the first file a symbolic link would take
+   * @throws Error (E0984) for the first file a symbolic link would take
    *   outside its `within`
    */
   writeFiles(files: readonly IFileToWrite[]): void;

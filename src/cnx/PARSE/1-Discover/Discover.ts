@@ -650,7 +650,7 @@ class Discover {
     if (!paths.placedInOwnProject(cnxPath, output)) {
       return [
         CodedErrorText.of(
-          "E0985",
+          "E0986",
           `'${output}' is not written: the config of the project that holds '${cnxPath}' names a directory outside that project`,
         ),
       ];
@@ -661,7 +661,7 @@ class Discover {
       ? []
       : [
           CodedErrorText.of(
-            "E0984",
+            "E0985",
             `'${output}' is not replaced: it is outside this run's project, and the file that is there does not say that cnx generated it`,
           ),
         ];

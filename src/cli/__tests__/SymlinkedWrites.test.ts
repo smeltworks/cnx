@@ -258,7 +258,7 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
       const failure = await transpile(config?.());
 
       expect(outsideNow()).toEqual(before);
-      expect(failure).toContain("error[E0983]");
+      expect(failure).toContain("error[E0984]");
       expect(failure).toContain(link);
     },
   );
@@ -279,7 +279,7 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
 
     expect(outsideNow()).toEqual(before);
     expect(result.errors.map((error) => error.message).join("\n")).toContain(
-      "error[E0983]",
+      "error[E0984]",
     );
   });
 
@@ -293,7 +293,7 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
 
     expect(() =>
       cache.remove(join(project, ".cnx", "cache", "preprocess", "victim.txt")),
-    ).toThrow("error[E0983]");
+    ).toThrow("error[E0984]");
 
     expect(outsideNow()).toEqual(before);
   });
@@ -332,7 +332,7 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
       const failure = install();
 
       expect(outsideNow()).toEqual(before);
-      expect(failure).toContain("error[E0983]");
+      expect(failure).toContain("error[E0984]");
       expect(failure).toContain(link);
       expect(readdirSync(project)).toEqual(projectBefore);
       expect(readFileSync(join(project, "cnx.config.json"), "utf-8")).toBe(
@@ -388,7 +388,7 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
       const { exitCode, printed } = clean(join(project, "main.cnx"), project);
 
       expect(outsideNow()).toEqual(before);
-      expect(printed).toContain("error[E0983]");
+      expect(printed).toContain("error[E0984]");
       expect(exitCode).toBe(1);
     });
 
@@ -427,7 +427,7 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
       const { exitCode, printed } = await cnx({});
 
       expect(outsideNow()).toEqual(before);
-      expect(printed).toContain("error[E0983]");
+      expect(printed).toContain("error[E0984]");
       expect(exitCode).toBe(1);
       expect(existsSync(join(project, "main.c"))).toBe(false);
     });
@@ -440,7 +440,7 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
       const { exitCode, printed } = await cnx({});
 
       expect(outsideNow()).toEqual(before);
-      expect(printed).toContain("error[E0983]");
+      expect(printed).toContain("error[E0984]");
       expect(exitCode).toBe(1);
     });
 
@@ -454,7 +454,7 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
       const { exitCode, printed } = await cnx({ inputFiles: [cppEntry()] });
 
       expect(outsideNow()).toEqual(before);
-      expect(printed).toContain("error[E0983]");
+      expect(printed).toContain("error[E0984]");
       expect(exitCode).toBe(1);
     });
 

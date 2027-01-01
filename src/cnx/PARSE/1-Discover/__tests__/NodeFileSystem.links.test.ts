@@ -87,7 +87,7 @@ describe("NodeFileSystem and symbolic links (#2861)", () => {
   ];
 
   it.each(REFUSED)("refuses $name", ({ change }) => {
-    expect(change).toThrow("error[E0983]");
+    expect(change).toThrow("error[E0984]");
 
     expect(kept()).toBe("kept\n");
     expect(outsideNames()).toEqual(["kept.txt"]);
@@ -98,7 +98,7 @@ describe("NodeFileSystem and symbolic links (#2861)", () => {
     mkdirSync(join(outside, "held"));
 
     expect(() => fs.removeDirectory(join(tree, "out", "held"), tree)).toThrow(
-      "error[E0983]",
+      "error[E0984]",
     );
 
     expect(existsSync(join(outside, "held"))).toBe(true);
@@ -110,7 +110,7 @@ describe("NodeFileSystem and symbolic links (#2861)", () => {
         { path: join(tree, "made", "first.txt"), content: "1", within: tree },
         { path: join(tree, "out", "second.txt"), content: "2", within: tree },
       ]),
-    ).toThrow("error[E0983]");
+    ).toThrow("error[E0984]");
 
     expect(existsSync(join(tree, "made"))).toBe(false);
     expect(outsideNames()).toEqual(["kept.txt"]);

@@ -137,7 +137,7 @@ class NodeFileSystem implements IFileSystem {
     if (link !== null) {
       throw new Error(
         CodedErrorText.of(
-          "E0983",
+          "E0984",
           `'${path}' is not changed: '${link}' is a symbolic link that leads outside '${within}'`,
         ),
       );

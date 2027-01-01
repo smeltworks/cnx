@@ -22,9 +22,9 @@ interface IOutputPaths {
   /**
    * #2151: why the run may not write `source` or `header`, as coded error
    * text; empty when it may. Only a file written outside what the run names
-   * has any: a file cnx did not generate is already there (E0984), or the
+   * has any: a file cnx did not generate is already there (E0985), or the
    * config of the project that holds the source names a directory outside
-   * that project (E0985).
+   * that project (E0986).
    */
   readonly refusals: readonly string[];
 }
