@@ -1,10 +1,18 @@
-33:33 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+26:51 error[E0879]: Function 'sinkCompared' signature does not match function 'otherSourceCompared', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-35:24 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+30:47 error[E0879]: Function 'sinkCompared' signature does not match function 'otherSourceCompared', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-37:39 error[E0879]: Function 'compared_signed' signature does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+34:37 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-39:37 error[E0879]: Value 'clock.sink' of type 'sinkCompared' does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+42:42 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-41:46 error[E0879]: Function 'sinkCompared' signature does not match function 'otherSourceCompared', which it is compared with
+56:33 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+58:24 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+60:39 error[E0879]: Function 'compared_signed' signature does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+62:37 error[E0879]: Value 'clock.sink' of type 'sinkCompared' does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+64:46 error[E0879]: Function 'sinkCompared' signature does not match function 'otherSourceCompared', which it is compared with
        help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

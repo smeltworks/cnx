@@ -1,0 +1,41 @@
+// test-error
+// test-adr: 029
+// ADR-029 at a comparison across ONE include hop -- the `imported direct`
+// column of the `compared-function` matrix. The callback type the compared
+// place is of, and each function beside it, are declared in the included
+// file.
+
+#include "callback-declarations.cnx"
+
+// ASSERTION 1 -- in a global's initializer
+bool otherGlobalComparedDirect <- (plainDeclarations = mismatchedDeclarations);
+
+scope WatchComparedDirect {
+    // ASSERTION 2 -- in a scope member's initializer
+    bool otherMember <- (plainDeclarations = mismatchedDeclarations);
+
+    bool comparedInMethod(onDownDeclarations held) {
+        // ASSERTION 3 -- in a scope method
+        bool other <- (held = mismatchedDeclarations);
+        return other;
+    }
+}
+
+bool comparedInFunctionComparedDirect(onDownDeclarations held) {
+    // NEGATIVE CONTROL -- the imported plain function matches
+    // onDownDeclarations
+    bool same <- (held = plainDeclarations);
+    // ASSERTION 4 -- in a function: the imported function whose return type
+    // differs
+    bool other <- (held = mismatchedDeclarations);
+    return same && other;
+}
+
+u32 comparedInForHeaderComparedDirect(onDownDeclarations held) {
+    mut u32 passes <- 0;
+    // ASSERTION 5 -- in a `for` header's declaration
+    for (mut bool other <- (held = mismatchedDeclarations); other = true; other <- false) {
+        passes +<- 1;
+    }
+    return passes;
+}

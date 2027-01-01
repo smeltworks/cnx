@@ -60,6 +60,12 @@ type TCast = Extract<TExpression, { kind: "cast" }>;
  */
 const FORWARDED_FUNCTION = "forwarded-function";
 
+/**
+ * ADR-029: the matrix of the rule that a function is compared only with a
+ * function or a value of its own function type
+ */
+const COMPARED_FUNCTION = "compared-function";
+
 class TypeAssignmentAnalyzer {
   private readonly found: ITypeAssignmentError[] = [];
   /**
@@ -221,17 +227,33 @@ class TypeAssignmentAnalyzer {
         this.context,
       );
       if (forwarding !== null) this.forward(leaf, forwarding);
-      if (signature === "mismatch") {
-        this.found.push(
-          CallbackConversion.comparedWithOther(
-            leaf,
-            holder,
-            held,
-            this.context,
-          ),
-        );
-      }
+      if (signature === "mismatch") this.rejectCompared(leaf, holder, held);
     }
+  }
+
+  /**
+   * Reports `leaf` as compared with a value of another function type
+   * (E0879). The rule fired here, about the declaration the error names:
+   * ADR-029's `compared-function` matrix
+   */
+  private rejectCompared(
+    leaf: TExpression,
+    holder: TExpression,
+    held: IFunctionTypeFacts,
+  ): void {
+    const error = CallbackConversion.comparedWithOther(
+      leaf,
+      holder,
+      held,
+      this.context,
+    );
+    this.found.push(error);
+    AdrProvenance.record(
+      "029",
+      leaf.span,
+      COMPARED_FUNCTION,
+      error.declaredAt ?? "its-position",
+    );
   }
 
   /** The function types a value can be (`FunctionTypeFacts.typesOf`) */

@@ -1,0 +1,40 @@
+// Helper (not a test): a file whose own comparisons are E0879, for the
+// `exercised` columns of ADR-029's `compared-function` matrix -- the error is
+// reported in this file when a fixture includes it, one include away or two.
+
+void onTickComparedProvider(u32 ticks) {}
+
+u32 otherComparedProvider(u32 ticks) {
+    return ticks;
+}
+
+// ASSERTION 1 -- in a global's initializer
+bool otherGlobalComparedProvider <- (onTickComparedProvider = otherComparedProvider);
+
+scope WatchComparedProvider {
+    // ASSERTION 2 -- in a scope member's initializer
+    bool otherMember <- (onTickComparedProvider = otherComparedProvider);
+
+    bool comparedInMethod(onTickComparedProvider held) {
+        // ASSERTION 3 -- in a scope method
+        bool other <- (held = otherComparedProvider);
+        return other;
+    }
+}
+
+bool comparedInFunctionProvider(onTickComparedProvider held) {
+    // NEGATIVE CONTROL -- the function the callback type is named for
+    bool same <- (held = onTickComparedProvider);
+    // ASSERTION 4 -- in a function
+    bool other <- (held = otherComparedProvider);
+    return same && other;
+}
+
+u32 comparedInForHeaderProvider(onTickComparedProvider held) {
+    mut u32 passes <- 0;
+    // ASSERTION 5 -- in a `for` header's declaration
+    for (mut bool other <- (held = otherComparedProvider); other = true; other <- false) {
+        passes +<- 1;
+    }
+    return passes;
+}

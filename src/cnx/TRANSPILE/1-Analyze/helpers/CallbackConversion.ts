@@ -156,7 +156,7 @@ class CallbackConversion {
           ? BindingSite.ofOperands([holder], context)
           : CallbackConversion.functionTypeSite(
               held.callbackType,
-              OperandTyper.typeOf(holder, context)?.typeName ?? null,
+              CallbackConversion.typed(holder, context).typeName,
               context,
             ),
       ),
@@ -165,9 +165,20 @@ class CallbackConversion {
 
   /** The function type of a value 2.1 typed as a function, as written */
   private static typeOf(value: TExpression, context: IAnalysisContext): string {
+    return CallbackConversion.functionTypeText(
+      CallbackConversion.typed(value, context),
+      context,
+    );
+  }
+
+  /** The type of a value 2.1 judged as a function, which it typed */
+  private static typed(
+    value: TExpression,
+    context: IAnalysisContext,
+  ): IOperandType {
     const type = OperandTyper.typeOf(value, context);
     invariant(type !== null, "a value judged as a function is typed");
-    return CallbackConversion.functionTypeText(type, context);
+    return type;
   }
 
   static nominalCallback(

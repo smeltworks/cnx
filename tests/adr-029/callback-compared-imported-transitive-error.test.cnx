@@ -1,17 +1,41 @@
 // test-error
 // test-adr: 029
 // ADR-029 at a comparison across TWO include hops -- the `imported
-// transitive` column of the E0879 matrix. The callback type the compared
-// place is of, and each function beside it, are declared in the included
-// file.
+// transitive` column of the `compared-function` matrix. The callback type
+// the compared place is of, and each function beside it, are declared two
+// includes away.
 
 #include "callback-relay.cnx"
 
-bool comparedImported(onDownDeclarations held) {
+// ASSERTION 1 -- in a global's initializer
+bool otherGlobalComparedTransitive <- (plainDeclarations = mismatchedDeclarations);
+
+scope WatchComparedTransitive {
+    // ASSERTION 2 -- in a scope member's initializer
+    bool otherMember <- (plainDeclarations = mismatchedDeclarations);
+
+    bool comparedInMethod(onDownDeclarations held) {
+        // ASSERTION 3 -- in a scope method
+        bool other <- (held = mismatchedDeclarations);
+        return other;
+    }
+}
+
+bool comparedInFunctionComparedTransitive(onDownDeclarations held) {
     // NEGATIVE CONTROL -- the imported plain function matches
     // onDownDeclarations
     bool same <- (held = plainDeclarations);
-    // ASSERTION -- E0879: the imported function whose return type differs
+    // ASSERTION 4 -- in a function: the imported function whose return type
+    // differs
     bool other <- (held = mismatchedDeclarations);
     return same && other;
+}
+
+u32 comparedInForHeaderComparedTransitive(onDownDeclarations held) {
+    mut u32 passes <- 0;
+    // ASSERTION 5 -- in a `for` header's declaration
+    for (mut bool other <- (held = mismatchedDeclarations); other = true; other <- false) {
+        passes +<- 1;
+    }
+    return passes;
 }

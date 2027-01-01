@@ -357,10 +357,10 @@ Following MISRA C Rule 11.1:
 
 ## Diagnostics
 
-| Code  | Reported when                                                                                                              | Asserted by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ----- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0879 | A value's function type differs from the function type of the place it lands in, or of the value it is compared with       | `tests/adr-029/callback-signature-error.test.cnx`, `tests/adr-029/callback-signature-*-error.test.cnx`, `tests/adr-029/callback-imported-*-error.test.cnx`, `tests/adr-029/callback-scope-type-imported-error.test.cnx`, `tests/adr-029/callback-c-header-*-error.test.cnx`, `tests/adr-029/callback-same-number-limits-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`, `tests/adr-029/callback-c-landings-error.test.cnx`, `tests/adr-029/callback-cpp-landings-error.test.cnx`, `tests/adr-029/callback-compared-error.test.cnx` |
-| E0880 | A function that is itself used as a struct field's type, or a value of its type, lands in a place of another callback type | `tests/adr-029/callback-error-nominal.test.cnx`, `tests/adr-029/callback-uncovered-arms-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`                                                                                                                                                                                                                                                                                                                                                                                             |
+| Code  | Reported when                                                                                                              | Asserted by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0879 | A value's function type differs from the function type of the place it lands in, or of the value it is compared with       | `tests/adr-029/callback-signature-error.test.cnx`, `tests/adr-029/callback-signature-*-error.test.cnx`, `tests/adr-029/callback-imported-*-error.test.cnx`, `tests/adr-029/callback-scope-type-imported-error.test.cnx`, `tests/adr-029/callback-c-header-*-error.test.cnx`, `tests/adr-029/callback-same-number-limits-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`, `tests/adr-029/callback-c-landings-error.test.cnx`, `tests/adr-029/callback-cpp-landings-error.test.cnx`, `tests/adr-029/callback-compared-error.test.cnx`, `tests/adr-029/callback-compared-*-error.test.cnx` |
+| E0880 | A function that is itself used as a struct field's type, or a value of its type, lands in a place of another callback type | `tests/adr-029/callback-error-nominal.test.cnx`, `tests/adr-029/callback-uncovered-arms-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 A value of a function type is held to the function type of the place it
 lands in, wherever a value lands: a declaration's initializer, an
@@ -548,16 +548,16 @@ No cell is `off`: this ADR claims none impossible, so each `warn` cell is an obl
 | global variable    | imported transitive     | error    |
 | scope member       | imported transitive     | error    |
 | for header         | imported transitive     | error    |
-| global variable    | exercised from one away | warn     |
-| top-level function | exercised from one away | warn     |
-| scope member       | exercised from one away | warn     |
-| scope method       | exercised from one away | warn     |
-| for header         | exercised from one away | warn     |
-| global variable    | exercised through chain | warn     |
-| top-level function | exercised through chain | warn     |
-| scope member       | exercised through chain | warn     |
-| scope method       | exercised through chain | warn     |
-| for header         | exercised through chain | warn     |
+| global variable    | exercised from one away | error    |
+| top-level function | exercised from one away | error    |
+| scope member       | exercised from one away | error    |
+| scope method       | exercised from one away | error    |
+| for header         | exercised from one away | error    |
+| global variable    | exercised through chain | error    |
+| top-level function | exercised through chain | error    |
+| scope member       | exercised through chain | error    |
+| scope method       | exercised through chain | error    |
+| for header         | exercised through chain | error    |
 
 <!-- MATRIX-SEVERITY code: E0880 -->
 
@@ -678,6 +678,47 @@ callback takes a value, and it is declared in the naming file, one include
 away or two. A function a C header declares is outside the include graph of
 cnx files, so a value that names one occupies no cell here; the fixtures that
 name one assert what cnx writes for it.
+
+A comparison of a function with a value of another function type (E0879, see
+[Diagnostics](#diagnostics)) has its own matrix: only that comparison
+occupies it, so a landing that is E0879 does not stand in for it. The
+relationship is to the file that declares what the compared value is judged
+against: the function the other operand names, or the callback type it is of.
+
+<!-- MATRIX-SEVERITY rule: compared-function -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | error    |
+| global variable    | same file               | error    |
+| scope member       | same file               | error    |
+| for header         | same file               | error    |
+| top-level function | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| global variable    | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| top-level function | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| global variable    | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| top-level function | exercised from one away | error    |
+| scope method       | exercised from one away | error    |
+| global variable    | exercised from one away | error    |
+| scope member       | exercised from one away | error    |
+| for header         | exercised from one away | error    |
+| top-level function | exercised through chain | error    |
+| scope method       | exercised through chain | error    |
+| global variable    | exercised through chain | error    |
+| scope member       | exercised through chain | error    |
+| for header         | exercised through chain | error    |
+
+Every cell is `error` and has a fixture, `tests/adr-029/callback-compared-*-error.test.cnx`:
+a comparison is written wherever a value is, beside a function or a callback
+type declared in its own file, one include away or two, and a file a fixture
+includes, directly or through another, reports its own.
 
 ## Research: MISRA C Guidelines
 

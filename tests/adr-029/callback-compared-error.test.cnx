@@ -22,6 +22,29 @@ struct ClockCompared {
     sinkCompared sink;
 }
 
+// ASSERTION 6 -- in a global's initializer
+bool otherGlobalCompared <- (otherSourceCompared = sinkCompared);
+
+scope WatchCompared {
+    // ASSERTION 7 -- in a scope member's initializer
+    bool otherMember <- (otherSourceCompared = sinkCompared);
+
+    bool comparedInMethod(ClockCompared clock) {
+        // ASSERTION 8 -- in a scope method
+        bool other <- (clock.ticks = sinkCompared);
+        return other;
+    }
+}
+
+u32 comparedInForHeader(ClockCompared clock) {
+    mut u32 passes <- 0;
+    // ASSERTION 9 -- in a `for` header's declaration
+    for (mut bool other <- (clock.ticks = sinkCompared); other = true; other <- false) {
+        passes +<- 1;
+    }
+    return passes;
+}
+
 bool comparedInFunction(ClockCompared clock) {
     // NEGATIVE CONTROL -- a function of the callback's type, named or held
     bool same <- (clock.ticks = otherSourceCompared);

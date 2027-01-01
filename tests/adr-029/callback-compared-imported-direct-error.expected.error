@@ -1,0 +1,10 @@
+11:55 error[E0879]: Function 'mismatchedDeclarations' signature does not match function 'plainDeclarations', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+15:45 error[E0879]: Function 'mismatchedDeclarations' signature does not match function 'plainDeclarations', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+19:30 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations' of 'held', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+30:26 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations' of 'held', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+37:35 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations' of 'held', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
