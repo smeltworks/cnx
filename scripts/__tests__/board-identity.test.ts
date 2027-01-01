@@ -19,6 +19,7 @@ import { describe, expect, it } from "vitest";
 
 import ProjectBoard from "../utils/ProjectBoard";
 import TrackedFiles from "../utils/TrackedFiles";
+import WorkflowFile from "./WorkflowFile";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -33,10 +34,7 @@ const BOARD_READ =
 const TOKEN_READ = /secrets\.PROJECT_TOKEN\b/;
 
 /** The workflows that write the board. */
-const WRITERS = [
-  ".github/workflows/project-sync.yml",
-  ".github/workflows/backlog-order.yml",
-];
+const WRITERS = ["project-sync.yml", "backlog-order.yml"];
 
 /** The skills that read the board. */
 const READERS = [
@@ -100,7 +98,7 @@ describe("the spellings this file recognizes", () => {
 
 describe("every copy of the board's identity", () => {
   it("project-sync.yml names ProjectBoard's owner and number", () => {
-    const workflow = read(".github/workflows/project-sync.yml");
+    const workflow = WorkflowFile.text("project-sync.yml");
     expect(/^\s+PROJECT_OWNER:\s*(\S+)\s*$/m.exec(workflow)?.[1]).toBe(
       ProjectBoard.OWNER,
     );
@@ -128,14 +126,14 @@ describe("every copy of the board's identity", () => {
 
 describe("the board's writers use the GitHub App", () => {
   it("no workflow reads the retired PROJECT_TOKEN", () => {
-    const offenders = tracked()
-      .filter((path) => path.startsWith(".github/workflows/"))
-      .filter((path) => TOKEN_READ.test(read(path)));
+    const offenders = WorkflowFile.names().filter((name) =>
+      TOKEN_READ.test(WorkflowFile.text(name)),
+    );
     expect(offenders).toEqual([]);
   });
 
-  it.each(WRITERS)("%s mints the board token from the app", (path) => {
-    const workflow = read(path);
+  it.each(WRITERS)("%s mints the board token from the app", (fileName) => {
+    const workflow = WorkflowFile.text(fileName);
     expect(workflow).toMatch(/uses: actions\/create-github-app-token@/);
     expect(workflow).toMatch(/app-id: \$\{\{ vars\.BOARD_APP_ID \}\}/);
     expect(workflow).toMatch(
