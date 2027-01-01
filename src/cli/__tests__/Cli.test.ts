@@ -149,6 +149,27 @@ describe("Cli", () => {
       expect(result.exitCode).toBe(0);
     });
 
+    // #2861: `--clean` is told which output directories the arguments named
+    it.each([
+      { outputPath: "build/", headerOutDir: undefined, named: [true, false] },
+      { outputPath: "", headerOutDir: "include/", named: [false, true] },
+    ])(
+      "tells --clean who named $outputPath and $headerOutDir",
+      ({ outputPath, headerOutDir, named }) => {
+        mockParsedArgs.cleanMode = true;
+        mockParsedArgs.outputPath = outputPath;
+        mockParsedArgs.headerOutDir = headerOutDir;
+        vi.mocked(ArgParser.parse).mockReturnValue(mockParsedArgs);
+
+        Cli.run();
+
+        expect(vi.mocked(CleanCommand.execute).mock.calls[0][3]).toEqual({
+          outDir: named[0],
+          headerOutDir: named[1],
+        });
+      },
+    );
+
     // #2861: a file `--clean` could not delete fails the command
     it("exits with what --clean returns", () => {
       mockParsedArgs.cleanMode = true;

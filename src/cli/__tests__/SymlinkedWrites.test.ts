@@ -309,12 +309,23 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
   );
 
   // #1233: a .c is written only when its header is
-  it("a transpile that refuses one output writes none", async () => {
+  it("a transpile that refuses one output writes none, and says so", async () => {
     symlinkSync(outside, join(project, "include"), "dir");
 
-    await transpile({ noCache: true, headerOutDir: join(project, "include") });
+    const result = await new Transpiler(
+      {
+        input: join(project, "main.cnx"),
+        outDir: project,
+        headerOutDir: join(project, "include"),
+        target: "host",
+        noCache: true,
+      },
+      NodeFileSystem.instance,
+    ).transpile({ kind: "files" });
 
     expect(existsSync(join(project, "main.c"))).toBe(false);
+    expect(result.success).toBe(false);
+    expect(result.outputFiles).toEqual([]);
   });
 
   describe("--clean", () => {
