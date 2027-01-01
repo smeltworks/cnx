@@ -19,7 +19,10 @@ struct GaugeSameAvr {
     ratioSourceSameAvr ratio;
 }
 
-mut GaugeSameAvr gaugeSameAvr <- { ticks: same_avr_ticks, ratio: same_avr_ratio };
+mut GaugeSameAvr gaugeSameAvr <- {
+    ticks: same_avr_ticks,
+    ratio: same_avr_ratio
+};
 
 void testCallbackSameNumberAvr() {
     gaugeSameAvr.ticks <- same_avr_ticks;

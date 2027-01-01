@@ -22,7 +22,10 @@ struct LinkSameArm {
     tickSourceSameArm millis;
 }
 
-mut LinkSameArm linkSameArm <- { clock: same_arm_clock, millis: same_arm_millis };
+mut LinkSameArm linkSameArm <- {
+    clock: same_arm_clock,
+    millis: same_arm_millis
+};
 
 void receivedSameArm(i32 count) {}
 

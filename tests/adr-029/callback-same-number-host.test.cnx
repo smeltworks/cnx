@@ -23,7 +23,10 @@ struct ClockSameHost {
 }
 
 // A static initializer: the function's address is a constant
-mut ClockSameHost globalClockSameHost <- { ticks: same_host_ticks, scale: same_host_scaled };
+mut ClockSameHost globalClockSameHost <- {
+    ticks: same_host_ticks,
+    scale: same_host_scaled
+};
 
 u64 sevenSameHost() {
     return 7;
