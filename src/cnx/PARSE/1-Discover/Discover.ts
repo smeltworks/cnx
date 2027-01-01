@@ -52,7 +52,7 @@ import type IFileIncludes from "./types/IFileIncludes";
 import type ISourceGraph from "./types/ISourceGraph";
 import CnxSourcePath from "../../utils/CnxSourcePath";
 import FolderTree from "./FolderTree";
-import type IRememberedFolder from "./types/IRememberedFolder";
+import type IWorkspaceMemory from "./types/IWorkspaceMemory";
 import IncludePath from "../../utils/IncludePath";
 import BuildMachine from "../../utils/BuildMachine";
 import CrossCompilerVariable from "./CrossCompilerVariable";
@@ -156,7 +156,7 @@ class Discover {
     private readonly settings: TDiscoverySettings,
     private readonly fs: IFileSystem,
     private readonly warnings: string[],
-    private readonly workspaceFolders: Map<string, IRememberedFolder>,
+    private readonly workspace: IWorkspaceMemory,
   ) {}
 
   /**
@@ -194,9 +194,9 @@ class Discover {
    * @param previousAnchor - The last run's anchor, which a run anchored at the
    *   same place reuses (see `RunAnchor.at`)
    * @param warnings - Where discovery's warnings go
-   * @param workspaceFolders - #2938: what the last source run's search of
-   *   the workspace read, which this run's search reads again only where a
-   *   folder changed
+   * @param workspace - #2938: what the last source run's search of the
+   *   workspace read, which this run's search reads again only where it
+   *   changed
    * @returns the frozen graph, the anchor the run's services come from, and
    *   the errors that reject the run. A run with errors goes no further.
    */
@@ -206,7 +206,7 @@ class Discover {
     settings: TDiscoverySettings,
     fs: IFileSystem,
     warnings: string[],
-    workspaceFolders: Map<string, IRememberedFolder> = new Map(),
+    workspace: IWorkspaceMemory = { folders: new Map(), directives: new Map() },
   ): {
     readonly graph: ISourceGraph;
     readonly anchor: IRunAnchor;
@@ -233,7 +233,7 @@ class Discover {
       settings,
       new ReadOnceFileSystem(fs),
       warnings,
-      workspaceFolders,
+      workspace,
     );
     // ADR-010: a compile database that cannot be used (E0973), or one with
     // an entry cnx will not run (E0974), stops the run before any compiler
@@ -931,7 +931,7 @@ class Discover {
     const workspaceFiles = FolderTree.below(
       resolve(workspaceDir),
       this.fs,
-      this.workspaceFolders,
+      this.workspace.folders,
     )
       .flatMap((walked) => walked.files)
       .filter((path) => CnxSourcePath.isSource(path))
@@ -948,6 +948,17 @@ class Discover {
         // A file that went, or cannot be read, includes nothing
         continue;
       }
+      // A text's directives are that text's alone: they are read again
+      // only when the text differs from the one the last search read
+      const known = this.workspace.directives.get(path);
+      const directives =
+        known?.source === read.content
+          ? known.directives
+          : IncludeDiscovery.directivesWithPositionsOf(read.content);
+      this.workspace.directives.set(path, {
+        source: read.content,
+        directives,
+      });
       const resolver = new IncludeResolver(
         [...read.searchPaths],
         this.fs,
@@ -956,9 +967,13 @@ class Discover {
       files.set(path, {
         source: read.content,
         includes: resolver
-          .resolveCnx(read.content)
+          .resolveCnxDirectives(directives)
           .cnxIncludes.map((included) => resolve(included.path)),
       });
+    }
+    const listed = new Set(workspaceFiles);
+    for (const path of this.workspace.directives.keys()) {
+      if (!listed.has(path)) this.workspace.directives.delete(path);
     }
 
     const reaching = new Set<string>();

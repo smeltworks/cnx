@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
 import Discover from "../../../../../cnx/PARSE/1-Discover/Discover";
+import IncludeDiscovery from "../../../../../cnx/PARSE/1-Discover/IncludeDiscovery";
 import Preprocessor from "../../../../../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
 import RunAnchor from "../../../../../cnx/PARSE/1-Discover/RunAnchor";
 import EFileType from "../../../../../cnx/PARSE/1-Discover/types/EFileType";
@@ -1461,17 +1462,79 @@ describe("Discover", () => {
       expect(includedBy(files)).toEqual(["/proj/src/main.cnx"]);
     });
 
-    it("remembers the folders it listed in the map it is given", () => {
-      const remembered: NonNullable<Parameters<typeof Discover.run>[5]> =
-        new Map();
+    describe("with what an earlier search read", () => {
+      const memory = (): NonNullable<Parameters<typeof Discover.run>[5]> => ({
+        folders: new Map(),
+        directives: new Map(),
+      });
 
-      includedBy(workspace(), {}, remembered);
+      /** The texts whose include directives a search read */
+      function textsRead(search: () => void): string[] {
+        const read = vi.spyOn(IncludeDiscovery, "directivesWithPositionsOf");
+        search();
+        const texts = read.mock.calls.map(([text]) => text);
+        read.mockRestore();
+        return texts;
+      }
 
-      expect([...remembered.keys()].sort()).toEqual([
-        "/proj",
-        "/proj/src",
-        "/proj/src/lib",
-      ]);
+      it("remembers the folders it listed", () => {
+        const remembered = memory();
+
+        includedBy(workspace(), {}, remembered);
+
+        expect([...remembered.folders.keys()].sort()).toEqual([
+          "/proj",
+          "/proj/src",
+          "/proj/src/lib",
+        ]);
+      });
+
+      it("reads a file's include directives once while its text holds", () => {
+        const files = workspace();
+        const main = files.readFile("/proj/src/main.cnx");
+        const remembered = memory();
+
+        const first = textsRead(() => includedBy(files, {}, remembered));
+        const second = textsRead(() =>
+          expect(includedBy(files, {}, remembered)).toEqual([
+            "/proj/src/lib/drive.cnx",
+            "/proj/src/main.cnx",
+          ]),
+        );
+
+        expect(first).toContain(main);
+        expect(second).not.toContain(main);
+      });
+
+      it("reads them again when its text changed", () => {
+        const files = workspace();
+        const remembered = memory();
+        includedBy(files, {}, remembered);
+
+        files.addFile("/proj/src/main.cnx", "void main() { }\n");
+
+        expect(includedBy(files, {}, remembered)).toEqual([
+          "/proj/src/lib/drive.cnx",
+        ]);
+      });
+
+      it("forgets a file that went", () => {
+        const files = workspace();
+        const remembered = memory();
+        includedBy(files, {}, remembered);
+
+        files.unlink("/proj/src/lib/unrelated.cnx");
+        // The double models no change to a folder's times, so its folders
+        // are listed again by hand
+        remembered.folders.clear();
+        includedBy(files, {}, remembered);
+
+        expect([...remembered.directives.keys()].sort()).toEqual([
+          "/proj/src/lib/drive.cnx",
+          "/proj/src/lib/motor.cnx",
+          "/proj/src/main.cnx",
+        ]);
+      });
     });
   });
 });

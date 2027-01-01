@@ -16,6 +16,7 @@ import IDiscoveredFile from "./types/IDiscoveredFile";
 import type IHeaderRoot from "./types/IHeaderRoot";
 import type IHeaderWalk from "./types/IHeaderWalk";
 import type ICnxIncludeDecision from "./types/ICnxIncludeDecision";
+import type IIncludeDirectiveSite from "./types/IIncludeDirectiveSite";
 import EFileType from "./types/EFileType";
 import DependencyGraph from "./DependencyGraph";
 import IFileSystem from "../../types/IFileSystem";
@@ -253,7 +254,10 @@ class IncludeResolver {
    * @returns Resolved includes categorized by type
    */
   resolve(content: string): IResolvedIncludes {
-    return this._resolve(content, () => true);
+    return this._resolve(
+      IncludeDiscovery.directivesWithPositionsOf(content),
+      () => true,
+    );
   }
 
   /**
@@ -263,7 +267,19 @@ class IncludeResolver {
    * resolver that resolves the file's every include, so it reads them.
    */
   resolveCnx(content: string): IResolvedIncludes {
-    return this._resolve(content, IncludeResolver._namesCnx);
+    return this.resolveCnxDirectives(
+      IncludeDiscovery.directivesWithPositionsOf(content),
+    );
+  }
+
+  /**
+   * #2938: `resolveCnx` for a text whose directives are already read, as
+   * `IncludeDiscovery.directivesWithPositionsOf` reads them
+   */
+  resolveCnxDirectives(
+    directives: readonly IIncludeDirectiveSite[],
+  ): IResolvedIncludes {
+    return this._resolve(directives, IncludeResolver._namesCnx);
   }
 
   /** #2745: each `.cnx` include this resolver decided or was handed */
@@ -272,7 +288,7 @@ class IncludeResolver {
   }
 
   private _resolve(
-    content: string,
+    sites: readonly IIncludeDirectiveSite[],
     reads: (includeInfo: { path: string; isLocal: boolean }) => boolean,
   ): IResolvedIncludes {
     const result: IResolvedIncludes = {
@@ -293,7 +309,7 @@ class IncludeResolver {
     // The directives this pass reads: an include it does not read has no
     // kind recorded, so it is no directive of this result's
     const directives: string[] = [];
-    for (const located of IncludeDiscovery.directivesWithPositionsOf(content)) {
+    for (const located of sites) {
       const includeInfo = IncludeDirectiveText.split(located.text);
       if (includeInfo !== null && !reads(includeInfo)) continue;
       directives.push(located.text);

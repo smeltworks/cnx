@@ -8,6 +8,7 @@ import invariant from "../../utils/invariant";
 import FileDiscovery from "./FileDiscovery";
 import PlatformIOIni from "./PlatformIOIni";
 import EFileType from "./types/EFileType";
+import type IIncludeDirectiveSite from "./types/IIncludeDirectiveSite";
 import type TEnvironment from "./types/TEnvironment";
 import IFileSystem from "../../types/IFileSystem";
 import PROJECT_MARKERS from "../../types/PROJECT_MARKERS";
@@ -352,9 +353,7 @@ class IncludeDiscovery {
    * #1844: `directiveTextsOf`, with where each directive sits -- E0507 is
    * reported at the include that reached a C++ header.
    */
-  static directivesWithPositionsOf(
-    source: string,
-  ): Array<{ text: string; line: number; column: number }> {
+  static directivesWithPositionsOf(source: string): IIncludeDirectiveSite[] {
     const lexer = new CnxLexer(CharStream.fromString(source));
     // 1.2 Parse reports a lexical error once, with its position. Here it
     // would only print ANTLR's console default a second time.
