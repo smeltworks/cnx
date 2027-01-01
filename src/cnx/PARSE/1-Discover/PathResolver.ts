@@ -324,7 +324,7 @@ class PathResolver {
    */
   sourceTree(cnxPath: string, output: string): string {
     if (!this.owns(cnxPath)) {
-      return this.otherTree(cnxPath, output, this.placesOf(cnxPath).outDir);
+      return this.otherTree(cnxPath, output);
     }
     return this.treeOf(cnxPath, output, {
       directory: this.config.outDir,
@@ -335,12 +335,7 @@ class PathResolver {
   /** #2861: as `sourceTree`, for the `.h`/`.hpp` at `output` */
   headerTree(cnxPath: string, output: string): string {
     if (!this.owns(cnxPath)) {
-      const places = this.placesOf(cnxPath);
-      return this.otherTree(
-        cnxPath,
-        output,
-        places.headerOutDir ?? places.outDir,
-      );
+      return this.otherTree(cnxPath, output);
     }
     return this.treeOf(
       cnxPath,
@@ -371,33 +366,37 @@ class PathResolver {
   private treeOf(
     cnxPath: string,
     output: string,
-    root: { directory: string; namedByUser: boolean; project?: string },
+    root: { directory: string; namedByUser: boolean },
   ): string {
     const directory = dirname(resolve(output));
     if (directory === dirname(resolve(cnxPath))) return directory;
     const named = resolve(root.directory);
     if (root.namedByUser) return named;
-    const project = resolve(
-      root.project ?? this.config.projectRoot ?? this.config.inputs[0],
-    );
+    const project = resolve(this.config.projectRoot ?? this.config.inputs[0]);
     return PathWithin.tail(project, named) === null ? named : project;
   }
 
   /**
-   * #2151: the tree of another project's file: that project, whose config
-   * named the directory, as the run's own project is for its own files.
+   * #2151: the tree of another project's file: that project, or the source's
+   * directory when no project marker is above it. Never a directory its
+   * config names outside it (`placedInOwnProject`).
    */
-  private otherTree(
-    cnxPath: string,
-    output: string,
-    directory: string | undefined,
-  ): string {
+  private otherTree(cnxPath: string, output: string): string {
     const beside = dirname(resolve(cnxPath));
-    return this.treeOf(cnxPath, output, {
-      directory: directory ?? beside,
-      namedByUser: false,
-      project: this.placesOf(cnxPath).root ?? beside,
-    });
+    if (dirname(resolve(output)) === beside) return beside;
+    return resolve(this.placesOf(cnxPath).root ?? beside);
+  }
+
+  /**
+   * #2151: whether `output`, placed for another project's `cnxPath`, is
+   * inside that project, by where it really is. A config read from another
+   * project names no place outside it for this run.
+   */
+  placedInOwnProject(cnxPath: string, output: string): boolean {
+    const project = this.real(this.otherTree(cnxPath, output));
+    return (
+      PathWithin.tail(project, this.real(dirname(resolve(output)))) !== null
+    );
   }
 }
 

@@ -231,7 +231,7 @@ class ProgramGeneration {
               header: sourcePath,
               sourceTree: dirname(sourcePath),
               headerTree: dirname(sourcePath),
-              inTheWay: [],
+              refusals: [],
             },
           ],
         ]),

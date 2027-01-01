@@ -1,3 +1,4 @@
+import GeneratedBanner from "../../utils/GeneratedBanner";
 import { basename, dirname, join, resolve } from "node:path";
 
 import Installation from "./Installation";
@@ -638,11 +639,31 @@ class Discover {
     );
   }
 
-  /** #2151: a file is at `path`, and cnx did not generate it */
-  private _isNotGenerated(path: string): boolean {
-    if (!this.fs.exists(path) || !this.fs.isFile(path)) return false;
-    const text = this._textOf(path);
-    return text === null || !CnxMarkerDetector.isCnxGenerated(text);
+  /**
+   * #2151: why the run may not write `output`, generated from another
+   * project's `cnxPath`. That project is not the run's to change beyond its
+   * build artifacts, in its own tree.
+   */
+  private _refusalOf(cnxPath: string, output: string): string[] {
+    const paths = this.anchor.pathResolver;
+    if (!paths.placedInOwnProject(cnxPath, output)) {
+      return [
+        CodedErrorText.of(
+          "E0985",
+          `'${output}' is not written: the config of the project that holds '${cnxPath}' names a directory outside that project`,
+        ),
+      ];
+    }
+    if (!this.fs.exists(output) || !this.fs.isFile(output)) return [];
+    const text = this._textOf(output);
+    return text !== null && GeneratedBanner.isToolOutput(text)
+      ? []
+      : [
+          CodedErrorText.of(
+            "E0984",
+            `'${output}' is not replaced: cnx did not generate the file that is there, and it is in another project`,
+          ),
+        ];
   }
 
   private _textOf(path: string): string | null {
@@ -715,9 +736,12 @@ class Discover {
             header,
             sourceTree: paths.sourceTree(file.path, source),
             headerTree: paths.headerTree(file.path, header),
-            inTheWay: writeOutputToDisk
-              ? [source, header].filter((path) => this._isNotGenerated(path))
-              : [],
+            refusals:
+              writeOutputToDisk && !paths.owns(file.path)
+                ? [source, header].flatMap((path) =>
+                    this._refusalOf(file.path, path),
+                  )
+                : [],
           },
         ];
       }),

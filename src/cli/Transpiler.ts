@@ -9,8 +9,6 @@
  * _executePipeline(). There is ONE pipeline for all transpilation.
  */
 
-import { resolve } from "node:path";
-import CodedErrorText from "../cnx/utils/CodedErrorText";
 import type THeaderDeclarationCache from "../cnx/PARSE/2-Parse/types/THeaderDeclarationCache";
 
 import IFileSystem from "../cnx/types/IFileSystem";
@@ -380,25 +378,15 @@ class Transpiler {
       // 3.1 Write takes what 2.3 rendered, and nothing else (#1991). #2861:
       // it writes every file or none, so a refused link leaves no .c without
       // its header (#1233)
-      // #2151: cnx replaces only a file cnx generated
-      const inTheWay = new Set(
-        input.cnxFiles.flatMap((file) =>
-          FileFacts.outputsOf(analysis.discovery, file.path).inTheWay.map(
-            (path) => resolve(path),
-          ),
-        ),
-      );
-      const blocked = [...pendingWrites, ...headers].find((file) =>
-        inTheWay.has(resolve(file.path)),
-      );
-      if (blocked !== undefined) {
+      // #2151: what 1.1 refused of another project's files stops the run
+      const refusal = input.cnxFiles
+        .filter((file) => Transpiler._producesOutput(file))
+        .flatMap(
+          (file) => FileFacts.outputsOf(analysis.discovery, file.path).refusals,
+        )[0];
+      if (refusal !== undefined) {
         result.outputFiles.length = 0;
-        throw new Error(
-          CodedErrorText.of(
-            "E0984",
-            `'${blocked.path}' is not replaced: cnx did not generate the file that is there`,
-          ),
-        );
+        throw new Error(refusal);
       }
       try {
         Write.outputs(this.fs, [...pendingWrites, ...headers]);

@@ -20,10 +20,12 @@ interface IOutputPaths {
   /** As `sourceTree`, for `header` */
   readonly headerTree: string;
   /**
-   * #2151: of `source` and `header`, each where a file cnx did not generate
-   * already is, as 1.1 read it. cnx replaces only what it generated.
+   * #2151: why the run may not write `source` or `header`, as coded error
+   * text; empty when it may. Only a file of another project has any: a file
+   * cnx did not generate is already there (E0984), or that project's config
+   * names a directory outside the project (E0985).
    */
-  readonly inTheWay: readonly string[];
+  readonly refusals: readonly string[];
 }
 
 export default IOutputPaths;
