@@ -219,7 +219,7 @@ class CallbackConversion {
     return CallbackConversion.aboutDeclaration(
       CallbackConversion.functionTypeSite(
         callbackType,
-        report.place?.typeName ?? null,
+        CallbackConversion.placeType(report),
         context,
       ),
     );
