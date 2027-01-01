@@ -3,8 +3,9 @@
  * Executes the transpiler with the given configuration
  */
 
+import { basename, resolve } from "node:path";
+import OutputPlace from "./OutputPlace";
 import ProjectPlaces from "./ProjectPlaces";
-import { basename, dirname, resolve } from "node:path";
 import Transpiler from "./Transpiler";
 import ICliConfig from "./types/ICliConfig";
 import ResultPrinter from "./ResultPrinter";
@@ -13,12 +14,6 @@ import InputExpansion from "../cnx/PARSE/1-Discover/InputExpansion";
 import NodeFileSystem from "../cnx/PARSE/1-Discover/NodeFileSystem";
 import CaughtError from "../cnx/utils/CaughtError";
 import Write from "../cnx/WRITE/1-Write/Write";
-
-/** Result of determining output path */
-interface IOutputPathResult {
-  outDir: string;
-  explicitOutputFile: string | null;
-}
 
 /**
  * Execute the transpiler
@@ -31,9 +26,10 @@ class Runner {
    */
   static async execute(config: ICliConfig): Promise<number> {
     const resolvedInput = resolve(config.input);
-    const { outDir, explicitOutputFile } = this._determineOutputPath(
-      config,
+    const { outDir, explicitOutputFile } = OutputPlace.of(
+      config.outputPath,
       resolvedInput,
+      NodeFileSystem.instance,
     );
 
     const pipeline = new Transpiler(
@@ -44,8 +40,8 @@ class Runner {
         outDirNamedByUser: config.outputNamedByUser,
         headerOutDir: config.headerOutDir,
         headerOutDirNamedByUser: config.headerOutNamedByUser,
-        projectPlaces: (directory) =>
-          ProjectPlaces.of(directory, NodeFileSystem.instance),
+        projectPlaces: (entry) =>
+          ProjectPlaces.of(entry, NodeFileSystem.instance),
         defines: config.defines,
         cppRequired: config.cppRequired,
         noCache: config.noCache,
@@ -72,40 +68,6 @@ class Runner {
 
     ResultPrinter.print(result);
     return result.success ? 0 : 1;
-  }
-
-  /**
-   * Determine output directory and explicit filename from config.
-   */
-  private static _determineOutputPath(
-    config: ICliConfig,
-    resolvedInput: string,
-  ): IOutputPathResult {
-    if (!config.outputPath) {
-      return { outDir: dirname(resolvedInput), explicitOutputFile: null };
-    }
-
-    const isExplicitFile =
-      /\.(c|cpp)$/.test(config.outputPath) && !config.outputPath.endsWith("/");
-
-    // Directory path
-    if (
-      NodeFileSystem.instance.isDirectory(config.outputPath) ||
-      config.outputPath.endsWith("/")
-    ) {
-      return { outDir: config.outputPath, explicitOutputFile: null };
-    }
-
-    // Explicit output file
-    if (isExplicitFile) {
-      return {
-        outDir: dirname(config.outputPath),
-        explicitOutputFile: resolve(config.outputPath),
-      };
-    }
-
-    // Default: treat as directory
-    return { outDir: config.outputPath, explicitOutputFile: null };
   }
 
   /**

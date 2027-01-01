@@ -640,12 +640,13 @@ class Discover {
   }
 
   /**
-   * #2151: why the run may not write `output`, generated from another
-   * project's `cnxPath`. That project is not the run's to change beyond its
-   * build artifacts, in its own tree.
+   * #2151: why the run may not write `output`, generated from `cnxPath`. A
+   * place the run does not name, in another project or beside a source in no
+   * project, is not the run's to change beyond the build artifacts there.
    */
   private _refusalOf(cnxPath: string, output: string): string[] {
     const paths = this.anchor.pathResolver;
+    if (!paths.writesElsewhere(cnxPath, output)) return [];
     if (!paths.placedInOwnProject(cnxPath, output)) {
       return [
         CodedErrorText.of(
@@ -661,7 +662,7 @@ class Discover {
       : [
           CodedErrorText.of(
             "E0984",
-            `'${output}' is not replaced: it is in another project, and the file that is there does not say that cnx generated it`,
+            `'${output}' is not replaced: it is outside this run's project, and the file that is there does not say that cnx generated it`,
           ),
         ];
   }
@@ -688,28 +689,26 @@ class Discover {
   }
 
   /**
-   * #1991: where each file's output goes in a run of one mode (#1713). A
-   * source run's file is named by its basename, as a files run names a file
-   * outside every input directory.
-   */
-  /**
    * #2151: the path each cnx file of another project has within that
-   * project, by the file's resolved path
+   * project, by the file's resolved path. A file in no project is not here.
    */
   private _otherProjectPaths(
     files: readonly IPipelineFile[],
   ): ReadonlyMap<string, string> {
     const paths = this.anchor.pathResolver;
-    return new Map(
-      files
-        .filter((file) => !paths.owns(file.path))
-        .map((file): [string, string] => [
-          resolve(file.path),
-          paths.pathInOwnProject(file.path),
-        ]),
-    );
+    const found = new Map<string, string>();
+    for (const file of files) {
+      const path = paths.pathInOwnProject(file.path);
+      if (path !== null) found.set(resolve(file.path), path);
+    }
+    return found;
   }
 
+  /**
+   * #1991: where each file's output goes in a run of one mode (#1713). A
+   * source run's file is named by its basename, as a files run names a file
+   * outside every input directory.
+   */
   private _outputs(
     files: readonly IDiscoveredFile[],
     cppMode: boolean,
@@ -736,12 +735,11 @@ class Discover {
             header,
             sourceTree: paths.sourceTree(file.path, source),
             headerTree: paths.headerTree(file.path, header),
-            refusals:
-              writeOutputToDisk && !paths.owns(file.path)
-                ? [source, header].flatMap((path) =>
-                    this._refusalOf(file.path, path),
-                  )
-                : [],
+            refusals: writeOutputToDisk
+              ? [source, header].flatMap((path) =>
+                  this._refusalOf(file.path, path),
+                )
+              : [],
           },
         ];
       }),
@@ -1008,6 +1006,17 @@ class Discover {
       );
       readByPath.set(cnxPath, { ...read, cnxDecisions: resolver.cnxDecisions });
     }
+
+    // #2151: the whole cnx include graph says where the run enters each other
+    // project, which places that project's files
+    this.anchor.pathResolver.enter(
+      new Map(
+        [...includesByPath].map(([path, included]): [string, string[]] => [
+          path,
+          included.map((file) => file.path),
+        ]),
+      ),
+    );
 
     // Issue #580: Sort files topologically for correct cross-file const inference
     const sortedCnxFiles = this._sortFilesByDependency(depGraph, fileByPath);

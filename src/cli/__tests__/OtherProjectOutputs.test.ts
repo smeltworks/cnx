@@ -273,9 +273,68 @@ describe("a cnx file of another project is generated where that project puts it 
     expect(filesOf(lib)).toEqual(before);
   });
 
-  it("writes beside its source a file with no project above it", async () => {
-    // A directory of its own, so no marker of the test's temporary directory
-    // is above it either
+  describe("a library with a file in a subdirectory", () => {
+    beforeEach(() => {
+      write(join(lib, "src/sub/Part.cnx"), PART);
+      write(
+        join(lib, "src/Lib.cnx"),
+        '#include "sub/Part.cnx"\n\nu32 lib() {\n    return part();\n}\n',
+      );
+      configure(app, { target: "host", include: ["../lib/src/"] });
+    });
+
+    /** The consumer's entry, which includes these from the library */
+    function including(...names: string[]): void {
+      write(
+        join(app, "src/main.cnx"),
+        `${names.map((name) => `#include <${name}>`).join("\n")}\n\nu32 run() {\n    return part();\n}\n`,
+      );
+    }
+
+    it("changes no file of the library, entered at the file its own run starts at", async () => {
+      including("Lib.cnx");
+      await library();
+      const before = filesOf(lib);
+
+      const run = await consumer();
+
+      expect(run).toEqual({ exitCode: 0, printed: "" });
+      expect(Object.keys(before)).toContain("include/sub/Part.h");
+      expect(filesOf(lib)).toEqual(before);
+    });
+
+    it.each([
+      { name: "first", names: ["Lib.cnx", "sub/Part.cnx"] },
+      { name: "last", names: ["sub/Part.cnx", "Lib.cnx"] },
+    ])(
+      "enters the library at its topmost file, included $name",
+      async ({ names }) => {
+        including(...names);
+        await library();
+        const before = filesOf(lib);
+
+        const run = await consumer();
+
+        expect(run).toEqual({ exitCode: 0, printed: "" });
+        expect(filesOf(lib)).toEqual(before);
+      },
+    );
+
+    it("places the deeper file as the library's run from it does, included alone", async () => {
+      including("sub/Part.cnx");
+      await cnx(join(lib, "src/sub/Part.cnx"));
+      const before = filesOf(lib);
+
+      const run = await consumer();
+
+      expect(run).toEqual({ exitCode: 0, printed: "" });
+      expect(Object.keys(before)).toContain("include/Part.h");
+      expect(filesOf(lib)).toEqual(before);
+    });
+  });
+
+  it("control: a file in no project is placed by the run, its header in the run's header directory", async () => {
+    // A directory of its own, so no marker of the consumer is above it
     const loose = join(base, "loose");
     write(join(loose, "part.cnx"), PART);
     write(
@@ -286,14 +345,16 @@ describe("a cnx file of another project is generated where that project puts it 
 
     const run = await consumer();
 
-    expect(run.exitCode).toBe(0);
-    expect(Object.keys(filesOf(loose))).toEqual([
-      "part.c",
-      "part.cnx",
-      "part.h",
+    expect(run).toEqual({ exitCode: 0, printed: "" });
+    expect(Object.keys(filesOf(loose))).toEqual(["part.c", "part.cnx"]);
+    expect(Object.keys(filesOf(app))).toEqual([
+      "cnx.config.json",
+      "include/main.h",
+      "include/part.h",
+      "src/main.c",
+      "src/main.cnx",
     ]);
-    expect(filesOf(loose)["part.h"]).toContain("#ifndef CNX_PART_H");
-    expect(Object.keys(filesOf(app))).not.toContain("include/part.h");
+    expect(filesOf(app)["include/part.h"]).toContain("#ifndef CNX_PART_H");
   });
 
   describe("a file that is already there", () => {

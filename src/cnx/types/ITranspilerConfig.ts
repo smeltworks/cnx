@@ -38,10 +38,11 @@ interface ITranspilerConfig {
   /** As `outDirNamedByUser`, of `headerOutDir` */
   headerOutDirNamedByUser?: boolean;
   /**
-   * #2151: the output places the project holding a directory names. A cnx
-   * file of another project is written where its own project puts it.
+   * #2151: where a run of another project, started at `entry`, writes its
+   * files. A cnx file of another project is written where that project's own
+   * run puts it. Missing: no project's config is read.
    */
-  projectPlaces?: (directory: string) => IProjectPlaces;
+  projectPlaces?: (entry: string) => IProjectPlaces;
 
   /** Preprocessor defines for C/C++ headers */
   defines?: Record<string, string | boolean>;

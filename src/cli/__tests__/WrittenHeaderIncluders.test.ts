@@ -361,7 +361,7 @@ describe.each([
     }
     // One project, as the repository the fixtures are copied from is: a
     // fixture and the cnx file it includes from tests/include/ are both the
-    // run's own (#2151)
+    // run's own, where a run replaces whatever is at an output path (#2151)
     writeFileSync(join(dir, "package.json"), "{}\n");
   });
 
@@ -432,14 +432,11 @@ describe("a cnx file's include of a header the run writes (#2745)", () => {
       "lib/lib.cnx": "u32 twice(u32 v) {\n    return v + v;\n}\n",
       "lib/other.cnx": "u32 thrice(u32 v) {\n    return v + v + v;\n}\n",
       // Later on the search path than the header the run writes
-      "vendor/lib/lib.h": `#ifndef VENDOR_LIB_H
+      "vendor/lib.h": `#ifndef VENDOR_LIB_H
 #define VENDOR_LIB_H
 unsigned char vendor_only(void);
 #endif
 `,
-      // One project: lib/ is the run's own, so its headers go to the run's
-      // header directory, under the path they have in the project (#2151)
-      "package.json": "{}\n",
     })) {
       mkdirSync(dirname(join(dir, name)), { recursive: true });
       writeFileSync(join(dir, name), text);
@@ -479,8 +476,8 @@ unsigned char vendor_only(void);
 
   it("reads the header the run writes there, before and after it is written", async () => {
     const app = `#include "../lib/lib.cnx"
-#include <lib/lib.h>
-#include "../include/lib/lib.h"
+#include <lib.h>
+#include "../include/lib.h"
 
 u8 extra() {
     u8 value <- vendor_only();
@@ -490,7 +487,7 @@ u8 extra() {
     const cold = await run(app);
     const warm = await run(app);
 
-    // The compiler reads include/lib/lib.h, which declares no vendor_only
+    // The compiler reads include/lib.h, which declares no vendor_only
     expect(cold.success).toBe(false);
     expect(cold.errors.map((error) => error.message).join("\n")).toMatch(
       /E0422.*vendor_only/,
@@ -506,7 +503,7 @@ u8 extra() {
     // read through the target's compiler, which is handed the includes
     const app = `#include "../lib/lib.cnx"
 #include <stdint.h>
-#include <lib/lib.h>
+#include <lib.h>
 
 u8 extra() {
     u8 value <- vendor_only();
@@ -525,7 +522,7 @@ u8 extra() {
 
   it("control: with no header of that name written, the vendor one is read", async () => {
     const app = `#include "../lib/other.cnx"
-#include <lib/lib.h>
+#include <lib.h>
 
 u8 extra() {
     u8 value <- vendor_only();

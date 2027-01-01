@@ -1,29 +1,29 @@
 import { dirname } from "node:path";
 
 import ConfigLoader from "./ConfigLoader";
-import IncludeDiscovery from "../cnx/PARSE/1-Discover/IncludeDiscovery";
+import EffectiveConfig from "./EffectiveConfig";
+import OutputPlace from "./OutputPlace";
 import type IFileSystem from "../cnx/types/IFileSystem";
 import type IProjectPlaces from "../cnx/types/IProjectPlaces";
 
 /**
- * #2151: the output places a project's own config names, for a file of that
- * project that another project's run generates.
+ * #2151: where another project's own run writes its files, for a run that
+ * generates them.
  */
 class ProjectPlaces {
-  /** The places of the project that holds `directory` */
-  static of(directory: string, fs: IFileSystem): IProjectPlaces {
-    const config = ConfigLoader.load(directory, fs);
+  /**
+   * The places a run of `entry` with no arguments has: its project's config,
+   * read as that run reads it
+   */
+  static of(entry: string, fs: IFileSystem): IProjectPlaces {
+    const config = EffectiveConfig.of(
+      { inputFiles: [entry] },
+      ConfigLoader.load(dirname(entry), fs),
+    );
     return {
-      root: IncludeDiscovery.findProjectRoot(directory, fs) ?? undefined,
-      outDir: ProjectPlaces.directoryOf(config.output),
-      headerOutDir: config.headerOut,
+      outDir: OutputPlace.of(config.outputPath, entry, fs).outDir,
+      headerOutDir: config.headerOutDir,
     };
-  }
-
-  /** A config's `output` as a directory: a named `.c`/`.cpp` file's own */
-  private static directoryOf(output: string | undefined): string | undefined {
-    if (!output) return undefined;
-    return /\.(c|cpp)$/.test(output) ? dirname(output) : output;
   }
 }
 
