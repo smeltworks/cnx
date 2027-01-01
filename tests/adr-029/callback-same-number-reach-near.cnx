@@ -1,0 +1,39 @@
+// One include from the entry file. `nearTicksSameReach` is the function the
+// entry names in its `imported direct` cells. `nearOwnTicksSameReach` is
+// named in this file's five places, the `exercised from one away` column.
+// Each file names another function, so each C holds the function cnx writes
+// for what it names, whichever files a run writes.
+#pragma target host
+#include "callback-same-number-reach.h"
+#include "callback-same-number-reach-far.cnx"
+
+u64 nearTicksSameReach() {
+    return 3;
+}
+
+u64 nearOwnTicksSameReach() {
+    return 2;
+}
+
+same_reach_source_t nearHeldSameReach <- nearOwnTicksSameReach;
+
+scope NearSameReach {
+    same_reach_source_t held <- nearOwnTicksSameReach;
+
+    u64 read() {
+        u64 fromMember <- same_reach_read(held);
+        u64 fromMethod <- same_reach_read(nearOwnTicksSameReach);
+        return fromMember + fromMethod;
+    }
+}
+
+u64 readNearSameReach() {
+    mut u64 fromHeader <- 0;
+    for (mut u64 step <- same_reach_read(nearOwnTicksSameReach); step < 4; step +<- 1) {
+        fromHeader +<- 1;
+    }
+    u64 fromGlobal <- same_reach_read(nearHeldSameReach);
+    u64 fromFunction <- same_reach_read(nearOwnTicksSameReach);
+    u64 fromScope <- NearSameReach.read();
+    return fromHeader + fromGlobal + fromFunction + fromScope;
+}

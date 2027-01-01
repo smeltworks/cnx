@@ -181,4 +181,24 @@ describe("PlannedRequirements", () => {
       { sourcePath: "a.cnx", line: null },
     ]);
   });
+
+  it("holds a forwarding function for each value one stands for (ADR-029)", () => {
+    const requirements = new PlannedRequirements("a.cnx");
+    const planned = {
+      name: "cnx_forward_millis_as_unsigned_int",
+      definedIn: "a.cnx",
+      callee: "millis",
+      result: "uint32_t",
+      returnsValue: true,
+      resultCast: "uint32_t",
+      parameters: [],
+      isShared: false,
+    };
+    expect(requirements.forwardingFunctions).toEqual([]);
+    requirements.forwardingFunction(planned);
+    requirements.forwardingFunction({ ...planned, definedIn: "home.cnx" });
+    expect(
+      requirements.forwardingFunctions.map((each) => each.definedIn),
+    ).toEqual(["a.cnx", "home.cnx"]);
+  });
 });

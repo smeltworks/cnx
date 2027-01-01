@@ -296,6 +296,7 @@ const facts = (
   value: { ...NO_VALUE_FACT, ...value },
   place: { ...NO_PLACE_FACT, ...place },
   signature,
+  forwarding: null,
 });
 const DEV = { text: "Dev handle", declared: "Dev" };
 const DEV_PLACE = {

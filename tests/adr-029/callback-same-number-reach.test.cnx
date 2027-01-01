@@ -1,0 +1,109 @@
+// test-execution
+// test-adr: 029
+// test-link: callback-same-number-reach.c
+// ADR-029: the `forwarded-function` matrix. A function whose C type spells a
+// number another way than its place's is named in each place a callback
+// takes a value (a global's and a scope member's initializer, a function, a
+// method, a `for` header), and is declared in this file, one include away
+// and two includes away. Each included file names a function of its own in
+// the same five places. Each function returns another number, so a value
+// that reached the wrong function changes a sum.
+#pragma target host
+#include "callback-same-number-reach.h"
+#include "callback-same-number-reach-near.cnx"
+
+u64 ownTicksSameReach() {
+    return 1;
+}
+
+// global variable: same file, imported direct, imported transitive
+same_reach_source_t ownGlobalSameReach <- ownTicksSameReach;
+same_reach_source_t nearGlobalSameReach <- nearTicksSameReach;
+same_reach_source_t farGlobalSameReach <- farTicksSameReach;
+
+scope SameReach {
+    // scope member: same file, imported direct, imported transitive
+    same_reach_source_t own <- ownTicksSameReach;
+    same_reach_source_t near <- nearTicksSameReach;
+    same_reach_source_t far <- farTicksSameReach;
+
+    u64 members() {
+        u64 fromOwn <- same_reach_read(own);
+        u64 fromNear <- same_reach_read(near);
+        u64 fromFar <- same_reach_read(far);
+        return fromOwn + fromNear + fromFar;
+    }
+
+    // scope method: same file, imported direct, imported transitive
+    u64 method() {
+        u64 fromOwn <- same_reach_read(ownTicksSameReach);
+        u64 fromNear <- same_reach_read(nearTicksSameReach);
+        u64 fromFar <- same_reach_read(farTicksSameReach);
+        return fromOwn + fromNear + fromFar;
+    }
+}
+
+u64 globalsSameReach() {
+    u64 fromOwn <- same_reach_read(ownGlobalSameReach);
+    u64 fromNear <- same_reach_read(nearGlobalSameReach);
+    u64 fromFar <- same_reach_read(farGlobalSameReach);
+    return fromOwn + fromNear + fromFar;
+}
+
+// top-level function: same file, imported direct, imported transitive
+u64 functionSameReach() {
+    u64 fromOwn <- same_reach_read(ownTicksSameReach);
+    u64 fromNear <- same_reach_read(nearTicksSameReach);
+    u64 fromFar <- same_reach_read(farTicksSameReach);
+    return fromOwn + fromNear + fromFar;
+}
+
+// for header: same file, imported direct, imported transitive. Each loop
+// starts at what its function returns, so it runs once, twice and three times
+u64 headersSameReach() {
+    mut u64 passes <- 0;
+    for (mut u64 step <- same_reach_read(ownTicksSameReach); step < 2; step +<- 1) {
+        passes +<- 1;
+    }
+    for (mut u64 step <- same_reach_read(nearTicksSameReach); step < 5; step +<- 1) {
+        passes +<- 1;
+    }
+    for (mut u64 step <- same_reach_read(farTicksSameReach); step < 10; step +<- 1) {
+        passes +<- 1;
+    }
+    return passes;
+}
+
+u32 runCallbackSameNumberReach() {
+    u64 globals <- globalsSameReach();
+    if (globals != 11) {
+        return 1;
+    }
+    u64 members <- SameReach.members();
+    if (members != 11) {
+        return 2;
+    }
+    u64 method <- SameReach.method();
+    if (method != 11) {
+        return 3;
+    }
+    u64 function <- functionSameReach();
+    if (function != 11) {
+        return 4;
+    }
+    u64 headers <- headersSameReach();
+    if (headers != 6) {
+        return 5;
+    }
+    // Each included file's five places: one in its `for` header, then its
+    // global, its function, and its scope's member and method
+    u64 near <- readNearSameReach();
+    if (near != 10) {
+        return 6;
+    }
+    u64 far <- readFarSameReach();
+    if (far != 25) {
+        return 7;
+    }
+    return 0;
+}

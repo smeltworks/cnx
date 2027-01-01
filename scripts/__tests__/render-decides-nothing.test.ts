@@ -332,6 +332,9 @@ const PLAN_DECISIONS: Readonly<Record<string, readonly string[]>> = {
     "codegen/helpers/ArrayInitHelper.ts",
     // #1760 review: the float bits union, which carried no citation
     "codegen/helpers/FloatBitHelper.ts",
+    // ADR-029: the MISRA 11.1 comment above a forwarding function, the one
+    // cnx writes to call a function whose C type spells a number another way
+    "codegen/helpers/ForwardingFunctionText.ts",
     // #1643 review: a moved parameter's C11 6.2.1 comment, at the definition
     "codegen/helpers/FunctionContextManager.ts",
     "codegen/helpers/StructInitFunction.ts",

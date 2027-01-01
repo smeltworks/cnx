@@ -1,7 +1,8 @@
 // test-error
 // test-adr: 029
 // ADR-029 on host, where x86-64 gcc makes uint32_t an unsigned int: a C
-// function matches a callback type by C type identity (#1619).
+// function is of a callback type when each number of its C type is the
+// callback type's number (#1619).
 // NEGATIVE CONTROL -- clock32 returns unsigned int, which is uint32_t here.
 #pragma target host
 #include "callback-c-header-clock.h"

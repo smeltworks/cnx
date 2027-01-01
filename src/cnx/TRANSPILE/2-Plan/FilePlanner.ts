@@ -4,6 +4,8 @@ import RegisterInstance from "../../utils/RegisterInstance";
 import RegisterAddress from "../../utils/RegisterAddress";
 import BindingSite from "../../utils/BindingSite";
 import SubscriptDepthValidator from "./SubscriptDepthValidator";
+import ForwardingFunctionTypes from "./ForwardingFunctionTypes";
+import HoldingFile from "./HoldingFile";
 import ScopeHomePlan from "./ScopeHomePlan";
 import UnwrittenIncludes from "./UnwrittenIncludes";
 import type TTypeInfo from "../../types/TTypeInfo";
@@ -155,6 +157,7 @@ import type ISourcePosition from "../../utils/types/ISourcePosition";
 import TypeGenerationHelper from "./TypeGenerationHelper";
 import type IPlannedType from "./types/IPlannedType";
 import type IFileTyping from "../../types/IFileTyping";
+import type IFunctionForwarding from "../../types/IFunctionForwarding";
 import type IValuePositions from "../../types/IValuePositions";
 import type IPlannedDeclarationCopy from "./types/IPlannedDeclarationCopy";
 import type IValuePosition from "../../types/IValuePosition";
@@ -186,6 +189,7 @@ import BitmapFieldStep from "../../utils/BitmapFieldStep";
 import type IBitmapFieldTarget from "../../types/IBitmapFieldTarget";
 import type IAtomicAccess from "../../types/IAtomicAccess";
 import type IPlannedAtomicLoad from "../../types/IPlannedAtomicLoad";
+import type IPlannedForwardingFunction from "../../types/IPlannedForwardingFunction";
 import type TAtomicReadSite from "./types/TAtomicReadSite";
 import AtomicOwner from "../../utils/AtomicOwner";
 import AtomicOperandType from "./AtomicOperandType";
@@ -2227,6 +2231,14 @@ class FilePlanner {
       bitmapFieldWrites,
       atomicForms,
       atomicLoads,
+      functionForwarders: this.planFunctionForwarders(
+        typing.forwardedFunctions,
+        options.scopeHomes.homes,
+        options.forwardingHomes.homes,
+        decidedCTypes,
+        requirements,
+      ),
+      forwardingHomeHeaders: options.forwardingHomes.homeHeaders,
       cTypes: this.planCTypes(
         program,
         unwritten,
@@ -4986,6 +4998,53 @@ class FilePlanner {
   }
 
   /**
+   * ADR-029: each function 2.1 found landing where its C type spells a
+   * number another way than the place's, and the function 2.3 writes in its
+   * place: the one 2.1 described, in the C that defines it. That is the C
+   * that holds the value, where no other C of the run names the function: a
+   * later part of a scope is written into the scope's home, whose C declares
+   * what the part's functions call. One that several name is defined by its
+   * home alone (`ForwardingHomes`). The function repeats the place's types
+   * as a header spells them, and casts to the called function's, so each
+   * type of them a system header declares is one the defining file writes.
+   */
+  private planFunctionForwarders(
+    forwarded: ReadonlyMap<TExpression, IFunctionForwarding>,
+    scopeHomes: ReadonlyMap<string, string>,
+    sharedHomes: ReadonlyMap<string, string>,
+    cTypes: Set<string>,
+    requirements: PlannedRequirements,
+  ): ReadonlyMap<TExpression, IPlannedForwardingFunction> {
+    const typing = this.state.typingContext();
+    const homesByScopePath = HoldingFile.homesByScopePath(
+      scopeHomes,
+      typing.program,
+    );
+    const planned = new Map<TExpression, IPlannedForwardingFunction>();
+    for (const [value, forwarding] of forwarded) {
+      const holder = HoldingFile.of(
+        value,
+        typing.sourceFile,
+        typing.program,
+        homesByScopePath,
+      );
+      const home = sharedHomes.get(forwarding.name);
+      const written = {
+        ...forwarding,
+        definedIn: home ?? holder,
+        isShared: home !== undefined,
+      };
+      requirements.forwardingFunction(written);
+      planned.set(value, written);
+      if (written.definedIn !== holder) continue;
+      for (const cType of ForwardingFunctionTypes.defined(forwarding)) {
+        cTypes.add(cType);
+      }
+    }
+    return planned;
+  }
+
+  /**
    * ADR-049 Q2/Q4 (#1414): each read of a whole atomic value wider than the
    * target's word, and the helper 2.3 reads it through. A read is where a
    * chain names the value and then reads it: whole, or to take a bit, a bit
@@ -5018,18 +5077,17 @@ class FilePlanner {
     // defines -- not a header, nor one it includes -- comes after that
     // definition. A later part's block is written in its scope's home, whose
     // C holds the scope's types from every part.
-    const homesByScopePath = new Map(
-      [...scopeHomes].map(([scopeName, home]) => [
-        typing.program.scopePathOf(scopeName),
-        home,
-      ]),
+    const homesByScopePath = HoldingFile.homesByScopePath(
+      scopeHomes,
+      typing.program,
     );
     const loads = new Map<TAtomicReadSite, IPlannedAtomicLoad>();
     for (const expression of expressions) {
       if (skipped.has(expression)) continue;
-      const targetFile = FilePlanner.holdingFileOf(
+      const targetFile = HoldingFile.of(
         expression,
-        typing,
+        typing.sourceFile,
+        typing.program,
         homesByScopePath,
       );
       for (const read of FilePlanner.valuesRead(expression, typing)) {
@@ -5104,19 +5162,6 @@ class FilePlanner {
           ? targetFile
           : null,
     };
-  }
-
-  /** The file whose C holds the expression: its scope's home, or its own */
-  private static holdingFileOf(
-    expression: TExpression,
-    typing: ITypingContext,
-    homesByScopePath: ReadonlyMap<string, string>,
-  ): string {
-    const frame = typing.program.lexicalFrameAt(
-      typing.sourceFile,
-      expression.span,
-    );
-    return homesByScopePath.get(frame.scopePath) ?? typing.sourceFile;
   }
 
   /** Whether `symbol`'s definition is written into `targetFile`'s C */
@@ -5429,6 +5474,7 @@ class FilePlanner {
         "wide_compare_exchange_loop",
       ),
       atomicLoads: requirements.atomicLoads,
+      forwardingFunctions: requirements.forwardingFunctions,
       wideAtomicLoadSites: requirements.sitesOf("wide_atomic_load"),
       emittedWideAtomicStore: requirements.emitsWideAtomicStore,
       wideAtomicStoreSites: requirements.sitesOf("wide_atomic_store"),

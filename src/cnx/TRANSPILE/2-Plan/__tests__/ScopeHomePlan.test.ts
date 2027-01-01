@@ -5,6 +5,7 @@
 
 import { describe, it, expect } from "vitest";
 import ScopeHomePlan from "../ScopeHomePlan";
+import type IAnalysis from "../../1-Analyze/types/IAnalysis";
 import type IFileIncludes from "../../../PARSE/1-Discover/types/IFileIncludes";
 import type IScopeHomeFacts from "../../types/IScopeHomeFacts";
 
@@ -174,5 +175,22 @@ describe("ScopeHomePlan (2.2 Plan)", () => {
     expect(plan.includes.get("/src/deep/mast.cnx")).toEqual([
       '#include "../lib/brake.h"',
     ]);
+  });
+
+  describe("a file's place in the order the run reaches its files", () => {
+    const analysis = {
+      discovery: { reachOrder: ["/src/drum.cnx", "/src/lib/brake.cnx"] },
+    } as unknown as IAnalysis;
+
+    it("is its place in 1.1's order, each file after the files it includes", () => {
+      expect(ScopeHomePlan.reachPositionOf("/src/drum.cnx", analysis)).toBe(0);
+      expect(
+        ScopeHomePlan.reachPositionOf("/src/lib/brake.cnx", analysis),
+      ).toBe(1);
+    });
+
+    it("follows every listed file for one the order does not list", () => {
+      expect(ScopeHomePlan.reachPositionOf("/src/other.cnx", analysis)).toBe(2);
+    });
   });
 });

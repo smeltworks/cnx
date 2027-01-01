@@ -5,6 +5,7 @@ import type IConstSpelling from "./2-Plan/types/IConstSpelling";
 import UnnamedPlaceSpelling from "./3-Render/codegen/helpers/UnnamedPlaceSpelling";
 import type IPlannedUnnamedPlace from "./2-Plan/types/IPlannedUnnamedPlace";
 import StructDefaultInitializer from "./3-Render/codegen/helpers/StructDefaultInitializer";
+import ForwardingFunctionText from "./3-Render/codegen/helpers/ForwardingFunctionText";
 import EnumFieldClamp from "./3-Render/codegen/helpers/EnumFieldClamp";
 import BitmapWidthMask from "./2-Plan/BitmapWidthMask";
 import type IPlannedBitmapWidth from "./2-Plan/types/IPlannedBitmapWidth";
@@ -1109,7 +1110,35 @@ class CodeGenWalker {
   }
 
   private renderPostfix(expr: TExpression): string {
-    return this.againstPlannedType(expr, () => this.writePostfix(expr));
+    return this.forwardedThrough(
+      expr,
+      this.againstPlannedType(expr, () => this.writePostfix(expr)),
+    );
+  }
+
+  /**
+   * ADR-029: `written`, what `value` names, or the name of the function 2.2
+   * planned in its place: a function whose C type spells a number another
+   * way than the place it lands in is called through one of the place's
+   * type (`IFunctionForwarding`). Its declaration is queued for above the
+   * definition being written, once for that definition: each one declares
+   * what it names, since a scope's C is written in the order C needs, not
+   * the order its members are rendered in (ADR-016). One that several C
+   * files name is declared by a header the file includes instead
+   * (`ForwardingHomes`).
+   */
+  private forwardedThrough(value: TExpression, written: string): string {
+    const planned = CodeGenWalker.decidedAt(
+      this.filePlan.functionForwarders,
+      value,
+      this.rendering.functionForwarders,
+    );
+    if (planned === null) return written;
+    if (planned.isShared) return planned.name;
+    const declaration = ForwardingFunctionText.declaration(planned);
+    const pending = this.host.state.pendingForwarderDeclarations;
+    if (!pending.includes(declaration)) pending.push(declaration);
+    return planned.name;
   }
 
   private writePostfix(expr: TExpression): string {
@@ -1884,7 +1913,10 @@ class CodeGenWalker {
   }
 
   private renderPrimary(expr: TExpression): string {
-    return this.againstPlannedType(expr, () => this.writePrimary(expr));
+    return this.forwardedThrough(
+      expr,
+      this.againstPlannedType(expr, () => this.writePrimary(expr)),
+    );
   }
 
   private writePrimary(expr: TExpression): string {
@@ -1986,6 +2018,7 @@ class CodeGenWalker {
       atomicForms: new Set(),
       atomicLoads: new Set(),
       atomicLoadHelpers: new Set(),
+      functionForwarders: new Set(),
     };
     this.planner.useParameters(plan.setup.parameters);
     // #1928: the banner and the file result read the planned blocks'
@@ -2103,6 +2136,11 @@ class CodeGenWalker {
     // ADR-016: the later parts of the file's scopes, whose variables it names
     if (plan.scopeHomes.laterPartHeaders.length > 0) {
       includes.push(...plan.scopeHomes.laterPartHeaders, "");
+    }
+    // ADR-029: the homes of the forwarding functions it names and another
+    // file's C defines
+    if (plan.forwardingHomeHeaders.length > 0) {
+      includes.push(...plan.forwardingHomeHeaders, "");
     }
 
     const directives: string[] = [];
@@ -2246,6 +2284,15 @@ class CodeGenWalker {
       this.filePlan.atomicLoads.keys(),
       this.rendering.atomicLoads,
       "atomic load",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.functionForwarders.keys(),
+      this.rendering.functionForwarders,
+      "forwarded function",
+    );
+    invariant(
+      this.host.state.pendingForwarderDeclarations.length === 0,
+      "2.3 declared each forwarding function above the definition that names it (ADR-029)",
     );
 
     const emissionPlan = plan.emission;
@@ -2604,6 +2651,7 @@ class CodeGenWalker {
           this.host.state,
         );
         return (
+          this.host.forwarderDeclarations() +
           this.staticValueNote(declaration) +
           this.nullPointerNote(declaration) +
           this.pendingNotes() +

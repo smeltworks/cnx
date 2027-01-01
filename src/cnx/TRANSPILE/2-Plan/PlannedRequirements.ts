@@ -7,6 +7,7 @@ import type TIncludeHeader from "../../types/TIncludeHeader";
 import type IPlannedSafeDivision from "../../types/IPlannedSafeDivision";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
 import type IPlannedAtomicLoad from "../../types/IPlannedAtomicLoad";
+import type IPlannedForwardingFunction from "../../types/IPlannedForwardingFunction";
 
 /**
  * #1991: what one file's plan requires -- its headers, helpers and deferred
@@ -34,6 +35,8 @@ class PlannedRequirements {
   private readonly enumFieldClampTypes = new Set<string>();
   private readonly enumRunTables = new Map<string, readonly number[]>();
   private readonly plannedAtomicLoads = new Map<string, IPlannedAtomicLoad>();
+  private readonly plannedForwardingFunctions: IPlannedForwardingFunction[] =
+    [];
   private wideAtomicStore = false;
   private ldrexStrexLoop = false;
   private compareExchangeLoop = false;
@@ -152,6 +155,19 @@ class PlannedRequirements {
     } else {
       this.noteSite("wide_atomic_load", line);
     }
+  }
+
+  /**
+   * ADR-029: a function cnx writes in the type a place takes, once for each
+   * value it stands for. `EmissionPlan` keeps one of a name for each C that
+   * defines it.
+   */
+  forwardingFunction(planned: IPlannedForwardingFunction): void {
+    this.plannedForwardingFunctions.push(planned);
+  }
+
+  get forwardingFunctions(): readonly IPlannedForwardingFunction[] {
+    return this.plannedForwardingFunctions;
   }
 
   /**

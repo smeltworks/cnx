@@ -1,3 +1,5 @@
+import type IFunctionForwarding from "../../../../types/IFunctionForwarding";
+
 /**
  * Options for header file generation
  */
@@ -54,6 +56,13 @@ interface IHeaderOptions {
    * locally would declare functions that are never defined.
    */
   readonly generatedStructInits?: ReadonlySet<string>;
+  /**
+   * ADR-029: the forwarding functions the `.c` defines with external
+   * linkage, because another C of the run names them too, so the header
+   * declares each (MISRA C:2012 Rule 8.4). 2.2 decided them
+   * (`ForwardingHomes`).
+   */
+  readonly forwardingFunctions?: ReadonlyArray<IFunctionForwarding>;
   /**
    * #1453 / ADR-004: the accessor `#define` blocks of the registers this
    * header defines, rendered by the `.c` generator. Same contract as

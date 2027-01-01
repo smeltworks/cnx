@@ -20,6 +20,14 @@ interface IFunctionTypeFacts {
    */
   readonly cType: IFunctionPointerSpelling | null;
   /**
+   * The C name the one function a value names is called by, a cnx function's
+   * or a header's: a function cnx writes in its place's type can call it
+   * (`IFunctionForwarding`). Null for a place, for a value of a function
+   * type, which names no function, and for a name a C++ run's overloads
+   * share, where the place's type picks the function ([over.over]).
+   */
+  readonly calledAs: string | null;
+  /**
    * A wired function parameter whose `mut` a C typedef contradicts: its
    * E0879 wording and declaration site belong to CallbackAssignmentAnalyzer
    * (ADR-071), so the generic signature comparison leaves it to that check
