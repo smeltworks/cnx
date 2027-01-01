@@ -31,6 +31,21 @@ ClockSameCompared ClockSameCompared_init(void) {
     return value;
 }
 
+PairSameCompared PairSameCompared_init(void) {
+    PairSameCompared value = { tickSourceSameCompared, tickSourceSameCompared };
+    return value;
+}
+
+// A ternary's arms are compared where the ternary is: the function beside
+// them is written as it is beside one of them, on either side
+/* MISRA C:2012 Rule 11.1: function called through one of the type its place takes (its own type spells a number of the same width and sign another way, so its address would be converted to a pointer to another function type, through which a call is undefined by C11 6.3.2.3p8). */
+static inline uint64_t cnx_forward_same_compared_wide_as_unsigned_long(void);
+bool behindTernarySameCompared(const PairSameCompared& pair, const uint32_t choice) {
+    const bool ternaryFirst = (((choice == 1) ? pair.first : pair.second) == cnx_forward_same_compared_wide_as_unsigned_long);
+    const bool ternarySecond = (cnx_forward_same_compared_wide_as_unsigned_long == ((choice == 1) ? pair.first : pair.second));
+    return ternaryFirst && ternarySecond;
+}
+
 /* MISRA C:2012 Rule 11.1: function called through one of the type its place takes (its own type spells a number of the same width and sign another way, so its address would be converted to a pointer to another function type, through which a call is undefined by C11 6.3.2.3p8). */
 static inline uint64_t cnx_forward_same_compared_wide_as_unsigned_long(void);
 static inline uint64_t cnx_forward_same_compared_other_as_unsigned_long(void);
@@ -56,6 +71,15 @@ uint32_t runCallbackSameNumberCompared(void) {
     const uint64_t called = clock.ticks();
     if (called != 1) {
         return 6U;
+    }
+    const PairSameCompared pair = { .first = cnx_forward_same_compared_wide_as_unsigned_long, .second = cnx_forward_same_compared_wide_as_unsigned_long };
+    const bool behindFirst = behindTernarySameCompared(pair, 1U);
+    if (behindFirst != true) {
+        return 7U;
+    }
+    const bool behindSecond = behindTernarySameCompared(pair, 2U);
+    if (behindSecond != true) {
+        return 8U;
     }
     return 0U;
 }

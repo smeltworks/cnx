@@ -1,0 +1,11 @@
+// test-error
+// test-adr: 029
+// ADR-029: a function landing in a place of another signature is reported in
+// its own file when a fixture includes that file -- the `exercised from one
+// away` column of the E0879 matrix.
+
+#include "callback-signature-provider.cnx"
+
+void signatureExercisedUse(u32 ticks) {
+    wireInFunctionSignatureProvider(ticks);
+}

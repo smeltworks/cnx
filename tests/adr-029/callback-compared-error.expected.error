@@ -1,0 +1,62 @@
+38:54 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'heldGlobalCompared', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+39:57 error[E0880]: Cannot compare 'tockSourceCompared' with 'heldGlobalCompared' (expected tickSourceCompared type, got tockSourceCompared type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+40:51 error[E0978]: Cannot compare '5' with 'heldGlobalCompared': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: heldGlobalCompared(...)
+46:36 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'held', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+47:39 error[E0880]: Cannot compare 'tockSourceCompared' with 'held' (expected tickSourceCompared type, got tockSourceCompared type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+48:33 error[E0978]: Cannot compare '5' with 'held': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: held(...)
+52:35 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'wired', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+53:38 error[E0880]: Cannot compare 'tockSourceCompared' with 'wired' (expected tickSourceCompared type, got tockSourceCompared type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+54:32 error[E0978]: Cannot compare '5' with 'wired': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: wired(...)
+65:31 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'wired', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+66:34 error[E0880]: Cannot compare 'tockSourceCompared' with 'wired' (expected tickSourceCompared type, got tockSourceCompared type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+67:28 error[E0978]: Cannot compare '5' with 'wired': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: wired(...)
+74:40 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'wired', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+77:43 error[E0880]: Cannot compare 'tockSourceCompared' with 'wired' (expected tickSourceCompared type, got tockSourceCompared type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+80:37 error[E0978]: Cannot compare '5' with 'wired': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: wired(...)
+97:19 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+99:39 error[E0879]: Function 'compared_signed' signature does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+101:37 error[E0879]: Value 'clock.sink' of type 'sinkCompared' does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+103:46 error[E0879]: Function 'sinkCompared' signature does not match function 'plainSourceCompared', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+105:42 error[E0879]: Function 'sinkCompared' signature does not match function 'compared_signed', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+107:23 error[E0880]: Cannot compare 'tockSourceCompared' with 'clock.ticks' (expected tickSourceCompared type, got tockSourceCompared type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+109:25 error[E0978]: Cannot compare '5' with 'clock.ticks': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: clock.ticks(...)
+110:33 error[E0978]: Cannot compare 'true' with 'clock.ticks': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: clock.ticks(...)
+113:47 error[E0978]: Cannot compare '5' with function 'plainSourceCompared': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: plainSourceCompared(...)
+114:40 error[E0978]: Cannot compare '5' with 'compared_hook': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: compared_hook(...)
+124:62 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+126:25 error[E0879]: Function 'sinkCompared' signature does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+129:52 error[E0879]: Value 'clock.sink' of type 'sinkCompared' does not match callback type 'tickSourceCompared' of 'clock.ticks', which it is compared with
+       help: A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+131:64 error[E0880]: Cannot compare 'tockSourceCompared' with 'clock.ticks' (expected tickSourceCompared type, got tockSourceCompared type - nominal typing)
+       help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029). A value of one callback type never holds another's function, so the two are never equal.
+134:67 error[E0978]: Cannot compare '5' with 'clock.ticks': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: clock.ticks(...)
+135:75 error[E0978]: Cannot compare '5' with 'clock.ticks': a function is compared only with a function (ADR-029)
+       help: Compare it with a function of its signature, or call it to compare its result: clock.ticks(...)

@@ -299,11 +299,31 @@ class ValidTypeAssignment {
     if (facts.signature === "mismatch") {
       return TypeAssignmentVerdicts.noConversion("otherSignature");
     }
-    return place.callbackTypeName !== null &&
-      value.callbackTypeName !== place.callbackTypeName &&
-      facts.value.nominalCallback
+    return ValidTypeAssignment.isOtherCallbackType(
+      value,
+      place,
+      facts.value.nominalCallback,
+    )
       ? TypeAssignmentVerdicts.noConversion("nominalCallback")
       : TypeAssignmentVerdicts.CONVERTS;
+  }
+
+  /**
+   * ADR-029 §2: whether `value`, of a callback type a struct's field has
+   * (`nominalCallback`), is beside another cnx callback type, `place`'s. A
+   * comparison asks it of a named callback type and the value beside it
+   * (`FunctionComparison`)
+   */
+  static isOtherCallbackType(
+    value: IOperandType,
+    place: IOperandType,
+    nominalCallback: boolean,
+  ): boolean {
+    return (
+      place.callbackTypeName !== null &&
+      value.callbackTypeName !== place.callbackTypeName &&
+      nominalCallback
+    );
   }
 
   /** Question 1: the value's type is the place's type */

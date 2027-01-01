@@ -7,6 +7,7 @@
  */
 
 #include <stdint.h>
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -19,12 +20,18 @@ typedef uint64_t (*tickSourceSameCompared_fp)(void);
 typedef struct ClockSameCompared {
     tickSourceSameCompared_fp ticks;
 } ClockSameCompared;
+typedef struct PairSameCompared {
+    tickSourceSameCompared_fp first;
+    tickSourceSameCompared_fp second;
+} PairSameCompared;
 
 /* Function prototypes */
 uint64_t tickSourceSameCompared(void);
+bool behindTernarySameCompared(const PairSameCompared* pair, const uint32_t choice);
 uint32_t runCallbackSameNumberCompared(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 ClockSameCompared ClockSameCompared_init(void);
+PairSameCompared PairSameCompared_init(void);
 
 #ifdef __cplusplus
 }

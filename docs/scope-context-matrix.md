@@ -1428,21 +1428,21 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | ok        | ok     | ok         | warn        | warn       |
-| top-level function | ok        | ok     | ok         | warn        | warn       |
-| scope member       | ok        | ok     | ok         | warn        | warn       |
-| scope method       | ok        | ok     | ok         | warn        | warn       |
-| for header         | ok        | ok     | ok         | warn        | warn       |
+| global variable    | ok        | ok     | ok         | ok          | ok         |
+| top-level function | ok        | ok     | ok         | ok          | ok         |
+| scope member       | ok        | ok     | ok         | ok          | ok         |
+| scope method       | ok        | ok     | ok         | ok          | ok         |
+| for header         | ok        | ok     | ok         | ok          | ok         |
 
 ## ADR-029 E0880
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | ok        | ok     | ok         | warn        | warn       |
-| top-level function | ok        | ok     | ok         | warn        | warn       |
-| scope member       | ok        | ok     | ok         | warn        | warn       |
-| scope method       | ok        | ok     | ok         | warn        | warn       |
-| for header         | ok        | ok     | ok         | warn        | warn       |
+| global variable    | ok        | ok     | ok         | ok          | ok         |
+| top-level function | ok        | ok     | ok         | ok          | ok         |
+| scope member       | ok        | ok     | ok         | ok          | ok         |
+| scope method       | ok        | ok     | ok         | ok          | ok         |
+| for header         | ok        | ok     | ok         | ok          | ok         |
 
 ## ADR-029 E0927
 
@@ -1458,11 +1458,21 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | ok        | warn   | warn       | warn        | warn       |
-| top-level function | ok        | ok     | ok         | warn        | warn       |
-| scope member       | ok        | warn   | warn       | warn        | warn       |
-| scope method       | warn      | ok     | warn       | warn        | warn       |
-| for header         | warn      | warn   | ok         | warn        | warn       |
+| global variable    | ok        | ok     | ok         | ok          | ok         |
+| top-level function | ok        | ok     | ok         | ok          | ok         |
+| scope member       | ok        | ok     | ok         | ok          | ok         |
+| scope method       | ok        | ok     | ok         | ok          | ok         |
+| for header         | ok        | ok     | ok         | ok          | ok         |
+
+## ADR-029 compared-function
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | ok     | ok         | ok          | ok         |
+| top-level function | ok        | ok     | ok         | ok          | ok         |
+| scope member       | ok        | ok     | ok         | ok          | ok         |
+| scope method       | ok        | ok     | ok         | ok          | ok         |
+| for header         | ok        | ok     | ok         | ok          | ok         |
 
 ## ADR-029 forwarded-function
 

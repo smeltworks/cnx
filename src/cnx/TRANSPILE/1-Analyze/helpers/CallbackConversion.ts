@@ -3,15 +3,21 @@ import CStringArgument from "../../../utils/CStringArgument";
 import TypeResolver from "../../../utils/TypeResolver";
 import invariant from "../../../utils/invariant";
 import type IOperandType from "../../../types/IOperandType";
+import type ISourceSite from "../../../types/ISourceSite";
+import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import ISR_TYPE_NAME from "../../../utils/constants/ISR_TYPE_NAME";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type IBaseAnalysisError from "../types/IBaseAnalysisError";
+import type IComparedArm from "../types/IComparedArm";
 import type ICStringParameterMismatch from "../types/ICStringParameterMismatch";
 import type ITypeAssignmentReport from "../types/ITypeAssignmentReport";
 import FunctionReference from "./FunctionReference";
 import FunctionTypeFacts from "./FunctionTypeFacts";
+
+const NOMINAL_HELP =
+  "A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029).";
 
 /**
  * ADR-029's two errors about a function in a place of a function type, which
@@ -27,6 +33,11 @@ import FunctionTypeFacts from "./FunctionTypeFacts";
  *
  * Each error is about the declaration of the place's function type: the cnx
  * callback type's, or a C typedef's; the built-in `ISR` has none.
+ *
+ * A comparison (`=`, `!=`) holds a function to the same, and to E0978 for a
+ * number beside it (`FunctionComparison`): each of its errors is about the
+ * function the arm it is compared with names, or the function type that arm
+ * is a value of.
  */
 class CallbackConversion {
   static otherSignature(
@@ -122,6 +133,102 @@ class CallbackConversion {
     );
   }
 
+  /**
+   * E0879 at a comparison (`=`, `!=`): `arm` is of another function type
+   * than `holder`, the arm it is compared with (`FunctionComparison`)
+   */
+  static comparedWithOther(
+    arm: IComparedArm,
+    holder: IComparedArm,
+    context: IAnalysisContext,
+  ): IBaseAnalysisError {
+    const what = arm.isName
+      ? `Function '${arm.leaf.written}' signature does not match`
+      : `Value '${arm.leaf.written}' of type '${CallbackConversion.typeOf(arm, context)}' does not match`;
+    const other = holder.isName
+      ? `function '${holder.leaf.written}'`
+      : `callback type '${CallbackConversion.typeOf(holder, context)}' of '${holder.leaf.written}'`;
+    return {
+      code: "E0879",
+      span: arm.leaf.span,
+      message: `${what} ${other}, which it is compared with`,
+      helpText:
+        "A function is compared only with a function or a callback of its own signature: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).",
+      ...CallbackConversion.aboutCompared(holder, context),
+    };
+  }
+
+  /**
+   * E0880 at a comparison: `name` is a callback type, and `value` is of
+   * another, so it never holds that function (ADR-029 §2)
+   */
+  static comparedNominal(
+    name: IComparedArm,
+    value: IComparedArm,
+    context: IAnalysisContext,
+  ): IBaseAnalysisError {
+    return {
+      code: "E0880",
+      span: name.leaf.span,
+      message: `Cannot compare '${name.leaf.written}' with '${value.leaf.written}' (expected ${CallbackConversion.typeOf(value, context)} type, got ${CallbackConversion.typeOf(name, context)} type - nominal typing)`,
+      helpText: `${NOMINAL_HELP} A value of one callback type never holds another's function, so the two are never equal.`,
+      ...CallbackConversion.aboutCompared(value, context),
+    };
+  }
+
+  /**
+   * E0978 at a comparison: `arm` is a number, beside `holder`, which is a
+   * function or holds one
+   */
+  static comparedValue(
+    arm: IComparedArm,
+    holder: IComparedArm,
+    context: IAnalysisContext,
+  ): IBaseAnalysisError {
+    const other = holder.isName ? "function " : "";
+    return {
+      code: "E0978",
+      span: arm.leaf.span,
+      message: `Cannot compare '${arm.leaf.written}' with ${other}'${holder.leaf.written}': a function is compared only with a function (ADR-029)`,
+      helpText: `Compare it with a function of its signature, or call it to compare its result: ${holder.leaf.written}(...)`,
+      ...CallbackConversion.aboutCompared(holder, context),
+    };
+  }
+
+  /**
+   * The declaration an error at a comparison is about, as one about a place
+   * is: the function `holder` names, or the function type it is a value of
+   */
+  private static aboutCompared(
+    holder: IComparedArm,
+    context: IAnalysisContext,
+  ): Pick<IBaseAnalysisError, "declaredAt" | "aboutItsPosition"> {
+    const [held] = holder.types;
+    return CallbackConversion.aboutDeclaration(
+      holder.isName
+        ? BindingSite.ofCName(held.calledAs, context)
+        : CallbackConversion.functionTypeSite(
+            held.callbackType,
+            CallbackConversion.typed(holder).typeName,
+            context,
+          ),
+    );
+  }
+
+  /** The function type of an arm 2.1 typed as a function, as written */
+  private static typeOf(arm: IComparedArm, context: IAnalysisContext): string {
+    return CallbackConversion.functionTypeText(
+      CallbackConversion.typed(arm),
+      context,
+    );
+  }
+
+  /** The type of an arm that is a function, which 2.1 typed */
+  private static typed(arm: IComparedArm): IOperandType {
+    invariant(arm.type !== null, "a value judged as a function is typed");
+    return arm.type;
+  }
+
   static nominalCallback(
     report: ITypeAssignmentReport,
     context: IAnalysisContext,
@@ -130,8 +237,7 @@ class CallbackConversion {
       code: "E0880",
       span: report.leaf.span,
       message: `${CallbackConversion.lands(report)} ${CallbackConversion.slot(report, context)} (expected ${report.placeText} type, got ${CallbackConversion.valueType(report, context)} type - nominal typing)`,
-      helpText:
-        "A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029).",
+      helpText: NOMINAL_HELP,
       ...CallbackConversion.about(report, context),
     };
   }
@@ -157,11 +263,35 @@ class CallbackConversion {
     context: IAnalysisContext,
   ): Pick<IBaseAnalysisError, "declaredAt" | "aboutItsPosition"> {
     const callbackType = report.facts.place.function?.callbackType ?? null;
-    if (callbackType?.name === ISR_TYPE_NAME) return { aboutItsPosition: true };
-    const declaredAt =
-      callbackType === null
-        ? BindingSite.ofCName(report.place?.typeName ?? null, context)
-        : BindingSite.ofSymbol(callbackType);
+    return CallbackConversion.aboutDeclaration(
+      CallbackConversion.functionTypeSite(
+        callbackType,
+        CallbackConversion.placeType(report),
+        context,
+      ),
+    );
+  }
+
+  /**
+   * Where a function type is declared: the cnx callback type's function, or
+   * the C typedef a C type is of; undefined for `ISR`, and for a C type no
+   * typedef names
+   */
+  private static functionTypeSite(
+    callbackType: IFunctionSymbol | null,
+    typeName: string | null,
+    context: IAnalysisContext,
+  ): ISourceSite | undefined {
+    if (callbackType?.name === ISR_TYPE_NAME) return undefined;
+    return callbackType === null
+      ? BindingSite.ofCName(typeName, context)
+      : BindingSite.ofSymbol(callbackType);
+  }
+
+  /** An error about a declaration, or about its own position where it has none */
+  private static aboutDeclaration(
+    declaredAt: ISourceSite | undefined,
+  ): Pick<IBaseAnalysisError, "declaredAt" | "aboutItsPosition"> {
     return declaredAt === undefined
       ? { aboutItsPosition: true }
       : { declaredAt };
@@ -234,7 +364,20 @@ class CallbackConversion {
     report: ITypeAssignmentReport,
     context: IAnalysisContext,
   ): string {
-    const type = CallbackConversion.functionValue(report);
+    return CallbackConversion.functionTypeText(
+      CallbackConversion.functionValue(report),
+      context,
+    );
+  }
+
+  /**
+   * A function type as its author writes it: a cnx callback type's name, or
+   * the C type of a C function pointer
+   */
+  private static functionTypeText(
+    type: IOperandType,
+    context: IAnalysisContext,
+  ): string {
     const name = type.callbackTypeName;
     if (name !== null) {
       const callbackType = context.program.symbolByCName(name);
