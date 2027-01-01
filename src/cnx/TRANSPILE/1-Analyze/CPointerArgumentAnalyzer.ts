@@ -31,7 +31,6 @@ const NO_ADDRESS_HELP =
 import OperandTyper from "../../utils/OperandTyper";
 import ExpressionShape from "../../utils/ExpressionShape";
 import CCallee from "./helpers/CCallee";
-import CFunctionPointerParameter from "./helpers/CFunctionPointerParameter";
 import FunctionReference from "./helpers/FunctionReference";
 import CArgumentWrite from "./helpers/CArgumentWrite";
 import WrittenBinding from "../../utils/WrittenBinding";
@@ -148,11 +147,14 @@ class CPointerArgumentCheck {
         return;
       }
       // A pointer to a function type takes a function, not an object
+      const takesFunction =
+        parameter !== undefined &&
+        CPointerParameter.readingOf(parameter, this.context.symbolTable) !==
+          null;
       const pointee =
-        parameter === undefined ||
-        CFunctionPointerParameter.pointsToFunction(parameter, this.context)
+        parameter === undefined || takesFunction
           ? null
-          : CPointerParameter.pointeeOf(parameter);
+          : CPointerParameter.pointeeOf(parameter, this.context.symbolTable);
       if (
         parameter !== undefined &&
         held === null &&
@@ -166,7 +168,7 @@ class CPointerArgumentCheck {
         parameter !== undefined &&
         held === null &&
         pointee === null &&
-        parameter.isFunctionPointer !== true &&
+        !takesFunction &&
         this.rejectsNoPointer(arg, parameter.type, index, callee.name)
       ) {
         return;
@@ -252,7 +254,10 @@ class CPointerArgumentCheck {
     index: number,
     name: string,
   ): boolean {
-    const pointee = CPointerParameter.pointeeOf(parameter);
+    const pointee = CPointerParameter.pointeeOf(
+      parameter,
+      this.context.symbolTable,
+    );
     if (pointee === null) return false;
     const pointer = CPointerParameter.spelledWithConst(parameter);
     const declaredAt = BindingSite.ofCName(name, this.context, "function");
@@ -316,7 +321,7 @@ class CPointerArgumentCheck {
     parameter: ICCalleeSignature["parameters"][number],
     context: IAnalysisContext,
   ): string | null {
-    if ("isFunctionPointer" in parameter && parameter.isFunctionPointer) {
+    if (CPointerParameter.readingOf(parameter, context.symbolTable) !== null) {
       return null;
     }
     // An array parameter cnx takes no whole array for is the pointer C
@@ -590,7 +595,10 @@ class CPointerArgumentCheck {
         helpText: `Declare '${arg.written}' \`mut\`.`,
       };
     }
-    const constSpelled = CPointerParameter.constSpelled(parameter);
+    const constSpelled = CPointerParameter.constSpelled(
+      parameter,
+      this.context.symbolTable,
+    );
     if (constSpelled !== null) {
       const helpText = `Declare '${arg.written}' \`mut\`, or declare the C parameter ${constSpelled}.`;
       if (pointee === null) {
@@ -909,10 +917,9 @@ class CPointerArgumentCheck {
     const symbols = this.context.symbolTable;
     return (
       !parameter.isArray &&
-      parameter.isFunctionPointer !== true &&
       !("isReference" in parameter && parameter.isReference === true) &&
       CPointerParameter.depthOf(parameter.type, symbols) > 0 &&
-      !CPointerParameter.isFunctionPointer(parameter.type, symbols)
+      CPointerParameter.readingOf(parameter, symbols) === null
     );
   }
 

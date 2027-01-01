@@ -387,6 +387,7 @@ describe("ValuePositions -- a C function's parameter that points to a function (
           isArray: false,
           isNestedDeclarator: true,
           isFunctionPointer: true,
+          functionParameters: "(int32_t)",
         },
         { name: "value", type: "int32_t", isConst: false, isArray: false },
       ],
@@ -410,7 +411,7 @@ describe("ValuePositions -- a C function's parameter that points to a function (
         : [],
     );
     expect(parameters).toEqual([
-      ["count", "function pointer", "function pointer", true],
+      ["count", "function pointer", "int32_t (*)(int32_t)", true],
       ["3", "int32_t", "i32", false],
     ]);
   });

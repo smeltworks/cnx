@@ -415,7 +415,6 @@ Linked fixtures with no derivable context:
 Linked fixtures with no derivable context:
 
 - `bugs/issue-1545-auto-const-one-rule/auto-const-one-rule.test.cnx`
-- `bugs/issue-1545-auto-const-one-rule/callback-arity.test.cnx`
 - `bugs/issue-1545-auto-const-one-rule/callback-shapes.test.cnx`
 - `bugs/issue-1545-auto-const-one-rule/cross-file-callback-const.test.cnx`
 
@@ -1390,6 +1389,12 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2544-function-into-c-typedef-variable/assigned.test.cnx`
 - `bugs/issue-2781-c-function-into-c-typedef/c-function.test.cnx`
 - `bugs/issue-2781-c-function-into-c-typedef/cpp-overloads.test.cnx`
+- `bugs/issue-2886-callback-parameter-spellings/function-type-pointer.test.cnx`
+- `bugs/issue-2886-callback-parameter-spellings/function-type.test.cnx`
+- `bugs/issue-2886-callback-parameter-spellings/held-pointer-typedef.test.cnx`
+- `bugs/issue-2886-callback-parameter-spellings/pointer-typedef.test.cnx`
+- `bugs/issue-2886-callback-parameter-spellings/raw-pointer.test.cnx`
+- `bugs/issue-2886-callback-parameter-spellings/typedef-callback.test.cnx`
 - `bugs/issue-header-callee-array-parameter/called.test.cnx`
 - `bugs/issue-header-callee-array-parameter/cpp-header-member.test.cnx`
 - `bugs/issue-header-callee-array-parameter/passed.test.cnx`

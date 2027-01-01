@@ -315,18 +315,6 @@ class Program {
       name: string,
     ): TSymbol | undefined =>
       Program.visibleMemberIn(bound, sourceFile, scopePath, name);
-    // Of the settled symbols: how a callback typedef takes a parameter is
-    // read against the parameter's own type (#1609). After the binding facts:
-    // which function a use names is the binder's answer (#1601).
-    const callbacks = CallbackCompatibility.derive(
-      files.map((file) => ({
-        ...file,
-        symbols: symbolsByFile.get(file.sourceFile) ?? [],
-      })),
-      symbolTableFor,
-      { bindValue, memberOf },
-      callbackTypesByFile,
-    );
     // ADR-030: which function each call reaches, after the binding facts for
     // the same reason, and with every file's calls, since a chain of calls
     // crosses files
@@ -377,6 +365,25 @@ class Program {
       symbolsByFile,
       knownEnums,
       true,
+    );
+    // Of the settled symbols: how a callback typedef takes a parameter is
+    // read against the parameter's own type (#1609). After the binding and
+    // by-value facts: which function a use names is the binder's answer
+    // (#1601), and a wired function's C signature is settled here (#2886).
+    const callbacks = CallbackCompatibility.derive(
+      files.map((file) => ({
+        ...file,
+        symbols: symbolsByFile.get(file.sourceFile) ?? [],
+      })),
+      symbolTableFor,
+      { bindValue, memberOf },
+      callbackTypesByFile,
+      {
+        cppMode: inputs.cppMode,
+        symbolsFor: (sourceFile) => visibleByFile.get(sourceFile),
+        passByValueParams,
+        knownEnums,
+      },
     );
     // Settled once, with the files, so every pass reads one answer.
     const target = settled.target;

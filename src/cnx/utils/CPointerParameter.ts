@@ -6,55 +6,20 @@ import type ITypeAsRead from "../types/symbols/ITypeAsRead";
 import type IForeignSymbolLookup from "../types/IForeignSymbolLookup";
 import type IOperandType from "../types/IOperandType";
 import AnonymousStructName from "./AnonymousStructName";
+import CFunctionType from "./CFunctionType";
+import type ITypeLayers from "./types/ITypeLayers";
+import type ITypeSpelling from "./types/ITypeSpelling";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import CTypeIdentity from "./CTypeIdentity";
 import ForeignTypeFacts from "./ForeignTypeFacts";
-import TypedefChain from "./TypedefChain";
 import TypedefParamParser from "./TypedefParamParser";
 import type ICType from "./types/ICType";
 import type ICTypeContext from "./types/ICTypeContext";
+import type IFunctionPointerReading from "./types/IFunctionPointerReading";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 import type IFunctionTypePart from "./types/IFunctionTypePart";
 import type TTypeMatch from "./types/TTypeMatch";
 import type TTypedefLookup from "./types/TTypedefLookup";
-
-/** More pointer levels than a typedef chain of any valid header holds */
-const MAX_TYPEDEF_HOPS = 8;
-
-/** One spelling of a C type on its typedef chain */
-interface ITypeSpelling {
-  readonly text: string;
-  /**
-   * Whether a typedef followed to reach it was declared const (`typedef
-   * const char* text_t`, whose `const` 1.3 keeps apart from the type)
-   */
-  readonly typedefConst: boolean;
-  /**
-   * Whether the one typedef that names it was declared const: for a pointer
-   * spelling (`typedef const char* text_t`), what it points to is const; a
-   * `const` on a typedef of that typedef is the pointer's own (#2541)
-   */
-  readonly namingTypedefConst: boolean;
-  /** Whether a typedef followed to reach it names a function type (#2774) */
-  readonly isFunctionType: boolean;
-}
-
-/**
- * A C type's own pointers, and what they point to: a function type's parts
- * where it is one, otherwise the type without its pointers and qualifiers
- */
-interface ITypeLayers {
-  readonly pointers: number;
-  readonly under: string;
-  readonly function: IFunctionPointerSpelling | null;
-}
-
-/** A C type followed through its typedefs: how deep, and to what */
-interface ITypeWalk {
-  readonly depth: number;
-  /** The type its last pointer points to, which is no pointer */
-  readonly innermost: ITypeLayers;
-}
 
 type TParameter = ICParameterInfo | ICppParameterInfo;
 
@@ -81,6 +46,22 @@ class CPointerParameter {
   }
 
   /**
+   * #2886: the one reading of a header parameter that takes a function: the
+   * answer 1.4 settled on it (`ISettledParameterFacts.functionPointer`), the
+   * function type it points to, the name its position uses, and whether its
+   * declarator spelled the pointer inline. Parameters built outside 1.4
+   * (unit fixtures) are read by the same rule.
+   */
+  static readingOf(
+    parameter: TParameter,
+    symbols: TTypedefLookup | null = null,
+  ): IFunctionPointerReading | null {
+    return parameter.functionPointer !== undefined
+      ? parameter.functionPointer
+      : CFunctionType.readingOfParameter(parameter, symbols);
+  }
+
+  /**
    * A type spelled with its `const`: a parameter's as its header writes it
    * (`const char*`, `TaskHandle`), or as C reads it (`spelledAsRead`). 1.3
    * keeps a leading `const` apart.
@@ -99,10 +80,15 @@ class CPointerParameter {
   /**
    * What a parameter of exactly one pointer points to (`pointee`), as C reads
    * it. Null for a pointer to a function, whose `type` is what that function
-   * returns (#2348 review): no object is reached through it.
+   * returns (#2348 review), and for any spelling `functionPointedTo` reads:
+   * no object is reached through it.
    */
-  static pointeeOf(parameter: TParameter): string | null {
-    return parameter.isFunctionPointer === true
+  static pointeeOf(
+    parameter: TParameter,
+    symbols: TTypedefLookup | null = null,
+  ): string | null {
+    return parameter.isFunctionPointer === true ||
+      CPointerParameter.readingOf(parameter, symbols) !== null
       ? null
       : CPointerParameter.pointee(CPointerParameter.asRead(parameter).type);
   }
@@ -159,35 +145,13 @@ class CPointerParameter {
   }
 
   /**
-   * Each spelling a C type has, its typedefs followed: `text_t`, then the
-   * `const char*` it names. The chain ends at a name that is no typedef, or
-   * one already seen. A C++ header's typedef or `using` alias is one too
-   * (Devin, #2746: `HandlerAlias**` read as no pointer to a `Handler`). The
-   * one typedef walk every reader of a C pointer's type takes.
+   * Each spelling a C type has, its typedefs followed (`CFunctionType`).
    */
   static spellings(
     type: string,
     symbols: TTypedefLookup | null,
   ): ITypeSpelling[] {
-    const found: ITypeSpelling[] = [
-      {
-        text: type,
-        typedefConst: false,
-        namingTypedefConst: false,
-        isFunctionType: false,
-      },
-    ];
-    let typedefConst = false;
-    for (const typedef of TypedefChain.of(type, symbols)) {
-      typedefConst ||= typedef.isConst;
-      found.push({
-        text: typedef.type,
-        typedefConst,
-        namingTypedefConst: typedef.isConst,
-        isFunctionType: typedef.isFunctionType,
-      });
-    }
-    return found;
+    return CFunctionType.spellings(type, symbols);
   }
 
   /**
@@ -196,7 +160,7 @@ class CPointerParameter {
    * TaskHandle_t`
    */
   static isPointer(type: string, symbols: TTypedefLookup | null): boolean {
-    return CPointerParameter.spellings(type, symbols).some((spelling) =>
+    return CFunctionType.spellings(type, symbols).some((spelling) =>
       spelling.text.trim().endsWith("*"),
     );
   }
@@ -244,12 +208,11 @@ class CPointerParameter {
     context: ICTypeContext,
   ): TTypeMatch {
     const symbols = context.symbolTable;
-    const parameter = CPointerParameter.walk(paramType, symbols);
+    const parameter = CFunctionType.walk(paramType, symbols);
     // C converts a pointer to any object to a `void*` (C11 6.3.2.3p1); a
     // pointer to a function is the compiler's own extension
     if (parameter.depth === 1 && parameter.innermost.under === "void") {
-      return CPointerParameter.walk(argType, symbols).innermost.function ===
-        null
+      return CFunctionType.walk(argType, symbols).innermost.function === null
         ? "match"
         : "unknown";
     }
@@ -269,7 +232,8 @@ class CPointerParameter {
     type: string,
     symbols: TTypedefLookup | null,
   ): boolean {
-    return CPointerParameter.functionPointedTo(type, symbols) !== null;
+    const walked = CFunctionType.walk(type, symbols);
+    return walked.depth === 1 && walked.innermost.function !== null;
   }
 
   /**
@@ -279,7 +243,7 @@ class CPointerParameter {
    * 6.7.6.3p8)
    */
   static takesFunction(type: string, symbols: TTypedefLookup | null): boolean {
-    const walked = CPointerParameter.walk(type, symbols);
+    const walked = CFunctionType.walk(type, symbols);
     return walked.depth <= 1 && walked.innermost.function !== null;
   }
 
@@ -316,17 +280,23 @@ class CPointerParameter {
   }
 
   /**
-   * The function type a pointer to a function points to, its typedefs
-   * followed: `uint8_t (int32_t, const char*)` for a `Callback`, for a
-   * `Handler*` of a function type `Handler`, and for `uint8_t (*)(int32_t,
-   * const char*)`. Null for any other type
+   * The function type a C type is a pointer to, its typedefs followed:
+   * `uint8_t (int32_t, const char*)` for a `Callback`, for a `Handler*` of a
+   * function type `Handler`, and for `uint8_t (*)(int32_t, const char*)`.
+   * Null for any other type.
+   *
+   * Given a header parameter, it reads the parameter's C type: a declarator
+   * 1.3 records as its function's result and its parameter list
+   * (`void (*cb)(point_t)`), and a function type itself, which C adjusts to
+   * a pointer to it (C11 6.7.6.3p8). An array of them takes no function: C
+   * adjusts it to a pointer to its elements. Null for a parameter that takes
+   * no function.
    */
   static functionPointedTo(
     type: string,
     symbols: TTypedefLookup | null,
   ): IFunctionPointerSpelling | null {
-    const walked = CPointerParameter.walk(type, symbols);
-    return walked.depth === 1 ? walked.innermost.function : null;
+    return CFunctionType.functionPointedTo(type, symbols);
   }
 
   /**
@@ -335,7 +305,7 @@ class CPointerParameter {
    * and a `Callback` to the function type `uint8_t (int32_t, const char*)`
    */
   static pointeeText(type: string, symbols: TTypedefLookup | null): string {
-    for (const spelling of CPointerParameter.spellings(type, symbols)) {
+    for (const spelling of CFunctionType.spellings(type, symbols)) {
       const text = spelling.text.trim();
       if (text.endsWith("*")) return text.slice(0, -1).trim();
       const pointer = FunctionPointerSpelling.of(text);
@@ -405,99 +375,7 @@ class CPointerParameter {
    * `MAX_TYPEDEF_HOPS` pointer levels, which no valid header reaches.
    */
   static depthOf(type: string, symbols: TTypedefLookup | null): number {
-    return CPointerParameter.walk(type, symbols).depth;
-  }
-
-  /**
-   * A C type's pointers, counted through its typedefs, and the type the last
-   * of them points to: `Dev**` is two to `struct _dev`, `Same**` two to the
-   * function type `Same` names, and a `Callback` one to its function type. A
-   * function type ends the walk, since nothing it holds is a pointer of its
-   * own (#2774: `Same**` was counted three deep, a `Callback` two).
-   */
-  private static walk(type: string, symbols: TTypedefLookup | null): ITypeWalk {
-    let innermost = CPointerParameter.layersOf(CPointerParameter.spelled(type));
-    let depth = innermost.pointers;
-    for (
-      let hop = 0;
-      hop < MAX_TYPEDEF_HOPS && innermost.function === null;
-      hop++
-    ) {
-      const chain = CPointerParameter.spellings(innermost.under, symbols);
-      if (chain.length === 1) break;
-      innermost = CPointerParameter.layersOf(chain[chain.length - 1]);
-      depth += innermost.pointers;
-    }
-    return { depth, innermost };
-  }
-
-  /**
-   * A C type's own pointers and what they point to: `Dev**` is two pointers
-   * to `Dev`, and `uint8_t (*)(int32_t)` one to the function type `uint8_t
-   * (int32_t)`. A spelling its typedef declares a function type is no
-   * pointer, whatever its result and its parameters hold.
-   */
-  private static layersOf(spelling: ITypeSpelling): ITypeLayers {
-    const functionType = spelling.isFunctionType
-      ? FunctionPointerSpelling.ofFunctionType(spelling.text)
-      : null;
-    if (functionType !== null) {
-      return {
-        pointers: 0,
-        under: spelling.text,
-        function: CPointerParameter.withTypedefConst(functionType, spelling),
-      };
-    }
-    const pointer = FunctionPointerSpelling.of(spelling.text);
-    if (pointer !== null) {
-      const function_ = CPointerParameter.withTypedefConst(pointer, spelling);
-      return {
-        pointers: 1,
-        under: `${function_.result} ${function_.parameters}`,
-        function: function_,
-      };
-    }
-    return {
-      pointers: CPointerParameter.stars(spelling.text),
-      under: CPointerParameter.withoutPointers(spelling.text),
-      function: null,
-    };
-  }
-
-  /**
-   * A function type a typedef names, with the `const` 1.3 keeps apart from
-   * the typedef's type: it is the result's, `typedef const char*
-   * (*label_fn)(void)` returns a `const char*` (#1498)
-   */
-  private static withTypedefConst(
-    type: IFunctionPointerSpelling,
-    spelling: ITypeSpelling,
-  ): IFunctionPointerSpelling {
-    return spelling.namingTypedefConst
-      ? { ...type, result: `const ${type.result}` }
-      : type;
-  }
-
-  /** A type as written, which no typedef was followed to reach */
-  private static spelled(type: string): ITypeSpelling {
-    return {
-      text: type,
-      typedefConst: false,
-      namingTypedefConst: false,
-      isFunctionType: false,
-    };
-  }
-
-  private static stars(type: string): number {
-    return AnonymousStructName.outsideOf(type).split("*").length - 1;
-  }
-
-  /** A type without its pointers and qualifiers, its `struct` kept */
-  private static withoutPointers(type: string): string {
-    return (
-      AnonymousStructName.of(type)?.name ??
-      TypedefChain.unqualified(type.replaceAll("*", " ")).trim()
-    );
+    return CFunctionType.walk(type, symbols).depth;
   }
 
   /**
@@ -517,8 +395,8 @@ class CPointerParameter {
   ): TTypeMatch {
     const symbols = context.symbolTable;
     if (CPointerParameter.sameInnermost(one, other, symbols)) return "match";
-    const ones = CPointerParameter.walk(one, symbols).innermost;
-    const others = CPointerParameter.walk(other, symbols).innermost;
+    const ones = CFunctionType.walk(one, symbols).innermost;
+    const others = CFunctionType.walk(other, symbols).innermost;
     if (ones.function !== null && others.function !== null) {
       return CTypeIdentity.sameFunctionType(
         ones.function,
@@ -579,13 +457,13 @@ class CPointerParameter {
     type: string,
     symbols: TTypedefLookup | null,
   ): string[] {
-    const own = CPointerParameter.layersOf(CPointerParameter.spelled(type));
+    const own = CFunctionType.layersOf(CFunctionType.spelled(type));
     if (own.function !== null) return [CPointerParameter.innermost(own)];
-    return CPointerParameter.spellings(
+    return CFunctionType.spellings(
       CPointerParameter.innermost(own),
       symbols,
     ).map((spelling) =>
-      CPointerParameter.innermost(CPointerParameter.layersOf(spelling)),
+      CPointerParameter.innermost(CFunctionType.layersOf(spelling)),
     );
   }
 
@@ -656,12 +534,21 @@ class CPointerParameter {
    */
   static writesThrough(
     parameter: ICParameterInfo | ICppParameterInfo,
+    symbols: TTypedefLookup | null = null,
   ): boolean {
     if ("isReference" in parameter && parameter.isReference === true) {
       return parameter.referencesConst !== true;
     }
     if (parameter.isArray) {
       return !CPointerParameter.hasConstElement(parameter);
+    }
+    // C stores nothing through a function pointer it is handed: the
+    // parameter is the pointer's value, and no object is reached through it
+    if (
+      parameter.isFunctionPointer === true ||
+      CPointerParameter.readingOf(parameter, symbols) !== null
+    ) {
+      return false;
     }
     // #2541: a typedef of a pointer is the pointer it names
     const type = CPointerParameter.asRead(parameter).type;
@@ -727,9 +614,13 @@ class CPointerParameter {
    * struct with no name, which C has no const spelling of (#1609), and for a
    * parameter that is no pointer.
    */
-  static constSpelled(parameter: TParameter): string | null {
+  static constSpelled(
+    parameter: TParameter,
+    symbols: TTypedefLookup | null = null,
+  ): string | null {
     if (
       parameter.isFunctionPointer === true ||
+      CPointerParameter.readingOf(parameter, symbols) !== null ||
       parameter.isArray ||
       ("isReference" in parameter && parameter.isReference === true)
     ) {

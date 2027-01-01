@@ -35,18 +35,36 @@
  */
 
 import CPointerParameter from "../../utils/CPointerParameter";
+import CallbackParameterShape from "../../utils/CallbackParameterShape";
+import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import ParameterByValue from "../../utils/ParameterByValue";
 import ReturnBuffer from "../../utils/ReturnBuffer";
 import SymbolTypeResolver from "../../utils/TypeResolver";
 import TypedefParamParser from "../../utils/TypedefParamParser";
 import WrittenBinding from "../../utils/WrittenBinding";
+import invariant from "../../utils/invariant";
 import type IBinderContext from "../../types/IBinderContext";
 import type ICallbackWiring from "../../types/ICallbackWiring";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
 import type IFileSymbols from "../../types/IFileSymbols";
+import type IFunctionPointerReading from "../../utils/types/IFunctionPointerReading";
+import type ICallbackShapeFacts from "../../utils/types/ICallbackShapeFacts";
+import type IByValueFacts from "../../utils/types/IByValueFacts";
+import type ICodeGenSymbols from "../../types/ICodeGenSymbols";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type TCallbackUse from "../../types/TCallbackUse";
 import type IProgramCallbacks from "./types/IProgramCallbacks";
+
+/** What 1.4 already holds when it settles each wiring's C signature */
+interface ISignatureFacts {
+  readonly cppMode: boolean;
+  readonly symbolsFor: (sourceFile: string) => ICodeGenSymbols | undefined;
+  readonly passByValueParams: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly knownEnums: ReadonlySet<string>;
+}
+
+/** A wiring before its C signature is settled from it */
+type TPendingWiring = Omit<ICallbackWiring, "signature">;
 
 class CallbackCompatibility {
   /**
@@ -67,10 +85,19 @@ class CallbackCompatibility {
     symbolTableFor: (sourceFile: string) => IResolvedSymbols,
     binder: IBinderContext["program"],
     typedAsCallback: ReadonlyMap<string, ReadonlySet<string>>,
+    owner: ISignatureFacts,
   ): IProgramCallbacks {
     // In declaration order and source order: a later use of a function wins
     // the typedef an earlier one recorded.
-    const wirings = new Map<string, ICallbackWiring>();
+    const pending = new Map<
+      string,
+      {
+        readonly declared: IFunctionSymbol;
+        readonly callback: IFunctionPointerReading;
+        readonly symbolTable: IResolvedSymbols;
+        readonly sourceFile: string;
+      }
+    >();
     // ADR-071: a function a declared type names is used as a callback
     const used = new Set<string>(
       [...typedAsCallback.values()].flatMap((inFile) => [...inFile]),
@@ -82,33 +109,93 @@ class CallbackCompatibility {
         const declared = WrittenBinding.functionNamed(use.written, context);
         if (declared === null) continue;
         used.add(declared.fullyQualifiedCName);
-        const typedef = CallbackCompatibility.callbackTypedefOf(
+        const callback = CallbackCompatibility.callbackTypedefOf(
           use,
           symbolTable,
           context,
         );
-        if (typedef !== null) {
-          wirings.set(
-            declared.fullyQualifiedCName,
-            CallbackCompatibility.wiring(declared, typedef, symbolTable),
-          );
+        if (callback !== null) {
+          pending.set(declared.fullyQualifiedCName, {
+            declared,
+            callback,
+            symbolTable,
+            sourceFile: file.sourceFile,
+          });
         }
       }
     }
+    const allWired = new Set(pending.keys());
+    const wirings = new Map<string, ICallbackWiring>();
+    for (const [name, entry] of pending) {
+      const wiring = CallbackCompatibility.wiring(
+        entry.declared,
+        entry.callback,
+        entry.symbolTable,
+      );
+      wirings.set(
+        name,
+        CallbackCompatibility.withSignature(
+          wiring,
+          entry.declared,
+          entry.symbolTable,
+          entry.sourceFile,
+          allWired,
+          owner,
+        ),
+      );
+    }
     return { wirings, used };
+  }
+
+  /** The C signature 2.2 writes for a wiring, stored beside it (#2886) */
+  private static withSignature(
+    wiring: TPendingWiring,
+    declared: IFunctionSymbol,
+    symbolTable: IResolvedSymbols,
+    sourceFile: string,
+    allWired: ReadonlySet<string>,
+    owner: ISignatureFacts,
+  ): ICallbackWiring {
+    const symbols = owner.symbolsFor(sourceFile);
+    invariant(symbols !== undefined, `no symbols for ${sourceFile}`);
+    const byValue: IByValueFacts = {
+      program: null,
+      isKnownStruct: (typeName) =>
+        DeclaredTypeFacts.isStruct(symbols, symbolTable, typeName),
+      passesByValueScalar: (functionName, paramName) =>
+        owner.passByValueParams.get(functionName)?.has(paramName) ?? false,
+      isCallbackCompatibleFunction: (functionName) =>
+        allWired.has(functionName),
+      isKnownEnum: (typeName) => owner.knownEnums.has(typeName),
+    };
+    const facts: ICallbackShapeFacts = {
+      program: null,
+      symbols,
+      symbolTable,
+      byValue,
+    };
+    return {
+      ...wiring,
+      signature: CallbackParameterShape.wiredFunctionType(
+        declared,
+        wiring,
+        facts,
+        owner.cppMode,
+      ),
+    };
   }
 
   /** How the callback typedef a function is wired to takes its parameters */
   private static wiring(
     declared: IFunctionSymbol,
-    typedef: string,
+    typedef: IFunctionPointerReading,
     symbolTable: IResolvedSymbols,
-  ): ICallbackWiring {
-    const type = CPointerParameter.functionPointedTo(typedef, symbolTable);
-    const takes =
-      type === null ? [] : TypedefParamParser.parameterTypes(type.parameters);
+  ): TPendingWiring {
+    const takes = TypedefParamParser.parameterTypes(
+      typedef.function.parameters,
+    );
     return {
-      name: typedef,
+      name: typedef.name,
       takes: declared.parameters.map((parameter, index) => {
         const taken =
           takes[ReturnBuffer.cParameterIndex(declared.returnType, index)];
@@ -128,21 +215,30 @@ class CallbackCompatibility {
   }
 
   /**
-   * The name of the C function-pointer typedef a use assigns its function to,
-   * or null when the use is not a callback position.
+   * The C callback typedef a use assigns its function to, or null when the
+   * use is not a callback position. `functionPointedTo` reads each place's C
+   * type: a typedef name, a C parameter's type or declarator, or C's
+   * adjustment of a function type parameter to a pointer (#2886).
    */
   private static callbackTypedefOf(
     use: TCallbackUse,
     symbolTable: IResolvedSymbols,
     context: IBinderContext,
-  ): string | null {
+  ): IFunctionPointerReading | null {
     // ADR-071's use says only that a function is a callback, not which typedef
     if (use.kind === "assignment") return null;
     if (use.kind === "initializer") {
-      return CallbackCompatibility.functionPointerTypedef(
+      const function_ = CPointerParameter.functionPointedTo(
         use.typeName,
         symbolTable,
       );
+      return function_ === null
+        ? null
+        : {
+            function: function_,
+            name: use.typeName,
+            fromDeclarator: false,
+          };
     }
 
     // Issue #895: an argument to a C function whose parameter at that
@@ -167,30 +263,7 @@ class CallbackCompatibility {
     if (cFunc?.kind !== "function" || !cFunc.parameters) return null;
     const param = cFunc.parameters[use.argIndex];
     if (!param) return null;
-    return CallbackCompatibility.functionPointerTypedef(
-      param.type,
-      symbolTable,
-    );
-  }
-
-  /**
-   * `type` when it is a pointer to a function, by the reading `wiring` takes
-   * the parameters from (`CPointerParameter.functionPointedTo`), so a type is
-   * a callback's exactly where its parameters can be read. It follows a
-   * typedef of a function pointer; a pointer to a typedef of a function type
-   * (`typedef void log_fn(char *);` taken as `log_fn *`), which a parameter
-   * spells; and a typedef of that pointer (`typedef log_fn *log_ref;`), which
-   * a parameter or a variable names (#1601). A pointer a parameter spells
-   * with no typedef, `void (*handler)(char *)`, is not read here: 1.3 records
-   * that parameter's type as the function's result, `void`.
-   */
-  private static functionPointerTypedef(
-    type: string,
-    symbolTable: IResolvedSymbols,
-  ): string | null {
-    return CPointerParameter.functionPointedTo(type, symbolTable) === null
-      ? null
-      : type;
+    return CPointerParameter.readingOf(param, symbolTable);
   }
 }
 
