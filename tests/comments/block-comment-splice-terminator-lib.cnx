@@ -1,0 +1,38 @@
+// Included by block-comment-splice-terminator-imported-error.test.cnx: each
+// splice stands in this file's comment, and this file's C is what ends early
+/* before a declaration, where a comment is written to C *\
+/ joined */
+u32 spliceTerminatorLibValue <-
+    /* inside a declaration *\
+/ joined */
+    7;
+
+u32 spliceTerminatorLibBody() {
+    /* inside a function body *\
+/ joined */
+    return 1;
+}
+
+scope SpliceTerminatorLibScope {
+    u32 spliceLibScopeMember <-
+        /* inside a scope member *\
+/ joined */
+        0;
+
+    u32 spliceLibScopeMethod() {
+        /* inside a scope method *\
+/ joined */
+        return 1;
+    }
+}
+
+u32 spliceTerminatorLibLoop() {
+    mut u32 spliceLibLoopTotal <- 0;
+    for (mut u32 spliceLibLoopIndex <-
+        /* inside a for header *\
+/ joined */
+        0; spliceLibLoopIndex < 3; spliceLibLoopIndex +<- 1) {
+        spliceLibLoopTotal +<- spliceLibLoopIndex;
+    }
+    return spliceLibLoopTotal;
+}
