@@ -1,0 +1,61 @@
+// test-error
+// test-adr: 029
+// ADR-029 at a comparison across ONE include hop -- the `imported direct`
+// column of the `compared-function` matrix. The callback type the compared
+// place is of, and each function beside it, are declared in the included
+// file.
+
+#include "callback-declarations.cnx"
+
+// The place the global and the scope member below compare
+onDownDeclarations heldGlobalComparedDirect <- plainDeclarations;
+
+// ASSERTIONS 1-3 -- in a global's initializer: another signature (E0879),
+// another callback type by name (E0880), a number (E0978)
+bool signatureGlobalComparedDirect <- (heldGlobalComparedDirect = mismatchedDeclarations);
+bool callbackTypeGlobalComparedDirect <- (heldGlobalComparedDirect = onUpDeclarations);
+bool numberGlobalComparedDirect <- (heldGlobalComparedDirect = 5);
+
+scope WatchComparedDirect {
+    onDownDeclarations held <- plainDeclarations;
+
+    // ASSERTIONS 4-6 -- in a scope member's initializer
+    bool signatureMember <- (held = mismatchedDeclarations);
+    bool callbackTypeMember <- (held = onUpDeclarations);
+    bool numberMember <- (held = 5);
+
+    bool comparedInMethod(onDownDeclarations wired) {
+        // ASSERTIONS 7-9 -- in a scope method
+        bool signature <- (wired = mismatchedDeclarations);
+        bool callbackType <- (wired = onUpDeclarations);
+        bool number <- (wired = 5);
+        return signature && callbackType && number;
+    }
+}
+
+bool comparedInFunctionComparedDirect(onDownDeclarations wired) {
+    // NEGATIVE CONTROL -- a plain function of the signature, and the
+    // callback type's own function
+    bool same <- (wired = plainDeclarations);
+    bool own <- (wired = onDownDeclarations);
+    // ASSERTIONS 10-12 -- in a function
+    bool signature <- (wired = mismatchedDeclarations);
+    bool callbackType <- (wired = onUpDeclarations);
+    bool number <- (wired = 5);
+    return same && own && signature && callbackType && number;
+}
+
+u32 comparedInForHeaderComparedDirect(onDownDeclarations wired) {
+    mut u32 passes <- 0;
+    // ASSERTIONS 13-15 -- in a `for` header's declaration
+    for (mut bool signature <- (wired = mismatchedDeclarations); signature = true; signature <- false) {
+        passes +<- 1;
+    }
+    for (mut bool callbackType <- (wired = onUpDeclarations); callbackType = true; callbackType <- false) {
+        passes +<- 1;
+    }
+    for (mut bool number <- (wired = 5); number = true; number <- false) {
+        passes +<- 1;
+    }
+    return passes;
+}
