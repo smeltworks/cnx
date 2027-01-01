@@ -1,0 +1,20 @@
+// test-execution
+// A C header function whose body holds inline assembly written `asm("nop");`
+// hid what the header declares behind it. The lexer read `asm` and everything
+// up to the next closing brace as one block of assembly, so the function's own
+// closing brace and the struct behind it were gone, and `boardTicks()` was
+// E0422, "called before definition".
+#include "assembly-statement.h"
+
+u32 runHeaderAssemblyStatement() {
+    boardPause();
+    BoardReading reading <- { value: 7 };
+    u32 ticks <- boardTicks();
+    if (reading.value != 7) {
+        return 1;
+    }
+    if (ticks != 42) {
+        return 2;
+    }
+    return 0;
+}

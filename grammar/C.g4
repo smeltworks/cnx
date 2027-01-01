@@ -33,6 +33,21 @@
 
 grammar C;
 
+@lexer::header {
+import AssemblyStart from "../AssemblyStart";
+}
+
+@lexer::members {
+/** What the lexer has read, as far as it tells assembly from the name `asm` */
+private readonly assembly = new AssemblyStart();
+
+public override nextToken(): Token {
+    const token = super.nextToken();
+    this.assembly.read(token);
+    return token;
+}
+}
+
 primaryExpression
     : Identifier
     | Constant
@@ -371,8 +386,37 @@ vcSpecificModifer
     ;
 
 gccDeclaratorExtension
-    : ('__asm' | '__asm__') '(' StringLiteral+ ')' // GCC asm in declarators
+    : assemblyWord '(' assemblyText ')' // GCC asm in declarators
     | gccAttributeSpecifier
+    ;
+
+// GNU C's keyword, and its spellings under -std=c99
+assemblyWord
+    : Asm
+    | '__asm'
+    | '__asm__'
+    ;
+
+assemblyQualifier
+    : 'volatile'
+    | '__volatile'
+    | '__volatile__'
+    | 'inline'
+    | '__inline'
+    | '__inline__'
+    | 'goto'
+    ;
+
+// Inline assembly: a statement of a function, or alone between declarations
+assemblyStatement
+    : assemblyWord assemblyQualifier* '(' assemblyText ')' ';'
+    ;
+
+// What assembly's brackets hold, which the assembler reads and cnx does not:
+// a label, or a template and its operands. A header is read as it is written,
+// so a macro may stand for any part of it. Only its brackets must close.
+assemblyText
+    : (~('(' | ')') | '(' assemblyText? ')')+
     ;
 
 gccAttributeSpecifier
@@ -473,9 +517,7 @@ statement
     | selectionStatement
     | iterationStatement
     | jumpStatement
-    | ('__asm' | '__asm__') ('volatile' | '__volatile' | '__volatile__') '(' (
-        logicalOrExpression (',' logicalOrExpression)*
-    )? (':' (logicalOrExpression (',' logicalOrExpression)*)?)* ')' ';'
+    | assemblyStatement
     ;
 
 labeledStatement
@@ -548,6 +590,7 @@ translationUnit
 externalDeclaration
     : functionDefinition
     | declaration
+    | assemblyStatement
     | ';' // stray ;
     ;
 
@@ -920,6 +963,14 @@ Ellipsis
     : '...'
     ;
 
+// GNU C reads `asm` as its keyword. Under -std=c99 it is a name like any
+// other: `int asm(void);` declares a function. So it is the keyword only
+// where assembly can stand and follows it, as `AssemblyStart` tells, and a
+// name everywhere else.
+Asm
+    : 'asm' {this.assembly.isKeyword(this.inputStream)}?
+    ;
+
 Identifier
     : IdentifierNondigit (IdentifierNondigit | Digit)*
     ;
@@ -1133,8 +1184,11 @@ Directive
         mfspr x, 286;
     }
  */
+// Only white space and comments stand between the word and its block.
+// `asm("nop");` is a statement and `asmCount` is a name: neither reaches for
+// the next brace. Nor does the tag of `struct asm { int value; };`.
 AsmBlock
-    : 'asm' ~'{'* '{' ~'}'* '}' -> channel(HIDDEN)
+    : 'asm' {this.assembly.mayStartBlock()}? (Whitespace | Newline | BlockComment | LineComment)* '{' ~'}'* '}' -> channel(HIDDEN)
     ;
 
 Whitespace
