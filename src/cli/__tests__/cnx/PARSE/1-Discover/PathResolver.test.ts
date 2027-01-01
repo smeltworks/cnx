@@ -12,6 +12,7 @@ import EFileType from "../../../../../cnx/PARSE/1-Discover/types/EFileType";
 import NodeFileSystem from "../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 import MockFileSystem from "../../../MockFileSystem";
 import type IProjectPlaces from "../../../../../cnx/types/IProjectPlaces";
+import type IFileSystem from "../../../../../cnx/types/IFileSystem";
 
 describe("PathResolver", () => {
   const testDir = join(process.cwd(), "test-path-resolver-tmp");
@@ -918,6 +919,20 @@ describe("PathResolver", () => {
         // Not asked before, so only the run's own trees decide it
         expect(resolver.owns(LIB)).toBe(true);
       });
+    });
+
+    // The port's `realpath` is optional: without it a path is where the file is
+    it("goes by the path over a filesystem that follows no links", () => {
+      const plain: IFileSystem = Object.assign(Object.create(disk()), {
+        realpath: undefined,
+      });
+      const resolver = new PathResolver(
+        { inputs: ["/app/src"], outDir: "/app/build", projectRoot: "/app" },
+        plain,
+      );
+
+      expect(resolver.owns(MAIN)).toBe(true);
+      expect(resolver.owns(LIB)).toBe(false);
     });
 
     describe("a file in no project", () => {

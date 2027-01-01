@@ -184,14 +184,8 @@ class PathResolver {
   /** The entry's directory and the project, as the directories they really are */
   private trees(): readonly string[] {
     if (this.ownTrees === null) {
-      const inputs = this.config.inputs.map((input) => {
-        const path = resolve(input);
-        return this.fs.exists(path) && this.fs.isFile(path)
-          ? dirname(path)
-          : path;
-      });
-      this.ownTrees = [...inputs, resolve(this.base())].map((tree) =>
-        this.real(tree),
+      this.ownTrees = [...this.config.inputs, this.base()].map((tree) =>
+        this.real(resolve(tree)),
       );
     }
     return this.ownTrees;
