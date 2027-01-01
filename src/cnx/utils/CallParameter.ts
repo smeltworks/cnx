@@ -4,7 +4,6 @@ import CTypeIdentity from "./CTypeIdentity";
 import CStringArgument from "./CStringArgument";
 import ExpressionShape from "./ExpressionShape";
 import OperandTyper from "./OperandTyper";
-import PointerLevels from "./PointerLevels";
 import TypeResolver from "./TypeResolver";
 import ESourceLanguage from "./types/ESourceLanguage";
 import type ICTypeContext from "./types/ICTypeContext";
@@ -20,7 +19,6 @@ import type ICppFunctionSymbol from "../types/symbols/cpp/ICppFunctionSymbol";
 import type ICParameterInfo from "../types/symbols/c/ICParameterInfo";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
 import type TExpression from "../types/syntax/TExpression";
-import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 
 /** A parameter as the declaration of a cnx, a C or a C++ callee records it */
 type TDeclaredParameter = IParameterInfo | ICParameterInfo | ICppParameterInfo;
@@ -80,7 +78,11 @@ class CallParameter {
     // its place is `functionPointedTo`'s
     if (
       ("isReference" in p && p.isReference === true) ||
-      CallParameter.takesFunction(p)
+      (typeof p.type === "string" &&
+        CPointerParameter.readingOf(
+          p as ICParameterInfo | ICppParameterInfo,
+          names.symbolTable,
+        ) !== null)
     ) {
       return undefined;
     }
@@ -193,36 +195,6 @@ class CallParameter {
 
   /** How a message names a parameter that takes a pointer to a function */
   static readonly FUNCTION_POINTER_TEXT = "function pointer";
-
-  /**
-   * #1498: whether a parameter takes a pointer to a function, a C or C++
-   * one such as `int32_t (*transform)(int32_t)`
-   */
-  static takesFunction(p: TDeclaredParameter): boolean {
-    return "isFunctionPointer" in p && p.isFunctionPointer === true;
-  }
-
-  /**
-   * #1498: the function type a parameter that `takesFunction` points to, as
-   * its header declares it: `int32_t (int32_t)` of `int32_t
-   * (*transform)(int32_t)`. Null where its header does not say
-   */
-  static functionPointedTo(
-    p: TDeclaredParameter,
-  ): IFunctionPointerSpelling | null {
-    if (
-      typeof p.type !== "string" ||
-      !("functionParameters" in p) ||
-      p.functionParameters === undefined
-    ) {
-      return null;
-    }
-    // 1.3 keeps leading qualifiers apart: the result's, `const char*`
-    return {
-      result: PointerLevels.qualified(p.type, p.isConst, p.isVolatile === true),
-      parameters: p.functionParameters,
-    };
-  }
 
   /**
    * The parameter argument `index` of a call of `funcName` has to take: the

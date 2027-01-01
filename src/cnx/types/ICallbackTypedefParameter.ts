@@ -12,6 +12,11 @@ interface ICallbackTypedefParameter {
   /** ADR-071 Q6: a `mut` scalar, which C takes as a pointer */
   readonly isPointer?: boolean;
   /**
+   * #895, #2886: the pointer comes from the C callback typedef the function
+   * is wired to, so it is `*` in C++ too, not an ADR-006 reference
+   */
+  readonly isTypedefPointer?: boolean;
+  /**
    * ADR-045: the parameter was written `string<N>`, so it renders as `char*`
    * and takes a `const` the plain-parameter branch does not.
    *

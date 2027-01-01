@@ -1,5 +1,6 @@
 import type IArrayTypedef from "../IArrayTypedef";
 import type ITypeAsRead from "./ITypeAsRead";
+import type IFunctionPointerReading from "../../utils/types/IFunctionPointerReading";
 
 /**
  * What 1.4 Resolve settles about a header parameter once every header is
@@ -17,6 +18,13 @@ interface ISettledParameterFacts {
    * by, whose element `type` spells only by its text (#1609)
    */
   readonly arrayTypedef?: IArrayTypedef;
+  /**
+   * #2886: the one reading of a parameter whose C type takes a function,
+   * settled here from the typedefs its own header sees (#2474). Present on
+   * every settled header parameter, null where it takes no function; later
+   * passes read this answer instead of walking the type again.
+   */
+  readonly functionPointer?: IFunctionPointerReading | null;
 }
 
 export default ISettledParameterFacts;
