@@ -1,4 +1,4 @@
-import type IIncludeDirectiveSite from "./IIncludeDirectiveSite";
+import type IRememberedFile from "./IRememberedFile";
 import type IRememberedFolder from "./IRememberedFolder";
 
 /**
@@ -10,17 +10,8 @@ interface IWorkspaceMemory {
   /** Each folder's listing, by path (see `FolderTree`) */
   readonly folders: Map<string, IRememberedFolder>;
 
-  /**
-   * Each cnx file's include directives, by path, with the text they were
-   * read from. They are that text's alone, so they hold while the text does.
-   */
-  readonly directives: Map<
-    string,
-    {
-      readonly source: string;
-      readonly directives: readonly IIncludeDirectiveSite[];
-    }
-  >;
+  /** Each cnx file's text, by path (see `WorkspaceIncluders`) */
+  readonly files: Map<string, IRememberedFile>;
 }
 
 export default IWorkspaceMemory;

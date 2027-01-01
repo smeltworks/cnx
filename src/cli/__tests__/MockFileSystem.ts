@@ -158,12 +158,20 @@ class MockFileSystem implements IFileSystem {
     }
   }
 
+  /** A failed call into the system, as Node reports one: with its code */
+  private static failed(code: string, message: string): Error {
+    return Object.assign(new Error(`${code}: ${message}`), { code });
+  }
+
   // === IFileSystem implementation ===
 
   readFile(path: string): string {
     const content = this.files.get(path);
     if (content === undefined) {
-      throw new Error(`ENOENT: no such file or directory, open '${path}'`);
+      throw MockFileSystem.failed(
+        "ENOENT",
+        `no such file or directory, open '${path}'`,
+      );
     }
     return content;
   }
@@ -217,7 +225,10 @@ class MockFileSystem implements IFileSystem {
   unlink(path: string): void {
     const normalized = this.normalizePath(path);
     if (!this.files.delete(normalized)) {
-      throw new Error(`ENOENT: no such file or directory, unlink '${path}'`);
+      throw MockFileSystem.failed(
+        "ENOENT",
+        `no such file or directory, unlink '${path}'`,
+      );
     }
     this.fileMtimes.delete(normalized);
   }
@@ -246,7 +257,10 @@ class MockFileSystem implements IFileSystem {
     const source = this.normalizePath(from);
     const content = this.files.get(source);
     if (content === undefined) {
-      throw new Error(`ENOENT: no such file or directory, rename '${from}'`);
+      throw MockFileSystem.failed(
+        "ENOENT",
+        `no such file or directory, rename '${from}'`,
+      );
     }
     this.files.delete(source);
     this.files.set(this.normalizePath(to), content);
@@ -255,7 +269,10 @@ class MockFileSystem implements IFileSystem {
   readdir(path: string): string[] {
     const normalized = this.normalizePath(path);
     if (!this.directories.has(normalized)) {
-      throw new Error(`ENOENT: no such file or directory, scandir '${path}'`);
+      throw MockFileSystem.failed(
+        "ENOENT",
+        `no such file or directory, scandir '${path}'`,
+      );
     }
 
     const entries: string[] = [];
@@ -284,7 +301,10 @@ class MockFileSystem implements IFileSystem {
       if (this.directories.has(this.normalizePath(path))) {
         return { mtimeMs: 0, ctimeMs: 0 };
       }
-      throw new Error(`ENOENT: no such file or directory, stat '${path}'`);
+      throw MockFileSystem.failed(
+        "ENOENT",
+        `no such file or directory, stat '${path}'`,
+      );
     }
     return { mtimeMs: mtime, ctimeMs: mtime };
   }
@@ -309,7 +329,10 @@ class MockFileSystem implements IFileSystem {
     if (this.files.has(current) || this.directories.has(current)) {
       return current;
     }
-    throw new Error(`ENOENT: no such file or directory, realpath '${path}'`);
+    throw MockFileSystem.failed(
+      "ENOENT",
+      `no such file or directory, realpath '${path}'`,
+    );
   }
 }
 

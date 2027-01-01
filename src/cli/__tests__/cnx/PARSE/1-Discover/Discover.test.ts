@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
 import Discover from "../../../../../cnx/PARSE/1-Discover/Discover";
-import IncludeDiscovery from "../../../../../cnx/PARSE/1-Discover/IncludeDiscovery";
+import IncludeResolver from "../../../../../cnx/PARSE/1-Discover/IncludeResolver";
 import Preprocessor from "../../../../../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
 import RunAnchor from "../../../../../cnx/PARSE/1-Discover/RunAnchor";
 import EFileType from "../../../../../cnx/PARSE/1-Discover/types/EFileType";
@@ -10,6 +10,12 @@ import GeneratedBanner from "../../../../../cnx/utils/GeneratedBanner";
 import type ISourceGraph from "../../../../../cnx/PARSE/1-Discover/types/ISourceGraph";
 import type TTranspileInput from "../../../../../cnx/types/TTranspileInput";
 import type IRunAnchor from "../../../../../cnx/PARSE/1-Discover/types/IRunAnchor";
+import type IWorkspaceMemory from "../../../../../cnx/PARSE/1-Discover/types/IWorkspaceMemory";
+
+/** A run that is one of a kind: nothing an earlier search read */
+function noWorkspace(): IWorkspaceMemory {
+  return { folders: new Map(), files: new Map() };
+}
 
 /**
  * #1444 box 1: 1.1 Discover emits a `SourceGraph` carrying the file set, each
@@ -83,6 +89,7 @@ describe("Discover", () => {
       settings,
       fs,
       warnings,
+      noWorkspace(),
     );
     return { graph, warnings };
   }
@@ -105,7 +112,14 @@ describe("Discover", () => {
       .addFile("/proj/src/lib.cnx", "u32 twice(u32 v) { return v * 2; }\n");
     const tree = { ...settings, input: "/proj/app.cnx", outDir: "/out" };
     const anchor = RunAnchor.at(tree.input, null, tree, fs);
-    const { graph } = Discover.run({ kind: "files" }, anchor, tree, fs, []);
+    const { graph } = Discover.run(
+      { kind: "files" },
+      anchor,
+      tree,
+      fs,
+      [],
+      noWorkspace(),
+    );
 
     expect(graph.outputs.c.get("/proj/src/lib.cnx")).toEqual({
       selfInclude: "lib.h",
@@ -128,7 +142,14 @@ describe("Discover", () => {
       headerOutDir: "/out/include",
     };
     const anchor = RunAnchor.at(split.input, null, split, fs);
-    const { graph } = Discover.run({ kind: "files" }, anchor, split, fs, []);
+    const { graph } = Discover.run(
+      { kind: "files" },
+      anchor,
+      split,
+      fs,
+      [],
+      noWorkspace(),
+    );
 
     const nested = graph.includes.c.get("/proj/lib/a.cnx");
     expect(nested?.headerIncludeDirectives.get("/proj/lib/b.cnx")).toBe(
@@ -270,6 +291,7 @@ describe("Discover", () => {
       notCnx,
       fs,
       warnings,
+      noWorkspace(),
     );
 
     expect(graph.cnxFiles).toEqual([]);
@@ -350,6 +372,7 @@ describe("Discover", () => {
         beside,
         fs,
         warnings,
+        noWorkspace(),
       );
       return { graph, warnings };
     }
@@ -428,6 +451,7 @@ describe("Discover", () => {
         settings,
         fs,
         [],
+        noWorkspace(),
       );
     }
 
@@ -710,6 +734,7 @@ describe("Discover", () => {
         settings,
         fs,
         [],
+        noWorkspace(),
       );
 
       expect(errors).toEqual([]);
@@ -743,6 +768,7 @@ describe("Discover", () => {
           settings,
           fs,
           [],
+          noWorkspace(),
         );
 
         // ADR-010: the override names another compiler, so the database's
@@ -780,6 +806,7 @@ describe("Discover", () => {
           settings,
           fs,
           [],
+          noWorkspace(),
         );
 
         expect(errors).toEqual([]);
@@ -820,6 +847,7 @@ describe("Discover", () => {
         settings,
         fs,
         [],
+        noWorkspace(),
       );
 
       expect(errors).toEqual([]);
@@ -861,6 +889,7 @@ describe("Discover", () => {
           settings,
           fs,
           [],
+          noWorkspace(),
         );
 
         expect(errors).toEqual([]);
@@ -904,6 +933,7 @@ describe("Discover", () => {
           settings,
           fs,
           [],
+          noWorkspace(),
         );
 
         expect(errors).toEqual([]);
@@ -947,6 +977,7 @@ describe("Discover", () => {
           settings,
           fs,
           [],
+          noWorkspace(),
         );
 
         // ADR-010: the override names another compiler, so the database's
@@ -997,6 +1028,7 @@ describe("Discover", () => {
           settings,
           fs,
           [],
+          noWorkspace(),
         );
 
         expect(errors).toEqual([]);
@@ -1040,6 +1072,7 @@ describe("Discover", () => {
           settings,
           fs,
           [],
+          noWorkspace(),
         );
 
         // ADR-010: the override names another compiler, so the database's
@@ -1085,6 +1118,7 @@ describe("Discover", () => {
           settings,
           fs,
           [],
+          noWorkspace(),
         );
 
         // ADR-010: the override names another compiler, so the database's
@@ -1148,6 +1182,7 @@ describe("Discover", () => {
         writing,
         fs,
         [],
+        noWorkspace(),
       );
     }
 
@@ -1270,7 +1305,14 @@ describe("Discover", () => {
     it("follows a marker created between runs, at the same anchor", () => {
       fs = project();
       const anchor = RunAnchor.at(settings.input, null, settings, fs);
-      const first = Discover.run({ kind: "files" }, anchor, settings, fs, []);
+      const first = Discover.run(
+        { kind: "files" },
+        anchor,
+        settings,
+        fs,
+        [],
+        noWorkspace(),
+      );
       fs.addFile("/proj/cnx.config.json", "{}");
 
       const second = Discover.run(
@@ -1279,6 +1321,7 @@ describe("Discover", () => {
         settings,
         fs,
         [],
+        noWorkspace(),
       );
 
       expect(first.errors).toEqual([]);
@@ -1290,7 +1333,14 @@ describe("Discover", () => {
     it("keeps the anchor while its project root is unchanged", () => {
       fs = project().addFile("/proj/cnx.config.json", "{}");
       const anchor = RunAnchor.at(settings.input, null, settings, fs);
-      const first = Discover.run({ kind: "files" }, anchor, settings, fs, []);
+      const first = Discover.run(
+        { kind: "files" },
+        anchor,
+        settings,
+        fs,
+        [],
+        noWorkspace(),
+      );
 
       const second = Discover.run(
         { kind: "files" },
@@ -1298,6 +1348,7 @@ describe("Discover", () => {
         settings,
         fs,
         [],
+        noWorkspace(),
       );
 
       expect(first.anchor.projectRoot).toBe("/proj");
@@ -1327,7 +1378,7 @@ describe("Discover", () => {
     function includedBy(
       files: MockFileSystem,
       input: Partial<Extract<TTranspileInput, { kind: "source" }>> = {},
-      remembered?: Parameters<typeof Discover.run>[5],
+      remembered: IWorkspaceMemory = noWorkspace(),
     ): string[] {
       fs = files;
       const anchor = RunAnchor.at(editor.input, null, editor, fs);
@@ -1370,6 +1421,7 @@ describe("Discover", () => {
         editor,
         fs,
         [],
+        noWorkspace(),
       );
 
       expect(graph.includedBy.map((file) => file.source)).toEqual([
@@ -1442,43 +1494,129 @@ describe("Discover", () => {
       ).toEqual(["/proj/src/a.cnx", "/proj/src/b.cnx"]);
     });
 
-    it("passes over a file it cannot read", () => {
-      class Unreadable extends MockFileSystem {
+    /** A workspace whose `drive.cnx` fails to open, with this system code */
+    function withFailingOpen(code: string): MockFileSystem {
+      class FailsToOpen extends MockFileSystem {
         override readFile(path: string): string {
           if (path === "/proj/src/lib/drive.cnx") {
-            throw new Error(`EACCES: permission denied, open '${path}'`);
+            throw Object.assign(new Error(`${code}: open '${path}'`), { code });
           }
           return super.readFile(path);
         }
       }
-      const files = new Unreadable()
+      return new FailsToOpen()
         .addFile("/proj/src/lib/drive.cnx", '#include "motor.cnx"\n')
         .addFile("/proj/src/lib/motor.cnx", "void spin() { }\n")
         .addFile(
           "/proj/src/main.cnx",
           '#include "lib/motor.cnx"\n\nvoid main() { }\n',
         );
+    }
 
-      expect(includedBy(files)).toEqual(["/proj/src/main.cnx"]);
+    it("passes over a file it may not read", () => {
+      expect(includedBy(withFailingOpen("EACCES"))).toEqual([
+        "/proj/src/main.cnx",
+      ]);
     });
 
-    describe("with what an earlier search read", () => {
-      const memory = (): NonNullable<Parameters<typeof Discover.run>[5]> => ({
-        folders: new Map(),
-        directives: new Map(),
-      });
+    it("does not pass over a file whose read fails another way", () => {
+      expect(() => includedBy(withFailingOpen("EMFILE"))).toThrow("EMFILE");
+    });
 
-      /** The texts whose include directives a search read */
-      function textsRead(search: () => void): string[] {
-        const read = vi.spyOn(IncludeDiscovery, "directivesWithPositionsOf");
+    describe("a file whose text does not name the file", () => {
+      /** The texts whose includes a search resolved */
+      function textsResolved(search: () => void): string[] {
+        const resolve = vi.spyOn(IncludeResolver.prototype, "resolveCnx");
         search();
-        const texts = read.mock.calls.map(([text]) => text);
-        read.mockRestore();
+        const texts = resolve.mock.calls.map(([text]) => text);
+        resolve.mockRestore();
         return texts;
       }
 
+      it("has none of its includes resolved", () => {
+        const files = workspace();
+
+        const resolved = textsResolved(() => includedBy(files));
+
+        // The control: a file that names it is resolved
+        expect(resolved).toContain(files.readFile("/proj/src/lib/drive.cnx"));
+        expect(resolved).not.toContain(
+          files.readFile("/proj/src/lib/unrelated.cnx"),
+        );
+      });
+
+      it("is not listed for naming it where it includes nothing", () => {
+        const files = workspace().addFile(
+          "/proj/src/notes.cnx",
+          "// spins what motor.cnx declares\n\nvoid note() { }\n",
+        );
+
+        expect(includedBy(files)).toEqual([
+          "/proj/src/lib/drive.cnx",
+          "/proj/src/main.cnx",
+        ]);
+      });
+
+      // `app.cnx` names `motor.cnx` and does not include it, so the first
+      // round resolves it and finds nothing; the second finds `drive.cnx`
+      it("has its includes resolved once, though two rounds ask", () => {
+        const app =
+          '// drives what motor.cnx declares\n#include "lib/drive.cnx"\n\nvoid main() { }\n';
+        const files = new MockFileSystem()
+          .addFile("/proj/src/app.cnx", app)
+          .addFile("/proj/src/lib/drive.cnx", '#include "motor.cnx"\n')
+          .addFile("/proj/src/lib/motor.cnx", "void spin() { }\n");
+
+        const resolved = textsResolved(() =>
+          expect(includedBy(files)).toEqual([
+            "/proj/src/lib/drive.cnx",
+            "/proj/src/app.cnx",
+          ]),
+        );
+
+        expect(resolved.filter((text) => text === app)).toHaveLength(1);
+      });
+    });
+
+    describe("with what an earlier search read", () => {
+      /** Long enough after every file's time that what was read is trusted */
+      const NOW = 1_000_000;
+      const MAIN = "/proj/src/main.cnx";
+
+      /** `workspace()`, every file written long ago */
+      function settled(): MockFileSystem {
+        const files = workspace();
+        for (const path of [
+          MAIN,
+          "/proj/src/lib/drive.cnx",
+          "/proj/src/lib/motor.cnx",
+          "/proj/src/lib/unrelated.cnx",
+        ]) {
+          files.setMtime(path, 1000);
+        }
+        return files;
+      }
+
+      /** The files a search read */
+      function filesRead(files: MockFileSystem, search: () => void): string[] {
+        const read = vi.spyOn(files, "readFile");
+        search();
+        const paths = read.mock.calls.map(([path]) => path);
+        read.mockRestore();
+        return paths;
+      }
+
+      beforeEach(() => {
+        vi.useFakeTimers();
+        vi.setSystemTime(NOW);
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
       it("remembers the folders it listed", () => {
-        const remembered = memory();
+        const remembered = noWorkspace();
 
         includedBy(workspace(), {}, remembered);
 
@@ -1489,50 +1627,64 @@ describe("Discover", () => {
         ]);
       });
 
-      it("reads a file's include directives once while its text holds", () => {
-        const files = workspace();
-        const main = files.readFile("/proj/src/main.cnx");
-        const remembered = memory();
+      it("reads a file once while its times hold", () => {
+        const files = settled();
+        const remembered = noWorkspace();
 
-        const first = textsRead(() => includedBy(files, {}, remembered));
-        const second = textsRead(() =>
+        const first = filesRead(files, () => includedBy(files, {}, remembered));
+        const second = filesRead(files, () =>
           expect(includedBy(files, {}, remembered)).toEqual([
             "/proj/src/lib/drive.cnx",
-            "/proj/src/main.cnx",
+            MAIN,
           ]),
         );
 
-        expect(first).toContain(main);
-        expect(second).not.toContain(main);
+        expect(first).toContain(MAIN);
+        expect(second).not.toContain(MAIN);
       });
 
-      it("reads them again when its text changed", () => {
-        const files = workspace();
-        const remembered = memory();
+      it("reads a file again when its times changed, and only that one", () => {
+        const files = settled();
+        const remembered = noWorkspace();
         includedBy(files, {}, remembered);
 
-        files.addFile("/proj/src/main.cnx", "void main() { }\n");
+        files.addFile(MAIN, "void main() { }\n", 5000);
+        const read = filesRead(files, () =>
+          expect(includedBy(files, {}, remembered)).toEqual([
+            "/proj/src/lib/drive.cnx",
+          ]),
+        );
 
-        expect(includedBy(files, {}, remembered)).toEqual([
-          "/proj/src/lib/drive.cnx",
-        ]);
+        expect(read).toContain(MAIN);
+        expect(read).not.toContain("/proj/src/lib/unrelated.cnx");
       });
 
-      it("forgets a file that went", () => {
-        const files = workspace();
-        const remembered = memory();
+      it("reads again a file it read sooner than a timestamp step after the file changed", () => {
+        const files = settled();
+        files.setMtime(MAIN, NOW - 1);
+        const remembered = noWorkspace();
+        includedBy(files, {}, remembered);
+
+        const read = filesRead(files, () => includedBy(files, {}, remembered));
+
+        expect(read).toContain(MAIN);
+        expect(read).not.toContain("/proj/src/lib/unrelated.cnx");
+      });
+
+      // The double models no change to a folder's times, so the folder's
+      // remembered listing still names the file: it went after it was listed
+      it("passes over a file that went, and forgets it", () => {
+        const files = settled();
+        const remembered = noWorkspace();
         includedBy(files, {}, remembered);
 
         files.unlink("/proj/src/lib/unrelated.cnx");
-        // The double models no change to a folder's times, so its folders
-        // are listed again by hand
-        remembered.folders.clear();
         includedBy(files, {}, remembered);
 
-        expect([...remembered.directives.keys()].sort()).toEqual([
+        expect([...remembered.files.keys()].sort()).toEqual([
           "/proj/src/lib/drive.cnx",
           "/proj/src/lib/motor.cnx",
-          "/proj/src/main.cnx",
+          MAIN,
         ]);
       });
     });

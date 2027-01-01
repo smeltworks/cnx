@@ -7,7 +7,6 @@ import DatabaseEntryError from "../../utils/DatabaseEntryError";
 import CompilerIdentity from "./CompilerIdentity";
 import CppEntryPointScanner from "./CppEntryPointScanner";
 import DependencyGraph from "./DependencyGraph";
-import ToolchainFolders from "./ToolchainFolders";
 import ReachOrder from "./ReachOrder";
 import FileDiscovery from "./FileDiscovery";
 import IncludeDiscovery from "./IncludeDiscovery";
@@ -51,8 +50,9 @@ import CnxMarkerDetector from "./CnxMarkerDetector";
 import type IFileIncludes from "./types/IFileIncludes";
 import type ISourceGraph from "./types/ISourceGraph";
 import CnxSourcePath from "../../utils/CnxSourcePath";
-import FolderTree from "./FolderTree";
+import WorkspaceIncluders from "./WorkspaceIncluders";
 import type IWorkspaceMemory from "./types/IWorkspaceMemory";
+import type IWorkspaceSource from "./types/IWorkspaceSource";
 import IncludePath from "../../utils/IncludePath";
 import BuildMachine from "../../utils/BuildMachine";
 import CrossCompilerVariable from "./CrossCompilerVariable";
@@ -196,7 +196,8 @@ class Discover {
    * @param warnings - Where discovery's warnings go
    * @param workspace - #2938: what the last source run's search of the
    *   workspace read, which this run's search reads again only where it
-   *   changed
+   *   changed. Required, so a host cannot leave its memory out unnoticed: a
+   *   run that is one of a kind passes an empty one.
    * @returns the frozen graph, the anchor the run's services come from, and
    *   the errors that reject the run. A run with errors goes no further.
    */
@@ -206,7 +207,7 @@ class Discover {
     settings: TDiscoverySettings,
     fs: IFileSystem,
     warnings: string[],
-    workspace?: IWorkspaceMemory,
+    workspace: IWorkspaceMemory,
   ): {
     readonly graph: ISourceGraph;
     readonly anchor: IRunAnchor;
@@ -233,8 +234,7 @@ class Discover {
       settings,
       new ReadOnceFileSystem(fs),
       warnings,
-      // A run given none remembers for itself alone
-      workspace ?? { folders: new Map(), directives: new Map() },
+      workspace,
     );
     // ADR-010: a compile database that cannot be used (E0973), or one with
     // an entry cnx will not run (E0974), stops the run before any compiler
@@ -907,101 +907,37 @@ class Discover {
       includedBy:
         workspaceDir === undefined
           ? []
-          : this._includedBy(entry, workspaceDir, callerIncludeDirs).filter(
-              (file) => !reached.has(file.path),
-            ),
+          : WorkspaceIncluders.of(
+              resolve(entry.path),
+              resolve(workspaceDir),
+              this.fs,
+              this.workspace,
+              (file) => this._cnxIncludesOf(file, callerIncludeDirs),
+            ).filter((file) => !reached.has(file.path)),
     };
   }
 
   /**
-   * #2938: the workspace's cnx files that reach `root` through `.cnx`
-   * includes, in the order a run lists its own files: each after the files
-   * it includes, so the last is an entry. Each file's includes are resolved
-   * as the run resolves its own: along that file's search path, beside that
-   * file.
+   * #2938: the `.cnx` files a file of the workspace includes, resolved as
+   * the run resolves its own files' includes: along that file's search path,
+   * beside that file (`_readCnxFile`).
    */
-  private _includedBy(
-    root: IInMemorySource,
-    workspaceDir: string,
+  private _cnxIncludesOf(
+    file: IWorkspaceSource,
     callerIncludeDirs: readonly string[],
-  ): { path: string; source: string }[] {
-    const files = new Map<string, { source: string; includes: string[] }>();
-    // Every folder: a library's cnx files are below `.pio/libdeps`, which
-    // the run's own search path reaches. Sorted: a folder lists its entries
-    // in an order that differs by machine
-    const workspaceFiles = FolderTree.below(
-      resolve(workspaceDir),
+  ): string[] {
+    const read = this._readCnxFile(
+      { path: file.path, type: EFileType.Cnx },
+      callerIncludeDirs,
+      { ...file, directory: dirname(file.path) },
+    );
+    return new IncludeResolver(
+      [...read.searchPaths],
       this.fs,
-      this.workspace.folders,
+      read.quotedIncludeDirectory,
     )
-      .flatMap((walked) => walked.files)
-      .filter((path) => CnxSourcePath.isSource(path))
-      .sort(ToolchainFolders.byCodeUnit);
-    for (const path of workspaceFiles) {
-      let read: ICnxFileRead;
-      try {
-        read = this._readCnxFile(
-          { path, type: EFileType.Cnx },
-          callerIncludeDirs,
-          undefined,
-        );
-      } catch {
-        // A file that went, or cannot be read, includes nothing
-        continue;
-      }
-      // A text's directives are that text's alone: they are read again
-      // only when the text differs from the one the last search read
-      const known = this.workspace.directives.get(path);
-      const directives =
-        known?.source === read.content
-          ? known.directives
-          : IncludeDiscovery.directivesWithPositionsOf(read.content);
-      this.workspace.directives.set(path, {
-        source: read.content,
-        directives,
-      });
-      const resolver = new IncludeResolver(
-        [...read.searchPaths],
-        this.fs,
-        read.quotedIncludeDirectory,
-      );
-      files.set(path, {
-        source: read.content,
-        includes: resolver
-          .resolveCnxDirectives(directives)
-          .cnxIncludes.map((included) => resolve(included.path)),
-      });
-    }
-    const listed = new Set(workspaceFiles);
-    for (const path of this.workspace.directives.keys()) {
-      if (!listed.has(path)) this.workspace.directives.delete(path);
-    }
-
-    const reaching = new Set<string>();
-    let reached = [resolve(root.path)];
-    while (reached.length > 0) {
-      const below = new Set(reached);
-      reached = [];
-      for (const [path, file] of files) {
-        if (reaching.has(path)) continue;
-        if (file.includes.some((included) => below.has(included))) {
-          reaching.add(path);
-          reached.push(path);
-        }
-      }
-    }
-
-    const order = new DependencyGraph();
-    for (const path of reaching) {
-      order.addFile(path);
-      for (const included of files.get(path)?.includes ?? []) {
-        if (reaching.has(included)) order.addDependency(path, included);
-      }
-    }
-    return order.getSortedFiles().flatMap((path) => {
-      const file = files.get(path);
-      return file ? [{ path, source: file.source }] : [];
-    });
+      .resolveCnx(read.content)
+      .cnxIncludes.map((included) => resolve(included.path));
   }
 
   /**

@@ -12,6 +12,7 @@
 
 import { join } from "node:path";
 import IFileSystem from "../../types/IFileSystem";
+import CodeUnitOrder from "../../utils/CodeUnitOrder";
 import ToolchainFolderLayouts from "../../utils/ToolchainFolderLayouts";
 import type IToolchainSearch from "../../types/IToolchainSearch";
 import type IFolderCompiler from "../../types/IFolderCompiler";
@@ -52,23 +53,16 @@ class ToolchainFolders {
       reached = reached
         .flatMap((folder) =>
           level === ToolchainFolderLayouts.ANY
-            ? [...fs.readdir(folder)]
-                .sort(ToolchainFolders.byCodeUnit)
+            ? // In one order on every machine, which E0516 lists its
+              // candidates in
+              [...fs.readdir(folder)]
+                .sort(CodeUnitOrder.compare)
                 .map((entry) => join(folder, entry))
             : [join(folder, level)],
         )
         .filter((folder) => fs.isDirectory(folder));
     }
     return reached;
-  }
-
-  /**
-   * The order a bare `.sort()` gives, named: by UTF-16 code unit. Not
-   * `localeCompare`, which would make the order E0516 lists its candidates
-   * in depend on the reader's locale.
-   */
-  static byCodeUnit(left: string, right: string): number {
-    return Number(left > right) - Number(left < right);
   }
 }
 

@@ -148,7 +148,7 @@ class Transpiler {
    */
   private readonly workspace: IWorkspaceMemory = {
     folders: new Map(),
-    directives: new Map(),
+    files: new Map(),
   };
 
   /** What each compiler answered about itself */

@@ -64,8 +64,17 @@ class PathNormalizer {
       return [basePath];
     }
 
-    // Every folder below it, walked once (`FolderTree`)
-    return FolderTree.below(basePath, fs).map((walked) => walked.folder);
+    // Every folder below it, walked once (`FolderTree`). An include entry
+    // names folders, so the walk wants no file
+    const walk = FolderTree.below(basePath, fs, () => false);
+    for (const unread of walk.passedOver) {
+      // The user listed this folder, so one of it that is not searched is
+      // said: an include that is only there reads as not found otherwise
+      console.error(
+        `Warning: include folder '${unread.folder}' is not searched: ${unread.reason}`,
+      );
+    }
+    return walk.folders.map((walked) => walked.folder);
   }
 
   /**

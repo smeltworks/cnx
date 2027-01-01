@@ -625,7 +625,7 @@ Error: myfile.cnx:1:0 error[E0514]: incomplete target description
 
 Every target declaration in a program, whether it is in the entry file or an included `.cnx`, must describe the same target, compared field by field. A file with no declaration takes the program's target.
 
-An editor transpiles the one file it has open, and that file's program is also every `.cnx` file in the editor's folder that reaches it through `.cnx` includes: an included file with no declaration takes the target the file that includes it declares (#2938).
+An editor transpiles the one file it has open, and that file's program is also every `.cnx` file in the editor's folder that reaches it through `.cnx` includes: an included file with no declaration takes the target the file that includes it declares.
 
 #### Scope-context matrix
 

@@ -5,7 +5,7 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import PathNormalizer from "../PathNormalizer";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 import IFileSystem from "../../cnx/types/IFileSystem";
@@ -282,6 +282,68 @@ describe("PathNormalizer", () => {
       expect(result).toContain("/root/sub1");
       expect(result).toContain("/root/sub2");
       expect(result).toHaveLength(3);
+    });
+  });
+
+  describe("expandRecursive, with a folder that cannot be listed", () => {
+    /** `/root/lib` and `/root/locked`; listing the second fails with `code` */
+    function withLocked(code: string | null): IFileSystem {
+      return TestFileSystem.with({
+        exists: () => true,
+        isDirectory: (path) =>
+          ["/root", "/root/lib", "/root/locked"].includes(path),
+        readdir: (dir) => {
+          if (dir === "/root") return ["lib", "locked"];
+          if (dir === "/root/locked" && code !== null) {
+            throw Object.assign(new Error(`${code}: scandir '${dir}'`), {
+              code,
+            });
+          }
+          return [];
+        },
+        isFile: () => false,
+        stat: () => ({ mtimeMs: 0, ctimeMs: 0 }),
+      });
+    }
+
+    let warned: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      warned = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      warned.mockRestore();
+    });
+
+    it("passes over one the run may not read, with a warning that names it", () => {
+      const result = PathNormalizer.expandRecursive(
+        "/root/**",
+        withLocked("EACCES"),
+      );
+
+      expect(result).toEqual(["/root", "/root/lib"]);
+      expect(warned.mock.calls).toEqual([
+        [
+          "Warning: include folder '/root/locked' is not searched: EACCES: scandir '/root/locked'",
+        ],
+      ]);
+    });
+
+    it("warns of nothing when every folder is listed", () => {
+      const result = PathNormalizer.expandRecursive(
+        "/root/**",
+        withLocked(null),
+      );
+
+      expect(result).toEqual(["/root", "/root/lib", "/root/locked"]);
+      expect(warned).not.toHaveBeenCalled();
+    });
+
+    it("does not pass over one whose listing fails another way", () => {
+      expect(() =>
+        PathNormalizer.expandRecursive("/root/**", withLocked("EMFILE")),
+      ).toThrow("EMFILE: scandir '/root/locked'");
     });
   });
 

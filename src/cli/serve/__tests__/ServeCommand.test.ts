@@ -12,12 +12,14 @@ import {
   readFileSync,
   writeFileSync,
   rmSync,
+  utimesSync,
 } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import ServeCommand from "../ServeCommand";
 import JsonRpcHandler from "../JsonRpcHandler";
 import ConfigPrinter from "../../ConfigPrinter";
+import NodeFileSystem from "../../../cnx/PARSE/1-Discover/NodeFileSystem";
 
 // We need to test the private dispatch method indirectly by simulating line handling
 // Since the methods are private, we test them via their JSON-RPC responses
@@ -424,6 +426,50 @@ describe("ServeCommand", () => {
 
         expect(response.result.errors).toEqual([]);
         expect(response.result.code).not.toContain("__LDREXW");
+      });
+
+      it("reads a file of the workspace once while it stays as it is", async () => {
+        const main = join(project, "main.cnx");
+        write("main.cnx", '#pragma target teensy41\n#include "motor.cnx"\n');
+        // Written long enough ago that what the server read is trusted
+        const longAgo = new Date(Date.now() - 60_000);
+        for (const path of [main, join(project, "motor.cnx"), project]) {
+          utimesSync(path, longAgo, longAgo);
+        }
+        const read = vi.spyOn(NodeFileSystem.instance, "readFile");
+        const readsOfMain = (): number =>
+          read.mock.calls.filter(([path]) => path === main).length;
+
+        await transpileFile("motor.cnx");
+        const first = readsOfMain();
+        read.mockClear();
+        const response = await transpileFile("motor.cnx");
+        const second = readsOfMain();
+        read.mockRestore();
+
+        expect(first).toBeGreaterThan(0);
+        expect(second).toBe(0);
+        expect(response.result.code).toContain("__LDREXW");
+      });
+
+      it("searches no folder when the editor names an empty workspace", async () => {
+        write("main.cnx", '#pragma target teensy41\n#include "motor.cnx"\n');
+        // An empty path, resolved, is the folder the server was started in
+        const startedIn = vi.spyOn(process, "cwd").mockReturnValue(project);
+        await sendRequest({
+          id: 133,
+          method: "initialize",
+          params: { workspacePath: "" },
+        });
+
+        const response = await transpileFile("motor.cnx");
+        startedIn.mockRestore();
+
+        expect(response.result.errors).toEqual([
+          expect.objectContaining({
+            message: "error[E0515]: the program names no target",
+          }),
+        ]);
       });
     });
 

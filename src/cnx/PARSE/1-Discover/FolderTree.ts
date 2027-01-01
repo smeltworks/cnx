@@ -1,11 +1,25 @@
 import { join } from "node:path";
 import type IFileSystem from "../../types/IFileSystem";
+import type IFileStats from "../../types/IFileStats";
+import CaughtError from "../../utils/CaughtError";
+import ReadTimes from "./ReadTimes";
+import UnreadablePath from "./UnreadablePath";
+import type IFolderWalk from "./types/IFolderWalk";
 import type IRememberedFolder from "./types/IRememberedFolder";
+import type IWalkedFolder from "./types/IWalkedFolder";
 
-/** One folder of a walk, and the entries in it that are not folders */
-interface IWalkedFolder {
-  readonly folder: string;
-  readonly files: readonly string[];
+/** One walk: what it was given, and what it has found so far */
+interface IWalk {
+  readonly fs: IFileSystem;
+  readonly wants: (path: string) => boolean;
+  readonly remembered: Map<string, IRememberedFolder> | undefined;
+  readonly nowMs: number;
+  /** The real path of each folder listed, which is listed once */
+  readonly visited: Set<string>;
+  /** Every folder the walk came to, a second way into one already walked too */
+  readonly reached: Set<string>;
+  readonly folders: IWalkedFolder[];
+  readonly passedOver: { folder: string; reason: string }[];
 }
 
 /**
@@ -14,126 +28,105 @@ interface IWalkedFolder {
  *
  * A folder is walked once, by its real path, so a link that points back at a
  * folder already walked ends there. A folder the run may not read, and one
- * that went after it was listed, is passed over: it holds nothing the run
- * can read.
+ * that went after it was listed, is passed over and reported as such: it
+ * holds nothing the run can read.
  */
 class FolderTree {
   /**
-   * The coarsest step a filesystem records a folder's times in: FAT's two
-   * seconds. A folder listed sooner than this after it last changed can
-   * change again and show the same times, so its listing is not trusted.
-   */
-  static readonly TIMESTAMP_STEP_MS = 2000;
-
-  /**
-   * `directory` and every folder below it, a parent before its children.
+   * `directory` and every folder below it.
    *
+   * @param wants - Whether the walk's caller wants an entry that is not a
+   *   folder. A folder's listing keeps those alone, so a walk over what is
+   *   remembered passes over no entry a second time. One memory therefore
+   *   serves one answer to this.
    * @param remembered - What an earlier walk read, by folder. A folder whose
-   *   times are as they were is not listed again; adding, removing or
-   *   renaming an entry changes its folder's times. The walk writes what it
-   *   read, and forgets each folder it did not reach.
+   *   times are as they were is not listed again (`ReadTimes`); adding,
+   *   removing or renaming an entry changes its folder's times. The walk
+   *   writes what it read, and forgets each folder it did not reach.
    * @param nowMs - The time of this walk
    */
   static below(
     directory: string,
     fs: IFileSystem,
+    wants: (path: string) => boolean,
     remembered?: Map<string, IRememberedFolder>,
     nowMs: number = Date.now(),
-  ): IWalkedFolder[] {
-    const walked: IWalkedFolder[] = [];
-    // Every folder the walk came to, a second way into one already walked too
-    const reached = new Set<string>();
-    FolderTree._walk(
-      directory,
+  ): IFolderWalk {
+    const walk: IWalk = {
       fs,
-      new Set(),
-      reached,
-      walked,
+      wants,
       remembered,
       nowMs,
-    );
+      visited: new Set(),
+      reached: new Set(),
+      folders: [],
+      passedOver: [],
+    };
+    FolderTree._walk(directory, walk);
     if (remembered !== undefined) {
       for (const folder of [...remembered.keys()]) {
-        if (!reached.has(folder)) remembered.delete(folder);
+        if (!walk.reached.has(folder)) remembered.delete(folder);
       }
     }
-    return walked;
+    return { folders: walk.folders, passedOver: walk.passedOver };
   }
 
-  private static _walk(
-    folder: string,
-    fs: IFileSystem,
-    visited: Set<string>,
-    reached: Set<string>,
-    walked: IWalkedFolder[],
-    remembered: Map<string, IRememberedFolder> | undefined,
-    nowMs: number,
-  ): void {
-    reached.add(folder);
+  private static _walk(folder: string, walk: IWalk): void {
     let listing: IRememberedFolder;
     try {
-      listing =
-        remembered === undefined
-          ? FolderTree._list(folder, fs, { mtimeMs: 0, ctimeMs: 0 }, nowMs)
-          : FolderTree._recalled(folder, fs, remembered, nowMs);
-    } catch {
-      // It went since it was listed, or the run may not read it
-      reached.delete(folder);
+      listing = FolderTree._listingOf(folder, walk);
+    } catch (error) {
+      if (!UnreadablePath.says(error)) throw error;
+      walk.passedOver.push({ folder, reason: CaughtError.messageOf(error) });
       return;
     }
-    if (visited.has(listing.realPath)) {
+    walk.reached.add(folder);
+    if (walk.visited.has(listing.realPath)) {
       return;
     }
-    visited.add(listing.realPath);
-    walked.push({ folder, files: listing.files });
+    walk.visited.add(listing.realPath);
+    walk.folders.push({ folder, files: listing.files });
     for (const below of listing.folders) {
-      FolderTree._walk(below, fs, visited, reached, walked, remembered, nowMs);
+      FolderTree._walk(below, walk);
     }
   }
 
   /** The folder's listing: the one remembered, when its times still hold */
-  private static _recalled(
-    folder: string,
-    fs: IFileSystem,
-    remembered: Map<string, IRememberedFolder>,
-    nowMs: number,
-  ): IRememberedFolder {
-    const times = fs.stat(folder);
-    const known = remembered.get(folder);
-    if (
-      known?.mtimeMs === times.mtimeMs &&
-      known.ctimeMs === times.ctimeMs &&
-      known.readAtMs - known.mtimeMs >= FolderTree.TIMESTAMP_STEP_MS
-    ) {
+  private static _listingOf(folder: string, walk: IWalk): IRememberedFolder {
+    if (walk.remembered === undefined) {
+      return FolderTree._list(folder, walk, { mtimeMs: 0, ctimeMs: 0 });
+    }
+    const times = walk.fs.stat(folder);
+    const known = walk.remembered.get(folder);
+    if (ReadTimes.hold(known, times)) {
       return known;
     }
-    const listing = FolderTree._list(folder, fs, times, nowMs);
-    remembered.set(folder, listing);
+    const listing = FolderTree._list(folder, walk, times);
+    walk.remembered.set(folder, listing);
     return listing;
   }
 
   /** The folder as it is now */
   private static _list(
     folder: string,
-    fs: IFileSystem,
-    times: { readonly mtimeMs: number; readonly ctimeMs: number },
-    nowMs: number,
+    walk: IWalk,
+    times: IFileStats,
   ): IRememberedFolder {
-    const realPath = fs.realpath ? fs.realpath(folder) : folder;
+    const realPath = walk.fs.realpath ? walk.fs.realpath(folder) : folder;
     const files: string[] = [];
     const folders: string[] = [];
-    for (const name of fs.readdir(folder)) {
+    for (const name of walk.fs.readdir(folder)) {
       const path = join(folder, name);
-      if (fs.isDirectory(path)) {
+      if (walk.fs.isDirectory(path)) {
         folders.push(path);
-      } else {
+      } else if (walk.wants(path)) {
         files.push(path);
       }
     }
     return {
       mtimeMs: times.mtimeMs,
       ctimeMs: times.ctimeMs,
-      readAtMs: nowMs,
+      readAtMs: walk.nowMs,
       realPath,
       files,
       folders,
