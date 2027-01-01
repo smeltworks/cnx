@@ -103,6 +103,44 @@ describe("a C++ header's declaration", () => {
   });
 
   it.each([
+    [
+      "a function",
+      'int first(int code) @("real_first"); int next();',
+      "int first(int code); int next();",
+    ],
+    [
+      "a variable",
+      'extern int count @("real_count"); int next();',
+      "extern int count; int next();",
+    ],
+    [
+      "a function, in front of its attribute",
+      'int first(int code) @("real_first") __attribute__((cold)); int next();',
+      "int first(int code); int next();",
+    ],
+    [
+      "a function, behind its attribute",
+      'int first(int code) __attribute__((cold)) @("real_first"); int next();',
+      "int first(int code); int next();",
+    ],
+    [
+      "a function, in two string literals",
+      'int first(int code) @("" "real_first"); int next();',
+      "int first(int code); int next();",
+    ],
+  ])(
+    "is read as without the assembler label behind %s",
+    (_place, written, without) => {
+      expect(declared(without)).toHaveLength(2);
+      for (const word of ["asm", "__asm__", "__asm"]) {
+        expect(declared(written.replaceAll("@", word))).toEqual(
+          declared(without),
+        );
+      }
+    },
+  );
+
+  it.each([
     ["__attribute__((cold)) int slow();", "int slow ( ) ;"],
     ["int slow() __attribute__((cold));", "int slow ( ) ;"],
     // One without brackets, as a header writes that defines the word as nothing
@@ -110,6 +148,16 @@ describe("a C++ header's declaration", () => {
     ["int a __attribute__", "int a __attribute__"],
     // One whose brackets do not close hides nothing behind it
     ["int a __attribute__((x; int b;", "int a __attribute__ ( ( x ; int b ;"],
+    // Assembly that is a statement or a declaration of its own stays
+    ['asm("nop"); int next();', 'asm ( "nop" ) ; int next ( ) ;'],
+    ['int a; asm("nop");', 'int a ; asm ( "nop" ) ;'],
+    ['void wait() { asm("nop"); }', 'void wait ( ) { asm ( "nop" ) ; }'],
+    ['void wait() { } asm("nop");', 'void wait ( ) { } asm ( "nop" ) ;'],
+    // A directive's line is not what stands in front of it
+    ['int a;\n#define WAIT 1\nasm("nop");', 'int a ; asm ( "nop" ) ;'],
+    // A label without brackets, or whose brackets do not close
+    ["int a asm;", "int a asm ;"],
+    ['int a asm("x"; int b;', 'int a asm ( "x" ; int b ;'],
   ])("is all the parser reads of %s", (header, tokens) => {
     expect(read(header)).toBe(tokens);
   });
