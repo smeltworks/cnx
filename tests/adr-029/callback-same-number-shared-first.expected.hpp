@@ -7,6 +7,7 @@
  */
 
 #include <stdint.h>
+#include <stdbool.h>
 #include "../../../../../tests/adr-029/callback-same-number-shared.h"
 
 #ifdef __cplusplus
@@ -17,6 +18,7 @@ extern "C" {
 uint64_t ticksSameShared(void);
 void attachSameShared(void);
 void attachClockSameShared(void);
+bool isTicksSameShared(const same_shared_source_t source);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 forwarding functions more than one file names (each has one definition, with external linkage, so that it has one address). */
 unsigned long long cnx_forward_same_shared_ticks_as_unsigned_long_long(void);
 unsigned long long cnx_forward_ticksSameShared_as_unsigned_long_long(void);

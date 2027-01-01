@@ -19,6 +19,7 @@
 // so one C defines it and the rest reach it through that file's header.
 
 #include <stdint.h>
+#include <stdbool.h>
 
 // A global's initializer names the function cnx writes for `ticksSameShared`
 // as well: the value it holds is the one the first file attaches
@@ -44,6 +45,10 @@ uint32_t runCallbackSameNumberShared(void) {
     const int32_t detachedHeld = same_shared_detach(heldSameShared);
     if (detachedHeld != 1) {
         return 4U;
+    }
+    const bool isTicks = isTicksSameShared(heldSameShared);
+    if (isTicks != true) {
+        return 5U;
     }
     return 0U;
 }

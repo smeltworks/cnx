@@ -309,4 +309,76 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
     ]);
     expect(forwarded).toEqual([]);
   });
+
+  describe("compared with a place that holds a function", () => {
+    const compared = (comparison: string) =>
+      runAsC([
+        "bool f() {",
+        "    T t <- { tick: millis };",
+        `    return ${comparison};`,
+        "}",
+      ]);
+    const CLOCK32 = expect.objectContaining({
+      name: "cnx_forward_clock32_as_unsigned_long",
+    });
+
+    it.each([
+      ["t.tick = clock32"],
+      ["clock32 = t.tick"],
+      ["t.tick != clock32"],
+      ["(t.tick) = (clock32)"],
+    ])("is written in %s as it is written into the place", (comparison) => {
+      expect(compared(comparison)).toEqual({
+        errors: [],
+        forwarded: [CLOCK32],
+      });
+    });
+
+    it("is written so in each arm of a ternary", () => {
+      const { errors, forwarded } = runAsC([
+        "bool f(bool early) {",
+        "    T t <- { tick: millis };",
+        "    return t.tick = ((early = true) ? clock32 : millis);",
+        "}",
+      ]);
+
+      expect(errors).toEqual([]);
+      expect(forwarded).toEqual([CLOCK32]);
+    });
+
+    // NEGATIVE CONTROL -- a function of the place's own C type is compared
+    // as it is, and so are two names, and a value beside a value
+    it.each([
+      ["t.tick = millis"],
+      ["clock32 = millis"],
+      ["t.tick = t.tick"],
+      ["t.tick = other.tick"],
+    ])("writes no function for %s", (comparison) => {
+      const { errors, forwarded } = runAsC([
+        "bool f() {",
+        "    T t <- { tick: millis };",
+        "    T other <- { tick: millis };",
+        `    return ${comparison};`,
+        "}",
+      ]);
+
+      expect(errors).toEqual([]);
+      expect(forwarded).toEqual([]);
+    });
+
+    it("writes none past the first pair of a level, which compares a bool", () => {
+      expect(compared("t.tick = millis = true").forwarded).toEqual([]);
+    });
+
+    it("writes none beside a place that holds no function", () => {
+      const { forwarded } = runAsC([
+        "bool f() {",
+        "    u32 count <- 1;",
+        "    return count = clock32();",
+        "}",
+      ]);
+
+      expect(forwarded).toEqual([]);
+    });
+  });
 });

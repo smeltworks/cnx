@@ -40,5 +40,10 @@ u32 runCallbackSameNumberShared() {
     if (detachedHeld != 1) {
         return 4;
     }
+    // The same in cnx: the first file compares what this one made
+    bool isTicks <- isTicksSameShared(heldSameShared);
+    if (isTicks != true) {
+        return 5;
+    }
     return 0;
 }

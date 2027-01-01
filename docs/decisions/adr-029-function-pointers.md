@@ -395,6 +395,8 @@ one address: what one file attaches, another detaches by naming the same
 function. It is `static inline` where one C file of the run names it. Where
 more than one does, the first of them the run reaches defines it and declares
 it in its header (MISRA C:2012 Rule 8.4), and the others include that header.
+A comparison of a place with the function it was given (`clock.ticks = millis`)
+is written with that function as well, on either side of `=` and `!=`.
 
 That takes a value that names one function. A value that holds a pointer (a
 variable, a field or a parameter of a function type) names none, and neither

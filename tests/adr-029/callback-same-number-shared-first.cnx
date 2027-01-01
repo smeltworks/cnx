@@ -15,3 +15,9 @@ void attachSameShared() {
 void attachClockSameShared() {
     same_shared_attach(same_shared_ticks);
 }
+
+// Whether `source` is the function cnx writes for `ticksSameShared`: this
+// file's C names it here, and the entry's C names it where it makes `source`
+bool isTicksSameShared(same_shared_source_t source) {
+    return source = ticksSameShared;
+}

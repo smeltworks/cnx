@@ -12,6 +12,7 @@
 // `same_shared_ticks`: its C defines both, and its header declares them.
 
 #include <stdint.h>
+#include <stdbool.h>
 
 uint64_t ticksSameShared(void) {
     return 5ULL;
@@ -23,6 +24,12 @@ void attachSameShared(void) {
 
 void attachClockSameShared(void) {
     same_shared_attach(cnx_forward_same_shared_ticks_as_unsigned_long_long);
+}
+
+// Whether `source` is the function cnx writes for `ticksSameShared`: this
+// file's C names it here, and the entry's C names it where it makes `source`
+bool isTicksSameShared(const same_shared_source_t source) {
+    return source == cnx_forward_ticksSameShared_as_unsigned_long_long;
 }
 
 /* MISRA C:2012 Rule 11.1: function called through one of the type its place takes (its own type spells a number of the same width and sign another way, so its address would be converted to a pointer to another function type, through which a call is undefined by C11 6.3.2.3p8). */
