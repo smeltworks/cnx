@@ -16,7 +16,7 @@ import CCallee from "./CCallee";
 import FunctionReference from "./FunctionReference";
 import HeldCPointer from "./HeldCPointer";
 import CallParameter from "../../../utils/CallParameter";
-import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
+import CPointerParameter from "../../../utils/CPointerParameter";
 import StructInitializerType from "./StructInitializerType";
 import ConstantExpression from "./ConstantExpression";
 import TypeText from "../../../utils/TypeText";
@@ -31,6 +31,8 @@ import type IOperandType from "../../../types/IOperandType";
 import type IFunctionDeclarationSyntax from "../../../types/syntax/IFunctionDeclarationSyntax";
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type IPassedParameter from "../../../types/IPassedParameter";
+import type ICParameterInfo from "../../../types/symbols/c/ICParameterInfo";
+import type ICppParameterInfo from "../../../types/symbols/cpp/ICppParameterInfo";
 
 const NOWHERE: IValuePosition = {
   typeText: null,
@@ -517,15 +519,24 @@ class ValuePositionWalk {
     // #1498: a pointer to a function takes a function, as a header's
     // function-pointer variable does; named as E0969 names it, and typed as
     // its declaration writes it, which E0879 compares a function with
-    if (CallParameter.takesFunction(parameter)) {
-      const pointedTo = CallParameter.functionPointedTo(parameter);
+    const isReference =
+      "isReference" in parameter && parameter.isReference === true;
+    const reading =
+      !isReference && typeof parameter.type === "string"
+        ? CPointerParameter.readingOf(
+            parameter as ICParameterInfo | ICppParameterInfo,
+            this.context.symbolTable,
+          )
+        : null;
+    if (reading !== null) {
       return {
-        position: { ...NO_TYPE, typeText: CallParameter.FUNCTION_POINTER_TEXT },
-        destination: ForeignTypeFacts.cFunctionPointerValue(
-          pointedTo === null
+        position: {
+          ...NO_TYPE,
+          typeText: reading.fromDeclarator
             ? CallParameter.FUNCTION_POINTER_TEXT
-            : FunctionPointerSpelling.pointerTo(pointedTo),
-        ),
+            : reading.name,
+        },
+        destination: ForeignTypeFacts.cFunctionPointerValue(reading.name),
         callee: null,
       };
     }
@@ -568,9 +579,20 @@ class ValuePositionWalk {
     if (call?.kind !== "call") return undefined;
     const name = CallParameter.stepAt(chain, callAt, this.context)?.callee;
     if (name == null) {
-      return pointed !== null &&
-        (pointed.declared.isArray ||
-          CallParameter.takesFunction(pointed.declared))
+      const declared = pointed?.declared;
+      const isReference =
+        declared !== undefined &&
+        "isReference" in declared &&
+        declared.isReference === true;
+      const takesFunction =
+        !isReference &&
+        declared !== undefined &&
+        typeof declared.type === "string" &&
+        CPointerParameter.readingOf(
+          declared as ICParameterInfo | ICppParameterInfo,
+          this.context.symbolTable,
+        ) !== null;
+      return pointed !== null && (declared?.isArray || takesFunction)
         ? pointed.passedFor
         : undefined;
     }

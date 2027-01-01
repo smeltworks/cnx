@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import GateRoster from "../gate-roster/GateRoster";
+import WorkflowFile from "./WorkflowFile";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -175,10 +176,7 @@ describe("the repository's own roster", () => {
   it("matches what gate.sh actually runs", () => {
     const outcome = GateRoster.evaluate(
       readFileSync(join(repoRoot, "scripts", "gate.sh"), "utf-8"),
-      readFileSync(
-        join(repoRoot, ".github", "workflows", "pr-checks.yml"),
-        "utf-8",
-      ),
+      WorkflowFile.text("pr-checks.yml"),
       readFileSync(join(repoRoot, "CLAUDE.md"), "utf-8"),
     );
     expect(outcome.violations).toEqual([]);
@@ -190,10 +188,7 @@ describe("the repository's own roster", () => {
     // CLI's own output is not being read.
     const outcome = GateRoster.evaluate(
       readFileSync(join(repoRoot, "scripts", "gate.sh"), "utf-8"),
-      readFileSync(
-        join(repoRoot, ".github", "workflows", "pr-checks.yml"),
-        "utf-8",
-      ),
+      WorkflowFile.text("pr-checks.yml"),
       readFileSync(join(repoRoot, "CLAUDE.md"), "utf-8"),
     );
     expect(outcome.checkCount).toBeGreaterThan(20);

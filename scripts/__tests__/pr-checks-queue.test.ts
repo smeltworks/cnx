@@ -1,11 +1,6 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { describe, expect, it } from "vitest";
-import YAML from "yaml";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+import WorkflowFile from "./WorkflowFile";
 
 interface IStep {
   name?: string;
@@ -31,12 +26,7 @@ interface IWorkflow {
   jobs: Record<string, IJob>;
 }
 
-const workflow = YAML.parse(
-  readFileSync(
-    join(repoRoot, ".github", "workflows", "pr-checks.yml"),
-    "utf-8",
-  ),
-) as IWorkflow;
+const workflow = WorkflowFile.read<IWorkflow>("pr-checks.yml");
 
 /**
  * The AArch64 suite runs in its own workflow, under its own concurrency group
@@ -45,9 +35,7 @@ const workflow = YAML.parse(
  * cross-toolchains step and the setup block, so every gate below reads both
  * and cannot pass one while the other drifts.
  */
-const arm64 = YAML.parse(
-  readFileSync(join(repoRoot, ".github", "workflows", "arm64.yml"), "utf-8"),
-) as IWorkflow;
+const arm64 = WorkflowFile.read<IWorkflow>("arm64.yml");
 
 /**
  * The shared queue protects the self-hosted runners, so a run must be in it

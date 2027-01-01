@@ -338,6 +338,7 @@ function stubProgram(
 function wireByValue(input: ICallArgumentFacts, functionName: string): void {
   const wiring: ICallbackWiring = {
     name: "point_cb_t",
+    signature: { result: "void", parameters: "(VPt)" },
     takes: [{ by: "value", type: "VPt" }],
   };
   Object.assign(input, {

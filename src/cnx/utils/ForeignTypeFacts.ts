@@ -18,6 +18,8 @@ import type IStructFieldInfo from "../types/symbols/IStructFieldInfo";
 import type THeaderTypeReader from "../types/THeaderTypeReader";
 import type TSystemHeader from "../types/TSystemHeader";
 import HeaderReading from "./HeaderReading";
+import CFunctionType from "./CFunctionType";
+import ForeignSymbol from "./ForeignSymbol";
 import FunctionPointerSpelling from "./FunctionPointerSpelling";
 
 /** What a C spelling says of an operand: its name, category and width */
@@ -176,7 +178,7 @@ class ForeignTypeFacts {
     lookup: Pick<IForeignSymbolLookup, "getCSymbol" | "getCppSymbol">,
     name: string,
   ): TCSymbol | TCppSymbol | undefined {
-    return lookup.getCSymbol(name) ?? lookup.getCppSymbol(name);
+    return ForeignSymbol.of(lookup, name);
   }
 
   /**
@@ -249,7 +251,7 @@ class ForeignTypeFacts {
     // #1498, #2543: a function pointer, through any typedefs, or an array of
     // them, holds a function -- a header's variable, a C parameter, a cnx
     // declaration of a header's typedef alike
-    if (ForeignTypeFacts.functionPointerSpelling(cType, lookup) !== null) {
+    if (CFunctionType.functionPointedTo(cType, lookup) !== null) {
       return ForeignTypeFacts.cFunctionPointerValue(cType, dimensions);
     }
     return ForeignTypeFacts.operandOf(
@@ -826,10 +828,7 @@ class ForeignTypeFacts {
     lookup: IForeignSymbolLookup,
   ): string | undefined {
     if (dimensions.length > 0) return undefined;
-    const pointer = ForeignTypeFacts.functionPointerSpelling(cType, lookup);
-    return pointer === null
-      ? undefined
-      : (FunctionPointerSpelling.of(pointer)?.result ?? undefined);
+    return CFunctionType.functionPointedTo(cType, lookup)?.result;
   }
 
   /**

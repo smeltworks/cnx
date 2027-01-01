@@ -19,13 +19,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { delimiter, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
-import YAML from "yaml";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+import WorkflowFile from "./WorkflowFile";
 
 interface IStep {
   name?: string;
@@ -37,12 +35,7 @@ interface IWorkflow {
   jobs: { sync: { steps: IStep[] } };
 }
 
-const workflow = YAML.parse(
-  readFileSync(
-    join(repoRoot, ".github", "workflows", "project-sync.yml"),
-    "utf-8",
-  ),
-) as IWorkflow;
+const workflow = WorkflowFile.read<IWorkflow>("project-sync.yml");
 
 const syncScript =
   workflow.jobs.sync.steps.find((step) => step.name === "Sync item status")

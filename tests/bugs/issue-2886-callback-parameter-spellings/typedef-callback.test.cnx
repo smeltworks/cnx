@@ -1,0 +1,37 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// #2886: a C callback parameter spelled with a typedef of a function pointer
+// takes its point_t by value; a function passed nowhere keeps the ordinary
+// parameter rules.
+#include "shape.h"
+
+mut u16 seenTypedefCallback <- 0;
+
+void onTypedefCallback(point_t p) {
+    seenTypedefCallback <- p.x;
+}
+
+void onTypedefCallbackPlain(point_t p) {
+    seenTypedefCallback <- p.y;
+}
+
+u32 runTypedefCallback() {
+    set_control(onTypedefCallback);
+    if (seenTypedefCallback != 5) {
+        return 1;
+    }
+    value_cb_t held <- onTypedefCallback;
+    seenTypedefCallback <- 0;
+    set_control(held);
+    if (seenTypedefCallback != 5) {
+        return 2;
+    }
+    point_t p <- { x: 5, y: 7 };
+    seenTypedefCallback <- 0;
+    onTypedefCallbackPlain(p);
+    if (seenTypedefCallback != 7) {
+        return 3;
+    }
+    return 0;
+}
