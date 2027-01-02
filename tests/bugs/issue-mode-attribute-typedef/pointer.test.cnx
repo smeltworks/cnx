@@ -1,0 +1,18 @@
+// test-execution
+// test-link: mode-value.c
+// GCC's `mode` attribute gives a typedef the type of the mode's width,
+// whatever its specifiers spell: `mode_small_t` is one byte wide, the type
+// `uint8_t` is. cnx read it as the `unsigned int` its specifiers say, so a
+// pointer to it passed for a `uint8_t *` was E0895, "points to uint8_t",
+// where C takes it with no warning. cnx now reads no type its specifiers do
+// not give, and leaves the pointer to C.
+#include "mode-value.h"
+
+u32 runModeSlot() {
+    mode_store(mode_slot, 9);
+    u32 stored <- mode_read();
+    if (stored != 9) {
+        return 1;
+    }
+    return 0;
+}

@@ -1,0 +1,24 @@
+// test-execution
+// test-cpp-only
+// A C++ header spells a type with GNU's keyword for the type of a type name
+// or of an expression, as `widths.hpp` does. The C++ grammar had no such
+// specifier, so the declaration that held it was lost: a call of it was
+// E0422, "not declared in any included header". A class with such a member
+// took the declarations behind it too.
+#include "widths.hpp"
+
+u32 runCppHeaderTypeKeyword() {
+    u32 twice <- widths_twice(3);
+    if (twice != 6) {
+        return 1;
+    }
+    u32 total <- widths_total;
+    if (total != 7) {
+        return 2;
+    }
+    u32 last <- widths_last();
+    if (last != 9) {
+        return 3;
+    }
+    return 0;
+}

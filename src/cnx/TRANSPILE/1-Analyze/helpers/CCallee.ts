@@ -1,4 +1,5 @@
 import OperandTyper from "../../../utils/OperandTyper";
+import CallParameter from "../../../utils/CallParameter";
 import CallReach from "../../../utils/CallReach";
 import ExpressionShape from "../../../utils/ExpressionShape";
 import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
@@ -7,6 +8,7 @@ import HeaderParameterText from "../../../utils/HeaderParameterText";
 import TypedefChain from "../../../utils/TypedefChain";
 import TypedefParamParser from "../../../utils/TypedefParamParser";
 import WrittenBinding from "../../../utils/WrittenBinding";
+import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import type IFunctionPointerSpelling from "../../../utils/types/IFunctionPointerSpelling";
 import type ISourceSpan from "../../../types/ISourceSpan";
 import type TExpression from "../../../types/syntax/TExpression";
@@ -221,24 +223,6 @@ class CCallee {
   }
 
   /**
-   * The C functions a header's declarations of `name` are: in a C run its
-   * one prototype, and in a C++ run an overload per parameter list (#2780).
-   * A call reaches one of them, and a function named as a value is each of
-   * them that its place's type can pick (#2776 review).
-   */
-  static cFunctionsOf(
-    name: string,
-    context: IAnalysisContext,
-  ): ICFunctionSymbol[] {
-    return CallReach.cOverloads(
-      context.symbolTable
-        .getCOverloads(name)
-        .filter((symbol) => symbol.kind === "function"),
-      context.program.cppMode(),
-    );
-  }
-
-  /**
    * What a header's declaration of a C function takes. It has no parameters
    * where its list is `void` alone (C11 6.7.6.3p10), or a typedef of it,
    * `f(VOID)` in a vendor's header.
@@ -268,29 +252,36 @@ class CCallee {
     );
   }
 
+  /**
+   * What each function the headers declare as `name` takes: in a C run its
+   * one prototype, and in a C++ run an overload per parameter list, over the
+   * headers cnx read as C and as C++ together
+   * (`CallParameter.headerFunctions`, #2780). 2.2 writes an argument for the
+   * overloads of that one count, so 2.1 judges the same ones: counted apart,
+   * a name a C header and a C++ one each declare was the C header's alone,
+   * and E0900 missed the write through the other's pointer (#2944 review)
+   */
   private static signaturesOf(
     name: string,
     context: IAnalysisContext,
   ): ICCalleeSignature[] {
-    // A C function that takes none records no parameters, `f(void)` and
-    // `f()` alike; it is a callee still, of no arguments
-    const c = CCallee.cFunctionsOf(name, context);
-    if (c.length > 0) {
-      return c.map((symbol) => CCallee.signatureOf(symbol, context));
-    }
-    // A C++ method declared `()` takes no arguments, and records none
-    return context.symbolTable.getCppOverloads(name).flatMap((symbol) =>
-      symbol.kind === "function"
-        ? [
-            {
-              parameters: symbol.parameters ?? [],
-              parameterList: null,
-              isVariadic: symbol.isVariadic === true,
-              isUnprototyped: false,
-              returnType: symbol.type ?? null,
-            },
-          ]
-        : [],
+    return CallParameter.headerFunctions(
+      name,
+      context.symbolTable,
+      context.program.cppMode(),
+    ).map((symbol) =>
+      symbol.sourceLanguage === ESourceLanguage.C
+        ? // A C function that takes none records no parameters, `f(void)`
+          // and `f()` alike; it is a callee still, of no arguments
+          CCallee.signatureOf(symbol, context)
+        : // A C++ method declared `()` takes no arguments, and records none
+          {
+            parameters: symbol.parameters ?? [],
+            parameterList: null,
+            isVariadic: symbol.isVariadic === true,
+            isUnprototyped: false,
+            returnType: symbol.type,
+          },
     );
   }
 

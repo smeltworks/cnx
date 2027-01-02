@@ -35,6 +35,7 @@ grammar C;
 
 @lexer::header {
 import AssemblyStart from "../AssemblyStart";
+import TypeofWord from "../TypeofWord";
 }
 
 @lexer::members {
@@ -272,7 +273,16 @@ typeSpecifier
     | structOrUnionSpecifier
     | enumSpecifier
     | typedefName
-    | ('__typeof__' | '__typeof') '(' constantExpression ')' // GCC extension
+    | typeofKeyword '(' (typeName | constantExpression) ')' // the type of a type name or of an expression
+    ;
+
+// GNU C's spellings, and `Typeof`: C23's, which C99 has as names
+typeofKeyword
+    : '__typeof__'
+    | '__typeof'
+    | '__typeof_unqual__'
+    | '__typeof_unqual'
+    | Typeof
     ;
 
 structOrUnionSpecifier
@@ -364,6 +374,7 @@ declarator
 
 directDeclarator
     : Identifier
+    | Typeof // a function of that name, in front of its parameters
     | '(' declarator ')'
     | directDeclarator '[' typeQualifierList? assignmentExpression? ']'
     | directDeclarator '[' 'static' typeQualifierList? assignmentExpression ']'
@@ -372,7 +383,7 @@ directDeclarator
     | directDeclarator '(' parameterTypeList ')'
     | directDeclarator '(' identifierList? ')'
     | Identifier ':' DigitSequence         // bit field
-    | vcSpecificModifer Identifier         // Visual C Extension
+    | vcSpecificModifer (Identifier | Typeof) // Visual C Extension
     | '(' vcSpecificModifer declarator ')' // Visual C Extension
     ;
 
@@ -482,6 +493,7 @@ directAbstractDeclarator
 
 typedefName
     : Identifier
+    | Typeof // a type of that name, in front of a declarator in brackets
     ;
 
 initializer
@@ -592,6 +604,10 @@ externalDeclaration
     | declaration
     | assemblyStatement
     | ';' // stray ;
+    // Closes C++'s `extern "C" {`. A header for both languages has each of the
+    // two under `#ifdef __cplusplus`, and this parser reads every branch. The
+    // opening is read past as it is; behind this bracket the header goes on
+    | '}'
     ;
 
 functionDefinition
@@ -969,6 +985,17 @@ Ellipsis
 // name everywhere else.
 Asm
     : 'asm' {this.assembly.isKeyword(this.inputStream)}?
+    ;
+
+// GNU C and C23 read `typeof` as a keyword, and C23 `typeof_unqual`. Under
+// -std=c99 each is a name like any other: `int typeof;` declares a variable.
+// The keyword always has a bracket behind it, so that is where the word is
+// this token, which the parser reads as the keyword where a type can stand,
+// and as a name where a declaration lets a bracket follow one: a function's
+// in front of its parameters, a typedef's in front of a declarator in
+// brackets. With no bracket behind it, it is a name.
+Typeof
+    : ('typeof' | 'typeof_unqual') {TypeofWord.hasBracketBehind(this.inputStream)}?
     ;
 
 Identifier

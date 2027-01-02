@@ -1,0 +1,20 @@
+// test-execution
+// test-link: linkage-blocks.c
+// A header for C and C++ closes its `extern "C"` block with a `}` under
+// `#ifdef __cplusplus`. The C grammar had no rule for that `}`, and the
+// parser ended the header there. For C++ output the bracket is there after
+// preprocessing too, and a call of a function declared behind the block,
+// here in a second block, was E0422, "called before definition".
+#include "linkage-blocks.h"
+
+u32 runBehindLinkageBlock() {
+    u32 next <- linkage_next(4);
+    if (next != 5) {
+        return 1;
+    }
+    u32 twice <- linkage_twice(6);
+    if (twice != 12) {
+        return 2;
+    }
+    return 0;
+}

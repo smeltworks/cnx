@@ -1,0 +1,8 @@
+21:15 warning[E0896]: cnx cannot see how 'split_show' uses parameter 1, so passing 'fixed' to it is not memory safe
+       help: Consider converting 'split_show' to cnx.
+29:29 warning[E0896]: cnx cannot see how 'split_sum' uses parameter 1, so passing 'split_grab(1)' to it is not memory safe
+       help: Consider converting 'split_sum' to cnx.
+18:15 error[E0900]: 'fixed' is read-only, and every overload of 'split_fill' this call can reach may write through argument 1
+       help: Declare 'fixed' `mut`, or give 'split_fill' an overload that takes it const.
+26:26 error[E0895]: 'split_hold(1)' is float*, and parameter 1 of 'split_sum' points to uint8_t
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'split_hold(1)' nor its address is the parameter's const uint8_t*.

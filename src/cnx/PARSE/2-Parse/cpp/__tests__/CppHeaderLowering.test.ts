@@ -379,6 +379,16 @@ describe("CppHeaderLowering declaration types (#2095)", () => {
     expect(baseTypeOf("struct Point; Point corner;", "corner")).toBe("Point");
     expect(baseTypeOf("unsigned long count;", "count")).toBe("unsigned long");
   });
+
+  // getText() ran the two words of a template argument into one
+  it("keeps the words of a template argument apart", () => {
+    expect(baseTypeOf("std::vector<unsigned long> items;", "items")).toBe(
+      "std::vector<unsigned long>",
+    );
+    expect(
+      baseTypeOf("extern decltype(sizeof(unsigned long)) total;", "total"),
+    ).toBe("decltype(sizeof(unsigned long))");
+  });
 });
 
 /** Every declaration of one kind a header lowers to, namespaces walked */

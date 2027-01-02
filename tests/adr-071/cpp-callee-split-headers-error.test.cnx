@@ -1,0 +1,30 @@
+// test-error
+// test-cpp-only
+// test-adr: 071
+// A call's overloads are counted over every header of the run, whichever
+// cnx read as C and whichever as C++. A C header declares `split_fill(void)`
+// and a C++ one `split_fill(uint32_t *)`: the call below reaches the second,
+// which may write through its parameter, so a read-only argument is E0900.
+// Read from the C header alone, the call was judged against no parameter,
+// and `&fixed` reached C++ as a `const uint32_t *` (#2944 review). What a
+// call gives is read over the same headers: a pointer every overload
+// returns is judged (E0895), and one they disagree on is left to C++.
+#include "cpp-callee-split.h"
+#include "cpp-callee-split.hpp"
+
+void runCalleeSplit() {
+    u32 fixed <- 1;
+    // ASSERTION -- the overload the C++ header declares writes through it
+    split_fill(fixed);
+    // NEGATIVE CONTROL -- an overload that takes it const only reads it, and
+    // a call with no argument reaches the overload the C header declares
+    split_show(fixed);
+    split_fill();
+    split_show();
+    // ASSERTION -- each header's `split_hold` returns a pointer to floats,
+    // whichever the call reaches, and `split_sum` takes bytes
+    u32 held <- split_sum(split_hold(1));
+    // NEGATIVE CONTROL -- the C++ header's `split_grab(int)` returns bytes,
+    // so cnx reads no one type of the call and leaves it to C++
+    u32 grabbed <- split_sum(split_grab(1));
+}

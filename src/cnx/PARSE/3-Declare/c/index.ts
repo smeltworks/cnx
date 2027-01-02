@@ -48,6 +48,8 @@ interface IDeclarationContext {
   /** A variable's or typedef's spelling keeps it, as a field's does */
   readonly isVolatile: boolean;
   readonly isConst?: boolean;
+  /** GCC's `mode` attribute types what it declares, not its specifiers */
+  readonly isTypedByMode: boolean;
   readonly symbols: TCSymbol[];
 }
 
@@ -100,6 +102,7 @@ class CResolver {
       isExtern: decl.isExtern,
       isVolatile: decl.isVolatile,
       isConst: decl.isConst,
+      isTypedByMode: decl.isTypedByMode,
       symbols,
     };
     // #1609: the typedef that names a struct written with no tag, or null
@@ -228,7 +231,7 @@ class CResolver {
         ctx.symbols.push(
           TypedefCollector.collect(
             name,
-            typedef.type,
+            DeclaratorTypes.recordedType(typedef.type, ctx.isTypedByMode),
             ctx.sourceFile,
             ctx.span,
             typedef.dimensions,

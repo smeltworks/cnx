@@ -152,19 +152,7 @@ class CppResolver {
       CppResolver._collectPointerTypedef(decl, declarator, name, baseType, ctx);
       return;
     }
-    const typedef = DeclaratorTypes.typedefOf(baseType, declarator);
-    ctx.symbols.push(
-      TypeAliasCollector.collect(
-        name,
-        ctx.sourceFile,
-        decl.span,
-        typedef.type,
-        ctx.currentNamespace,
-        typedef.dimensions,
-        typedef.isFunctionType,
-        decl.isConst,
-      ),
-    );
+    CppResolver._recordTypedef(decl, declarator, name, baseType, ctx, false);
   }
 
   /**
@@ -181,18 +169,35 @@ class CppResolver {
     ctx: ICppDeclarationContext,
   ): void {
     if (declarator.pointerLevels.length === 0 || declarator.isFunction) return;
+    CppResolver._recordTypedef(decl, declarator, name, baseType, ctx, true);
+  }
+
+  /**
+   * Records the alias a typedef's declarator names: what
+   * `DeclaratorTypes.typedefOf` reads of it, under the type its declaration
+   * gives it (`DeclaratorTypes.recordedType`). A pointer typedef names no
+   * function type, and says whether its pointer is itself const.
+   */
+  private static _recordTypedef(
+    decl: TCppSimpleDeclarationSyntax,
+    declarator: IHeaderDeclaratorSyntax,
+    name: string,
+    baseType: string,
+    ctx: ICppDeclarationContext,
+    isPointer: boolean,
+  ): void {
     const typedef = DeclaratorTypes.typedefOf(baseType, declarator);
     ctx.symbols.push(
       TypeAliasCollector.collect(
         name,
         ctx.sourceFile,
         decl.span,
-        typedef.type,
+        DeclaratorTypes.recordedType(typedef.type, decl.isTypedByMode),
         ctx.currentNamespace,
         typedef.dimensions,
-        false,
+        !isPointer && typedef.isFunctionType,
         decl.isConst,
-        PointerLevels.endInConst(declarator.pointerLevels),
+        isPointer && PointerLevels.endInConst(declarator.pointerLevels),
       ),
     );
   }

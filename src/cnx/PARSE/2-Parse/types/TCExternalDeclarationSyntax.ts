@@ -22,6 +22,11 @@ type TCExternalDeclarationSyntax =
       readonly isVolatile: boolean;
       /** #1619: `const` among the specifiers, e.g. `typedef const uint8_t CByte` */
       readonly isConst?: boolean;
+      /**
+       * GCC's `mode` attribute is written on it (`ModeAttribute`): the type
+       * of what it declares is the mode's, which its specifiers do not spell
+       */
+      readonly isTypedByMode: boolean;
       readonly typeSpecifiers: readonly ICTypeSpecifierSyntax[];
       readonly struct: ICStructSyntax | null;
       /**

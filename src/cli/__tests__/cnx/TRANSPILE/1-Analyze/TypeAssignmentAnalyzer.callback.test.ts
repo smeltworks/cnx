@@ -279,7 +279,7 @@ describe("TypeAssignmentAnalyzer, a function a C header declares into a callback
     "void onQuads(const quad_t m[4]);",
     "uint32_t (*clockSource(void))(void);",
     "uint32_t (*clockSourceAt(uint8_t hour))(void);",
-    "uint32_t unreadClock(__typeof__(int) hour);",
+    "uint32_t unreadClock(_Atomic(8) hour);",
   ];
 
   const run = (

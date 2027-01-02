@@ -12,6 +12,7 @@ import { CLexer } from "./c/grammar/CLexer";
 import { CParser } from "./c/grammar/CParser";
 import type { CompilationUnitContext } from "./c/grammar/CParser";
 import CHeaderLowering from "./c/CHeaderLowering";
+import CHeaderRecovery from "./c/CHeaderRecovery";
 import CppHeaderLowering from "./cpp/CppHeaderLowering";
 import type ICppHeaderSyntax from "./types/ICppHeaderSyntax";
 import type ICHeaderSyntax from "./types/ICHeaderSyntax";
@@ -131,6 +132,7 @@ class HeaderParser {
       // switched-off branches it reaches the parser with.
       lexer.removeErrorListeners();
       parser.removeErrorListeners();
+      parser.errorHandler = new CHeaderRecovery();
       unit = parser.compilationUnit();
     } catch {
       return { syntax: null };

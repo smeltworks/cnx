@@ -85,6 +85,7 @@ import { SimpleTypeSignednessModifierContext } from "./CPP14Parser.js";
 import { SimpleTypeSpecifierContext } from "./CPP14Parser.js";
 import { TheTypeNameContext } from "./CPP14Parser.js";
 import { DecltypeSpecifierContext } from "./CPP14Parser.js";
+import { TypeofSpecifierContext } from "./CPP14Parser.js";
 import { ElaboratedTypeSpecifierContext } from "./CPP14Parser.js";
 import { EnumNameContext } from "./CPP14Parser.js";
 import { EnumSpecifierContext } from "./CPP14Parser.js";
@@ -698,6 +699,12 @@ export class CPP14ParserVisitor<Result> extends AbstractParseTreeVisitor<Result>
      * @return the visitor result
      */
     visitDecltypeSpecifier?: (ctx: DecltypeSpecifierContext) => Result;
+    /**
+     * Visit a parse tree produced by `CPP14Parser.typeofSpecifier`.
+     * @param ctx the parse tree
+     * @return the visitor result
+     */
+    visitTypeofSpecifier?: (ctx: TypeofSpecifierContext) => Result;
     /**
      * Visit a parse tree produced by `CPP14Parser.elaboratedTypeSpecifier`.
      * @param ctx the parse tree

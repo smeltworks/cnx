@@ -46,6 +46,7 @@ import ElaboratedTypeName from "../shared/ElaboratedTypeName";
 import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import ParameterDeclarator from "../../../utils/ParameterDeclarator";
 import PointerLevels from "../../../utils/PointerLevels";
+import ModeAttribute from "../shared/ModeAttribute";
 import SpacedText from "../shared/SpacedText";
 import ParameterExtractorUtils from "../shared/ParameterExtractorUtils";
 import ArrayDimensionText from "../../../utils/ArrayDimensionText";
@@ -111,6 +112,7 @@ class CppHeaderLowering {
         span,
         name: alias.Identifier().getText(),
         ...CppHeaderLowering.aliasedType(typeId),
+        ...(ModeAttribute.standsOn(alias) && { type: null }),
         isFunctionType:
           abstract !== null && CppHeaderLowering.namesFunctionType(abstract),
       };
@@ -234,6 +236,7 @@ class CppHeaderLowering {
         .some((spec) => spec.getText() === "typedef"),
       isConst: CppHeaderLowering.hasQualifier(declSpecSeq, "const"),
       isVolatile: CppHeaderLowering.hasQualifier(declSpecSeq, "volatile"),
+      isTypedByMode: ModeAttribute.standsOn(simple),
       typeSpecifiers: CppHeaderLowering.typeSpecifiers(
         declSpecSeq,
         unnamedClass,
@@ -983,7 +986,7 @@ class CppHeaderLowering {
   ): string | null {
     const trailing = typeSpec?.trailingTypeSpecifier();
     const simple = trailing?.simpleTypeSpecifier();
-    if (simple) return simple.getText();
+    if (simple) return SpacedText.of(simple);
     const elaborated = trailing?.elaboratedTypeSpecifier();
     // As C++ spells it, without the key: `enum Mode` is `Mode` (Devin, #2746)
     if (elaborated) return CppHeaderLowering.qualifiedName(elaborated);

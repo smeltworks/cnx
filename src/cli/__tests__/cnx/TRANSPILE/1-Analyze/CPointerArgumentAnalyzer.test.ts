@@ -219,6 +219,55 @@ describe("CPointerArgumentAnalyzer through `global.` (#2103)", () => {
     return analyzed(syntax, context).map((e) => e.code);
   };
 
+  // #2944 review: a call's overloads were read from the header cnx read as
+  // C alone where one declared the name, so the write through the other
+  // header's pointer went unseen, and 2.2 wrote `&fixed` for it
+  describe("on a name a header read as C and one read as C++ each declare", () => {
+    const codes = (body: string): string[] => {
+      const symbolTable = headerTable(
+        "cpp",
+        "void fill(uint32_t *out); void same(void); uint8_t *grab(int which); uint32_t *hold(int which);",
+        headerTable(
+          "c",
+          "void fill(void); void same(void); uint32_t *grab(void); uint32_t *hold(void); uint32_t sum(const uint8_t cells[4]);",
+        ),
+      );
+      const { syntax, context } = testAnalysisContextFor(
+        `void t() {\n${body}\n}`,
+        { symbolTable, cppMode: true },
+      );
+      return analyzed(syntax, context).map((e) => e.code);
+    };
+
+    it("judges a read-only argument against the overload the C++ header declares", () => {
+      expect(codes("    u32 fixed <- 5;\n    fill(fixed);")).toEqual(["E0900"]);
+    });
+
+    // NEGATIVE CONTROL -- a `mut` argument may be written through, and a
+    // call with no argument reaches the overload the C header declares
+    it.each([
+      ["    mut u32 filled <- 5;\n    fill(filled);", ["E0896"]],
+      ["    fill();", []],
+      ["    same();", []],
+    ])("takes %j", (body, expected) => {
+      expect(codes(body)).toEqual(expected);
+    });
+
+    // What a call gives was read from the C header alone too: `grab(1)`
+    // reaches the C++ header's function, which returns the bytes `sum`
+    // takes, and was refused as the C header's pointer to words (E0895).
+    // A pointer cnx reads no type of is left to C++, with E0896's warning
+    it("reads no one type of a call whose overloads return different ones", () => {
+      expect(codes("    u32 total <- sum(grab(1));")).toEqual(["E0896"]);
+    });
+
+    // NEGATIVE CONTROL -- each header's function returns words, whichever
+    // the call reaches, and `sum` takes bytes
+    it("still refuses a call whose overloads all return another pointer", () => {
+      expect(codes("    u32 total <- sum(hold(1));")).toEqual(["E0895"]);
+    });
+  });
+
   // #1609: a member's `*`, `const` or `(` was read as the pointer's own, so
   // an element was no such struct (E0895), or a write through it went unseen
   describe.each([
@@ -262,6 +311,38 @@ describe("CPointerArgumentAnalyzer through `global.` (#2103)", () => {
       ).toEqual([code]);
     },
   );
+
+  // avr-libc declares each `<stdint.h>` name with GCC's `mode` attribute on
+  // `unsigned int`. Read by their specifiers every width was one type, so a
+  // pointer to bytes was passed for a pointer to words with no E0895
+  describe("on <stdint.h> names a mode attribute types", () => {
+    const header = [
+      "typedef unsigned int uint8_t __attribute__((__mode__(__QI__)));",
+      "typedef unsigned int uint32_t __attribute__((__mode__(__SI__)));",
+      "extern uint8_t *bytes;",
+      "extern uint32_t *words;",
+      "void fill(uint32_t *out);",
+    ].join("\n");
+
+    it.each(["c", "cpp"] as const)(
+      "tells a pointer to bytes from a pointer to words (%s)",
+      (language) => {
+        expect(
+          settledCodes(language, header, "void t() {\n    fill(bytes);\n}"),
+        ).toEqual(["E0895"]);
+      },
+    );
+
+    // NEGATIVE CONTROL -- the pointer the parameter names is passed
+    it.each(["c", "cpp"] as const)(
+      "takes a pointer to words (%s)",
+      (language) => {
+        expect(
+          settledCodes(language, header, "void t() {\n    fill(words);\n}"),
+        ).toEqual(["E0896"]);
+      },
+    );
+  });
 
   it("checks `global.f(a)` as it checks `f(a)`", () => {
     expect(at(["u8 c <- 1;", "global.take(c);"])).toEqual([

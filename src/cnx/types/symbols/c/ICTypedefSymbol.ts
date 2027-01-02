@@ -7,8 +7,12 @@ interface ICTypedefSymbol extends ICBaseSymbol {
   /** Discriminator narrowed to "type" */
   readonly kind: "type";
 
-  /** The underlying type being aliased */
-  readonly type: string;
+  /**
+   * The underlying type being aliased. Absent where GCC's `mode` attribute
+   * gives the typedef a type its specifiers do not spell: avr-libc's
+   * `typedef unsigned int uint8_t __attribute__((__mode__(__QI__)));`
+   */
+  readonly type?: string;
 
   /**
    * #1668 (C20): the declarator's array dimensions -- `typedef float vec3[3]`

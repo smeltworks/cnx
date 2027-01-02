@@ -85,6 +85,7 @@ import { SimpleTypeSignednessModifierContext } from "./CPP14Parser.js";
 import { SimpleTypeSpecifierContext } from "./CPP14Parser.js";
 import { TheTypeNameContext } from "./CPP14Parser.js";
 import { DecltypeSpecifierContext } from "./CPP14Parser.js";
+import { TypeofSpecifierContext } from "./CPP14Parser.js";
 import { ElaboratedTypeSpecifierContext } from "./CPP14Parser.js";
 import { EnumNameContext } from "./CPP14Parser.js";
 import { EnumSpecifierContext } from "./CPP14Parser.js";
@@ -1023,6 +1024,16 @@ export class CPP14ParserListener implements ParseTreeListener {
      * @param ctx the parse tree
      */
     exitDecltypeSpecifier?: (ctx: DecltypeSpecifierContext) => void;
+    /**
+     * Enter a parse tree produced by `CPP14Parser.typeofSpecifier`.
+     * @param ctx the parse tree
+     */
+    enterTypeofSpecifier?: (ctx: TypeofSpecifierContext) => void;
+    /**
+     * Exit a parse tree produced by `CPP14Parser.typeofSpecifier`.
+     * @param ctx the parse tree
+     */
+    exitTypeofSpecifier?: (ctx: TypeofSpecifierContext) => void;
     /**
      * Enter a parse tree produced by `CPP14Parser.elaboratedTypeSpecifier`.
      * @param ctx the parse tree

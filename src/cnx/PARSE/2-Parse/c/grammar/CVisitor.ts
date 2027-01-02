@@ -37,6 +37,7 @@ import { InitDeclaratorListContext } from "./CParser.js";
 import { InitDeclaratorContext } from "./CParser.js";
 import { StorageClassSpecifierContext } from "./CParser.js";
 import { TypeSpecifierContext } from "./CParser.js";
+import { TypeofKeywordContext } from "./CParser.js";
 import { StructOrUnionSpecifierContext } from "./CParser.js";
 import { StructOrUnionContext } from "./CParser.js";
 import { StructDeclarationListContext } from "./CParser.js";
@@ -310,6 +311,12 @@ export class CVisitor<Result> extends AbstractParseTreeVisitor<Result> {
      * @return the visitor result
      */
     visitTypeSpecifier?: (ctx: TypeSpecifierContext) => Result;
+    /**
+     * Visit a parse tree produced by `CParser.typeofKeyword`.
+     * @param ctx the parse tree
+     * @return the visitor result
+     */
+    visitTypeofKeyword?: (ctx: TypeofKeywordContext) => Result;
     /**
      * Visit a parse tree produced by `CParser.structOrUnionSpecifier`.
      * @param ctx the parse tree
