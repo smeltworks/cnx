@@ -61,6 +61,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name, a `<stdint.h>` name is the type the compiler's macros give it, and a value of any
   other such typedef is left to the C compiler. The header cache is renewed, since an entry
   written before holds the spelled type.
+- **A C header's `typeof` of a type name no longer loses the declarations behind it.** GNU
+  C's `__typeof__` takes a type name as well as an expression, and the C grammar read an
+  expression alone. With `unsigned int first(__typeof__(int) which);` in a header, the parser
+  gave up inside the brackets, and its recovery dropped every declaration behind that one: a
+  call of a function the header declares further down was E0422, "called before definition".
+  Both operands are read now, under `__typeof__`, `__typeof`, `__typeof_unqual__`, GNU C's
+  `typeof` and C23's `typeof_unqual`. The last two stay names where C99 reads them as
+  names: `int typeof(int value);` still declares a function. A type specifier with an operand in
+  brackets also keeps the operand's words apart: `_Atomic(unsigned int)` was recorded with
+  its two words joined into one. The header cache is renewed.
 - **A function is compared only with a function of its own type.** `clock.ticks = sink`,
   where `sink` is not of the callback's signature, reached C as a comparison of two pointer
   types, and `clock.ticks = 5` as a comparison of a pointer with an integer: each a g++ error,

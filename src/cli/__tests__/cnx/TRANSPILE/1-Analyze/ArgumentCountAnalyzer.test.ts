@@ -260,7 +260,7 @@ describe("ArgumentCountAnalyzer, a C header's function", () => {
     void c_hooked(void (*hook)(void));
     void c_plain(void hook(void));
     void c_typed(hook_t);
-    int c_unread(int a, __typeof__(int) b);
+    int c_unread(int a, _Atomic(8) b);
   `;
   const says = (call: string, options: Partial<TOptions> = {}): string[] =>
     saysOf(`void main() { ${call}; }`, {
@@ -400,7 +400,7 @@ describe("ArgumentCountAnalyzer, a value of a C function-pointer type", () => {
     extern int (*g_pair)(int a, int b);
     extern pair_t g_pairs[2];
     extern void (*(*g_nested)(int a, int b))(char);
-    typedef int (*unread_t)(int a, __typeof__(int) b);
+    typedef int (*unread_t)(int a, _Atomic(8) b);
   `;
   const PARAMETERS =
     "pair_t pair, alias_t alias, none_t none, logged_t logged, open_t open, " +

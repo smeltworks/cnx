@@ -1,0 +1,33 @@
+// test-execution
+// test-link: typeof-forms.c
+// GNU C's keyword for the type of an operand takes a type name as well as
+// an expression, as `typeof-forms.h` writes it. The C grammar read an
+// expression alone, so the parser gave up inside the brackets and its
+// recovery dropped every declaration of the header that stood behind the
+// first one: a call of `typeof_last` was E0422, "called before definition".
+// Each declaration is read now.
+#include "typeof-forms.h"
+
+u32 runTypeofDeclarations() {
+    u32 last <- typeof_last();
+    if (last != 7) {
+        return 1;
+    }
+    u32 next <- typeof_next(4);
+    if (next != 5) {
+        return 2;
+    }
+    u32 twice <- typeof_twice(6);
+    if (twice != 12) {
+        return 3;
+    }
+    u32 same <- typeof_of_value(9);
+    if (same != 9) {
+        return 4;
+    }
+    u32 total <- typeof_total;
+    if (total != 40) {
+        return 5;
+    }
+    return 0;
+}

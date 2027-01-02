@@ -55,8 +55,8 @@ const CLOCK_H = [
   "unsigned long chooseLong(void);",
   "unsigned long chooseLong(int which);",
   "unsigned int pickUnread(int which);",
-  "unsigned int pickUnread(__typeof__(int) which, int more);",
-  "unsigned long unread(__typeof__(int) which);",
+  "unsigned int pickUnread(_Atomic(8) which, int more);",
+  "unsigned long unread(_Atomic(8) which);",
 ];
 
 /** The same names, in a header cnx reads as C++: it reads no function type */

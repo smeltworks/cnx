@@ -444,8 +444,8 @@ class CHeaderLowering {
   ): string | null {
     let directDeclarator = declarator?.directDeclarator() ?? null;
     while (directDeclarator) {
-      const identifier = directDeclarator.Identifier();
-      if (identifier) return identifier.getText();
+      const name = directDeclarator.Identifier() ?? directDeclarator.Typeof();
+      if (name) return name.getText();
       const nested = directDeclarator.declarator();
       if (nested) return CHeaderLowering.declaratorName(nested);
       directDeclarator = directDeclarator.directDeclarator();
@@ -766,7 +766,12 @@ class CHeaderLowering {
     };
   }
 
-  /** A type specifier as C reads it; an anonymous struct is rebuilt spaced */
+  /**
+   * A type specifier as C reads it; an anonymous struct is rebuilt spaced.
+   * One with an operand in brackets keeps the operand's words apart:
+   * `_Atomic(unsigned int)` and `__typeof__(unsigned long)`, whose words
+   * `getText()` joined into one.
+   */
   private static typeSpecifierText(typeSpec: TypeSpecifierContext): string {
     const structSpec = typeSpec.structOrUnionSpecifier();
     if (structSpec) {
@@ -787,7 +792,7 @@ class CHeaderLowering {
               .join(""),
           );
     }
-    return typeSpec.getText();
+    return SpacedText.of(typeSpec);
   }
 
   /** A member's or a type name's type, its specifiers in the order written */

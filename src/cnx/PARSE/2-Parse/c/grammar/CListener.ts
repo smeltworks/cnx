@@ -37,6 +37,7 @@ import { InitDeclaratorListContext } from "./CParser.js";
 import { InitDeclaratorContext } from "./CParser.js";
 import { StorageClassSpecifierContext } from "./CParser.js";
 import { TypeSpecifierContext } from "./CParser.js";
+import { TypeofKeywordContext } from "./CParser.js";
 import { StructOrUnionSpecifierContext } from "./CParser.js";
 import { StructOrUnionContext } from "./CParser.js";
 import { StructDeclarationListContext } from "./CParser.js";
@@ -443,6 +444,16 @@ export class CListener implements ParseTreeListener {
      * @param ctx the parse tree
      */
     exitTypeSpecifier?: (ctx: TypeSpecifierContext) => void;
+    /**
+     * Enter a parse tree produced by `CParser.typeofKeyword`.
+     * @param ctx the parse tree
+     */
+    enterTypeofKeyword?: (ctx: TypeofKeywordContext) => void;
+    /**
+     * Exit a parse tree produced by `CParser.typeofKeyword`.
+     * @param ctx the parse tree
+     */
+    exitTypeofKeyword?: (ctx: TypeofKeywordContext) => void;
     /**
      * Enter a parse tree produced by `CParser.structOrUnionSpecifier`.
      * @param ctx the parse tree
