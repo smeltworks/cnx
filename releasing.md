@@ -35,6 +35,8 @@ The VS Code extension is in a separate repo: [vscode-cnx](https://github.com/sme
 - [ ] `npm test` — all tests pass
 - [ ] `npm run analyze` — transpiled output compiles cleanly
 - [ ] `npm run typecheck` — no TypeScript errors
+- [ ] `npm run fork-trust:check` — both fork-PR approval policies hold
+      (`all_external_contributors`; see `docs/fork-pull-requests.md`)
 - [ ] `npm run test:gate` prints `All N checks passed` (`test:all` runs 4 of its checks, and `typecheck` does not cover `scripts/`)
 
 ## Release Workflow

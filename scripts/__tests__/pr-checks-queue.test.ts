@@ -18,6 +18,7 @@ interface IJob {
 }
 
 interface IWorkflow {
+  on?: unknown;
   concurrency: {
     group: string;
     "cancel-in-progress"?: boolean;
@@ -48,8 +49,11 @@ const arm64 = WorkflowFile.read<IWorkflow>("arm64.yml");
  * The predicate may be written either beside the runner or above the whole
  * job: `runs-on:` with the expression inline, or a `runs-on:` that names one
  * self-hosted machine plus the job's own `if:` -- which is what `sonar` does,
- * and what the AArch64 job does. What may never happen is a placement on a
- * self-hosted machine that an untrusted run can reach.
+ * and what the AArch64 job does. What may never happen in the base branch's
+ * files is a placement on a self-hosted machine outside that predicate. This
+ * pins routing only, not the trust boundary: a fork runs its own copy of the
+ * workflow files, so the boundary is the fork-PR approval policy
+ * (docs/fork-pull-requests.md, #2856), not this test.
  */
 describe("pr-checks.yml queue and runners agree on which runs are trusted", () => {
   /**
@@ -121,6 +125,29 @@ describe("pr-checks.yml queue and runners agree on which runs are trusted", () =
     });
 
     expect(offenders.map((entry) => entry[0])).toEqual([]);
+  });
+
+  it("places no job of any pull_request workflow on a non-hosted runner outside the predicate", () => {
+    const selectsRunner = `\${{ (${trusted}) && 'self-hosted' || 'ubuntu-24.04' }}`;
+    const triggeredByPullRequest = (on: unknown): boolean => {
+      if (typeof on === "string") return on === "pull_request";
+      if (Array.isArray(on)) return on.includes("pull_request");
+      return typeof on === "object" && on !== null && "pull_request" in on;
+    };
+    const offenders: string[] = [];
+    for (const fileName of WorkflowFile.names()) {
+      const each = WorkflowFile.read<IWorkflow>(fileName);
+      if (!triggeredByPullRequest(each.on)) continue;
+      for (const [jobId, job] of Object.entries(each.jobs)) {
+        if (job["runs-on"] === selectsRunner) continue;
+        const runner = job["runs-on"] ?? "";
+        if (hostedLabel.test(runner)) continue;
+        if (job.if === trusted) continue;
+        offenders.push(`${fileName}: ${jobId}`);
+      }
+    }
+
+    expect(offenders).toEqual([]);
   });
 
   it("keeps the AArch64 suite out of this file's jobs, where it would share the queue", () => {
