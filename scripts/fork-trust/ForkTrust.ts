@@ -1,20 +1,9 @@
+import type IForkPolicyPlace from "../types/IForkPolicyPlace";
+import type IForkPolicyReading from "../types/IForkPolicyReading";
+import type IForkTrustOutcome from "../types/IForkTrustOutcome";
+import type TForkTrustMode from "../types/TForkTrustMode";
 import Repo from "../utils/Repo";
 import ToolProcess from "../utils/ToolProcess";
-
-/** One place GitHub holds a fork-PR workflow approval policy. */
-interface IForkPolicyPlace {
-  /** What the report calls it */
-  name: string;
-  /** The REST path of its approval policy */
-  path: string;
-}
-
-/** What one place's policy was read as. */
-interface IForkPolicyReading {
-  place: IForkPolicyPlace;
-  /** The reported policy, or undefined when the response carried none */
-  policy: string | undefined;
-}
 
 /**
  * Issue #2856: a fork's pull request runs its own copy of the workflow file,
@@ -34,6 +23,9 @@ class ForkTrust {
    * is waiting has scheduled no job, so it reaches no runner.
    */
   static readonly REQUIRED_POLICY = "all_external_contributors";
+
+  /** What the entry accepts as its argument. */
+  static readonly MODES: readonly TForkTrustMode[] = ["check", "apply"];
 
   /**
    * The organization's default first, then this repository's own setting,
@@ -58,6 +50,12 @@ class ForkTrust {
   /** Whether a reported policy holds every fork workflow for approval. */
   static held(policy: string | undefined): boolean {
     return policy === ForkTrust.REQUIRED_POLICY;
+  }
+
+  /** The mode named on the command line, or undefined when it is not one. */
+  static mode(arg: string | undefined): TForkTrustMode | undefined {
+    const mode = arg ?? "check";
+    return ForkTrust.MODES.find((known) => known === mode);
   }
 
   /** Reads one place's policy through the authenticated gh CLI. */
@@ -98,6 +96,16 @@ class ForkTrust {
       ]);
     }
     return ForkTrust.check();
+  }
+
+  /**
+   * Reads or sets according to `mode`, and decides the exit code once from
+   * the readings it returns: 1 while any place is open, 0 when all hold.
+   */
+  static run(mode: TForkTrustMode): IForkTrustOutcome {
+    const readings = mode === "apply" ? ForkTrust.apply() : ForkTrust.check();
+    const open = ForkTrust.open(readings);
+    return { readings, open, exitCode: open.length === 0 ? 0 : 1 };
   }
 
   /** A reported policy as the report prints it. */

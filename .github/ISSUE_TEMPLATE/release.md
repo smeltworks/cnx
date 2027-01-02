@@ -47,6 +47,7 @@ every non-terminal ADR in band `N` to be Implemented. `Rejected` and
 - [ ] `npm run test:all` passes
 - [ ] `npm run analyze` — transpiled output compiles clean
 - [ ] `npm run typecheck` — no TypeScript errors
+- [ ] `npm run fork-trust:check` — both fork-PR approval policies hold
 
 ## 6. Ship
 

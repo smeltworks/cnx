@@ -24,46 +24,37 @@ import ForkTrust from "./fork-trust/ForkTrust";
 
 const USAGE = "Usage: fork-trust.ts [check|apply]";
 
-function report(readings: ReturnType<typeof ForkTrust.check>): boolean {
-  for (const reading of readings) {
-    const holds = ForkTrust.held(reading.policy);
-    const mark = holds ? chalk.green("held") : chalk.red("open");
-    console.log(
-      `  ${mark}  ${reading.place.name}: ${ForkTrust.describe(reading.policy)}`,
-    );
-  }
-  return ForkTrust.open(readings).length === 0;
-}
+const mode = ForkTrust.mode(process.argv[2]);
 
-const mode = process.argv[2] ?? "check";
-
-if (mode !== "check" && mode !== "apply") {
-  console.error(chalk.red(`Unknown mode "${mode}". ${USAGE}`));
+if (mode === undefined) {
+  console.error(chalk.red(`Unknown mode "${process.argv[2] ?? ""}". ${USAGE}`));
   process.exit(2);
 }
 
 if (mode === "apply") {
   console.log("Setting the fork-PR approval policy at every place...");
-  const after = ForkTrust.apply();
-  report(after);
-  if (ForkTrust.open(after).length > 0) {
-    console.error(
-      chalk.red(
-        `Fork workflows are still open to unapproved runs. Required: ${ForkTrust.REQUIRED_POLICY}`,
-      ),
-    );
-    process.exit(1);
-  }
-  console.log(chalk.green("Fork PR workflows wait for approval everywhere."));
-} else if (report(ForkTrust.check())) {
-  console.log(chalk.green("Fork PR workflows wait for approval everywhere."));
-} else {
+}
+
+const outcome = ForkTrust.run(mode);
+
+for (const reading of outcome.readings) {
+  const mark = ForkTrust.held(reading.policy)
+    ? chalk.green("held")
+    : chalk.red("open");
+  console.log(
+    `  ${mark}  ${reading.place.name}: ${ForkTrust.describe(reading.policy)}`,
+  );
+}
+
+if (outcome.exitCode !== 0) {
   console.error(
     chalk.red(
-      `An unapproved fork run can schedule a job on the self-hosted runners.\n` +
+      `A place still lets an unapproved fork run schedule a job on the self-hosted runners.\n` +
         `Required at every place: ${ForkTrust.REQUIRED_POLICY}\n` +
         "Run: npm run fork-trust",
     ),
   );
-  process.exit(1);
+  process.exit(outcome.exitCode);
 }
+
+console.log(chalk.green("Fork PR workflows wait for approval everywhere."));
