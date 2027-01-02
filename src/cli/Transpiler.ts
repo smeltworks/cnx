@@ -12,6 +12,7 @@
 import type THeaderDeclarationCache from "../cnx/PARSE/2-Parse/types/THeaderDeclarationCache";
 
 import IFileSystem from "../cnx/types/IFileSystem";
+import type IWorkspaceMemory from "../cnx/PARSE/1-Discover/types/IWorkspaceMemory";
 
 import CodeGenWalker from "../cnx/TRANSPILE/CodeGenWalker";
 import invariant from "../cnx/utils/invariant";
@@ -141,6 +142,15 @@ class Transpiler {
   /** File system abstraction for testability */
   private readonly fs: IFileSystem;
 
+  /**
+   * #2938: what the search of an editor's workspace read. An editor asks on
+   * every change, and the next run reads again only what changed.
+   */
+  private readonly workspace: IWorkspaceMemory = {
+    folders: new Map(),
+    files: new Map(),
+  };
+
   /** What each compiler answered about itself */
   private readonly probes: ToolchainProbes;
 
@@ -231,6 +241,7 @@ class Transpiler {
         this.config,
         this.fs,
         this.warnings,
+        this.workspace,
       );
       this.anchor = discovered.anchor;
       const pipelineInput = discovered.graph;
