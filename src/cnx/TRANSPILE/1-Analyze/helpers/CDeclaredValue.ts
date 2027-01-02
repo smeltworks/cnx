@@ -1,4 +1,5 @@
 import AnonymousStructName from "../../../utils/AnonymousStructName";
+import CallParameter from "../../../utils/CallParameter";
 import CPointerParameter from "../../../utils/CPointerParameter";
 import ExpressionShape from "../../../utils/ExpressionShape";
 import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
@@ -7,13 +8,13 @@ import OperandTyper from "../../../utils/OperandTyper";
 import PointerLevels from "../../../utils/PointerLevels";
 import SubscriptWidth from "../../../utils/SubscriptWidth";
 import TypedefChain from "../../../utils/TypedefChain";
+import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import type IChainStep from "../../../types/IChainStep";
 import type IOperandType from "../../../types/IOperandType";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type ICDeclaredValue from "../types/ICDeclaredValue";
-import CCallee from "./CCallee";
 import HeaderVariable from "./HeaderVariable";
 
 /**
@@ -190,16 +191,21 @@ class CDeclaredValue {
       : CDeclaredValue.withTypedefs(first, [], context);
   }
 
-  /** What each header function of a name returns, a C++ overload set's all */
+  /**
+   * What each header function of a name returns, a C++ overload set's all,
+   * over the headers cnx read as C and as C++ together
+   * (`CallParameter.headerFunctions`)
+   */
   private static resultsOf(name: string, context: IAnalysisContext): string[] {
-    const functions = CCallee.cFunctionsOf(name, context);
-    return functions.length > 0
-      ? functions.map((symbol) => symbol.qualifiedType ?? symbol.type)
-      : context.symbolTable
-          .getCppOverloads(name)
-          .flatMap((symbol) =>
-            symbol.kind === "function" ? [symbol.type] : [],
-          );
+    return CallParameter.headerFunctions(
+      name,
+      context.symbolTable,
+      context.program.cppMode(),
+    ).map((symbol) =>
+      symbol.sourceLanguage === ESourceLanguage.C
+        ? (symbol.qualifiedType ?? symbol.type)
+        : symbol.type,
+    );
   }
 
   /** What the function a C function pointer points to returns */

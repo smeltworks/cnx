@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A call to a name two kinds of header declare is judged against every overload.** In a
+  C++ run, with `void fill(void);` in a header cnx reads as C and `void fill(uint32_t *out);`
+  in one it reads as C++, `fill(fixed)` with a read-only `fixed` exited 0. cnx wrote
+  `fill(&fixed)` for the second overload and judged the call against the first alone, so no
+  E0900 was reported, and g++ rejected `const uint32_t *` for `uint32_t *`. The overloads a
+  call is judged against are now the ones its argument is written for: every header's,
+  counted together. The call is E0900. What such a call gives is read the same way: with
+  `float *grab(void);` in the C header and `uint8_t *grab(int which);` in the C++ one,
+  `sum(grab(1))` for a `const uint8_t cells[4]` parameter was a false E0895, "'grab(1)' is
+  float\*", where C++ calls the second overload. cnx now reads no one type of a call whose
+  overloads return different ones, and leaves the pick to C++ (E0896's warning).
 - **A name C++ overloads share is compared, and lands behind a ternary, as the function its
   type picks.** In a C++ run, `clock.ticks = pick`, where a header declares `pick(void)` and
   `pick(int)`, exited 0, and g++ rejected the generated C++: "assuming cast to type
