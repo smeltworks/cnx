@@ -25,12 +25,13 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 
 import ConfigLoader from "../ConfigLoader";
 import EffectiveConfig from "../EffectiveConfig";
 import Runner from "../Runner";
+import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 import ServeCommand from "../serve/ServeCommand";
 import type IParsedArgs from "../types/IParsedArgs";
 
@@ -404,6 +405,32 @@ describe("a cnx file of another project is generated where that project puts it 
         ).toContain(`#include "${commandLine}"`);
       },
     );
+
+    // The editor's run writes nothing, so whether a file at an output's path
+    // says cnx generated it is not its question: it asks the disk nothing there
+    it("reads no file at a path a run on the command line writes", async () => {
+      const entry = join(app, "src/main.cnx");
+      write(entry, "void run() {\n}\n");
+      const asked: string[] = [];
+      for (const method of ["exists", "isFile", "readFile"] as const) {
+        const real = NodeFileSystem.instance[method].bind(
+          NodeFileSystem.instance,
+        );
+        vi.spyOn(NodeFileSystem.instance, method).mockImplementation(
+          (path: string) => {
+            asked.push(basename(path));
+            return real(path) as never;
+          },
+        );
+      }
+
+      await edited(entry);
+
+      expect(asked).toContain("main.cnx");
+      expect(
+        asked.filter((name) => /^main\.(c|h|cpp|hpp)$/.test(name)),
+      ).toEqual([]);
+    });
 
     // The same writer spells a C header found beside the source, so the
     // editor names it as the command line does, from the source's directory
