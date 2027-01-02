@@ -69,6 +69,8 @@ class ServeCommand {
   private static fileConfig: IFileConfig = {};
   /** The pipeline requests are answered with, null before `initialize` */
   private static transpiler: Transpiler | null = null;
+  /** The folder the editor has open, as `initialize` named it */
+  private static workspacePath: string | undefined = undefined;
   /** The include folders that pipeline searches */
   private static includeDirs: readonly string[] = [];
 
@@ -273,6 +275,7 @@ class ServeCommand {
     ServeCommand.log(`initializing with workspace: ${workspacePath}`);
 
     const config = ConfigLoader.load(workspacePath);
+    ServeCommand.workspacePath = workspacePath;
     ServeCommand.fileConfig = config;
     ServeCommand._startTranspiler(EffectiveConfig.of({}, config));
 
@@ -367,6 +370,10 @@ class ServeCommand {
       kind: "source",
       source,
       ...options,
+      // #2938: the file's program is found in the folder the editor has
+      // open. An empty path names no folder: resolved, it would be the
+      // folder the server was started in
+      workspaceDir: ServeCommand.workspacePath || undefined,
     });
     const fileResult =
       transpileResult.files.find(
