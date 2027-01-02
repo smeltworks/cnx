@@ -1,0 +1,14 @@
+// test-transpile-only
+// test-uncompilable
+// The same with the keyword spelled `typeof`, as GNU C and C23 spell it, and
+// with C23's `typeof_unqual`. Under a strict -std before C23 each is a name
+// like any other, which is what the fixtures are compiled with, so this one
+// is checked by its transpile: `plain_last` stands behind both, and a call
+// of it was E0422.
+#include "plain-typeof.h"
+
+u32 readPlainTypeof() {
+    u32 last <- plain_last();
+    u32 next <- plain_next(4);
+    return last + next;
+}

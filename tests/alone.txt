@@ -361,6 +361,7 @@ tests/scope/this-all-types.test.cnx
 # cannot be compiled
 tests/bugs/issue-1414-atomic-load-store/wide-esp32.test.cnx
 tests/bugs/issue-1545-auto-const-one-rule/callback-arity.test.cnx
+tests/bugs/issue-typeof-type-name/plain-typeof.test.cnx
 tests/include/missing-in-header/ignored.test.cnx
 
 # about where a target comes from

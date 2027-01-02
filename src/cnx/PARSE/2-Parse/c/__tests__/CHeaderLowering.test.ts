@@ -482,13 +482,13 @@ describe("CHeaderLowering", () => {
     };
 
     it.each([
-      // `__typeof__` is a spelling the grammar does not know. Recovery keeps
+      // `_Atomic(8)` has a value where the grammar reads a type name. Recovery keeps
       // what stands before it, which reads as a shorter list
-      ["the first parameter", "int f(__typeof__(int) a, int b);", []],
-      ["the last one", "int f(int a, __typeof__(int) b);", ["a"]],
+      ["the first parameter", "int f(_Atomic(8) a, int b);", []],
+      ["the last one", "int f(int a, _Atomic(8) b);", ["a"]],
       [
         "a definition's",
-        "static int f(int a, __typeof__(int) b) { return a; }",
+        "static int f(int a, _Atomic(8) b) { return a; }",
         ["a"],
       ],
       ["what it skipped in the list", "int f(int a, int b = 3);", ["a", "b"]],
@@ -516,7 +516,7 @@ describe("CHeaderLowering", () => {
     );
 
     it("leaves the list of a pointer it could not read open, as C's `()`", () => {
-      const list = "(int a, __typeof__(int) b)";
+      const list = "(int a, _Atomic(8) b)";
       expect(taken(`extern int (*f)${list};`)).toMatchObject({ list: "" });
       expect(taken(`typedef int (*f)${list};`)).toMatchObject({ list: "" });
     });

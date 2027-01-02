@@ -53,7 +53,7 @@ const CLOCK_H = [
   "unsigned long pickLong(void);",
   "unsigned long pickLong(int which);",
   "unsigned int pickUnread(int which);",
-  "unsigned int pickUnread(__typeof__(int) which, int more);",
+  "unsigned int pickUnread(_Atomic(8) which, int more);",
 ];
 
 const PREAMBLE = [
