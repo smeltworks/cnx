@@ -136,6 +136,8 @@ class ProgramTarget {
       settings,
       NodeFileSystem.instance,
       [],
+      // A files run searches no editor's workspace
+      { folders: new Map(), files: new Map() },
     );
     if (errors.length > 0) return ProgramTarget.messages(errors);
     return {

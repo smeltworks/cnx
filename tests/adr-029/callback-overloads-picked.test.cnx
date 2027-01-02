@@ -1,0 +1,149 @@
+// test-cpp-only
+// test-execution
+// test-adr: 029
+// test-link: callback-overloads-picked.cpp
+// ADR-029: a name a C++ run's overloads share is one function only by a
+// type. C++ takes that type from the place the name lands in, and from
+// nothing where the name is an operand of `=` or `!=` or an arm of a ternary
+// ([over.over]). cnx casts the name there to the type of what it is compared
+// with, or of the place it lands in: without the cast, C++ rejects each of
+// these lines.
+#include "callback-overloads-picked.h"
+
+u64 tickOverloadsPicked() {
+    return 9;
+}
+
+struct ClockOverloadsPicked {
+    tickOverloadsPicked ticks;
+}
+
+bool earlyOverloadsPicked <- true;
+
+// In a global's initializer: each arm of a ternary lands where it does
+tickOverloadsPicked globalOverloadsPicked <- (earlyOverloadsPicked = true) ? overloads_picked_first : overloads_picked_second;
+
+scope WatchOverloadsPicked {
+    // In a scope member's initializer
+    tickOverloadsPicked landed <- (earlyOverloadsPicked = true) ? overloads_picked_single : overloads_picked_second;
+
+    // In a scope method
+    public bool holdsFirst(ClockOverloadsPicked clock) {
+        bool held <- (clock.ticks = overloads_picked_first);
+        return held;
+    }
+
+    public u64 landedTicks() {
+        u64 ticks <- landed();
+        return ticks;
+    }
+}
+
+// A returned ternary's arms land in the return type
+tickOverloadsPicked eitherOverloadsPicked(bool early) {
+    return (early = true) ? overloads_picked_first : overloads_picked_second;
+}
+
+// In a `for` header's initializer
+u32 countedOverloadsPicked(ClockOverloadsPicked clock) {
+    mut u32 count <- 0;
+    for (mut bool held <- (clock.ticks = overloads_picked_first); held = true; held <- false) {
+        count +<- 1;
+    }
+    return count;
+}
+
+// On either side of `=` and `!=`, beside a value of a callback type
+u32 besideValueOverloadsPicked(ClockOverloadsPicked clock, u32 choice) {
+    bool onRight <- (clock.ticks = overloads_picked_first);
+    if (onRight != true) {
+        return 1;
+    }
+    bool onLeft <- (overloads_picked_first = clock.ticks);
+    if (onLeft != true) {
+        return 2;
+    }
+    bool other <- (clock.ticks != overloads_picked_second);
+    if (other != true) {
+        return 3;
+    }
+    bool rooted <- (clock.ticks = global.overloads_picked_first);
+    if (rooted != true) {
+        return 4;
+    }
+    bool parenthesized <- ((overloads_picked_first) = (clock.ticks));
+    if (parenthesized != true) {
+        return 5;
+    }
+    // A ternary's arms are compared where the ternary is
+    bool behind <- (((choice = 1) ? overloads_picked_first : overloads_picked_second) = clock.ticks);
+    if (behind != true) {
+        return 6;
+    }
+    return 0;
+}
+
+// Beside a pointer to a function a header declares, and beside one function
+u32 besideOthersOverloadsPicked() {
+    bool hooked <- (overloads_picked_hook = overloads_picked_first);
+    if (hooked != true) {
+        return 1;
+    }
+    bool bare <- (overloads_picked_second = overloads_picked_bare_hook);
+    if (bare != true) {
+        return 2;
+    }
+    bool single <- (overloads_picked_single != overloads_picked_first);
+    if (single != true) {
+        return 3;
+    }
+    bool own <- (overloads_picked_first != tickOverloadsPicked);
+    if (own != true) {
+        return 4;
+    }
+    return 0;
+}
+
+u32 runOverloadsPicked() {
+    // NEGATIVE CONTROL -- C++ picks by the place a name lands in itself, so
+    // the name is written as it is: in a field, and parenthesized
+    ClockOverloadsPicked clock <- { ticks: overloads_picked_first };
+    mut ClockOverloadsPicked second <- { ticks: overloads_picked_single };
+    second.ticks <- (overloads_picked_second);
+    // NEGATIVE CONTROL -- one function is picked by nothing
+    bool single <- (second.ticks != overloads_picked_single);
+    if (single != true) {
+        return 1;
+    }
+    u32 beside <- besideValueOverloadsPicked(clock, 1);
+    if (beside != 0) {
+        return 10 + beside;
+    }
+    u32 others <- besideOthersOverloadsPicked();
+    if (others != 0) {
+        return 20 + others;
+    }
+    bool inMethod <- WatchOverloadsPicked.holdsFirst(clock);
+    if (inMethod != true) {
+        return 30;
+    }
+    u32 counted <- countedOverloadsPicked(clock);
+    if (counted != 1) {
+        return 31;
+    }
+    // Each cast picked the overload that takes no argument
+    u64 fromGlobal <- globalOverloadsPicked();
+    if (fromGlobal != 1) {
+        return 32;
+    }
+    u64 member <- WatchOverloadsPicked.landedTicks();
+    if (member != 3) {
+        return 33;
+    }
+    tickOverloadsPicked late <- eitherOverloadsPicked(false);
+    u64 returned <- late();
+    if (returned != 2) {
+        return 34;
+    }
+    return 0;
+}

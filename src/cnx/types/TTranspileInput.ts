@@ -30,6 +30,14 @@ type TTranspileInput =
        * is omitted.
        */
       readonly sourcePath?: string;
+      /**
+       * #2938: the folder an editor has open. Its cnx files that reach the
+       * text through `.cnx` includes are the rest of the text's program
+       * (ADR-049, "One target per program"), so the run reads their target
+       * pragmas. Omitted, the text's program is what the text reaches: the
+       * command line searches nothing.
+       */
+      readonly workspaceDir?: string;
     };
 
 export default TTranspileInput;

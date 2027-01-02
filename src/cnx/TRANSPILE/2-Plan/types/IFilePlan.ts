@@ -206,6 +206,12 @@ interface IFilePlan {
     IPlannedForwardingFunction
   >;
   /**
+   * ADR-029: each name a C++ run's overloads share that 2.1 found where C++
+   * picks no function by its place, and the C type 2.3 casts it to, which
+   * picks the one its place takes (`IFileTyping.pickedOverloads`)
+   */
+  readonly overloadPicks: ReadonlyMap<TExpression, string>;
+  /**
    * ADR-029: the `#include` of the header that declares each forwarding
    * function the file's C names and another file's C defines
    * (`IForwardingHomeFacts.homeHeaders`)

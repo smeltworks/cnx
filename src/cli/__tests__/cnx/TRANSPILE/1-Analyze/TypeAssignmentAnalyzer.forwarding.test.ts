@@ -52,9 +52,44 @@ const CLOCK_H = [
   "unsigned int pick(int which);",
   "unsigned long pickLong(void);",
   "unsigned long pickLong(int which);",
+  "unsigned long chooseLong(void);",
+  "unsigned long chooseLong(int which);",
   "unsigned int pickUnread(int which);",
   "unsigned int pickUnread(__typeof__(int) which, int more);",
+  "unsigned long unread(__typeof__(int) which);",
 ];
+
+/** The same names, in a header cnx reads as C++: it reads no function type */
+const CLOCK_HPP = [
+  "unsigned long one(void);",
+  "unsigned long shared(void);",
+  "unsigned long shared(int which);",
+  "unsigned long twice(void);",
+  "unsigned long twice(void);",
+  "extern unsigned long (*pointed)(void);",
+  "typedef unsigned long (*hook_t)(void);",
+  "struct Holder { hook_t slot; };",
+  "extern Holder holder;",
+  "void registerHook(hook_t hook);",
+  // The other half of a name CLOCK_SPLIT_H declares
+  "unsigned long split(int which);",
+  "unsigned long both(void);",
+];
+
+/** One overload of each name, in a header cnx reads as C; CLOCK_HPP has the other */
+const CLOCK_SPLIT_H = [
+  "unsigned long split(void);",
+  // NEGATIVE CONTROL -- one parameter list in both headers is one function
+  "unsigned long both(void);",
+];
+
+/** A run whose headers cnx read both ways: CLOCK_SPLIT_H as C, CLOCK_HPP as C++ */
+const bothHeaders = () =>
+  headerTable(
+    "cpp",
+    CLOCK_HPP.join("\n"),
+    headerTable("c", CLOCK_SPLIT_H.join("\n")),
+  );
 
 const PREAMBLE = [
   "#pragma target stm32f4",
@@ -69,25 +104,36 @@ const PREAMBLE = [
   "struct T { tickSource tick; countSink count; fillSink fill; }",
 ];
 
-/** The analyzer's errors as it reports them, and each function it forwards */
-const reported = (
+/**
+ * The analyzer's errors as it reports them, each function it forwards, and
+ * each name it casts to pick one function of, with the type it is cast to
+ */
+const reportedWith = (
   body: string[],
+  symbolTable: ReturnType<typeof headerTable>,
   cppMode: boolean,
   macros?: Record<string, THeaderMacro>,
 ) => {
   const { syntax, context } = testAnalysisContextFor(
     [...PREAMBLE, ...body].join("\n"),
-    {
-      symbolTable: headerTable("c", CLOCK_H.join("\n")),
-      integerTypes: ARM,
-      cppMode,
-      macros,
-    },
+    { symbolTable, integerTypes: ARM, cppMode, macros },
   );
   const analyzer = new TypeAssignmentAnalyzer(context);
   const found = analyzer.analyze(syntax, ValuePositions.of(syntax, context));
-  return { found, forwarded: [...analyzer.forwardedFunctions().values()] };
+  return {
+    found,
+    forwarded: [...analyzer.decided().forwardedFunctions.values()],
+    picked: [...analyzer.decided().pickedOverloads].map(
+      ([leaf, pickedAs]) => `${leaf.written} as ${pickedAs}`,
+    ),
+  };
 };
+
+const reported = (
+  body: string[],
+  cppMode: boolean,
+  macros?: Record<string, THeaderMacro>,
+) => reportedWith(body, headerTable("c", CLOCK_H.join("\n")), cppMode, macros);
 
 const analyzed = (body: string[], cppMode: boolean) => {
   const { found, forwarded } = reported(body, cppMode);
@@ -299,6 +345,50 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
     });
   });
 
+  describe("a name a C++ run's overloads share, behind a ternary", () => {
+    const landing = (value: string) => {
+      const { found, picked } = reportedWith(
+        ["void f(bool early) {", `    T t <- { tick: ${value} };`, "}"],
+        headerTable("c", CLOCK_H.join("\n")),
+        true,
+      );
+      return { errors: found.map((e) => `${e.code} ${e.message}`), picked };
+    };
+
+    it("is cast to the place's type in each arm, which C++ picks none by", () => {
+      expect(landing("(early = true) ? pickLong : now")).toEqual({
+        errors: [],
+        picked: ["pickLong as uint32_t (*)(void)"],
+      });
+      expect(landing("(early = true) ? chooseLong : (pickLong)")).toEqual({
+        errors: [],
+        picked: [
+          "chooseLong as uint32_t (*)(void)",
+          "pickLong as uint32_t (*)(void)",
+        ],
+      });
+    });
+
+    // NEGATIVE CONTROL -- C++ picks by the place a name lands in itself, and
+    // an arm that names one function is picked by nothing
+    it.each([["pickLong"], ["(pickLong)"], ["(early = true) ? millis : now"]])(
+      "is not cast as %s",
+      (value) => {
+        expect(landing(value)).toEqual({ errors: [], picked: [] });
+      },
+    );
+
+    it("is not cast in an arm that lands in no function type", () => {
+      const { picked } = reportedWith(
+        ["void f(bool early) {", "    u32 n <- (early = true) ? 1 : 2;", "}"],
+        headerTable("c", CLOCK_H.join("\n")),
+        true,
+      );
+
+      expect(picked).toEqual([]);
+    });
+  });
+
   it("writes one for the only function of a name in a C++ run", () => {
     expect(runAsCpp(["T t <- { tick: clock32 };"]).forwarded).toEqual([
       expect.objectContaining({ callee: "clock32" }),
@@ -377,10 +467,285 @@ describe("TypeAssignmentAnalyzer, a function whose C type spells a number anothe
       ]);
     });
 
-    it("writes none beside a name a C++ run's overloads share, which is of no one function type", () => {
-      expect(runAsCpp(["bool f() {", "    return pick = now;", "}"])).toEqual({
-        errors: [],
-        forwarded: [],
+    describe("with a name a C++ run's overloads share", () => {
+      /** Each error, and each name cast to the type that picks its function */
+      const picking = (
+        comparison: string,
+        symbolTable = headerTable("c", CLOCK_H.join("\n")),
+      ) => {
+        const { found, forwarded, picked } = reportedWith(
+          [
+            "bool f(bool early, T other) {",
+            "    T t <- { tick: millis };",
+            `    return ${comparison};`,
+            "}",
+          ],
+          symbolTable,
+          true,
+        );
+        expect(forwarded).toEqual([]);
+        return { errors: found.map((e) => `${e.code} ${e.message}`), picked };
+      };
+      const AS_TICK = "pickLong as uint32_t (*)(void)";
+
+      it.each([
+        ["t.tick = pickLong"],
+        ["pickLong != t.tick"],
+        ["(pickLong) = (t.tick)"],
+        ["pickLong = ((early = true) ? t.tick : other.tick)"],
+        ["((early = true) ? pickLong : now) = t.tick"],
+        // A function of one type picks among them, whichever side names it
+        ["pickLong = now"],
+        ["now = pickLong"],
+      ])(
+        "casts it in %s to the type of what it is compared with",
+        (comparison) => {
+          expect(picking(comparison)).toEqual({
+            errors: [],
+            picked: [AS_TICK],
+          });
+        },
+      );
+
+      // No declaration names the type of a pointer a header declares by its
+      // own declarator, so the cast is about its own position
+      it("casts it to the type of a header's pointer that no typedef names", () => {
+        expect(picking("hook = pick")).toEqual({
+          errors: [],
+          picked: ["pick as unsigned int (*)(void)"],
+        });
+      });
+
+      it("casts each of two such names to the type of the one function beside them", () => {
+        expect(
+          picking("((early = true) ? pickLong : chooseLong) = now"),
+        ).toEqual({
+          errors: [],
+          picked: [AS_TICK, "chooseLong as uint32_t (*)(void)"],
+        });
+      });
+
+      it("casts one whose overloads have a type 2.1 does not read, which C++ then judges", () => {
+        expect(picking("t.tick = pickUnread")).toEqual({
+          errors: [],
+          picked: ["pickUnread as uint32_t (*)(void)"],
+        });
+      });
+
+      // NEGATIVE CONTROL -- one function is picked by nothing, a C function's
+      // name or a cnx one's
+      it.each([["t.tick = millis"], ["t.tick = now"], ["millis = now"]])(
+        "casts nothing in %s",
+        (comparison) => {
+          expect(picking(comparison)).toEqual({ errors: [], picked: [] });
+        },
+      );
+
+      it("rejects one none of whose overloads is of the type it is compared with", () => {
+        expect(picking("pick = now")).toEqual({
+          errors: [
+            "E0879 Function 'pick' signature does not match function 'now', which it is compared with",
+          ],
+          picked: [],
+        });
+      });
+
+      it("rejects one beside another, since neither has one type to pick by", () => {
+        const { found, picked } = reportedWith(
+          ["bool f() {", "    return pickLong = chooseLong;", "}"],
+          headerTable("c", CLOCK_H.join("\n")),
+          true,
+        );
+
+        expect(found.map((e) => `${e.code} ${e.message}`)).toEqual([
+          "E0978 Cannot compare 'chooseLong' with 'pickLong': C++ overloads share the name 'chooseLong', and cnx reads no one function type of 'pickLong' that picks among them (ADR-029)",
+        ]);
+        expect(found[0].aboutItsPosition).toBe(true);
+        expect(found[0].helpText).toBe(
+          "Compare 'chooseLong' with a value of a callback type, or with a function of one signature: its type picks the function the name is.",
+        );
+        expect(picked).toEqual([]);
+      });
+
+      it("rejects one beside a function whose type 2.1 does not read", () => {
+        expect(picking("pickLong = unread")).toEqual({
+          errors: [
+            "E0978 Cannot compare 'pickLong' with 'unread': C++ overloads share the name 'pickLong', and cnx reads no one function type of 'unread' that picks among them (ADR-029)",
+          ],
+          picked: [],
+        });
+      });
+
+      it("rejects one beside what is no function and has no rule of its own there", () => {
+        expect(picking("pickLong != C_NULL")).toEqual({
+          errors: [
+            "E0978 Cannot compare 'pickLong' with 'C_NULL': C++ overloads share the name 'pickLong', and cnx reads no one function type of 'C_NULL' that picks among them (ADR-029)",
+          ],
+          picked: [],
+        });
+      });
+
+      // NEGATIVE CONTROL -- the number beside it is the one mistake
+      it("leaves one beside a number to the number's error", () => {
+        expect(picking("pickLong = 5").errors).toEqual([
+          "E0978 Cannot compare '5' with function 'pickLong': a function is compared only with a function (ADR-029)",
+        ]);
+      });
+
+      describe("declared by a header cnx reads as C++", () => {
+        const inCpp = (comparison: string) =>
+          picking(comparison, headerTable("cpp", CLOCK_HPP.join("\n")));
+
+        it.each([["t.tick = shared"], ["shared != t.tick"]])(
+          "casts it in %s, though it reads the type of no overload",
+          (comparison) => {
+            expect(inCpp(comparison)).toEqual({
+              errors: [],
+              picked: ["shared as uint32_t (*)(void)"],
+            });
+          },
+        );
+
+        // NEGATIVE CONTROL -- one function, one declared twice, and a
+        // variable that points to one are no overload set
+        it.each([["t.tick = one"], ["t.tick = twice"], ["t.tick = pointed"]])(
+          "casts nothing in %s",
+          (comparison) => {
+            expect(inCpp(comparison)).toEqual({ errors: [], picked: [] });
+          },
+        );
+
+        // #2944 review: the two halves were counted apart, one function each
+        it.each([["t.tick = split"], ["split != t.tick"]])(
+          "casts it in %s where a header read as C and one read as C++ each declare an overload",
+          (comparison) => {
+            expect(picking(comparison, bothHeaders())).toEqual({
+              errors: [],
+              picked: ["split as uint32_t (*)(void)"],
+            });
+          },
+        );
+
+        // NEGATIVE CONTROL -- one parameter list, declared in both headers
+        it("casts nothing where both headers declare one function", () => {
+          expect(picking("t.tick = both", bothHeaders())).toEqual({
+            errors: [],
+            picked: [],
+          });
+        });
+
+        it("rejects it beside a function of that header, whose type it does not read", () => {
+          expect(inCpp("one = shared")).toEqual({
+            errors: [
+              "E0978 Cannot compare 'shared' with 'one': C++ overloads share the name 'shared', and cnx reads no one function type of 'one' that picks among them (ADR-029)",
+            ],
+            picked: [],
+          });
+        });
+      });
+    });
+
+    describe("with such a name in an arm of a ternary that lands in a place", () => {
+      /** Each error, and each name cast, where `statement` lands a ternary */
+      const landing = (
+        statement: string,
+        symbolTable = headerTable("c", CLOCK_H.join("\n")),
+      ) => {
+        const { found, picked } = reportedWith(
+          [
+            "tickSource f(bool early, mut T t) {",
+            statement,
+            "    return now;",
+            "}",
+          ],
+          symbolTable,
+          true,
+        );
+        return { errors: found.map((e) => `${e.code} ${e.message}`), picked };
+      };
+      const inCpp = (statement: string) =>
+        landing(statement, headerTable("cpp", CLOCK_HPP.join("\n")));
+      const unpicked = (verb: string, name: string) =>
+        `E0978 Cannot ${verb} '${name}' from an arm of a ternary: C++ overloads share the name '${name}', and cnx reads no one function type of the place it lands in that picks among them (ADR-029)`;
+
+      it("casts it to the function type of the place", () => {
+        expect(
+          landing("    t.tick <- (early = true) ? pickLong : now;"),
+        ).toEqual({
+          errors: [],
+          picked: ["pickLong as uint32_t (*)(void)"],
+        });
+      });
+
+      it("casts it where a header read as C and one read as C++ each declare an overload", () => {
+        expect(
+          landing("    t.tick <- (early = true) ? split : now;", bothHeaders()),
+        ).toEqual({
+          errors: [],
+          picked: ["split as uint32_t (*)(void)"],
+        });
+      });
+
+      // The arm E0879 rejects is that one mistake, and is cast to nothing
+      it("leaves one none of whose overloads is of the place's type to E0879", () => {
+        expect(landing("    t.tick <- (early = true) ? pick : now;")).toEqual({
+          errors: [
+            "E0879 Function 'pick' signature does not match callback type 'tickSource'",
+          ],
+          picked: [],
+        });
+      });
+
+      // #2944 review: these were written as they are, and C++ rejected them
+      it.each([
+        ["    pointed <- (early = true) ? shared : one;", "assign"],
+        ["    registerHook((early = true) ? shared : one);", "pass"],
+        ["    holder.slot <- (early = true) ? shared : one;", "assign"],
+      ])(
+        "rejects it in %s, a place whose function type it does not read",
+        (statement, verb) => {
+          expect(inCpp(statement)).toEqual({
+            errors: [unpicked(verb, "shared")],
+            picked: [],
+          });
+        },
+      );
+
+      it("says what to write, about the arm's own position", () => {
+        const { found } = reportedWith(
+          [
+            "void f(bool early) {",
+            "    pointed <- (early = true) ? one : shared;",
+            "}",
+          ],
+          headerTable("cpp", CLOCK_HPP.join("\n")),
+          true,
+        );
+
+        expect(found).toHaveLength(1);
+        expect(found[0].aboutItsPosition).toBe(true);
+        expect(found[0].helpText).toBe(
+          "Choose with an if statement, and assign 'shared' on its own: C++ picks the function by the place the name lands in.",
+        );
+      });
+
+      it("rejects each arm that is one", () => {
+        expect(
+          inCpp("    pointed <- (early = true) ? shared : shared;").errors,
+        ).toEqual([unpicked("assign", "shared"), unpicked("assign", "shared")]);
+      });
+
+      // NEGATIVE CONTROL -- C++ picks for a name that lands on its own, and
+      // one function in an arm is picked by nothing
+      it.each([
+        ["    pointed <- shared;"],
+        ["    holder.slot <- shared;"],
+        ["    holder.slot <- one;"],
+        ["    registerHook(shared);"],
+        ["    pointed <- (early = true) ? one : twice;"],
+        ["    holder.slot <- (early = true) ? one : twice;"],
+      ])("takes %s as it is written", (statement) => {
+        expect(inCpp(statement)).toEqual({ errors: [], picked: [] });
       });
     });
 

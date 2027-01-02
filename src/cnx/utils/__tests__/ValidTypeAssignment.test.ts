@@ -661,6 +661,20 @@ describe("ValidTypeAssignment.judge", () => {
     ["bit range into u8", typed(T.u8Bits), T.u8, CONVERTS],
     // Question 2: no conversion exists
     ["function into u32", typed(T.helper), T.u32, none("functionIntoValue")],
+    // A header's field of a type cnx does not read may point to a function:
+    // `struct Holder { hook_t slot; }` in a header read as C++
+    [
+      "function into a header field cnx names no type of",
+      typed(T.helper),
+      T.unreadField,
+      CONVERTS,
+    ],
+    [
+      "header function pointer into a header field cnx names no type of",
+      typed(T.opFn),
+      T.unreadField,
+      CONVERTS,
+    ],
     // #2065, #2543: a header's function pointer holds a function
     [
       "header function pointer into u32",

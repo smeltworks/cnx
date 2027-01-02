@@ -1,0 +1,53 @@
+// test-cpp-only
+// test-execution
+// test-adr: 029
+// test-link: callback-overloads-picked-split.cpp
+// ADR-029: the overloads of one name are counted over every header of the
+// run, whichever cnx read as C and whichever as C++. A C header declares
+// `overloads_split_pick(void)` and a C++ one `overloads_split_pick(int)`:
+// two functions in a C++ run, so the name is cast where C++ picks none.
+// Counted apart, each header had one function, and the name was written as
+// it is, which C++ rejects (#2944 review).
+#include "callback-overloads-picked-split.h"
+#include "callback-overloads-picked-split.hpp"
+
+u64 tickOverloadsSplit() {
+    return 9;
+}
+
+struct ClockOverloadsSplit {
+    tickOverloadsSplit ticks;
+}
+
+tickOverloadsSplit eitherOverloadsSplit(bool early) {
+    return (early = true) ? overloads_split_pick : tickOverloadsSplit;
+}
+
+u32 runOverloadsSplit() {
+    mut ClockOverloadsSplit clock <- { ticks: overloads_split_pick };
+    bool onRight <- (clock.ticks = overloads_split_pick);
+    if (onRight != true) {
+        return 1;
+    }
+    bool onLeft <- (overloads_split_pick != clock.ticks);
+    if (onLeft != false) {
+        return 2;
+    }
+    clock.ticks <- (onRight = true) ? overloads_split_pick : tickOverloadsSplit;
+    u64 landed <- clock.ticks();
+    if (landed != 1) {
+        return 3;
+    }
+    tickOverloadsSplit early <- eitherOverloadsSplit(true);
+    u64 returned <- early();
+    if (returned != 1) {
+        return 4;
+    }
+    // NEGATIVE CONTROL -- one parameter list in both headers is one
+    // function, which nothing need pick
+    bool both <- (clock.ticks != overloads_split_both);
+    if (both != true) {
+        return 5;
+    }
+    return 0;
+}

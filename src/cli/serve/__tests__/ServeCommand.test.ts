@@ -6,12 +6,20 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+  utimesSync,
+} from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import ServeCommand from "../ServeCommand";
 import JsonRpcHandler from "../JsonRpcHandler";
 import ConfigPrinter from "../../ConfigPrinter";
+import NodeFileSystem from "../../../cnx/PARSE/1-Discover/NodeFileSystem";
 
 // We need to test the private dispatch method indirectly by simulating line handling
 // Since the methods are private, we test them via their JSON-RPC responses
@@ -317,6 +325,151 @@ describe("ServeCommand", () => {
         expect(await transpileWith("later")).toMatchObject({
           result: { success: true, errors: [] },
         });
+      });
+    });
+
+    describe("a file of a program another file is the entry of (#2938)", () => {
+      /**
+       * An atomic write: `__LDREXW` on teensy41, a critical section on host.
+       * So the generated code says which target the run took.
+       */
+      const ATOMIC_COUNTER =
+        "atomic mut u32 counter <- 0;\n\nvoid increment() {\n    counter +<- 1;\n}\n";
+      let project: string;
+
+      /** Put a file into the project. */
+      function write(name: string, text: string): void {
+        writeFileSync(join(project, name), text);
+      }
+
+      /** What the server says of a file of the project, as it is on disk. */
+      async function transpileFile(name: string): Promise<{
+        result: { success: boolean; code: string; errors: object[] };
+      }> {
+        stdoutWriteSpy.mockClear();
+        return (await sendRequest({
+          id: 131,
+          method: "transpile",
+          params: {
+            source: readFileSync(join(project, name), "utf-8"),
+            filePath: join(project, name),
+          },
+        })) as { result: { success: boolean; code: string; errors: object[] } };
+      }
+
+      beforeEach(async () => {
+        project = mkdtempSync(join(tmpdir(), "cnx-serve-2938-"));
+        write("motor.cnx", ATOMIC_COUNTER);
+        await sendRequest({
+          id: 130,
+          method: "initialize",
+          params: { workspacePath: project },
+        });
+      });
+
+      afterEach(() => {
+        rmSync(project, { recursive: true, force: true });
+      });
+
+      it("takes the target the file that includes it names", async () => {
+        write("main.cnx", '#pragma target teensy41\n#include "motor.cnx"\n');
+
+        const response = await transpileFile("motor.cnx");
+
+        expect(response.result.errors).toEqual([]);
+        expect(response.result.code).toContain("__LDREXW");
+      });
+
+      it("takes it from a file that reaches it through another", async () => {
+        write("main.cnx", '#pragma target teensy41\n#include "drive.cnx"\n');
+        write("drive.cnx", '#include "motor.cnx"\n');
+
+        const response = await transpileFile("motor.cnx");
+
+        expect(response.result.errors).toEqual([]);
+        expect(response.result.code).toContain("__LDREXW");
+      });
+
+      it("takes the entry's pragma ahead of the config's target, as the entry's own run does", async () => {
+        write("cnx.config.json", '{ "target": "host" }\n');
+        write("main.cnx", '#pragma target teensy41\n#include "motor.cnx"\n');
+        await sendRequest({
+          id: 132,
+          method: "initialize",
+          params: { workspacePath: project },
+        });
+
+        const response = await transpileFile("motor.cnx");
+
+        expect(response.result.errors).toEqual([]);
+        expect(response.result.code).toContain("__LDREXW");
+      });
+
+      it("names no target when the only pragma is in a file that does not reach it", async () => {
+        write("main.cnx", '#pragma target teensy41\n#include "motor.cnx"\n');
+        write("spare.cnx", "u32 spare <- 1;\n");
+
+        const response = await transpileFile("spare.cnx");
+
+        expect(response.result.errors).toEqual([
+          expect.objectContaining({
+            message: "error[E0515]: the program names no target",
+          }),
+        ]);
+      });
+
+      it("takes its own pragma's target when nothing includes it", async () => {
+        write("main.cnx", '#pragma target teensy41\n#include "motor.cnx"\n');
+        write("alone.cnx", `#pragma target host\n${ATOMIC_COUNTER}`);
+
+        const response = await transpileFile("alone.cnx");
+
+        expect(response.result.errors).toEqual([]);
+        expect(response.result.code).not.toContain("__LDREXW");
+      });
+
+      it("reads a file of the workspace once while it stays as it is", async () => {
+        const main = join(project, "main.cnx");
+        write("main.cnx", '#pragma target teensy41\n#include "motor.cnx"\n');
+        // Written long enough ago that what the server read is trusted
+        const longAgo = new Date(Date.now() - 60_000);
+        for (const path of [main, join(project, "motor.cnx"), project]) {
+          utimesSync(path, longAgo, longAgo);
+        }
+        const read = vi.spyOn(NodeFileSystem.instance, "readFile");
+        const readsOfMain = (): number =>
+          read.mock.calls.filter(([path]) => path === main).length;
+
+        await transpileFile("motor.cnx");
+        const first = readsOfMain();
+        read.mockClear();
+        const response = await transpileFile("motor.cnx");
+        const second = readsOfMain();
+        read.mockRestore();
+
+        expect(first).toBeGreaterThan(0);
+        expect(second).toBe(0);
+        expect(response.result.code).toContain("__LDREXW");
+      });
+
+      it("searches no folder when the editor names an empty workspace", async () => {
+        write("main.cnx", '#pragma target teensy41\n#include "motor.cnx"\n');
+        // An empty path, resolved, is the folder the server was started in
+        const startedIn = vi.spyOn(process, "cwd").mockReturnValue(project);
+        await sendRequest({
+          id: 133,
+          method: "initialize",
+          params: { workspacePath: "" },
+        });
+
+        const response = await transpileFile("motor.cnx");
+        startedIn.mockRestore();
+
+        expect(response.result.errors).toEqual([
+          expect.objectContaining({
+            message: "error[E0515]: the program names no target",
+          }),
+        ]);
       });
     });
 

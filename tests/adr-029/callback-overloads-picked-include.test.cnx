@@ -1,0 +1,12 @@
+// test-cpp-only
+// test-adr: 029
+// ADR-029: the cast that picks a function spells a C type, and the file it
+// is written in includes that type's header. Nothing else here writes a
+// `<stdint.h>` type: without the cast's own, the file has no `uint8_t`
+// (#2944 review).
+#include "callback-overloads-picked-include.h"
+
+bool sameOverloadsInclude() {
+    bool picked <- (overloads_include_hook = overloads_include_pick);
+    return picked;
+}

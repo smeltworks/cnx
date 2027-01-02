@@ -50,6 +50,14 @@ interface IFileTyping {
    * name where the value stands.
    */
   readonly forwardedFunctions: ReadonlyMap<TExpression, IFunctionForwarding>;
+  /**
+   * ADR-029: each name a C++ run's overloads share that stands where C++
+   * picks no function by its place -- an operand of `==` or `!=`, an arm of
+   * `?:` -- with the C type that picks the one its place takes: a pointer to
+   * the place's function type. 2.1 decides it with the E0879 that judges the
+   * name, and 2.3 casts the name to it.
+   */
+  readonly pickedOverloads: ReadonlyMap<TExpression, string>;
 }
 
 export default IFileTyping;

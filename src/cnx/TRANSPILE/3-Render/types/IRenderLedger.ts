@@ -42,6 +42,8 @@ interface IRenderLedger {
   readonly atomicLoadHelpers: Set<string>;
   /** ADR-029: each value written as the forwarding function 2.2 planned for it */
   readonly functionForwarders: Set<TExpression>;
+  /** ADR-029: each name written in the cast 2.2 planned to pick its function */
+  readonly overloadPicks: Set<TExpression>;
 }
 
 export default IRenderLedger;

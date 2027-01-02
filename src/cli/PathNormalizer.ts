@@ -4,8 +4,8 @@
  * Handles tilde expansion and recursive directory search.
  */
 
-import { join } from "node:path";
 import IFileSystem from "../cnx/types/IFileSystem";
+import FolderTree from "../cnx/PARSE/1-Discover/FolderTree";
 import NodeFileSystem from "../cnx/PARSE/1-Discover/NodeFileSystem";
 import ICliConfig from "./types/ICliConfig";
 
@@ -64,41 +64,17 @@ class PathNormalizer {
       return [basePath];
     }
 
-    // Recursively collect all subdirectories
-    const dirs: string[] = [basePath];
-    this.collectSubdirectories(basePath, dirs, fs);
-    return dirs;
-  }
-
-  /**
-   * Recursively collect all subdirectories into the dirs array.
-   * Uses a visited set to prevent symlink loops.
-   */
-  private static collectSubdirectories(
-    dir: string,
-    dirs: string[],
-    fs: IFileSystem,
-    visited: Set<string> = new Set(),
-  ): void {
-    // Get real path to detect symlink loops
-    const realPath = fs.realpath ? fs.realpath(dir) : dir;
-    if (visited.has(realPath)) {
-      return; // Skip already-visited directories (symlink loop protection)
+    // Every folder below it, walked once (`FolderTree`). An include entry
+    // names folders, so the walk wants no file
+    const walk = FolderTree.below(basePath, fs, () => false);
+    for (const unread of walk.passedOver) {
+      // The user listed this folder, so one of it that is not searched is
+      // said: an include that is only there reads as not found otherwise
+      console.error(
+        `Warning: include folder '${unread.folder}' is not searched: ${unread.reason}`,
+      );
     }
-    visited.add(realPath);
-
-    const entries = fs.readdir(dir);
-    for (const entry of entries) {
-      const fullPath = join(dir, entry);
-      if (fs.isDirectory(fullPath)) {
-        // Check if this subdirectory's real path was already visited
-        const subRealPath = fs.realpath ? fs.realpath(fullPath) : fullPath;
-        if (!visited.has(subRealPath)) {
-          dirs.push(fullPath);
-          this.collectSubdirectories(fullPath, dirs, fs, visited);
-        }
-      }
-    }
+    return walk.folders.map((walked) => walked.folder);
   }
 
   /**
