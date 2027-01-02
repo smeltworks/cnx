@@ -66,7 +66,8 @@ by where the file really is, so a link to the library is the library.
 - A library's config that names a directory outside the library, by a path or
   through a symbolic link, stops your run (E0986).
 - `--clean` deletes what the run of the same command line writes, the
-  library's generated files among them, and no file the run would not replace.
+  library's generated files among them, and only a file that cnx generated. A
+  file of your own at one of those paths is left.
 
 A cnx file in no project is placed by the run that includes it: its `.c` beside
 it, and its header in your `headerOut`, or beside it when you name none.

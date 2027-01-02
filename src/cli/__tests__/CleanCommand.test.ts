@@ -5,8 +5,9 @@
  * entry's directory, and deleted nothing when no directory was named.
  *
  * A clean deletes the files the run of the same command line writes, as 1.1
- * names them. So it deletes no file the run may not replace (#2151), and no
- * file the run does not write (#2866).
+ * names them, and only those cnx generated. So it deletes no file the run may
+ * not replace (#2151), no file the run does not write (#2866), and no file of
+ * the person's own at a path the run names.
  *
  * Uses the real filesystem: the defect is which files are on disk afterwards.
  */
@@ -230,14 +231,34 @@ describe("--clean deletes what the run of the same command line writes (#2056)",
       expect(generated(join(base, "victim"))).toEqual([]);
     });
 
-    it("control: is deleted in the project, whatever it is", () => {
+    it("control: is left in the project too, and that is no error", () => {
       write(join(app, "src/main.c"), HAND_WRITTEN);
 
       expect(clean()).toEqual({ exitCode: 0, printed: "" });
 
-      expect(generated(app)).toEqual([]);
+      expect(generated(app)).toEqual(["src/main.c"]);
     });
   });
+
+  // A clean deleted whatever was at a path a run names in the project: a
+  // hand-written C++ file beside a cnx source, which a C run never writes,
+  // and a header the run itself stops at (review of #2948)
+  it.each(["main.c", "main.h", "main.cpp", "main.hpp"])(
+    "leaves a file in the project that cnx did not generate, and deletes the rest: %s",
+    async (name) => {
+      await build();
+      const kept = join(app, "src", name);
+      write(kept, HAND_WRITTEN);
+
+      expect(clean()).toEqual({ exitCode: 0, printed: "" });
+
+      expect(readFileSync(kept, "utf-8")).toBe(HAND_WRITTEN);
+      expect(generated(app)).toEqual([`src/${name}`]);
+      expect(logged).toHaveBeenCalledWith(
+        `  Left: ${kept} (it does not say that cnx generated it)`,
+      );
+    },
+  );
 
   it.each(["foo.c", "foo.cpp"])(
     "leaves alone a C or C++ entry and the files beside it, which the run does not write (#2866): %s",

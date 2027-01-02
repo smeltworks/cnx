@@ -30,6 +30,16 @@ interface IOutputPaths {
     readonly source: readonly string[];
     readonly header: readonly string[];
   };
+  /**
+   * Whether a file is at `source`, and at `header`, that does not carry the
+   * line cnx writes at the top of what it generates. Decided here once: it is
+   * what E0985 refuses outside the run's own places, and a clean leaves such
+   * a file wherever it is.
+   */
+  readonly notGenerated: {
+    readonly source: boolean;
+    readonly header: boolean;
+  };
 }
 
 export default IOutputPaths;

@@ -670,7 +670,11 @@ class Discover {
    * place the run does not name, in another project or beside a source in no
    * project, is not the run's to change beyond the build artifacts there.
    */
-  private _refusalOf(cnxPath: string, output: string): string[] {
+  private _refusalOf(
+    cnxPath: string,
+    output: string,
+    notGenerated: boolean,
+  ): string[] {
     const paths = this.anchor.pathResolver;
     if (!paths.writesElsewhere(cnxPath, output)) return [];
     if (!paths.placedInOwnProject(cnxPath, output)) {
@@ -681,16 +685,24 @@ class Discover {
         ),
       ];
     }
-    if (!this.fs.exists(output) || !this.fs.isFile(output)) return [];
-    const text = this._textOf(output);
-    return text !== null && GeneratedBanner.marker().test(text)
-      ? []
-      : [
+    return notGenerated
+      ? [
           CodedErrorText.of(
             "E0985",
             `'${output}' is left as it is: it is outside this run's project, and the file that is there does not say that cnx generated it`,
           ),
-        ];
+        ]
+      : [];
+  }
+
+  /**
+   * Whether a file is at `output` that does not say cnx generated it. The one
+   * reading of it: E0985 and a clean both go by this answer.
+   */
+  private _notGenerated(output: string): boolean {
+    if (!this.fs.exists(output) || !this.fs.isFile(output)) return false;
+    const text = this._textOf(output);
+    return text === null || !GeneratedBanner.marker().test(text);
   }
 
   private _textOf(path: string): string | null {
@@ -746,6 +758,11 @@ class Discover {
       files.map((file): [string, IOutputPaths] => {
         const source = paths.getOutputPath(file, extensions.source);
         const header = paths.getHeaderOutputPath(file, extensions.header);
+        // A source run writes nothing, so it reads no file at these paths
+        const notGenerated = {
+          source: writeOutputToDisk && this._notGenerated(source),
+          header: writeOutputToDisk && this._notGenerated(header),
+        };
         return [
           file.path,
           {
@@ -763,12 +780,13 @@ class Discover {
             headerTree: paths.headerTree(file.path, header),
             refusals: {
               source: writeOutputToDisk
-                ? this._refusalOf(file.path, source)
+                ? this._refusalOf(file.path, source, notGenerated.source)
                 : [],
               header: writeOutputToDisk
-                ? this._refusalOf(file.path, header)
+                ? this._refusalOf(file.path, header, notGenerated.header)
                 : [],
             },
+            notGenerated,
           },
         ];
       }),

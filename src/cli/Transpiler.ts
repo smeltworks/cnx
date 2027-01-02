@@ -462,11 +462,13 @@ class Transpiler {
           path: named.source,
           tree: named.sourceTree,
           refusals: named.refusals.source,
+          notGenerated: named.notGenerated.source,
         });
         files.set(named.header, {
           path: named.header,
           tree: named.headerTree,
           refusals: named.refusals.header,
+          notGenerated: named.notGenerated.header,
         });
       }
     }

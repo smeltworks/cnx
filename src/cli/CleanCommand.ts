@@ -20,11 +20,13 @@ class CleanCommand {
    * and in C++ (#2056). The run names them, so a clean follows the includes
    * the run follows and looks where the run writes.
    *
-   * A file the run may not replace is not deleted either (#2151): outside the
-   * run's own places, one that does not say cnx generated it.
+   * Only a file that says cnx generated it is deleted. Any other is left:
+   * outside the run's own places it is what the run may not replace (#2151),
+   * an error, and inside them it is a file of the person's own, such as a
+   * hand-written `.cpp` beside a cnx source, and is named.
    *
-   * @returns the exit code: 1 when the files could not all be named, or one
-   *   that is there was not deleted
+   * @returns the exit code: 1 when the files could not all be named, one the
+   *   run may not replace is there, or one could not be deleted
    */
   static execute(config: ICliConfig): number {
     const pipeline = RunPipeline.of(config);
@@ -55,7 +57,9 @@ class CleanCommand {
   }
 
   /** Delete one named output, when it is there and the run may replace it */
-  private static remove(file: INamedOutput): "deleted" | "absent" | "failed" {
+  private static remove(
+    file: INamedOutput,
+  ): "deleted" | "absent" | "left" | "failed" {
     // A file that is not there is not an error for our purposes.
     if (!NodeFileSystem.instance.exists(file.path)) {
       return "absent";
@@ -63,6 +67,14 @@ class CleanCommand {
     if (file.refusals.length > 0) {
       console.error(`Error: ${file.refusals[0]}`);
       return "failed";
+    }
+    // In the run's own places too: a file cnx did not generate is not a
+    // generated file, whichever language the run before was in
+    if (file.notGenerated) {
+      console.log(
+        `  Left: ${file.path} (it does not say that cnx generated it)`,
+      );
+      return "left";
     }
     try {
       Write.remove(NodeFileSystem.instance, file.path, file.tree);

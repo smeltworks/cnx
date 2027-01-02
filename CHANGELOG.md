@@ -110,15 +110,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   same holds for a directory outside the project that the project's own config names
   (`"headerOut": "../shared"`): a file there that cnx did not generate is E0985. Inside the run's
   own project, and in an output directory typed on the command line (`-o`, `--header-out`), a
-  generated file still replaces whatever is at its path.
+  generated file still replaces whatever is at its path. The run's own project is the entry's
+  directory and the project root above it, and the entry's directory alone when no project marker
+  is found, whichever directory cnx is run from.
 - **`--clean` deletes the files the run of the same command line writes** (#2056, #2866). It named
   its files by rules of its own: the entry alone, in the `-o` directory alone. So every included
   file's `.c` and `.h` stayed on disk, a file outside the entry's directory was looked for in the
   wrong place, nothing was deleted when no `-o` was given, and `cnx foo.c --clean -o .` deleted
-  `foo.c` itself. It now deletes each file the run names, in C and in C++, and nothing else. A file
-  the run would not replace is not deleted either: outside the project, one that cnx did not
-  generate is E0985 and exit code 1. An error that stops the run from finding its files is printed,
-  and the exit code is 1.
+  `foo.c` itself. It now deletes each file the run names, in C and in C++, and nothing else. It
+  deletes only a file that cnx generated: a file at one of those paths without cnx's generated
+  banner, such as a hand-written `motor.cpp` beside `motor.cnx`, is left and named. Outside the
+  project such a file is E0985 and exit code 1. An error that stops the run from finding its files
+  is printed, and the exit code is 1.
 - **`-o <file>.c` names the entry's output** (#2901). With an entry that includes a cnx file,
   `cnx main.cnx -o renamed.c` put the included file's code in `renamed.c` and left the entry's in
   `main.c`: every file was written under its own name, and the first one written was renamed. The

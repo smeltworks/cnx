@@ -232,6 +232,7 @@ class ProgramGeneration {
               sourceTree: dirname(sourcePath),
               headerTree: dirname(sourcePath),
               refusals: { source: [], header: [] },
+              notGenerated: { source: false, header: false },
             },
           ],
         ]),
