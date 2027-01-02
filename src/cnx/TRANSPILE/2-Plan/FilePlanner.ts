@@ -5,6 +5,7 @@ import RegisterAddress from "../../utils/RegisterAddress";
 import BindingSite from "../../utils/BindingSite";
 import SubscriptDepthValidator from "./SubscriptDepthValidator";
 import ForwardingFunctionTypes from "./ForwardingFunctionTypes";
+import WrittenCTypes from "../../utils/WrittenCTypes";
 import HoldingFile from "./HoldingFile";
 import ScopeHomePlan from "./ScopeHomePlan";
 import UnwrittenIncludes from "./UnwrittenIncludes";
@@ -2237,6 +2238,10 @@ class FilePlanner {
         options.forwardingHomes.homes,
         decidedCTypes,
         requirements,
+      ),
+      overloadPicks: FilePlanner.planOverloadPicks(
+        typing.pickedOverloads,
+        decidedCTypes,
       ),
       forwardingHomeHeaders: options.forwardingHomes.homeHeaders,
       cTypes: this.planCTypes(
@@ -5042,6 +5047,21 @@ class FilePlanner {
       }
     }
     return planned;
+  }
+
+  /**
+   * ADR-029: each name 2.1 found C++ to pick no function for, and the cast
+   * that picks it. The cast spells the type of the place the name is held
+   * to, so each type of it a system header declares is one the file writes.
+   */
+  private static planOverloadPicks(
+    picked: ReadonlyMap<TExpression, string>,
+    cTypes: Set<string>,
+  ): ReadonlyMap<TExpression, string> {
+    for (const pickedAs of picked.values()) {
+      for (const cType of WrittenCTypes.of(pickedAs)) cTypes.add(cType);
+    }
+    return picked;
   }
 
   /**

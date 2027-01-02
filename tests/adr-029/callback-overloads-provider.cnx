@@ -1,0 +1,75 @@
+// Helper (not a test): a file whose own values cast a name C++ overloads
+// share, for the `exercised` columns of ADR-029's `picked-overload` matrix.
+// Each cast is written in this file when a fixture includes it, one include
+// away or two.
+#include "callback-overloads-picked.h"
+
+u64 tickOverloadsProvider() {
+    return 9;
+}
+
+struct ClockOverloadsProvider {
+    tickOverloadsProvider ticks;
+}
+
+bool earlyOverloadsProvider <- true;
+
+// In a global's initializer: each arm of a ternary lands where it does
+tickOverloadsProvider globalOverloadsProvider <- (earlyOverloadsProvider = true) ? overloads_picked_first : overloads_picked_second;
+
+scope WatchOverloadsProvider {
+    // In a scope member's initializer
+    tickOverloadsProvider landed <- (earlyOverloadsProvider = true) ? overloads_picked_single : overloads_picked_second;
+
+    // In a scope method
+    public bool holdsSecond(ClockOverloadsProvider clock) {
+        bool held <- (clock.ticks = overloads_picked_second);
+        return held;
+    }
+
+    public u64 landedTicks() {
+        u64 ticks <- landed();
+        return ticks;
+    }
+}
+
+// In a function: a returned ternary's arms land in the return type
+tickOverloadsProvider eitherOverloadsProvider(bool early) {
+    return (early = true) ? overloads_picked_first : overloads_picked_second;
+}
+
+// In a `for` header's initializer
+u32 countedOverloadsProvider(ClockOverloadsProvider clock) {
+    mut u32 count <- 0;
+    for (mut bool held <- (clock.ticks = overloads_picked_second); held = true; held <- false) {
+        count +<- 1;
+    }
+    return count;
+}
+
+u32 runOverloadsProvider() {
+    ClockOverloadsProvider clock <- { ticks: overloads_picked_second };
+    tickOverloadsProvider early <- eitherOverloadsProvider(true);
+    u64 returned <- early();
+    if (returned != 1) {
+        return 1;
+    }
+    bool inMethod <- WatchOverloadsProvider.holdsSecond(clock);
+    if (inMethod != true) {
+        return 2;
+    }
+    u32 counted <- countedOverloadsProvider(clock);
+    if (counted != 1) {
+        return 3;
+    }
+    // Each cast picked the overload that takes no argument
+    u64 fromGlobal <- globalOverloadsProvider();
+    if (fromGlobal != 1) {
+        return 4;
+    }
+    u64 member <- WatchOverloadsProvider.landedTicks();
+    if (member != 3) {
+        return 5;
+    }
+    return 0;
+}

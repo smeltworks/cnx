@@ -815,7 +815,7 @@ describe("TypeAssignmentAnalyzer", () => {
       });
       const analyzer = new TypeAssignmentAnalyzer(context);
       analyzer.analyze(syntax, ValuePositions.of(syntax, context));
-      const recorded = [...analyzer.sameTypeValues()].map((value) => {
+      const recorded = [...analyzer.decided().sameTypeValues].map((value) => {
         const span = value.span;
         return `${span.line}:${source[span.line - 1].slice(span.column, span.endColumn)}`;
       });

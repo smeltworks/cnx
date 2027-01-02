@@ -64,7 +64,7 @@ async function of(
         target: ProgramTarget.givenTo(source),
         // #1844 review: the mode of the harness's first run of this fixture,
         // so provenance comes from a run the harness performs
-        cppRequired: !TestMarkers.modesOf(source).includes("c"),
+        cppRequired: TestMarkers.takesOnlyCpp(source),
       },
       NodeFileSystem.instance,
       probes,

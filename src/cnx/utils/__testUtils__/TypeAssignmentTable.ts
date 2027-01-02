@@ -239,6 +239,13 @@ const T = {
   opFn: type({ typeName: "op_fn", ...NONE, functionPointer: true }),
   isr: type({ typeName: "ISR", ...NONE, functionPointer: true }),
   csiBytes: type({ typeName: "CsiBytes", ...NONE, unreadHeaderType: true }),
+  /** A header struct's field of a type cnx does not read, which it names none of */
+  unreadField: type({
+    typeName: null,
+    cType: "hook_t",
+    ...NONE,
+    form: { kind: "foreign", indeterminate: false },
+  }),
   opFnArray: type({
     typeName: "op_fn",
     ...NONE,

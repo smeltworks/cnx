@@ -1,0 +1,6 @@
+// Helper (not a test): puts callback-overloads-types.cnx two includes away.
+// It declares something of its own so a header is written for it (#1234).
+
+#include "callback-overloads-types.cnx"
+
+u32 CALLBACK_OVERLOADS_MARKERTypesRelay <- 1;

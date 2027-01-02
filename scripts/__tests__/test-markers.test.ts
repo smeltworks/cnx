@@ -126,3 +126,19 @@ describe("TestMarkers.adrsOf", () => {
     ]);
   });
 });
+
+describe("TestMarkers.takesOnlyCpp", () => {
+  it("is true of a test only C++ takes, whose project asks for C++", () => {
+    expect(TestMarkers.takesOnlyCpp("// test-cpp-only\nu32 x <- 1;")).toBe(
+      true,
+    );
+  });
+
+  // NEGATIVE CONTROL -- a test C takes leaves the language to its run
+  it.each([["// test-c-only\nu32 x <- 1;"], ["u32 x <- 1;"]])(
+    "is false of %j, which C takes",
+    (source) => {
+      expect(TestMarkers.takesOnlyCpp(source)).toBe(false);
+    },
+  );
+});

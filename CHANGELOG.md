@@ -9,6 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A name C++ overloads share is compared, and lands behind a ternary, as the function its
+  type picks.** In a C++ run, `clock.ticks = pick`, where a header declares `pick(void)` and
+  `pick(int)`, exited 0, and g++ rejected the generated C++: "assuming cast to type
+  'uint64_t (\*)()' from overloaded function". So did
+  `clock.ticks <- (early = true) ? pick : other;`: "overloaded function with no contextual
+  type information". C++ picks an overload by the place a name lands in, and by nothing for
+  an operand of `==` or an arm of `?:`. cnx now writes the cast that picks,
+  `static_cast<uint64_t (*)(void)>(pick)`, to the type of what the name is compared with or
+  of the place the ternary lands in, for overloads of a header it reads as C and of one it
+  reads as C++. A name that lands in a place itself is written as before. A comparison where
+  nothing has one function type cnx reads to pick by, such as two such names
+  (`pick = choose`), is E0978, and a name none of whose overloads is of the type it is
+  compared with is E0879. g++ rejected both before. The overloads of a name are counted over
+  every header of the run together: a name a header read as C and one read as C++ each
+  declare, with another parameter list, is two functions and is cast. Where a ternary with
+  such a name in an arm lands in a place cnx reads no function type of, a variable, a
+  parameter or a field that a header read as C++ declares, nothing picks the function, and
+  the arm is E0978. cnx wrote the bare name there, which g++ rejected.
+- **A function lands in a header struct's field whose type cnx does not read.**
+  `holder.slot <- tick;`, where a header cnx reads as C++ declares
+  `struct Holder { hook_t slot; };`, was "E0978: Cannot assign function 'tick' to : a
+  function is not a value of any other type", with no name for the place. cnx reads no type
+  of that field, so what lands in it is C++'s to judge, as for any header type cnx does not
+  read. The assignment is now written as it is.
 - **A function is compared only with a function of its own type.** `clock.ticks = sink`,
   where `sink` is not of the callback's signature, reached C as a comparison of two pointer
   types, and `clock.ticks = 5` as a comparison of a pointer with an integer: each a g++ error,
