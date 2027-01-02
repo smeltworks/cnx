@@ -210,18 +210,14 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // E0965 or E0966 (#2913).
 // 60: a typedef or alias that GCC's `mode` attribute types holds no type; an
 // entry written before holds the type its specifiers spell, which makes every
-// `<stdint.h>` width of avr-libc one `unsigned int`.
-// 60: a C header holds the declarations behind one whose type is `typeof` of a
-// type name; an entry written before holds none of them. A type specifier
-// with an operand in brackets keeps the operand's words apart, where an entry
-// written before joins the words of `_Atomic(unsigned int)` into one.
-// 60: a C header keeps the declarations behind one the parser cannot read,
-// and behind the `}` of an `extern "C"` block; an entry written before holds
-// none of them.
-// 60: a C++ header's declaration that holds GNU's `__typeof__` is held, and so
-// is what stands behind a class with such a member; an entry written before
-// holds neither. A template argument's words are held apart
-// (`vector<unsigned long>`); an entry written before holds them as one word.
+// `<stdint.h>` width of avr-libc one `unsigned int`. A C header holds the
+// declarations behind one the parser cannot read, behind the `}` of an
+// `extern "C"` block, and behind one whose type is `typeof` of a type name; an
+// entry written before holds none of them. A C++ header's declaration that
+// holds GNU's `__typeof__` is held, and so is what stands behind a class with
+// such a member; an entry written before holds neither. The words in the
+// brackets of a type are held apart (`_Atomic(unsigned int)`,
+// `vector<unsigned long>`); an entry written before holds them as one word.
 const CACHE_VERSION = 60;
 
 const TRANSPILER_VERSION = packageJson.version;

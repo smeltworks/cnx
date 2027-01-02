@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `sum(grab(1))` for a `const uint8_t cells[4]` parameter was a false E0895, "'grab(1)' is
   float\*", where C++ calls the second overload. cnx now reads no one type of a call whose
   overloads return different ones, and leaves the pick to C++ (E0896's warning).
+
 - **A name C++ overloads share is compared, and lands behind a ternary, as the function its
   type picks.** In a C++ run, `clock.ticks = pick`, where a header declares `pick(void)` and
   `pick(int)`, exited 0, and g++ rejected the generated C++: "assuming cast to type
@@ -38,12 +39,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   such a name in an arm lands in a place cnx reads no function type of, a variable, a
   parameter or a field that a header read as C++ declares, nothing picks the function, and
   the arm is E0978. cnx wrote the bare name there, which g++ rejected.
+
 - **A function lands in a header struct's field whose type cnx does not read.**
   `holder.slot <- tick;`, where a header cnx reads as C++ declares
   `struct Holder { hook_t slot; };`, was "E0978: Cannot assign function 'tick' to : a
   function is not a value of any other type", with no name for the place. cnx reads no type
   of that field, so what lands in it is C++'s to judge, as for any header type cnx does not
   read. The assignment is now written as it is.
+
 - **A typedef that GCC's `mode` attribute types is no longer read as the type its specifiers
   spell.** avr-libc declares every `<stdint.h>` name as
   `typedef unsigned int uint8_t __attribute__((__mode__(__QI__)));`: the attribute gives the
@@ -61,6 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name, a `<stdint.h>` name is the type the compiler's macros give it, and a value of any
   other such typedef is left to the C compiler. The header cache is renewed, since an entry
   written before holds the spelled type.
+
 - **A C header's `typeof` of a type name no longer loses the declarations behind it.** GNU
   C's `__typeof__` takes a type name as well as an expression, and the C grammar read an
   expression alone. With `unsigned int first(__typeof__(int) which);` in a header, the parser
@@ -71,6 +75,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   names: `int typeof(int value);` still declares a function. A type specifier with an operand in
   brackets also keeps the operand's words apart: `_Atomic(unsigned int)` was recorded with
   its two words joined into one. The header cache is renewed.
+
 - **A C header keeps the declarations behind one the parser cannot read.** A header for C
   and C++ often declares something for C++ alone under `#ifdef __cplusplus`, and cnx reads
   every branch of a header. With `unsigned int take(int &which);` in it, which the C grammar
@@ -82,6 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   same way, so a second block, or a declaration behind the first, was lost. No body is invented now: the declaration ends at its `;`, or
   behind the body it does have, and the brackets of an `extern "C"` block are read for what
   they are. The header cache is renewed.
+
 - **A C++ header's `__typeof__` no longer loses the declaration that holds it.** The C++
   grammar had no rule for GNU's keyword for the type of a type name or of an expression, so
   `uint32_t twice(__typeof__(uint32_t) value);` in a C++ header declared nothing, and a call
