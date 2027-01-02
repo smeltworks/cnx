@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import PathResolver from "../../../../../cnx/PARSE/1-Discover/PathResolver";
 import IDiscoveredFile from "../../../../../cnx/PARSE/1-Discover/types/IDiscoveredFile";
 import EFileType from "../../../../../cnx/PARSE/1-Discover/types/EFileType";
@@ -273,25 +273,28 @@ describe("PathResolver", () => {
      * come from `--header-out`, and a flag is relative to the shell.
      */
     it("keeps structure relative to the CWD when no projectRoot is given", () => {
+      // In the temporary directory, which no project holds: a file below a
+      // project marker is that project's, and is placed by it (#2151)
+      const shell = mkdtempSync(join(tmpdir(), "path-resolver-shell-"));
+      mkdirSync(join(shell, "app"));
+      mkdirSync(join(shell, "shared"));
+      const filePath = join(shell, "shared", "standalone.cnx");
+      writeFileSync(filePath, "");
+      vi.spyOn(process, "cwd").mockReturnValue(shell);
+
       const resolver = new PathResolver(
         {
-          inputs: [srcDir],
-          outDir,
-          headerOutDir: headerDir,
+          inputs: [join(shell, "app")],
+          outDir: join(shell, "build"),
+          headerOutDir: join(shell, "include"),
         },
         NodeFileSystem.instance,
       );
+      const result = resolver.getHeaderOutputPath(createFile(filePath), ".h");
+      vi.restoreAllMocks();
+      rmSync(shell, { recursive: true, force: true });
 
-      // Create file in testDir (not under srcDir input, but under the CWD)
-      const filePath = join(testDir, "standalone.cnx");
-      writeFileSync(filePath, "");
-      const file = createFile(filePath);
-
-      const result = resolver.getHeaderOutputPath(file, ".h");
-
-      expect(result).toBe(
-        join(headerDir, relative(process.cwd(), testDir), "standalone.h"),
-      );
+      expect(result).toBe(join(shell, "include", "shared", "standalone.h"));
     });
 
     /**
@@ -648,20 +651,42 @@ describe("PathResolver", () => {
       expect(consumer({}).owns(path)).toBe(is);
     });
 
+    // The shell's directory is no part of the answer: from a directory above
+    // a file, a run made it its own and replaced what was beside it (#1547's
+    // defect, review of #2948)
     it.each([
-      { name: "with no project root", projectRoot: undefined, is: true },
-      { name: "beside a project root", projectRoot: "/app", is: false },
+      { name: "with no project root", projectRoot: undefined },
+      { name: "beside a project root", projectRoot: "/app" },
     ])(
-      "a file under the shell's directory is the run's own $name: $is",
-      ({ projectRoot, is }) => {
+      "a file under the shell's directory, outside the entry's, is not the run's own $name",
+      ({ projectRoot }) => {
         const resolver = new PathResolver(
           { inputs: ["/app/src"], outDir: "/app/build", projectRoot },
           disk(),
         );
 
         expect(resolver.owns(join(process.cwd(), "elsewhere/Thing.cnx"))).toBe(
-          is,
+          false,
         );
+      },
+    );
+
+    it.each([
+      { name: "in the entry's directory", path: MAIN, is: true },
+      {
+        name: "in the directory above it",
+        path: "/app/shared/part.cnx",
+        is: false,
+      },
+    ])(
+      "with no project root, a file $name is the run's own: $is",
+      ({ path, is }) => {
+        const resolver = new PathResolver(
+          { inputs: ["/app/src"], outDir: "/app/build" },
+          disk(),
+        );
+
+        expect(resolver.owns(path)).toBe(is);
       },
     );
 

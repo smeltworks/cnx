@@ -185,7 +185,7 @@ class PathResolver {
   private trees(): readonly string[] {
     if (this.ownTrees === null) {
       // Both are whole paths: the run's anchor gives them
-      this.ownTrees = [...this.config.inputs, this.base()].map((tree) =>
+      this.ownTrees = [...this.config.inputs, this.project()].map((tree) =>
         this.real(tree),
       );
     }
@@ -193,11 +193,25 @@ class PathResolver {
   }
 
   /**
-   * The run's project: the project root, and the shell's directory when no
-   * project marker is found. That is not a leftover: no project root means no
-   * config file was found, so an output directory can only have been typed at
-   * the shell, and issue #1467 pins that layout (a shared tree inside the
-   * shell's directory nests its header).
+   * The run's project: the project root, and the entry's directory alone
+   * when no project marker is found. The one answer to which files are the
+   * run's own (`owns`) and which tree a link is held to (`treeOf`). Never the
+   * shell's directory: a run from a directory above a file would make it the
+   * run's own, so the same command line replaced a hand-written file from
+   * one directory and refused it from another (#1547's defect).
+   */
+  private project(): string {
+    return this.config.projectRoot ?? this.config.inputs[0];
+  }
+
+  /**
+   * What a header's place under a header directory is measured from: the
+   * project root, and the shell's directory when no project marker is found.
+   * That is not a leftover: no project root means no config file was found,
+   * so a header directory can only have been typed at the shell, and issue
+   * #1467 pins that layout (a shared tree inside the shell's directory nests
+   * its header). It decides a path inside that directory and nothing about
+   * whose a file is (`project`).
    */
   private base(): string {
     return this.config.projectRoot ?? process.cwd();
@@ -516,7 +530,7 @@ class PathResolver {
     if (directory === dirname(resolve(cnxPath))) return directory;
     const named = resolve(root.directory);
     if (root.namedByUser) return named;
-    const project = resolve(this.config.projectRoot ?? this.config.inputs[0]);
+    const project = resolve(this.project());
     return PathWithin.tail(project, named) === null ? named : project;
   }
 
