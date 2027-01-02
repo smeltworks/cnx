@@ -1,0 +1,73 @@
+// Helper (not a test): a file whose own comparisons are rejected, for the
+// `exercised` columns of ADR-029's `compared-function` matrix -- each error
+// is reported in this file when a fixture includes it, one include away or
+// two.
+
+void onTickComparedProvider(u32 ticks) {}
+
+void onTockComparedProvider(u32 ticks) {}
+
+void plainComparedProvider(u32 ticks) {}
+
+u32 otherComparedProvider(u32 ticks) {
+    return ticks;
+}
+
+// Each is a field's type, which makes it a callback type of its own
+struct WiringComparedProvider {
+    onTickComparedProvider tick;
+    onTockComparedProvider tock;
+}
+
+// The place the global and the scope member below compare
+onTickComparedProvider heldGlobalComparedProvider <- plainComparedProvider;
+
+// ASSERTIONS 1-3 -- in a global's initializer: another signature (E0879),
+// another callback type by name (E0880), a number (E0978)
+bool signatureGlobalComparedProvider <- (heldGlobalComparedProvider = otherComparedProvider);
+bool callbackTypeGlobalComparedProvider <- (heldGlobalComparedProvider = onTockComparedProvider);
+bool numberGlobalComparedProvider <- (heldGlobalComparedProvider = 5);
+
+scope WatchComparedProvider {
+    onTickComparedProvider held <- plainComparedProvider;
+
+    // ASSERTIONS 4-6 -- in a scope member's initializer
+    bool signatureMember <- (held = otherComparedProvider);
+    bool callbackTypeMember <- (held = onTockComparedProvider);
+    bool numberMember <- (held = 5);
+
+    bool comparedInMethod(onTickComparedProvider wired) {
+        // ASSERTIONS 7-9 -- in a scope method
+        bool signature <- (wired = otherComparedProvider);
+        bool callbackType <- (wired = onTockComparedProvider);
+        bool number <- (wired = 5);
+        return signature && callbackType && number;
+    }
+}
+
+bool comparedInFunctionComparedProvider(onTickComparedProvider wired) {
+    // NEGATIVE CONTROL -- a plain function of the signature, and the
+    // callback type's own function
+    bool same <- (wired = plainComparedProvider);
+    bool own <- (wired = onTickComparedProvider);
+    // ASSERTIONS 10-12 -- in a function
+    bool signature <- (wired = otherComparedProvider);
+    bool callbackType <- (wired = onTockComparedProvider);
+    bool number <- (wired = 5);
+    return same && own && signature && callbackType && number;
+}
+
+u32 comparedInForHeaderComparedProvider(onTickComparedProvider wired) {
+    mut u32 passes <- 0;
+    // ASSERTIONS 13-15 -- in a `for` header's declaration
+    for (mut bool signature <- (wired = otherComparedProvider); signature = true; signature <- false) {
+        passes +<- 1;
+    }
+    for (mut bool callbackType <- (wired = onTockComparedProvider); callbackType = true; callbackType <- false) {
+        passes +<- 1;
+    }
+    for (mut bool number <- (wired = 5); number = true; number <- false) {
+        passes +<- 1;
+    }
+    return passes;
+}

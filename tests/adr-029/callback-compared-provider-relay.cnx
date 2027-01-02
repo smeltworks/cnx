@@ -1,0 +1,8 @@
+// Helper (not a test): puts callback-compared-provider.cnx two includes away
+// from the fixture that includes this file.
+
+#include "callback-compared-provider.cnx"
+
+bool comparedThroughRelay(onTickComparedProvider wired) {
+    return comparedInFunctionComparedProvider(wired);
+}
