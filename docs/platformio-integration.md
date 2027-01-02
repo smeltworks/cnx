@@ -71,6 +71,10 @@ by where the file really is, so a link to the library is the library.
 A cnx file in no project is placed by the run that includes it: its `.c` beside
 it, and its header in your `headerOut`, or beside it when you name none.
 
+Which path a generated `#include` spells, and which directories your build
+passes to the C compiler for it, is in
+[What a generated include names](implementation/generated-include-paths.md).
+
 Example (Teensy + a C++ library such as FlexCAN_T4):
 
 ```json

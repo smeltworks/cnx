@@ -216,56 +216,6 @@ reference it rejects is not in cnx source at all; ADR-010's other decisions
 are about
 declarations and are not covered by it.
 
-### What the emitted include names
-
-The examples above are flat: source and header sit at the same relative
-position, so swapping the extension gives the right answer. That is not the
-general case, and the general rule is not "swap the extension".
-
-**A generated include names its target relative to the header output root, so
-that root alone is sufficient on the C compiler's search path.** Nothing else
-need be added to build the generated C.
-
-This follows from cnx generating _both_ sides of the contract. In C one
-author writes the `#include` and places the header, and keeps them consistent
-by hand. cnx decides where the header is written — mirroring the source
-tree, or flattening it for a file outside that tree — and separately emits the
-include text. Only the first fact knows where the header went, so the include
-text is derived from it and never from the spelling the author used.
-
-Two consequences, both of which are the point rather than side effects:
-
-- A bare `#include <utils.cnx>` naming a file in a subdirectory emits the
-  subdirectory. The author writes what is convenient to write; the include
-  path is not the author's to choose, because the output layout is not theirs
-  to choose either.
-- Where the header is genuinely flat — an included file outside the entry's
-  tree — the bare name _is_ the answer, and the emitted include stays bare.
-  The rule is "name where it went", never "add a prefix".
-
-Findings recorded 2026-09-04 under [issue #1467](https://github.com/smeltworks/cnx/issues/1467),
-which fixed generated C that named a header cnx had written elsewhere. This
-records the guarantee the fix restored; it does not revise the decision above.
-Whether the guarantee belongs in the Decision itself is open.
-
-**Refined 2026-10-20 ([#2272](https://github.com/smeltworks/cnx/issues/2272),
-[#1473](https://github.com/smeltworks/cnx/issues/1473)), owner's ruling:** a
-quoted include is spelled relative to the generated file that carries it,
-because that is the directory a C compiler resolves it from. `lib/uart.h`
-names the header written beside it as `"bitmaps.h"`, and `lib/uart.c` names
-its own header `"uart.h"`, whichever entry pulled `lib/uart.cnx` into the
-run. The output-root spelling above made the same file's output depend on its
-entry (`"lib/bitmaps.h"` from `t.cnx`, `"bitmaps.h"` standalone), and the
-first form compiles only with the output root on `-I`. The location is still
-"where it went": the header path comes from the decision that writes the header, and only the
-directory it is spelled from changed. With `--header-out` a `.c` names its
-header across the split (`"../../include/lib/a.h"`). A quoted C header found
-beside the `.cnx` follows the same rule
-([#1746](https://github.com/smeltworks/cnx/issues/1746)): written with `-o out`,
-`lib/uart.h` names `src/lib/dev.h` as `"../../src/lib/dev.h"`, once, so output
-compiles with no `-I` wherever `-o` and `--header-out` put it. A spelling
-found along the search path, and an angle include, are unchanged.
-
 ---
 
 ### The build's compile database
