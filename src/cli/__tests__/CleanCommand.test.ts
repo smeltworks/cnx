@@ -239,16 +239,20 @@ describe("--clean deletes what the run of the same command line writes (#2056)",
     });
   });
 
-  it("leaves alone a C entry, which is no file the run writes (#2866)", () => {
-    entry = join(app, "foo.c");
-    write(entry, "int foo(void) { return 0; }\n");
-    write(join(app, "foo.h"), HAND_WRITTEN);
+  it.each(["foo.c", "foo.cpp"])(
+    "leaves alone a C or C++ entry and the files beside it, which the run does not write (#2866): %s",
+    (name) => {
+      const beside = ["foo.c", "foo.cpp", "foo.h", "foo.hpp"];
+      for (const file of beside) write(join(app, file), HAND_WRITTEN);
+      entry = join(app, name);
 
-    const run = clean({ outputPath: app });
+      const run = clean({ outputPath: app });
 
-    expect(run).toEqual({ exitCode: 0, printed: "" });
-    expect(generated(app)).toEqual(["foo.c", "foo.h"]);
-  });
+      expect(run).toEqual({ exitCode: 0, printed: "" });
+      expect(generated(app)).toEqual(beside);
+      expect(readFileSync(entry, "utf-8")).toBe(HAND_WRITTEN);
+    },
+  );
 
   it("deletes what it can name when an include is not found: that names no file", async () => {
     await build();
