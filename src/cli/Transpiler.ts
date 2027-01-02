@@ -405,8 +405,9 @@ class Transpiler {
       // 3.1 Write takes what 2.3 rendered, and nothing else (#1991). #2861:
       // it writes every file or none, so a refused link leaves no .c without
       // its header (#1233)
-      // #2151: what 1.1 refused of another project's files stops the run
-      const refusal = input.cnxFiles
+      // #2151: what 1.1 refused of another project's files stops the run,
+      // and the run reports each refused file, as a clean does
+      const refusals = input.cnxFiles
         .filter((file) => Transpiler._producesOutput(file))
         .flatMap((file) => {
           const refused = FileFacts.outputsOf(
@@ -414,9 +415,16 @@ class Transpiler {
             file.path,
           ).refusals;
           return [...refused.source, ...refused.header];
-        })[0];
+        });
+      if (refusals.length > 0) {
+        result.outputFiles.length = 0;
+        result.errors.push(
+          ...refusals.map((refusal) => Transpiler._pipelineFailure(refusal)),
+        );
+        result.success = false;
+        return;
+      }
       try {
-        if (refusal !== undefined) throw new Error(refusal);
         Write.outputs(this.fs, [...pendingWrites, ...headers]);
       } catch (err) {
         result.outputFiles.length = 0;
@@ -1145,6 +1153,16 @@ class Transpiler {
     return result;
   }
 
+  /** An error of the run as a whole, which names no position in a source */
+  private static _pipelineFailure(message: string): ITranspileError {
+    return {
+      line: 1,
+      column: 0,
+      message: `Pipeline failed: ${message}`,
+      severity: "error",
+    };
+  }
+
   /**
    * Handle errors during run
    */
@@ -1152,16 +1170,11 @@ class Transpiler {
     result: ITranspilerResult,
     err: unknown,
   ): ITranspilerResult {
-    result.errors.push({
-      line: 1,
-      column: 0,
-      // Issue #1319: the message, not the Error. `${err}` stringifies to
-      // "Error: <message>", so a diagnostic surfaced here read
-      // "Pipeline failed: Error: E0507: ..." with a doubled prefix the sibling
-      // "Code generation failed" wrapper does not have.
-      message: `Pipeline failed: ${CaughtError.messageOf(err)}`,
-      severity: "error",
-    });
+    // Issue #1319: the message, not the Error. `${err}` stringifies to
+    // "Error: <message>", so a diagnostic surfaced here read
+    // "Pipeline failed: Error: E0507: ..." with a doubled prefix the sibling
+    // "Code generation failed" wrapper does not have.
+    result.errors.push(Transpiler._pipelineFailure(CaughtError.messageOf(err)));
     result.success = false;
     result.warnings = [...result.warnings, ...this.warnings];
     return result;

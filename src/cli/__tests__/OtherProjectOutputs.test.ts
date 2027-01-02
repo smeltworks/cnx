@@ -477,6 +477,26 @@ describe("a cnx file of another project is generated where that project puts it 
       },
     );
 
+    // A run reported the first refused file alone, so the owner of a library
+    // learned of one file per run (review of #2948)
+    it("reports every file it may not replace, in one run", async () => {
+      const victim = includeVictim();
+      write(join(victim, "lib.c"), HAND_WRITTEN);
+      write(join(victim, "lib.h"), HAND_WRITTEN);
+      const before = filesOf(base);
+
+      const run = await consumer({ outputPath: join(app, "build") });
+
+      expect(run.exitCode).toBe(1);
+      const refused = run.printed
+        .split("\n")
+        .filter((line) => line.includes("error[E0985]"));
+      expect(refused).toHaveLength(2);
+      expect(refused[0]).toContain(`'${join(victim, "lib.c")}'`);
+      expect(refused[1]).toContain(`'${join(victim, "lib.h")}'`);
+      expect(filesOf(base)).toEqual(before);
+    });
+
     it("control: is replaced beside a source in no project when cnx generated it", async () => {
       const victim = includeVictim();
       write(join(victim, "lib.c"), STALE);
