@@ -7,6 +7,7 @@ import EHeaderLanguage from "../../1-Discover/types/EHeaderLanguage";
 import noHeaderServices from "../__testUtils__/noHeaderServices";
 import Discover from "../../1-Discover/Discover";
 import testSourceGraph from "../../1-Discover/__testUtils__/testSourceGraph";
+import type IHeaderServices from "../types/IHeaderServices";
 
 describe("Parse.sources", () => {
   it("returns each file that parsed, with 1.1's file carried forward", async () => {
@@ -42,6 +43,85 @@ describe("Parse.sources", () => {
     expect(sources.map((s) => s.file.path)).toEqual(["/p/ok.cnx"]);
     expect(errors.length).toBeGreaterThan(0);
     expect(errors.every((e) => e.sourcePath === bad.path)).toBe(true);
+  });
+});
+
+// ADR-049, "One target per program": a file with no declaration takes its
+// program's, and an editor's file is run without the files that include it
+describe("the target of a file that other files include (#2938)", () => {
+  const motor = "/p/motor.cnx";
+  // A run with a target asks for its compiler; these runs have no header
+  const noCompiler: IHeaderServices = {
+    preprocessorFor: () => ({
+      isAvailable: () => false,
+      compilerPath: () => null,
+      compilersFound: () => [],
+      preprocess: () => Promise.reject(new Error("not used")),
+      preprocessString: () => Promise.reject(new Error("not used")),
+      missingIncludes: () => Promise.reject(new Error("not used")),
+      readUnit: () => Promise.reject(new Error("not used")),
+    }),
+    headerCache: null,
+  };
+
+  async function target(rootSource: string, ...includedBy: string[]) {
+    const graph = {
+      ...testSourceGraph([Discover.inMemoryFile(rootSource, motor)]),
+      includedBy: includedBy.map((source, index) => ({
+        path: `/p/above${index}.cnx`,
+        source,
+      })),
+    };
+    return (await Parse.sources(graph, noCompiler)).target;
+  }
+
+  it("is the one a file that includes it declares", async () => {
+    expect(
+      await target(
+        "void spin() { }",
+        '#pragma target teensy41\n#include "motor.cnx"\n',
+      ),
+    ).toMatchObject({ kind: "resolved", name: "teensy41", source: "pragma" });
+  });
+
+  it("is absent when no file that includes it declares one", async () => {
+    expect(
+      await target("void spin() { }", '#include "motor.cnx"\n'),
+    ).toMatchObject({ kind: "rejected", absent: true });
+  });
+
+  // `teensy40` and `teensy41` are two names for one description
+  it("is named as the last file that includes it names it", async () => {
+    const drive = '#pragma target teensy40\n#include "motor.cnx"\n';
+    const main = '#pragma target teensy41\n#include "drive.cnx"\n';
+
+    expect(await target("void spin() { }", drive, main)).toMatchObject({
+      name: "teensy41",
+    });
+    expect(await target("void spin() { }", main, drive)).toMatchObject({
+      name: "teensy40",
+    });
+  });
+
+  it("is named as a file that includes it names it, ahead of its own name", async () => {
+    expect(
+      await target(
+        "#pragma target teensy40\nvoid spin() { }",
+        '#pragma target teensy41\n#include "motor.cnx"\n',
+      ),
+    ).toMatchObject({ name: "teensy41" });
+  });
+
+  it("is refused when a file that includes it declares another (E0511)", async () => {
+    const refused = await target(
+      "#pragma target teensy41\nvoid spin() { }",
+      '#pragma target host\n#include "motor.cnx"\n',
+    );
+
+    assert(refused.kind === "rejected");
+    expect(refused.errors.map((error) => error.message)).toEqual([
+      expect.stringContaining("E0511"),
+    ]);
   });
 });
 

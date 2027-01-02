@@ -51,6 +51,9 @@ import CnxMarkerDetector from "./CnxMarkerDetector";
 import type IFileIncludes from "./types/IFileIncludes";
 import type ISourceGraph from "./types/ISourceGraph";
 import CnxSourcePath from "../../utils/CnxSourcePath";
+import WorkspaceIncluders from "./WorkspaceIncluders";
+import type IWorkspaceMemory from "./types/IWorkspaceMemory";
+import type IWorkspaceSource from "./types/IWorkspaceSource";
 import IncludePath from "../../utils/IncludePath";
 import BuildMachine from "../../utils/BuildMachine";
 import CrossCompilerVariable from "./CrossCompilerVariable";
@@ -154,6 +157,7 @@ class Discover {
     private readonly settings: TDiscoverySettings,
     private readonly fs: IFileSystem,
     private readonly warnings: string[],
+    private readonly workspace: IWorkspaceMemory,
   ) {}
 
   /**
@@ -191,6 +195,10 @@ class Discover {
    * @param previousAnchor - The last run's anchor, which a run anchored at the
    *   same place reuses (see `RunAnchor.at`)
    * @param warnings - Where discovery's warnings go
+   * @param workspace - #2938: what the last source run's search of the
+   *   workspace read, which this run's search reads again only where it
+   *   changed. Required, so a host cannot leave its memory out unnoticed: a
+   *   run that is one of a kind passes an empty one.
    * @returns the frozen graph, the anchor the run's services come from, and
    *   the errors that reject the run. A run with errors goes no further.
    */
@@ -200,6 +208,7 @@ class Discover {
     settings: TDiscoverySettings,
     fs: IFileSystem,
     warnings: string[],
+    workspace: IWorkspaceMemory,
   ): {
     readonly graph: ISourceGraph;
     readonly anchor: IRunAnchor;
@@ -226,6 +235,7 @@ class Discover {
       settings,
       new ReadOnceFileSystem(fs),
       warnings,
+      workspace,
     );
     // ADR-010: a compile database that cannot be used (E0973), or one with
     // an entry cnx will not run (E0974), stops the run before any compiler
@@ -250,7 +260,11 @@ class Discover {
     if (refusal !== null) discovery.errors.push(refusal);
     const files =
       input.kind === "source" && root !== null
-        ? discovery._fromSource(root, input.includeDirs ?? [])
+        ? discovery._fromSource(
+            root,
+            input.includeDirs ?? [],
+            input.workspaceDir,
+          )
         : discovery._fromFiles();
     const graph = discovery._freeze(files, discovery._translationUnit(files));
     // ADR-010: an entry whose file cannot be read stops the run (E0975)
@@ -501,6 +515,7 @@ class Discover {
     const crossCompiler = CrossCompilerVariable.compiler(process.env);
     return Discover._frozen({
       cnxFiles: files.cnxFiles,
+      includedBy: files.includedBy,
       reachOrder: files.reachOrder,
       headerFiles: files.headerFiles,
       // #1713: the text the walk read, which 1.2 hands the target's compiler
@@ -880,6 +895,7 @@ class Discover {
   private static _noCnxFiles(): TDiscoveredFiles {
     return {
       cnxFiles: [],
+      includedBy: [],
       reachOrder: [],
       headerFiles: [],
       headerSearchPaths: new Map(),
@@ -914,6 +930,7 @@ class Discover {
   private _fromSource(
     entry: IInMemorySource,
     callerIncludeDirs: readonly string[],
+    workspaceDir: string | undefined,
   ): TDiscoveredFiles {
     if (CnxSourcePath.isRejected(entry.path)) {
       return this._rejectedInput(entry.path);
@@ -932,6 +949,9 @@ class Discover {
     // The root is the one file this run generates; everything it reaches only
     // contributes symbols. Source mode uses the basename for a self-include, to
     // match files mode.
+    const reached = new Set(
+      discovered.cnxFiles.map((file) => resolve(file.path)),
+    );
     return {
       ...discovered,
       cnxFiles: discovered.cnxFiles.map((file) =>
@@ -939,7 +959,41 @@ class Discover {
           ? { ...file, source: entry.source }
           : { ...file, symbolOnly: true },
       ),
+      // A file the root reaches is a file of the run already
+      includedBy:
+        workspaceDir === undefined
+          ? []
+          : WorkspaceIncluders.of(
+              resolve(entry.path),
+              resolve(workspaceDir),
+              this.fs,
+              this.workspace,
+              (file) => this._cnxIncludesOf(file, callerIncludeDirs),
+            ).filter((file) => !reached.has(file.path)),
     };
+  }
+
+  /**
+   * #2938: the `.cnx` files a file of the workspace includes, resolved as
+   * the run resolves its own files' includes: along that file's search path,
+   * beside that file (`_readCnxFile`).
+   */
+  private _cnxIncludesOf(
+    file: IWorkspaceSource,
+    callerIncludeDirs: readonly string[],
+  ): string[] {
+    const read = this._readCnxFile(
+      { path: file.path, type: EFileType.Cnx },
+      callerIncludeDirs,
+      { ...file, directory: dirname(file.path) },
+    );
+    return new IncludeResolver(
+      [...read.searchPaths],
+      this.fs,
+      read.quotedIncludeDirectory,
+    )
+      .resolveCnx(read.content)
+      .cnxIncludes.map((included) => resolve(included.path));
   }
 
   /**
@@ -1124,6 +1178,7 @@ class Discover {
 
     return {
       cnxFiles: pipelineFiles,
+      includedBy: [],
       reachOrder,
       headerFiles: allHeaders.headers,
       headerSearchPaths: allHeaders.searchPaths,
