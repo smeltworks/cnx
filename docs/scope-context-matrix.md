@@ -1484,6 +1484,16 @@ Linked fixtures with no derivable context:
 | scope method       | ok        | ok     | ok         | ok          | ok         |
 | for header         | ok        | ok     | ok         | ok          | ok         |
 
+## ADR-029 picked-overload
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | ok     | ok         | ok          | ok         |
+| top-level function | ok        | ok     | ok         | ok          | ok         |
+| scope member       | ok        | ok     | ok         | ok          | ok         |
+| scope method       | ok        | ok     | ok         | ok          | ok         |
+| for header         | ok        | ok     | ok         | ok          | ok         |
+
 ## ADR-030
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |

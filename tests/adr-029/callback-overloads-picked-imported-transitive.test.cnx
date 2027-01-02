@@ -1,0 +1,85 @@
+// test-cpp-only
+// test-execution
+// test-adr: 029
+// test-link: callback-overloads-picked.cpp
+// ADR-029: a name a C++ run's overloads share, cast to a callback type
+// declared two includes away. The cast spells the C function type of
+// `tickOverloadsTypes`, which this file does not declare, in each context a
+// value is written in: the `imported transitive` column of the
+// `picked-overload` matrix.
+#include "callback-overloads-picked.h"
+#include "callback-overloads-types-relay.cnx"
+
+bool earlyOverloadsTransitive <- true;
+
+// In a global's initializer: each arm of a ternary lands where it does
+tickOverloadsTypes globalOverloadsTransitive <- (earlyOverloadsTransitive = true) ? overloads_picked_first : overloads_picked_second;
+
+scope WatchOverloadsTransitive {
+    // In a scope member's initializer
+    tickOverloadsTypes landed <- (earlyOverloadsTransitive = true) ? overloads_picked_single : overloads_picked_second;
+
+    // In a scope method
+    public bool holdsSecond(ClockOverloadsTypes clock) {
+        bool held <- (clock.ticks = overloads_picked_second);
+        return held;
+    }
+
+    public u64 landedTicks() {
+        u64 ticks <- landed();
+        return ticks;
+    }
+}
+
+// In a function: a returned ternary's arms land in the return type
+tickOverloadsTypes eitherOverloadsTransitive(bool early) {
+    return (early = true) ? overloads_picked_first : overloads_picked_second;
+}
+
+// In a `for` header's initializer
+u32 countedOverloadsTransitive(ClockOverloadsTypes clock) {
+    mut u32 count <- 0;
+    for (mut bool held <- (clock.ticks = overloads_picked_second); held = true; held <- false) {
+        count +<- 1;
+    }
+    return count;
+}
+
+u32 runOverloadsImportedTransitive() {
+    ClockOverloadsTypes clock <- { ticks: overloads_picked_second };
+    bool held <- (clock.ticks = overloads_picked_second);
+    if (held != true) {
+        return 1;
+    }
+    bool other <- (overloads_picked_first != clock.ticks);
+    if (other != true) {
+        return 2;
+    }
+    bool own <- (tickOverloadsTypes != overloads_picked_first);
+    if (own != true) {
+        return 3;
+    }
+    tickOverloadsTypes early <- eitherOverloadsTransitive(true);
+    u64 returned <- early();
+    if (returned != 1) {
+        return 4;
+    }
+    bool inMethod <- WatchOverloadsTransitive.holdsSecond(clock);
+    if (inMethod != true) {
+        return 5;
+    }
+    u32 counted <- countedOverloadsTransitive(clock);
+    if (counted != 1) {
+        return 6;
+    }
+    // Each cast picked the overload that takes no argument
+    u64 fromGlobal <- globalOverloadsTransitive();
+    if (fromGlobal != 1) {
+        return 7;
+    }
+    u64 member <- WatchOverloadsTransitive.landedTicks();
+    if (member != 3) {
+        return 8;
+    }
+    return 0;
+}

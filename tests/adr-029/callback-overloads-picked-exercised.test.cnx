@@ -1,0 +1,13 @@
+// test-cpp-only
+// test-execution
+// test-adr: 029
+// test-link: callback-overloads-picked.cpp
+// ADR-029: a name a C++ run's overloads share is cast in its own file when
+// a fixture includes that file: the `exercised from one away` column of the
+// `picked-overload` matrix.
+#include "callback-overloads-provider.cnx"
+
+u32 runOverloadsExercised() {
+    u32 ran <- runOverloadsProvider();
+    return ran;
+}

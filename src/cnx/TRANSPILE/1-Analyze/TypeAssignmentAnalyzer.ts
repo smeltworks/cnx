@@ -26,12 +26,15 @@ import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
 import ValidTypeCast from "../../utils/ValidTypeCast";
+import CallbackConversion from "./helpers/CallbackConversion";
 import FunctionComparison from "./helpers/FunctionComparison";
+import FunctionTypeFacts from "./helpers/FunctionTypeFacts";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import TypeAssignmentErrors from "./helpers/TypeAssignmentErrors";
 import TypeAssignmentInputs from "./helpers/TypeAssignmentInputs";
 import StructConversion from "./helpers/StructConversion";
 import ValuePositions from "./helpers/ValuePositions";
+import type IFileTyping from "../../types/IFileTyping";
 import type IFunctionForwarding from "../../types/IFunctionForwarding";
 import type IOperandType from "../../types/IOperandType";
 import type ITypeAssignmentPair from "../../types/ITypeAssignmentPair";
@@ -47,6 +50,7 @@ import type ITypeAssignmentError from "./types/ITypeAssignmentError";
 import type TArrayPlace from "../../types/TArrayPlace";
 import type TTypeAssignmentVerb from "./types/TTypeAssignmentVerb";
 import type ITypeAssignmentReport from "./types/ITypeAssignmentReport";
+import type IPickedOverload from "./types/IPickedOverload";
 
 /** A cast, `(T)e` */
 type TCast = Extract<TExpression, { kind: "cast" }>;
@@ -63,6 +67,12 @@ const FORWARDED_FUNCTION = "forwarded-function";
  */
 const COMPARED_FUNCTION = "compared-function";
 
+/**
+ * ADR-029: the matrix of the rule that a name a C++ run's overloads share is
+ * cast to the type that picks its function
+ */
+const PICKED_OVERLOAD = "picked-overload";
+
 class TypeAssignmentAnalyzer {
   private readonly found: ITypeAssignmentError[] = [];
   /**
@@ -76,6 +86,11 @@ class TypeAssignmentAnalyzer {
   private readonly sameType = new Set<TExpression>();
   /** Each function called through one cnx writes (ADR-029), which 2.2 reads */
   private readonly forwarded = new Map<TExpression, IFunctionForwarding>();
+  /**
+   * Each name a C++ run's overloads share that is cast to the C type that
+   * picks its function (ADR-029), which 2.2 reads
+   */
+  private readonly picked = new Map<TExpression, string>();
   /** Where 2.1 placed each value, read only to word a compound as written */
   private sites: ReadonlyMap<TExpression, IValueSite> = new Map();
 
@@ -114,10 +129,18 @@ class TypeAssignmentAnalyzer {
     rejectedCasts: ReadonlySet<TExpression>,
   ): void {
     if (!TypeAssignmentAnalyzer.lands(value, at, positions)) return;
-    if (at.destination === null) return;
+    const verb = TypeAssignmentAnalyzer.verbAt(at);
+    const leaves = NumberPointerConversion.landing(value);
+    // A value of more than one leaf is a ternary, and each leaf an arm
+    const isTernary = leaves.length > 1;
+    if (at.destination === null) {
+      // 2.1 reads no type of the place, such as a variable a header read as
+      // C++ declares, and judges no value against it
+      if (isTernary) this.rejectUnpickedArms(leaves, verb);
+      return;
+    }
     const position = ValuePositions.at(positions.positions, value);
     const place = ValuePositions.landingOf(at.destination, position);
-    if (place === null) return;
     const placeText = TypeAssignmentAnalyzer.placeText(place, position);
     const placeFacts = TypeAssignmentInputs.placeFacts(
       place,
@@ -129,8 +152,7 @@ class TypeAssignmentAnalyzer {
       },
       this.context,
     );
-    const verb = TypeAssignmentAnalyzer.verbAt(at);
-    for (const leaf of NumberPointerConversion.landing(value)) {
+    for (const leaf of leaves) {
       if (rejectedCasts.has(leaf)) continue;
       const inputs = TypeAssignmentInputs.of(leaf, placeFacts, this.context);
       const conversion = ValidTypeAssignment.judge(
@@ -139,11 +161,60 @@ class TypeAssignmentAnalyzer {
         inputs.facts,
       );
       if (conversion.kind === "same") this.sameType.add(leaf);
-      this.reportConversion(leaf, inputs, conversion, place, {
+      const report = this.reportOf(leaf, inputs, conversion, place, {
         placeText,
         verb,
         site: at.site,
       });
+      const isRejected = this.reportConversion(report, conversion);
+      if (isTernary && !isRejected) this.pickArm(report, verb);
+    }
+  }
+
+  /**
+   * [over.over]: C++ picks an overload by the place a name lands in, and an
+   * arm of `?:` lands in none of C++'s. Such an arm is cast to the function
+   * type of the place the ternary lands in, and is E0978 where 2.1 reads
+   * none (`FunctionTypeFacts.pickOf`, which a comparison asks too)
+   */
+  private pickArm(
+    report: ITypeAssignmentReport,
+    verb: TTypeAssignmentVerb,
+  ): void {
+    const pick = FunctionTypeFacts.pickOf(
+      report.facts.value.function,
+      report.facts.place.function,
+    );
+    if (pick.kind === "cast") {
+      this.pick({
+        leaf: report.leaf,
+        castTo: pick.to,
+        pickedBy: CallbackConversion.placeSite(report, this.context),
+      });
+    }
+    if (pick.kind === "unpicked") {
+      this.found.push(CallbackConversion.landedUnpicked(report.leaf, verb));
+    }
+  }
+
+  /**
+   * The arms of a ternary that lands in a place 2.1 reads no type of: E0978
+   * for each that is a name a C++ run's overloads share, which no type
+   * picks a function of there (`pickArm`)
+   */
+  private rejectUnpickedArms(
+    arms: ReadonlyArray<TExpression>,
+    verb: TTypeAssignmentVerb,
+  ): void {
+    for (const arm of arms) {
+      const types = FunctionTypeFacts.typesOf(
+        arm,
+        OperandTyper.typeOf(arm, this.context),
+        this.context,
+      );
+      if (FunctionTypeFacts.pickOf(types, null).kind === "unpicked") {
+        this.found.push(CallbackConversion.landedUnpicked(arm, verb));
+      }
     }
   }
 
@@ -174,12 +245,12 @@ class TypeAssignmentAnalyzer {
         );
         return true;
       }
-      rejected =
-        this.reportConversion(leaf, inputs, conversion, place, {
-          placeText: node.type.text,
-          verb: "cast",
-          site: null,
-        }) || rejected;
+      const report = this.reportOf(leaf, inputs, conversion, place, {
+        placeText: node.type.text,
+        verb: "cast",
+        site: null,
+      });
+      rejected = this.reportConversion(report, conversion) || rejected;
     }
     return rejected;
   }
@@ -190,12 +261,13 @@ class TypeAssignmentAnalyzer {
    * names: ADR-029's `compared-function` matrix
    */
   private checkComparedPair(left: TExpression, right: TExpression): void {
-    const { forwarded, errors } = FunctionComparison.judge(
+    const { forwarded, picked, errors } = FunctionComparison.judge(
       left,
       right,
       this.context,
     );
     for (const [leaf, forwarding] of forwarded) this.forward(leaf, forwarding);
+    for (const each of picked) this.pick(each);
     for (const error of errors) {
       this.found.push(error);
       AdrProvenance.record(
@@ -219,6 +291,22 @@ class TypeAssignmentAnalyzer {
       leaf.span,
       FORWARDED_FUNCTION,
       BindingSite.ofOperands([leaf], this.context),
+    );
+  }
+
+  /**
+   * Records the C type a name a C++ run's overloads share is cast to where
+   * C++ picks no function by the place it stands in (ADR-029). The rule
+   * fired here, for the function type that picks, wherever that type is
+   * declared: ADR-029's `picked-overload` matrix
+   */
+  private pick({ leaf, castTo, pickedBy }: IPickedOverload): void {
+    this.picked.set(leaf, castTo);
+    AdrProvenance.record(
+      "029",
+      leaf.span,
+      PICKED_OVERLOAD,
+      pickedBy ?? "its-position",
     );
   }
 
@@ -248,20 +336,20 @@ class TypeAssignmentAnalyzer {
   }
 
   /**
-   * Each value whose type is its place's own (#1498), as it lands: 2.2
-   * passes such an object at its address where a pointer takes one (#2622)
+   * What the one type check decided of the file's values that 2.2 reads, as
+   * the file's typing holds each (`IFileTyping`). 2.1 and the tests that
+   * plan a file both take the whole of it, so a verdict added here reaches
+   * 2.2 from one place
    */
-  public sameTypeValues(): ReadonlySet<TExpression> {
-    return this.sameType;
-  }
-
-  /**
-   * ADR-029: each function that lands where its C type spells a number
-   * another way than the place's, as it lands, with the function 2.2 writes
-   * in the place's type to call it (`IFunctionForwarding`)
-   */
-  public forwardedFunctions(): ReadonlyMap<TExpression, IFunctionForwarding> {
-    return this.forwarded;
+  public decided(): Pick<
+    IFileTyping,
+    "sameTypeValues" | "forwardedFunctions" | "pickedOverloads"
+  > {
+    return {
+      sameTypeValues: this.sameType,
+      forwardedFunctions: this.forwarded,
+      pickedOverloads: this.picked,
+    };
   }
 
   /** E0866's errors, which the whole-array step reports */
@@ -355,22 +443,15 @@ class TypeAssignmentAnalyzer {
     return "assign";
   }
 
-  /**
-   * Reports the error a verdict names for `leaf`: no conversion, or one only
-   * a cast may make; whether it named one of no conversion
-   */
-  private reportConversion(
+  /** One leaf landing in one place, as an error about the pair words it */
+  private reportOf(
     leaf: TExpression,
     inputs: { value: TTypeAssignmentValue; facts: ITypeAssignmentPair },
     conversion: TTypeAssignmentVerdict,
     place: IOperandType,
     landing: Pick<ITypeAssignmentReport, "placeText" | "verb" | "site">,
-  ): boolean {
-    if (conversion.kind === "untypedValue") this.untyped.push(leaf);
-    // ADR-029: a pair has one only where the function is of its place's type
-    const forwarding = inputs.facts.forwarding;
-    if (forwarding !== null) this.forward(leaf, forwarding);
-    const report: ITypeAssignmentReport = {
+  ): ITypeAssignmentReport {
+    return {
       leaf,
       value: inputs.value,
       place,
@@ -383,6 +464,21 @@ class TypeAssignmentAnalyzer {
       verb: landing.verb,
       site: landing.site,
     };
+  }
+
+  /**
+   * Reports the error a verdict names for a leaf: no conversion, or one only
+   * a cast may make; whether it named one of no conversion
+   */
+  private reportConversion(
+    report: ITypeAssignmentReport,
+    conversion: TTypeAssignmentVerdict,
+  ): boolean {
+    const leaf = report.leaf;
+    if (conversion.kind === "untypedValue") this.untyped.push(leaf);
+    // ADR-029: a pair has one only where the function is of its place's type
+    const forwarding = report.facts.forwarding;
+    if (forwarding !== null) this.forward(leaf, forwarding);
     if (conversion.kind === "noConversion") {
       const reason = conversion.reason;
       invariant(

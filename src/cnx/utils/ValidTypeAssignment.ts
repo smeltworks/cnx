@@ -276,7 +276,12 @@ class ValidTypeAssignment {
         : TypeAssignmentVerdicts.noConversion("valueIntoFunction");
     }
     if (isFunction) {
-      return TypeAssignmentVerdicts.noConversion("functionIntoValue");
+      // A place cnx names no type of is a header's field of a type it does
+      // not read, which may be a pointer to a function: C's to judge, as an
+      // unread header type is
+      return place.typeName === null
+        ? TypeAssignmentVerdicts.CONVERTS
+        : TypeAssignmentVerdicts.noConversion("functionIntoValue");
     }
     return null;
   }

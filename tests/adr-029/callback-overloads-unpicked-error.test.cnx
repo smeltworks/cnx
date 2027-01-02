@@ -1,0 +1,43 @@
+// test-error
+// test-cpp-only
+// test-adr: 029
+// ADR-029: a name a C++ run's overloads share is compared as the function a
+// type picks. Where no arm of the comparison has one function type cnx
+// reads, nothing picks it, and C++ has no function to compare: E0978. Where
+// an arm has one and no overload is of it, E0879, as at a landing.
+#include "callback-overloads-unpicked.h"
+#include "callback-overloads-unpicked.hpp"
+
+u64 tickOverloadsUnpicked() {
+    return 9;
+}
+
+struct ClockOverloadsUnpicked {
+    tickOverloadsUnpicked ticks;
+}
+
+bool comparedOverloadsUnpicked(ClockOverloadsUnpicked clock, bool early) {
+    // ASSERTION 1 -- two such names: neither has one type (E0978)
+    bool both <- (overloads_unpicked_first = overloads_unpicked_second);
+    // ASSERTION 2 -- behind a ternary, each arm beside the first is one
+    // mistake (E0978, twice)
+    bool behind <- (overloads_unpicked_first != ((early = true) ? overloads_unpicked_second : overloads_unpicked_narrow));
+    // ASSERTION 3 -- beside a function of a header cnx reads as C++, whose
+    // type it does not read (E0978)
+    bool unread <- (overloads_unpicked_cpp_single = overloads_unpicked_first);
+    // ASSERTION 4 -- the same, for a name that header's overloads share
+    bool unreadShared <- (overloads_unpicked_cpp_shared = overloads_unpicked_cpp_single);
+    // ASSERTION 5 -- beside a pointer that header declares, which cnx reads
+    // as no function: the name is the mistake, since nothing picks it
+    bool hooked <- (overloads_unpicked_cpp_hook = overloads_unpicked_first);
+    // ASSERTION 6 -- no overload is of the type it is compared with (E0879),
+    // beside a value and beside one function
+    bool narrow <- (clock.ticks = overloads_unpicked_narrow);
+    bool narrowNamed <- (overloads_unpicked_narrow != overloads_unpicked_single);
+    // NEGATIVE CONTROL -- a value of a callback type, and one function, each
+    // pick the overload of its type
+    bool held <- (clock.ticks = overloads_unpicked_first);
+    bool single <- (overloads_unpicked_single != overloads_unpicked_second);
+    bool shared <- (clock.ticks = overloads_unpicked_cpp_shared);
+    return both && behind && unread && unreadShared && hooked && narrow && narrowNamed && held && single && shared;
+}

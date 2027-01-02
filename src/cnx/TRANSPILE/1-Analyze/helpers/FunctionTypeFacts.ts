@@ -1,10 +1,12 @@
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type ICFunctionSymbol from "../../../types/symbols/c/ICFunctionSymbol";
+import type ICppFunctionSymbol from "../../../types/symbols/cpp/ICppFunctionSymbol";
 import type IFunctionTypeFacts from "../../../types/IFunctionTypeFacts";
 import type IOperandType from "../../../types/IOperandType";
 import type TExpression from "../../../types/syntax/TExpression";
 import CallbackMutMatch from "../../../utils/CallbackMutMatch";
 import CallbackParameterShape from "../../../utils/CallbackParameterShape";
+import CallParameter from "../../../utils/CallParameter";
 import CPointerParameter from "../../../utils/CPointerParameter";
 import CTypeIdentity from "../../../utils/CTypeIdentity";
 import ParameterByValue from "../../../utils/ParameterByValue";
@@ -13,15 +15,16 @@ import TypedefParamParser from "../../../utils/TypedefParamParser";
 import FunctionOperand from "../../../utils/FunctionOperand";
 import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import ISR_TYPE_NAME from "../../../utils/constants/ISR_TYPE_NAME";
+import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import invariant from "../../../utils/invariant";
 import type IFunctionPointerSpelling from "../../../utils/types/IFunctionPointerSpelling";
 import type IFunctionTypePart from "../../../utils/types/IFunctionTypePart";
 import type TTypeMatch from "../../../utils/types/TTypeMatch";
 import type TFunctionMatch from "../../../types/TFunctionMatch";
 import type IAnalysisContext from "../types/IAnalysisContext";
+import type TOverloadPick from "../types/TOverloadPick";
 import type ICStringParameterMismatch from "../types/ICStringParameterMismatch";
 import CallbackSignature from "./CallbackSignature";
-import CCallee from "./CCallee";
 import FunctionForwarding from "./FunctionForwarding";
 import FunctionReference from "./FunctionReference";
 import IsrCallbackType from "./IsrCallbackType";
@@ -87,19 +90,36 @@ class FunctionTypeFacts {
     context: IAnalysisContext,
   ): IFunctionTypeFacts[] {
     if (typed === null || !FunctionOperand.isFunction(typed)) return [];
-    // A C function's type is its header's; a value of a C function-pointer
-    // type is typed by the pointer's own type
-    const cFunctions = FunctionTypeFacts.foreignFunctions(leaf, context);
-    if (cFunctions.length > 0) {
-      // A name a C++ run's overloads share names no one function to call
-      const isOne = cFunctions.length === 1;
-      return cFunctions.map((cFunction) => ({
-        callbackType: null,
-        cType: FunctionPointerSpelling.ofCFunction(cFunction),
-        calledAs: isOne ? cFunction.name : null,
-      }));
+    // A header's function is typed by its header, and a value of a C
+    // function-pointer type by the pointer's own type
+    const declared = FunctionTypeFacts.headerFunctions(leaf, context);
+    if (declared.length === 0) {
+      return [FunctionTypeFacts.ofCnxValue(leaf, typed, context)];
     }
-    return [FunctionTypeFacts.ofCnxValue(leaf, typed, context)];
+    const types = declared.map((one) =>
+      one.sourceLanguage === ESourceLanguage.C
+        ? {
+            callbackType: null,
+            cType: FunctionPointerSpelling.ofCFunction(one),
+            calledAs: one.name,
+          }
+        : // 2.1 reads no function type from a header it read as C++: such
+          // a function is one of the name's, of a type not read
+          FunctionTypeFacts.ofCnxValue(leaf, typed, context),
+    );
+    // A name a C++ run's overloads share names no one function to call
+    return FunctionTypeFacts.isOverloadSet(types)
+      ? types.map((each) => ({ ...each, calledAs: null }))
+      : types;
+  }
+
+  /**
+   * Whether a value's function types are those of a name a C++ run's
+   * overloads share: more than one function, which only a type picks among
+   * ([over.over]). A value that names one function, or holds one, is one
+   */
+  static isOverloadSet(types: ReadonlyArray<IFunctionTypeFacts>): boolean {
+    return types.length > 1;
   }
 
   /**
@@ -119,12 +139,34 @@ class FunctionTypeFacts {
       FunctionTypeFacts.compare(own, place, context),
     );
     // One function is its own answer, and only one is ever forwarded
-    if (found.length === 1) return found[0];
+    if (!FunctionTypeFacts.isOverloadSet(types)) return found[0];
     const matches = found.map((each) => each.signature);
     if (matches.includes("match")) return NOT_FORWARDED.match;
     return matches.every((match) => match === "mismatch")
       ? NOT_FORWARDED.mismatch
       : NOT_FORWARDED.unknown;
+  }
+
+  /**
+   * How a function of types `types` is written where C++ picks no overload
+   * by the place it stands in, an operand of `==` or `!=` or an arm of `?:`
+   * ([over.over]), beside `place`, the function type that stands for one
+   * there: the arm a comparison judges by, or the place a ternary lands in;
+   * null for a place of no function type 2.1 reads. A name a C++ run's
+   * overloads share is cast to a pointer to that type, which picks the
+   * function, and is picked by nothing where 2.1 reads no C function type
+   * there. A comparison and a landing both ask here, so one name beside one
+   * type is never cast at one and left bare at the other
+   */
+  static pickOf(
+    types: ReadonlyArray<IFunctionTypeFacts>,
+    place: IFunctionTypeFacts | null,
+  ): TOverloadPick {
+    if (!FunctionTypeFacts.isOverloadSet(types)) return { kind: "asItIs" };
+    const picking = place?.cType ?? null;
+    return picking === null
+      ? { kind: "unpicked" }
+      : { kind: "cast", to: FunctionPointerSpelling.pointerTo(picking) };
   }
 
   /** The function type of a value of cnx's: a cnx function, or a value of a function type */
@@ -311,25 +353,43 @@ class FunctionTypeFacts {
   }
 
   /**
-   * The C functions a value names: a bare name, or `global.name`, that binds
-   * to nothing of cnx's own and that a C header declares, read as a call
-   * reads them (`CCallee.cFunctionsOf`); none for any other value
+   * The functions a value names that the headers declare: a bare name, or
+   * `global.name`, that binds to nothing of cnx's own, as a call counts its
+   * functions (`CallParameter.headerFunctions`), the ones cnx read as C and
+   * as C++ together; none for any other value. A variable that points to a
+   * function is a value, and one name is never both
    */
-  private static foreignFunctions(
+  private static headerFunctions(
     value: TExpression,
     context: IAnalysisContext,
-  ): ICFunctionSymbol[] {
+  ): Array<ICFunctionSymbol | ICppFunctionSymbol> {
+    const name = FunctionTypeFacts.foreignName(value, context);
+    return name === null
+      ? []
+      : CallParameter.headerFunctions(
+          name,
+          context.symbolTable,
+          context.program.cppMode(),
+        );
+  }
+
+  /**
+   * The name a value is where it binds to nothing of cnx's own: a bare
+   * name, or `global.name`, that a header declares; null for any other value
+   */
+  private static foreignName(
+    value: TExpression,
+    context: IAnalysisContext,
+  ): string | null {
     const named = FunctionTypeFacts.namedValue(value);
-    if (named === null) return [];
+    if (named === null) return null;
     const binding = context.program.bindValue(
       context.sourceFile,
       named.root,
       named.name,
       value.span,
     );
-    return binding?.kind === "foreign"
-      ? CCallee.cFunctionsOf(named.name, context)
-      : [];
+    return binding?.kind === "foreign" ? named.name : null;
   }
 
   /**
@@ -338,8 +398,9 @@ class FunctionTypeFacts {
    */
   static namesFunction(value: TExpression, context: IAnalysisContext): boolean {
     return (
-      FunctionTypeFacts.foreignFunctions(value, context).length > 0 ||
-      FunctionReference.ofValue(value, context) !== null
+      FunctionTypeFacts.headerFunctions(value, context).some(
+        (one) => one.sourceLanguage === ESourceLanguage.C,
+      ) || FunctionReference.ofValue(value, context) !== null
     );
   }
 

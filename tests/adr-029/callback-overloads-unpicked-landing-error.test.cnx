@@ -1,0 +1,27 @@
+// test-error
+// test-cpp-only
+// test-adr: 029
+// ADR-029: an arm of a ternary lands in no place of C++'s, so C++ picks no
+// function for a name overloads share there, and cnx casts the name to the
+// function type of the place the ternary lands in. Where cnx reads no
+// function type of that place, nothing picks the function: E0978, as for
+// the same name beside the same place in a comparison. Written as it is,
+// C++ rejected each of these lines (#2944 review).
+#include "callback-overloads-unpicked.h"
+#include "callback-overloads-unpicked.hpp"
+
+void landedOverloadsUnpicked(bool early) {
+    // ASSERTION 1 -- into a variable a header cnx reads as C++ declares
+    overloads_unpicked_cpp_hook <- (early = true) ? overloads_unpicked_first : overloads_unpicked_single;
+    // ASSERTION 2 -- as an argument to a function of that header
+    overloads_unpicked_cpp_register((early = true) ? overloads_unpicked_single : overloads_unpicked_cpp_shared);
+    // ASSERTION 3 -- into a field of that header's struct, each arm (twice)
+    overloads_unpicked_cpp_holder.slot <- (early = true) ? overloads_unpicked_first : overloads_unpicked_second;
+    // NEGATIVE CONTROL -- C++ picks for a name that lands on its own, and
+    // one function in an arm is picked by nothing
+    overloads_unpicked_cpp_hook <- overloads_unpicked_first;
+    overloads_unpicked_cpp_register(overloads_unpicked_cpp_shared);
+    overloads_unpicked_cpp_holder.slot <- overloads_unpicked_second;
+    overloads_unpicked_cpp_hook <- (early = true) ? overloads_unpicked_single : overloads_unpicked_cpp_single;
+    overloads_unpicked_cpp_holder.slot <- (early = true) ? overloads_unpicked_cpp_single : overloads_unpicked_single;
+}

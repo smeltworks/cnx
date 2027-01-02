@@ -256,13 +256,42 @@ class CallParameter {
     argumentCount: number,
     cppMode: boolean,
   ): ReadonlyArray<ReadonlyArray<TDeclaredParameter>> {
-    const declared = symbolTable.getOverloadsReadByCName(funcName);
-    const ofCnx = declared.flatMap((sym) =>
-      sym.kind === "function" && sym.sourceLanguage === ESourceLanguage.Cnx
-        ? [sym.parameters]
-        : [],
-    );
-    const ofHeaders = CallReach.headerOverloads(
+    const ofCnx = symbolTable
+      .getOverloadsReadByCName(funcName)
+      .flatMap((sym) =>
+        sym.kind === "function" && sym.sourceLanguage === ESourceLanguage.Cnx
+          ? [sym.parameters]
+          : [],
+      );
+    const ofHeaders = CallParameter.headerFunctions(
+      funcName,
+      symbolTable,
+      cppMode,
+    ).flatMap((sym) => {
+      const parameters = sym.parameters ?? [];
+      return CallReach.takes(parameters, sym.isVariadic === true, argumentCount)
+        ? [parameters]
+        : [];
+    });
+    return [...ofCnx, ...ofHeaders];
+  }
+
+  /**
+   * The functions the asking file's own headers declare as `cName`, those
+   * cnx read as C and those it read as C++ counted together, and a function
+   * declared more than once counted once (`CallReach.headerOverloads`,
+   * #2768, #2780). A call reaches among them, and the name written as a
+   * value is each of them (ADR-029), so both read this one count: a name a
+   * C header and a C++ one each declare with another parameter list is two
+   * functions in a C++ run, whichever header cnx read as which
+   */
+  static headerFunctions(
+    cName: string,
+    symbolTable: IResolvedSymbols,
+    cppMode: boolean,
+  ): Array<ICFunctionSymbol | ICppFunctionSymbol> {
+    const declared = symbolTable.getOverloadsReadByCName(cName);
+    return CallReach.headerOverloads(
       declared.filter(
         (sym): sym is ICFunctionSymbol =>
           sym.kind === "function" && sym.sourceLanguage === ESourceLanguage.C,
@@ -272,13 +301,7 @@ class CallParameter {
           sym.kind === "function" && sym.sourceLanguage === ESourceLanguage.Cpp,
       ),
       cppMode,
-    ).flatMap((sym) => {
-      const parameters = sym.parameters ?? [];
-      return CallReach.takes(parameters, sym.isVariadic === true, argumentCount)
-        ? [parameters]
-        : [];
-    });
-    return [...ofCnx, ...ofHeaders];
+    );
   }
 
   /** An array parameter's sizes, for its signature */

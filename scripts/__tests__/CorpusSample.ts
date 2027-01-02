@@ -155,8 +155,7 @@ class CorpusSample {
       config: {
         include: [TestPlace.REPOSITORY.sharedInclude],
         target: ProgramTarget.givenTo(source),
-        // E0507 is reported only to a project that asks for C
-        cppRequired: codes?.includes("E0507") ? false : undefined,
+        cppRequired: CorpusSample.languageAsked(source, codes),
         // Nothing may be written into the repository
         noCache: true,
       },
@@ -164,6 +163,20 @@ class CorpusSample {
       asserted,
       forms: codes === null ? CorpusSample.formsOf(path, source) : [],
     };
+  }
+
+  /**
+   * The language a fixture's project asks for, where the fixture needs one:
+   * C for E0507, which is reported only to a project that asks for C, and
+   * C++ for a fixture only C++ takes (`TestMarkers.takesOnlyCpp`), as its
+   * runner asks. Undefined for the rest, whose mode the run settles
+   */
+  private static languageAsked(
+    source: string,
+    codes: readonly string[] | null,
+  ): boolean | undefined {
+    if (codes?.includes("E0507")) return false;
+    return TestMarkers.takesOnlyCpp(source) ? true : undefined;
   }
 
   private static codesIn(

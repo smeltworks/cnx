@@ -1110,10 +1110,32 @@ class CodeGenWalker {
   }
 
   private renderPostfix(expr: TExpression): string {
-    return this.forwardedThrough(
+    return this.asFunctionNamed(
       expr,
       this.againstPlannedType(expr, () => this.writePostfix(expr)),
     );
+  }
+
+  /**
+   * ADR-029: `written`, the whole of what the operand `value` names, as the
+   * function 2.2 planned it to be where it is one: the function cnx wrote to
+   * call it (`forwardedThrough`), or the one a cast picks among a C++ run's
+   * overloads. The cast goes around the operand once, so it is written here
+   * and not where the operand's first name is
+   */
+  private asFunctionNamed(value: TExpression, written: string): string {
+    const pickedAs = CodeGenWalker.decidedAt(
+      this.filePlan.overloadPicks,
+      value,
+      this.rendering.overloadPicks,
+    );
+    const named = this.forwardedThrough(value, written);
+    // C++ picks an overload by the place a name lands in, and by nothing for
+    // an operand of `==` or an arm of `?:` ([over.over]): the cast is the
+    // place
+    return pickedAs === null
+      ? named
+      : CppModeHelper.cast(pickedAs, named, this.host.state);
   }
 
   /**
@@ -2019,6 +2041,7 @@ class CodeGenWalker {
       atomicLoads: new Set(),
       atomicLoadHelpers: new Set(),
       functionForwarders: new Set(),
+      overloadPicks: new Set(),
     };
     this.planner.useParameters(plan.setup.parameters);
     // #1928: the banner and the file result read the planned blocks'
@@ -2289,6 +2312,11 @@ class CodeGenWalker {
       this.filePlan.functionForwarders.keys(),
       this.rendering.functionForwarders,
       "forwarded function",
+    );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.overloadPicks.keys(),
+      this.rendering.overloadPicks,
+      "picked overload",
     );
     invariant(
       this.host.state.pendingForwarderDeclarations.length === 0,
