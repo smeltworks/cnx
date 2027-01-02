@@ -44,6 +44,7 @@ import AnonymousStructName from "../../../utils/AnonymousStructName";
 import type IAnonymousMemberSpelling from "../../../utils/types/IAnonymousMemberSpelling";
 import LiteralUtils from "../../../utils/LiteralUtils";
 import ParserUtils from "../../../utils/ParserUtils";
+import ModeAttribute from "../shared/ModeAttribute";
 import SpacedText from "../shared/SpacedText";
 import SyntaxErrors from "../shared/SyntaxErrors";
 import type { ParseTree } from "antlr4ng";
@@ -176,6 +177,7 @@ class CHeaderLowering {
         "volatile",
       ),
       isConst: CHeaderLowering.hasQualifier(declarationSpecifiers, "const"),
+      isTypedByMode: ModeAttribute.standsOn(decl),
       typeSpecifiers,
       struct,
       anonymous:

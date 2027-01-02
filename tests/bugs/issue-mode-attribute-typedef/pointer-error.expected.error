@@ -1,0 +1,4 @@
+15:14 warning[E0896]: cnx cannot see how 'mode_fill' uses parameter 1, so passing 'mode_words' to it is not memory safe
+       help: Consider converting 'mode_fill' to cnx.
+13:14 error[E0895]: 'mode_bytes' is uint8_t*, and parameter 1 of 'mode_fill' points to uint16_t
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'mode_bytes' nor its address is the parameter's uint16_t*.

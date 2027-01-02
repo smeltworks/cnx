@@ -1,0 +1,16 @@
+// test-error
+// GCC's `mode` attribute gives a typedef the type of the mode's width,
+// whatever its specifiers spell. avr-libc declares every <stdint.h> name so:
+// `typedef unsigned int uint8_t __attribute__((__mode__(__QI__)));`. cnx
+// followed each typedef to the `unsigned int` its specifiers say, so all of
+// them were one type, and a pointer to bytes was passed for a pointer to
+// two-byte words with no E0895: `mode_fill` writes two bytes through a
+// pointer to one.
+#include "mode-stdint.h"
+
+void runModePointer() {
+    // ASSERTION -- a pointer to bytes is no pointer to two-byte words
+    mode_fill(mode_bytes);
+    // NEGATIVE CONTROL -- the pointer the parameter names is passed
+    mode_fill(mode_words);
+}

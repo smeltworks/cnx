@@ -1,0 +1,20 @@
+// test-execution
+// test-link: mode-value.c
+// GCC's `mode` attribute gives a typedef the type of the mode's width,
+// whatever its specifiers spell: `mode_small_t` is one byte wide. cnx read it
+// as the `unsigned int` its specifiers say, so a byte of the header's landing
+// in a `u8` was E0869, "Cannot assign u32 to u8 (narrowing)". cnx now reads
+// no type its specifiers do not give, and leaves the value to C.
+#include "mode-value.h"
+
+u32 runModeValue() {
+    u8 level <- mode_level;
+    if (level != 7) {
+        return 1;
+    }
+    u8 next <- mode_next();
+    if (next != 8) {
+        return 2;
+    }
+    return 0;
+}

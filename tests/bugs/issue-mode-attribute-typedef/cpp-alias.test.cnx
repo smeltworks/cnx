@@ -1,0 +1,18 @@
+// test-execution
+// test-cpp-only
+// The same in a header cnx reads as C++, where the attribute is written on a
+// typedef and on a `using` alias: each is one byte wide, and was read as the
+// `unsigned int` its declaration spells (E0869 for a `u8`).
+#include "mode-alias.hpp"
+
+u32 runModeAlias() {
+    u8 typed <- mode_typed_level();
+    if (typed != 5) {
+        return 1;
+    }
+    u8 aliased <- mode_alias_level();
+    if (aliased != 6) {
+        return 2;
+    }
+    return 0;
+}

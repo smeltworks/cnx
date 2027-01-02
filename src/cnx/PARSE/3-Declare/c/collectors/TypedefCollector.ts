@@ -11,13 +11,14 @@ class TypedefCollector {
    * Collect a typedef symbol.
    *
    * @param name Typedef name
-   * @param baseType The underlying type
+   * @param baseType The underlying type, or null where the declaration
+   *   spells none the typedef has (`DeclaratorTypes.recordedType`)
    * @param sourceFile Source file path
    * @param span Source span of the declaration
    */
   static collect(
     name: string,
-    baseType: string,
+    baseType: string | null,
     sourceFile: string,
     span: ISourceSpan,
     arrayDimensions: ReadonlyArray<number | string> = [],
@@ -32,7 +33,7 @@ class TypedefCollector {
       span,
       sourceLanguage: ESourceLanguage.C,
       visibility: "public",
-      type: baseType,
+      ...(baseType === null ? {} : { type: baseType }),
       ...(arrayDimensions.length > 0 ? { arrayDimensions } : {}),
       ...(isConst ? { isConst: true } : {}),
       ...(isFunctionType ? { isFunctionType: true } : {}),

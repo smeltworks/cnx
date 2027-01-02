@@ -208,7 +208,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // type (#2766). A C++ class that declares a named type inside itself holds no
 // unnamed member; an entry written before says it does, and is not held to
 // E0965 or E0966 (#2913).
-const CACHE_VERSION = 59;
+// 60: a typedef or alias that GCC's `mode` attribute types holds no type; an
+// entry written before holds the type its specifiers spell, which makes every
+// `<stdint.h>` width of avr-libc one `unsigned int`.
+const CACHE_VERSION = 60;
 
 const TRANSPILER_VERSION = packageJson.version;
 
