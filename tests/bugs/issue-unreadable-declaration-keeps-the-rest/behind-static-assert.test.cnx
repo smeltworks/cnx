@@ -1,0 +1,23 @@
+// test-execution
+// test-cpp-only
+// test-link: asserted.c
+// A header asserts something at compile time between its declarations, as
+// `asserted.h` does with C++'s keyword for it, which the C grammar does not
+// read. The parser's recovery invented the `{` of a function body behind it
+// and read the rest of the header as that body: a call of a function
+// declared further down was E0422, "called before definition". For C++
+// alone: the C fixtures are compiled under a standard that has no such
+// keyword and no such macro in <assert.h>.
+#include "asserted.h"
+
+u32 runBehindStaticAssert() {
+    u32 next <- asserted_next(4);
+    if (next != 5) {
+        return 1;
+    }
+    u32 twice <- asserted_twice(6);
+    if (twice != 12) {
+        return 2;
+    }
+    return 0;
+}

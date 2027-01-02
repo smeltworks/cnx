@@ -208,7 +208,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // type (#2766). A C++ class that declares a named type inside itself holds no
 // unnamed member; an entry written before says it does, and is not held to
 // E0965 or E0966 (#2913).
-const CACHE_VERSION = 59;
+// 60: a C header keeps the declarations behind one the parser cannot read,
+// and behind the `}` of an `extern "C"` block; an entry written before holds
+// none of them.
+const CACHE_VERSION = 60;
 
 const TRANSPILER_VERSION = packageJson.version;
 
