@@ -101,7 +101,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   run still generates the library's `.c` for the project's target, and a run of cnx in the library
   writes the library's own again. A build that names the library's header with `<...>` needs the
   library's header directory on its search path, as a PlatformIO `lib_deps` entry gives it. A cnx
-  file in no project is placed as before.
+  file in no project is placed as before. The editor's preview names the library's header as the
+  command line's run does, and spells a quoted C header found beside the source from the source's
+  directory, as that run does: `"./dev.h"` reads `"dev.h"`.
 - **Outside its own project, cnx replaces only what cnx generated** (#2151). A project that included
   `/somewhere/lib.cnx` replaced `/somewhere/lib.c` and `/somewhere/lib.h`, whatever they were, even
   with `-o build/`. A file there that does not carry cnx's generated banner now stops the run with
