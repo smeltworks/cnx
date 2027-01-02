@@ -1,0 +1,41 @@
+// Helper (not a test): a file whose own landings are E0879, for the
+// `exercised` columns of ADR-029's E0879 matrix -- each error is reported in
+// this file when a fixture includes it, one include away or two.
+
+void onTickSignatureProvider(u32 ticks) {}
+
+void plainSignatureProvider(u32 ticks) {}
+
+u32 otherSignatureProvider(u32 ticks) {
+    return ticks;
+}
+
+// ASSERTION 1 -- in a global's initializer
+onTickSignatureProvider heldGlobalSignatureProvider <- otherSignatureProvider;
+
+scope WatchSignatureProvider {
+    // ASSERTION 2 -- in a scope member's initializer
+    onTickSignatureProvider held <- otherSignatureProvider;
+
+    void wireInMethod(u32 ticks) {
+        // ASSERTION 3 -- in a scope method
+        onTickSignatureProvider wired <- otherSignatureProvider;
+        wired(ticks);
+    }
+}
+
+void wireInFunctionSignatureProvider(u32 ticks) {
+    // NEGATIVE CONTROL -- a plain function of the signature
+    onTickSignatureProvider same <- plainSignatureProvider;
+    same(ticks);
+    // ASSERTION 4 -- in a function
+    onTickSignatureProvider wired <- otherSignatureProvider;
+    wired(ticks);
+}
+
+u32 wireInForHeaderSignatureProvider() {
+    mut u32 passes <- 0;
+    // ASSERTION 5 -- in a `for` header's declaration
+    for (onTickSignatureProvider wired <- otherSignatureProvider; passes < 1; passes +<- 1) {}
+    return passes;
+}

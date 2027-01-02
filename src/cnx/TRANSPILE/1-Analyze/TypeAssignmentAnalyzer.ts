@@ -10,11 +10,12 @@
  * other rules still decide are theirs until they move into
  * `ValidTypeAssignment` (the #1498 plan's Step 3).
  *
- * ADR-029: a function compared with a place that holds one (`=`, `!=`) is
- * written as it is written into that place. A place given `millis` holds
- * the function cnx wrote to call it where C spells a number of theirs two
- * ways, so `place = millis` compares it with that function, not with
- * `millis`, which is of another C type and another address.
+ * ADR-029: a comparison (`=`, `!=`) holds a function to what a landing does
+ * (`FunctionComparison`): E0879 for another signature, E0978 for a number,
+ * E0880 for a named callback type beside a value of another. A place given
+ * `millis` holds the function cnx wrote to call it where C spells a number
+ * of theirs two ways, so `place = millis` compares it with that function,
+ * not with `millis`, which is of another C type and another address.
  */
 
 import CompoundValue from "./helpers/CompoundValue";
@@ -25,7 +26,7 @@ import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
 import ValidTypeCast from "../../utils/ValidTypeCast";
-import FunctionTypeFacts from "./helpers/FunctionTypeFacts";
+import FunctionComparison from "./helpers/FunctionComparison";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import TypeAssignmentErrors from "./helpers/TypeAssignmentErrors";
 import TypeAssignmentInputs from "./helpers/TypeAssignmentInputs";
@@ -40,7 +41,6 @@ import type IValueSite from "../../types/IValueSite";
 import type TTypeAssignmentValue from "../../types/TTypeAssignmentValue";
 import type TTypeAssignmentVerdict from "../../types/TTypeAssignmentVerdict";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
-import type IFunctionTypeFacts from "../../types/IFunctionTypeFacts";
 import type TExpression from "../../types/syntax/TExpression";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type ITypeAssignmentError from "./types/ITypeAssignmentError";
@@ -56,6 +56,12 @@ type TCast = Extract<TExpression, { kind: "cast" }>;
  * number another way than its place's is called through one cnx writes
  */
 const FORWARDED_FUNCTION = "forwarded-function";
+
+/**
+ * ADR-029: the matrix of the rule that a comparison holds a function to what
+ * a landing does
+ */
+const COMPARED_FUNCTION = "compared-function";
 
 class TypeAssignmentAnalyzer {
   private readonly found: ITypeAssignmentError[] = [];
@@ -91,7 +97,7 @@ class TypeAssignmentAnalyzer {
       if (node.kind === "binary" && node.level === "equality") {
         // Past its first pair a level compares a bool (ADR-001)
         const [left, right] = node.operands;
-        this.forwardComparedPair(left, right);
+        this.checkComparedPair(left, right);
       }
     }
     for (const [value, at] of positions.sites) {
@@ -179,52 +185,26 @@ class TypeAssignmentAnalyzer {
   }
 
   /**
-   * ADR-029: one operand of a comparison is written as a value of the
-   * other's type, the one that names a function. Of two that do, it is the
-   * right one: written so both, each would be of the other's type.
+   * ADR-029: what a comparison holds a function to (`FunctionComparison`).
+   * Each rejection is the rule firing, about the declaration the error
+   * names: ADR-029's `compared-function` matrix
    */
-  private forwardComparedPair(left: TExpression, right: TExpression): void {
-    if (this.namesFunction(right)) {
-      this.forwardCompared(left, right);
-    } else if (this.namesFunction(left)) {
-      this.forwardCompared(right, left);
-    }
-  }
-
-  /** Whether a value is a function's name, or has one in an arm */
-  private namesFunction(value: TExpression): boolean {
-    return NumberPointerConversion.landing(value).some((leaf) =>
-      FunctionTypeFacts.namesFunction(leaf, this.context),
-    );
-  }
-
-  /**
-   * ADR-029: the function `compared` names, beside a value of one function
-   * type, as it is written into a place of that type. A name C++ overloads
-   * share is of no one type, and neither is a ternary of two functions
-   */
-  private forwardCompared(holder: TExpression, compared: TExpression): void {
-    const [held, ...others] = NumberPointerConversion.landing(holder).flatMap(
-      (leaf) => this.functionTypesOf(leaf),
-    );
-    if (held === undefined || others.length > 0) return;
-    for (const leaf of NumberPointerConversion.landing(compared)) {
-      const { forwarding } = FunctionTypeFacts.matchOf(
-        this.functionTypesOf(leaf),
-        held,
-        this.context,
-      );
-      if (forwarding !== null) this.forward(leaf, forwarding);
-    }
-  }
-
-  /** The function types a value can be (`FunctionTypeFacts.typesOf`) */
-  private functionTypesOf(leaf: TExpression): IFunctionTypeFacts[] {
-    return FunctionTypeFacts.typesOf(
-      leaf,
-      OperandTyper.typeOf(leaf, this.context),
+  private checkComparedPair(left: TExpression, right: TExpression): void {
+    const { forwarded, errors } = FunctionComparison.judge(
+      left,
+      right,
       this.context,
     );
+    for (const [leaf, forwarding] of forwarded) this.forward(leaf, forwarding);
+    for (const error of errors) {
+      this.found.push(error);
+      AdrProvenance.record(
+        "029",
+        error.span,
+        COMPARED_FUNCTION,
+        error.declaredAt ?? "its-position",
+      );
+    }
   }
 
   /**

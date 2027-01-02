@@ -1,0 +1,10 @@
+tests/adr-029/callback-signature-provider.cnx:14:55 error[E0879]: Function 'otherSignatureProvider' signature does not match callback type 'onTickSignatureProvider'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+tests/adr-029/callback-signature-provider.cnx:18:36 error[E0879]: Function 'otherSignatureProvider' signature does not match callback type 'onTickSignatureProvider'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+tests/adr-029/callback-signature-provider.cnx:22:41 error[E0879]: Function 'otherSignatureProvider' signature does not match callback type 'onTickSignatureProvider'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+tests/adr-029/callback-signature-provider.cnx:32:37 error[E0879]: Function 'otherSignatureProvider' signature does not match callback type 'onTickSignatureProvider'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+tests/adr-029/callback-signature-provider.cnx:39:42 error[E0879]: Function 'otherSignatureProvider' signature does not match callback type 'onTickSignatureProvider'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
