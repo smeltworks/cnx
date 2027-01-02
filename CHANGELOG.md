@@ -20,7 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reported E0895; avr-gcc compiles the call with a warning, and `fill` writes four bytes
   through a pointer to one. On every target, a header's own
   `typedef unsigned int small_t __attribute__((__mode__(__QI__)));` was a `u32` to cnx, so
-  `u8 level <- small_level;` was a false E0869. A typedef or `using` alias written with the
+  `u8 level <- small_level;` was a false E0869, and a `small_t *` passed for a `uint8_t *`
+  parameter a false E0895. A typedef or `using` alias written with the
   attribute, in a C header or a C++ one, now records no type: its chain ends at its own
   name, a `<stdint.h>` name is the type the compiler's macros give it, and a value of any
   other such typedef is left to the C compiler. The header cache is renewed, since an entry
