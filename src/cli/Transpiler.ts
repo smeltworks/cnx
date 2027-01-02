@@ -442,6 +442,7 @@ class Transpiler {
       this.config,
       this.fs,
       [],
+      this.workspace,
     );
     this.anchor = discovered.anchor;
     const graph = discovered.graph;

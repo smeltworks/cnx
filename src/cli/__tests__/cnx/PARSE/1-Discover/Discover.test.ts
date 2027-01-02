@@ -154,6 +154,7 @@ describe("Discover", () => {
         outside,
         fs,
         [],
+        noWorkspace(),
       );
 
       const refusals = graph.outputs.c.get("/proj/src/app.cnx")?.refusals;
@@ -173,6 +174,7 @@ describe("Discover", () => {
         outside,
         fs,
         [],
+        noWorkspace(),
       );
 
       expect(graph.outputs.c.get("/proj/src/app.cnx")?.refusals).toEqual({
