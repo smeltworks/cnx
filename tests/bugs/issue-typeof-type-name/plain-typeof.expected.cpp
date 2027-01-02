@@ -31,6 +31,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 uint32_t readPlainTypeof(void) {
     const uint32_t last = plain_last();
-    const uint32_t next = plain_next(4);
-    return cnx_clamp_add_u32(last, next);
+    const uint32_t count = plain_count;
+    const uint32_t total = plain_total;
+    return cnx_clamp_add_u32(cnx_clamp_add_u32(last, count), total);
 }

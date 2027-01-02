@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-uint32_t plain_next(typeof(const uint32_t) value);
+extern typeof(const uint32_t) plain_count;
 
 extern typeof_unqual(const uint32_t) plain_total;
 

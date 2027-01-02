@@ -9,6 +9,7 @@
 
 u32 readPlainTypeof() {
     u32 last <- plain_last();
-    u32 next <- plain_next(4);
-    return last + next;
+    u32 count <- plain_count;
+    u32 total <- plain_total;
+    return last + count + total;
 }
