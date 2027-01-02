@@ -71,6 +71,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   names: `int typeof(int value);` still declares a function. A type specifier with an operand in
   brackets also keeps the operand's words apart: `_Atomic(unsigned int)` was recorded with
   its two words joined into one. The header cache is renewed.
+- **A C header keeps the declarations behind one the parser cannot read.** A header for C
+  and C++ often declares something for C++ alone under `#ifdef __cplusplus`, and cnx reads
+  every branch of a header. With `unsigned int take(int &which);` in it, which the C grammar
+  does not read, the parser's recovery invented the `{` of a function body behind the
+  declaration and read the rest of the header as that body. For C++ output, where that
+  declaration is there after preprocessing too, a call of a function the header declares
+  further down was E0422, "called before definition"; a `static_assert` between two
+  declarations did the same. The `}` that closes an `extern "C"` block ended the header the
+  same way, so a second block, or a declaration behind the first, was lost. No body is invented now: the declaration ends at its `;`, or
+  behind the body it does have, and the brackets of an `extern "C"` block are read for what
+  they are. The header cache is renewed.
 - **A function is compared only with a function of its own type.** `clock.ticks = sink`,
   where `sink` is not of the callback's signature, reached C as a comparison of two pointer
   types, and `clock.ticks = 5` as a comparison of a pointer with an integer: each a g++ error,

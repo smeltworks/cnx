@@ -215,6 +215,9 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // type name; an entry written before holds none of them. A type specifier
 // with an operand in brackets keeps the operand's words apart, where an entry
 // written before joins the words of `_Atomic(unsigned int)` into one.
+// 60: a C header keeps the declarations behind one the parser cannot read,
+// and behind the `}` of an `extern "C"` block; an entry written before holds
+// none of them.
 const CACHE_VERSION = 60;
 
 const TRANSPILER_VERSION = packageJson.version;

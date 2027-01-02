@@ -604,6 +604,10 @@ externalDeclaration
     | declaration
     | assemblyStatement
     | ';' // stray ;
+    // Closes C++'s `extern "C" {`. A header for both languages has each of the
+    // two under `#ifdef __cplusplus`, and this parser reads every branch. The
+    // opening is read past as it is; behind this bracket the header goes on
+    | '}'
     ;
 
 functionDefinition
