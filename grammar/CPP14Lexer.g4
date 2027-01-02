@@ -54,6 +54,11 @@ Constexpr: 'constexpr';
 Const_cast: 'const_cast';
 Continue: 'continue';
 Decltype: 'decltype';
+
+// GNU C++'s keyword for the type of a type name or of an expression, in the
+// spellings that are keywords in every mode of the compiler. `typeof` itself
+// is a name under -std=c++NN, and stays one here
+Typeof: '__typeof__' | '__typeof' | '__typeof_unqual__' | '__typeof_unqual';
 Default: 'default';
 Delete: 'delete';
 Do: 'do';
