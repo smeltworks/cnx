@@ -12,4 +12,10 @@ uint64_t overloads_unpicked_cpp_single(void);
 /* A pointer to a function, which cnx reads no function type of either */
 typedef uint64_t (*overloads_unpicked_cpp_hook_t)(void);
 extern overloads_unpicked_cpp_hook_t overloads_unpicked_cpp_hook;
+/* A parameter and a field of that type, which cnx reads no type of either */
+void overloads_unpicked_cpp_register(overloads_unpicked_cpp_hook_t hook);
+struct overloads_unpicked_cpp_holder_t {
+    overloads_unpicked_cpp_hook_t slot;
+};
+extern overloads_unpicked_cpp_holder_t overloads_unpicked_cpp_holder;
 #endif

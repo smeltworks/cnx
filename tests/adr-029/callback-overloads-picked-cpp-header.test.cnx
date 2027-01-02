@@ -45,5 +45,18 @@ u32 runOverloadsCppHeader() {
     if (returned != 1) {
         return 5;
     }
+    // A field of that header's struct, whose type cnx does not read, takes a
+    // function: one function, and a name overloads share, which C++ picks by
+    // the field
+    overloads_cpp_header_holder.slot <- overloads_cpp_header_single;
+    u64 heldSingle <- overloads_cpp_header_held();
+    if (heldSingle != 3) {
+        return 6;
+    }
+    overloads_cpp_header_holder.slot <- overloads_cpp_header_first;
+    u64 heldFirst <- overloads_cpp_header_held();
+    if (heldFirst != 1) {
+        return 7;
+    }
     return 0;
 }

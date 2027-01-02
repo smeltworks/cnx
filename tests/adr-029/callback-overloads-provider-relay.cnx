@@ -1,0 +1,9 @@
+// Helper (not a test): puts callback-overloads-provider.cnx two includes
+// away from the fixture that includes this file.
+
+#include "callback-overloads-provider.cnx"
+
+u32 runOverloadsThroughRelay() {
+    u32 ran <- runOverloadsProvider();
+    return ran;
+}

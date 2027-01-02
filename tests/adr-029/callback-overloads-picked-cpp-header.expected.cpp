@@ -56,5 +56,15 @@ uint32_t runOverloadsCppHeader(void) {
     if (returned != 1) {
         return 5U;
     }
+    overloads_cpp_header_holder.slot = overloads_cpp_header_single;
+    const uint64_t heldSingle = overloads_cpp_header_held();
+    if (heldSingle != 3) {
+        return 6U;
+    }
+    overloads_cpp_header_holder.slot = overloads_cpp_header_first;
+    const uint64_t heldFirst = overloads_cpp_header_held();
+    if (heldFirst != 1) {
+        return 7U;
+    }
     return 0U;
 }

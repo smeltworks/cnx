@@ -168,16 +168,15 @@ class CorpusSample {
   /**
    * The language a fixture's project asks for, where the fixture needs one:
    * C for E0507, which is reported only to a project that asks for C, and
-   * C++ for a fixture only C++ takes (`test-cpp-only`), as its runner asks.
-   * A header with no C++ syntax settles C, and overloads in one are C++'s.
-   * Undefined for the rest, whose mode the run settles
+   * C++ for a fixture only C++ takes (`TestMarkers.takesOnlyCpp`), as its
+   * runner asks. Undefined for the rest, whose mode the run settles
    */
   private static languageAsked(
     source: string,
     codes: readonly string[] | null,
   ): boolean | undefined {
     if (codes?.includes("E0507")) return false;
-    return TestMarkers.modesOf(source).includes("c") ? undefined : true;
+    return TestMarkers.takesOnlyCpp(source) ? true : undefined;
   }
 
   private static codesIn(

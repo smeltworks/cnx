@@ -12,4 +12,12 @@ uint64_t overloads_cpp_header_first(int which);
 uint64_t overloads_cpp_header_single(void);
 uint64_t overloads_cpp_header_twice(void);
 uint64_t overloads_cpp_header_twice(void);
+/* A struct whose field points to a function. cnx reads no type of the
+   field, so what lands in it is C++'s to judge */
+typedef uint64_t (*overloads_cpp_header_hook_t)(void);
+struct overloads_cpp_header_holder_t {
+    overloads_cpp_header_hook_t slot;
+};
+extern overloads_cpp_header_holder_t overloads_cpp_header_holder;
+uint64_t overloads_cpp_header_held(void);
 #endif

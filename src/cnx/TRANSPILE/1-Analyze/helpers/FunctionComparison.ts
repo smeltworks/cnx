@@ -6,6 +6,7 @@ import type IAnalysisContext from "../types/IAnalysisContext";
 import type IBaseAnalysisError from "../types/IBaseAnalysisError";
 import type IComparedArm from "../types/IComparedArm";
 import type IFunctionComparison from "../types/IFunctionComparison";
+import type IPickedOverload from "../types/IPickedOverload";
 import CallbackConversion from "./CallbackConversion";
 import FunctionTypeFacts from "./FunctionTypeFacts";
 import NumberPointerConversion from "./NumberPointerConversion";
@@ -63,7 +64,7 @@ class FunctionComparison {
     const holder = FunctionComparison.holderOf(arms);
     if (holder === null) return NOTHING;
     const forwarded: Array<readonly [TExpression, IFunctionForwarding]> = [];
-    const picked: Array<readonly [TExpression, string]> = [];
+    const picked: IPickedOverload[] = [];
     const errors: IBaseAnalysisError[] = [];
     const rejected = new Set<IComparedArm>();
     for (const arm of arms) {
@@ -75,7 +76,13 @@ class FunctionComparison {
         context,
       );
       if (forwarding !== null) forwarded.push([arm.leaf, forwarding]);
-      if (pickedAs !== null) picked.push([arm.leaf, pickedAs]);
+      if (pickedAs !== null) {
+        picked.push({
+          leaf: arm.leaf,
+          castTo: pickedAs,
+          pickedBy: CallbackConversion.comparedSite(holder, context),
+        });
+      }
       if (error !== null) {
         errors.push(error);
         rejected.add(arm);
@@ -83,7 +90,7 @@ class FunctionComparison {
     }
     // A holder overloads share is picked by nothing. Where no arm beside it
     // is rejected for what it is, the holder is the mistake
-    if (holder.types.length > 1 && errors.length === 0) {
+    if (FunctionTypeFacts.isOverloadSet(holder.types) && errors.length === 0) {
       const [beside] = arms.filter((arm) => arm !== holder);
       errors.push(CallbackConversion.comparedUnpicked(holder, beside));
     }
@@ -129,7 +136,9 @@ class FunctionComparison {
     arms: ReadonlyArray<IComparedArm>,
   ): IComparedArm | null {
     const functions = arms.filter((arm) => arm.types.length > 0);
-    const ofOneType = functions.filter((arm) => arm.types.length === 1);
+    const ofOneType = functions.filter(
+      (arm) => !FunctionTypeFacts.isOverloadSet(arm.types),
+    );
     return (
       ofOneType.find((arm) => !arm.isName) ??
       ofOneType[0] ??
@@ -155,7 +164,7 @@ class FunctionComparison {
       error: CallbackConversion.comparedUnpicked(arm, holder),
     });
     // Where every arm is a name overloads share, the holder is one too
-    if (holder.types.length !== 1) return unpicked();
+    if (FunctionTypeFacts.isOverloadSet(holder.types)) return unpicked();
     const [place] = holder.types;
     const { signature, forwarding } = FunctionTypeFacts.matchOf(
       arm.types,
@@ -166,9 +175,11 @@ class FunctionComparison {
       const error = CallbackConversion.comparedWithOther(arm, holder, context);
       return { ...AS_IT_IS, error };
     }
-    if (arm.types.length === 1) return { ...AS_IT_IS, forwarding };
-    const pickedAs = FunctionTypeFacts.pickingType(arm.types, place);
-    return pickedAs === null ? unpicked() : { ...AS_IT_IS, pickedAs };
+    const pick = FunctionTypeFacts.pickOf(arm.types, place);
+    if (pick.kind === "asItIs") return { ...AS_IT_IS, forwarding };
+    return pick.kind === "cast"
+      ? { ...AS_IT_IS, pickedAs: pick.to }
+      : unpicked();
   }
 
   /**

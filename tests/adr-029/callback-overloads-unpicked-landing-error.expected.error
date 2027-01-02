@@ -1,0 +1,8 @@
+15:52 error[E0978]: Cannot assign 'overloads_unpicked_first' from an arm of a ternary: C++ overloads share the name 'overloads_unpicked_first', and cnx reads no one function type of the place it lands in that picks among them (ADR-029)
+       help: Choose with an if statement, and assign 'overloads_unpicked_first' on its own: C++ picks the function by the place the name lands in.
+17:81 error[E0978]: Cannot pass 'overloads_unpicked_cpp_shared' from an arm of a ternary: C++ overloads share the name 'overloads_unpicked_cpp_shared', and cnx reads no one function type of the place it lands in that picks among them (ADR-029)
+       help: Choose with an if statement, and pass 'overloads_unpicked_cpp_shared' on its own: C++ picks the function by the place the name lands in.
+19:59 error[E0978]: Cannot assign 'overloads_unpicked_first' from an arm of a ternary: C++ overloads share the name 'overloads_unpicked_first', and cnx reads no one function type of the place it lands in that picks among them (ADR-029)
+       help: Choose with an if statement, and assign 'overloads_unpicked_first' on its own: C++ picks the function by the place the name lands in.
+19:86 error[E0978]: Cannot assign 'overloads_unpicked_second' from an arm of a ternary: C++ overloads share the name 'overloads_unpicked_second', and cnx reads no one function type of the place it lands in that picks among them (ADR-029)
+       help: Choose with an if statement, and assign 'overloads_unpicked_second' on its own: C++ picks the function by the place the name lands in.

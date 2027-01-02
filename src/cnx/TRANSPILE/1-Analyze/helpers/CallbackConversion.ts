@@ -13,6 +13,7 @@ import type IBaseAnalysisError from "../types/IBaseAnalysisError";
 import type IComparedArm from "../types/IComparedArm";
 import type ICStringParameterMismatch from "../types/ICStringParameterMismatch";
 import type ITypeAssignmentReport from "../types/ITypeAssignmentReport";
+import type TTypeAssignmentVerb from "../types/TTypeAssignmentVerb";
 import FunctionReference from "./FunctionReference";
 import FunctionTypeFacts from "./FunctionTypeFacts";
 
@@ -207,13 +208,87 @@ class CallbackConversion {
     arm: IComparedArm,
     beside: IComparedArm,
   ): IBaseAnalysisError {
+    const name = arm.leaf.written;
+    return CallbackConversion.unpicked(arm.leaf, {
+      cannot: `Cannot compare '${name}' with '${beside.leaf.written}'`,
+      picker: `'${beside.leaf.written}'`,
+      help: `Compare '${name}' with a value of a callback type, or with a function of one signature: its type picks the function the name is.`,
+    });
+  }
+
+  /**
+   * E0978 at a landing: `arm`, an arm of a ternary, is a name a C++ run's
+   * overloads share, and 2.1 reads no C function type of the place the
+   * ternary lands in. C++ picks a function for a name that lands in a place
+   * itself, and none for an arm of `?:`, so the place is one a comparison
+   * rejects the name beside (`comparedUnpicked`)
+   */
+  static landedUnpicked(
+    arm: TExpression,
+    verb: TTypeAssignmentVerb,
+  ): IBaseAnalysisError {
+    return CallbackConversion.unpicked(arm, {
+      cannot: `Cannot ${verb} '${arm.written}' from an arm of a ternary`,
+      picker: "the place it lands in",
+      help: `Choose with an if statement, and ${verb} '${arm.written}' on its own: C++ picks the function by the place the name lands in.`,
+    });
+  }
+
+  /**
+   * E0978 for a name a C++ run's overloads share that nothing picks a
+   * function of, in the one wording its two sites share. The name is a
+   * header's, so the error is about its own position
+   */
+  private static unpicked(
+    leaf: TExpression,
+    text: {
+      readonly cannot: string;
+      readonly picker: string;
+      readonly help: string;
+    },
+  ): IBaseAnalysisError {
     return {
       code: "E0978",
-      span: arm.leaf.span,
-      message: `Cannot compare '${arm.leaf.written}' with '${beside.leaf.written}': C++ overloads share the name '${arm.leaf.written}', and cnx reads no one function type of '${beside.leaf.written}' that picks among them (ADR-029)`,
-      helpText: `Compare '${arm.leaf.written}' with a value of a callback type, or with a function of one signature: its type picks the function the name is.`,
+      span: leaf.span,
+      message: `${text.cannot}: C++ overloads share the name '${leaf.written}', and cnx reads no one function type of ${text.picker} that picks among them (ADR-029)`,
+      helpText: text.help,
       aboutItsPosition: true,
     };
+  }
+
+  /**
+   * Where the function type a comparison judges by is declared: the
+   * function `holder` names, or the function type it is a value of;
+   * undefined where no declaration names it
+   */
+  static comparedSite(
+    holder: IComparedArm,
+    context: IAnalysisContext,
+  ): ISourceSite | undefined {
+    const [held] = holder.types;
+    return holder.isName
+      ? BindingSite.ofCName(held.calledAs, context)
+      : CallbackConversion.functionTypeSite(
+          held.callbackType,
+          CallbackConversion.typed(holder).typeName,
+          context,
+        );
+  }
+
+  /**
+   * Where the function type a place takes is declared: its cnx callback
+   * type's, or a C typedef's it is of; undefined for `ISR`, and for a C
+   * type no typedef names
+   */
+  static placeSite(
+    report: ITypeAssignmentReport,
+    context: IAnalysisContext,
+  ): ISourceSite | undefined {
+    return CallbackConversion.functionTypeSite(
+      report.facts.place.function?.callbackType ?? null,
+      CallbackConversion.placeType(report),
+      context,
+    );
   }
 
   /**
@@ -224,15 +299,8 @@ class CallbackConversion {
     holder: IComparedArm,
     context: IAnalysisContext,
   ): Pick<IBaseAnalysisError, "declaredAt" | "aboutItsPosition"> {
-    const [held] = holder.types;
     return CallbackConversion.aboutDeclaration(
-      holder.isName
-        ? BindingSite.ofCName(held.calledAs, context)
-        : CallbackConversion.functionTypeSite(
-            held.callbackType,
-            CallbackConversion.typed(holder).typeName,
-            context,
-          ),
+      CallbackConversion.comparedSite(holder, context),
     );
   }
 
@@ -283,13 +351,8 @@ class CallbackConversion {
     report: ITypeAssignmentReport,
     context: IAnalysisContext,
   ): Pick<IBaseAnalysisError, "declaredAt" | "aboutItsPosition"> {
-    const callbackType = report.facts.place.function?.callbackType ?? null;
     return CallbackConversion.aboutDeclaration(
-      CallbackConversion.functionTypeSite(
-        callbackType,
-        CallbackConversion.placeType(report),
-        context,
-      ),
+      CallbackConversion.placeSite(report, context),
     );
   }
 

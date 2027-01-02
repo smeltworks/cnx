@@ -15,3 +15,9 @@ uint64_t overloads_cpp_header_single(void) {
 uint64_t overloads_cpp_header_twice(void) {
     return 4U;
 }
+
+overloads_cpp_header_holder_t overloads_cpp_header_holder = {overloads_cpp_header_twice};
+
+uint64_t overloads_cpp_header_held(void) {
+    return overloads_cpp_header_holder.slot();
+}

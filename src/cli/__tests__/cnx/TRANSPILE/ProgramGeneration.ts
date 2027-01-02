@@ -169,10 +169,8 @@ class ProgramGeneration {
         subscriptWidths: typing.subscriptWidths(),
         wholeBitmapOperations,
         clampedBitmapWrites: enumTypeSafety.clampedWrites(),
-        sameTypeValues: typeAssignments.sameTypeValues(),
+        ...typeAssignments.decided(),
         heldCPointers: HeldCPointer.ofArguments(valuePositions.sites, context),
-        forwardedFunctions: typeAssignments.forwardedFunctions(),
-        pickedOverloads: typeAssignments.pickedOverloads(),
       },
     };
     return generator.plan(

@@ -127,6 +127,16 @@ class TestMarkers {
   }
 
   /**
+   * Whether only C++ takes a test (`test-cpp-only`), so the project a
+   * harness runs it in asks for C++: a header with no C++ syntax settles C,
+   * and such a test's header may be C++ only by its overloads. Every harness
+   * that runs a fixture asks here
+   */
+  static takesOnlyCpp(source: string): boolean {
+    return !TestMarkers.modesOf(source).includes("c");
+  }
+
+  /**
    * Issue #1219: the ADRs a test declares that it exercises.
    *
    * Marker form: `// test-adr: 051, 057` -- consistent with the

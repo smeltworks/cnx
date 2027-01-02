@@ -1,6 +1,7 @@
 import type IFunctionForwarding from "../../../types/IFunctionForwarding";
 import type TExpression from "../../../types/syntax/TExpression";
 import type IBaseAnalysisError from "./IBaseAnalysisError";
+import type IPickedOverload from "./IPickedOverload";
 
 /**
  * ADR-029: what `FunctionComparison` finds in one comparison: each arm that
@@ -12,8 +13,7 @@ interface IFunctionComparison {
   readonly forwarded: ReadonlyArray<
     readonly [TExpression, IFunctionForwarding]
   >;
-  /** Each name a C++ run's overloads share, and the C type that picks one */
-  readonly picked: ReadonlyArray<readonly [TExpression, string]>;
+  readonly picked: ReadonlyArray<IPickedOverload>;
   readonly errors: ReadonlyArray<IBaseAnalysisError>;
 }
 

@@ -17,8 +17,15 @@ extern "C" {
 /* Callback typedefs */
 typedef uint64_t (*tickOverloadsTypes_fp)(void);
 
+/* External variables */
+extern const bool earlyOverloadsDirect;
+extern const tickOverloadsTypes_fp globalOverloadsDirect;
+
 /* Function prototypes */
+bool WatchOverloadsDirect__holdsSecond(const ClockOverloadsTypes& clock);
+uint64_t WatchOverloadsDirect__landedTicks(void);
 tickOverloadsTypes_fp eitherOverloadsDirect(const bool early);
+uint32_t countedOverloadsDirect(const ClockOverloadsTypes& clock);
 uint32_t runOverloadsImportedDirect(void);
 
 #ifdef __cplusplus

@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "callback-overloads-types-relay.hpp"
+#include "callback-overloads-types.hpp"
 
 #ifdef __cplusplus
 extern "C" {
@@ -17,8 +18,15 @@ extern "C" {
 /* Callback typedefs */
 typedef uint64_t (*tickOverloadsTypes_fp)(void);
 
+/* External variables */
+extern const bool earlyOverloadsTransitive;
+extern const tickOverloadsTypes_fp globalOverloadsTransitive;
+
 /* Function prototypes */
+bool WatchOverloadsTransitive__holdsSecond(const ClockOverloadsTypes& clock);
+uint64_t WatchOverloadsTransitive__landedTicks(void);
 tickOverloadsTypes_fp eitherOverloadsTransitive(const bool early);
+uint32_t countedOverloadsTransitive(const ClockOverloadsTypes& clock);
 uint32_t runOverloadsImportedTransitive(void);
 
 #ifdef __cplusplus
