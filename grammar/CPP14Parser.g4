@@ -489,6 +489,7 @@ simpleTypeSpecifier
     | Void
     | Auto
     | decltypeSpecifier
+    | typeofSpecifier
     ;
 
 theTypeName
@@ -500,6 +501,11 @@ theTypeName
 
 decltypeSpecifier
     : Decltype LeftParen (expression | Auto) RightParen
+    ;
+
+// GNU C++: the type of a type name or of an expression
+typeofSpecifier
+    : Typeof LeftParen (theTypeId | expression) RightParen
     ;
 
 // C++ [dcl.type.elab]: `union` is a class-key too, which classKey leaves to

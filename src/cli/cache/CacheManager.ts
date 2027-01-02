@@ -218,6 +218,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 60: a C header keeps the declarations behind one the parser cannot read,
 // and behind the `}` of an `extern "C"` block; an entry written before holds
 // none of them.
+// 60: a C++ header's declaration that holds GNU's `__typeof__` is held, and so
+// is what stands behind a class with such a member; an entry written before
+// holds neither. A template argument's words are held apart
+// (`vector<unsigned long>`); an entry written before holds them as one word.
 const CACHE_VERSION = 60;
 
 const TRANSPILER_VERSION = packageJson.version;

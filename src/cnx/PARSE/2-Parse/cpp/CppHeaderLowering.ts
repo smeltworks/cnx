@@ -986,7 +986,7 @@ class CppHeaderLowering {
   ): string | null {
     const trailing = typeSpec?.trailingTypeSpecifier();
     const simple = trailing?.simpleTypeSpecifier();
-    if (simple) return simple.getText();
+    if (simple) return SpacedText.of(simple);
     const elaborated = trailing?.elaboratedTypeSpecifier();
     // As C++ spells it, without the key: `enum Mode` is `Mode` (Devin, #2746)
     if (elaborated) return CppHeaderLowering.qualifiedName(elaborated);

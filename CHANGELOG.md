@@ -82,6 +82,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   same way, so a second block, or a declaration behind the first, was lost. No body is invented now: the declaration ends at its `;`, or
   behind the body it does have, and the brackets of an `extern "C"` block are read for what
   they are. The header cache is renewed.
+- **A C++ header's `__typeof__` no longer loses the declaration that holds it.** The C++
+  grammar had no rule for GNU's keyword for the type of a type name or of an expression, so
+  `uint32_t twice(__typeof__(uint32_t) value);` in a C++ header declared nothing, and a call
+  of `twice` was E0422. A class with such a member took every declaration behind it too. A
+  variable declared `extern __typeof__(1UL + 1UL) total;` was recorded as a variable named
+  `__typeof__`. The keyword is now read as a type specifier in the four spellings that are
+  keywords in every mode of the compiler (`__typeof__`, `__typeof`, `__typeof_unqual__`,
+  `__typeof_unqual`); `typeof` alone is a name under `-std=c++NN` and stays one. The words of
+  a type that stands in brackets are kept apart, a template argument's included
+  (`std::vector<unsigned long>`, which was recorded with its two words run into one).
+
 - **A function is compared only with a function of its own type.** `clock.ticks = sink`,
   where `sink` is not of the callback's signature, reached C as a comparison of two pointer
   types, and `clock.ticks = 5` as a comparison of a pointer with an integer: each a g++ error,
