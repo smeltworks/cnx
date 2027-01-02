@@ -51,8 +51,12 @@ permissions:
 # runs waiting for it is two jobs queued on that box. `queue: max`, not
 # `cancel-in-progress`: the queued run is the one that reports the newest
 # code. A fork's runs get their own group and are skipped by the job's `if:`,
-# which is the same trusted predicate `pr-checks.yml` queues on -- a fork
-# never schedules work on this repository's own machines.
+# which is the same trusted predicate `pr-checks.yml` queues on.
+#
+# That `if:` and `runs-on:` are routing, not a trust boundary: a fork's pull
+# request runs its own copy of this file, so it can edit them (#2856). The
+# boundary is the fork-PR approval policy, `all_external_contributors`
+# (docs/fork-pull-requests.md, `npm run fork-trust:check`).
 concurrency:
   group: ${{ (github.event_name == 'push' || !github.event.pull_request.head.repo.fork) && 'arm64-suite' || format('arm64-suite-fork-{0}', github.event.pull_request.number) }}
   cancel-in-progress: false

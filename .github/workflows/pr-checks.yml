@@ -41,13 +41,19 @@ permissions:
 # overlap is what pushed full-transpile tests past vitest's 5s default (#1564,
 # #1752). A run on its own has all of them.
 #
-# A fork's pull request queues in a group of its own, keyed by its number. Its
-# runs never touch the self-hosted runners (see `runs-on:` below), so the shared
-# queue has nothing to protect from them -- and in the shared queue, anyone able
-# to open a pull request could fill all 100 places by editing its body, holding
-# every trusted run behind theirs and getting the next push to main cancelled.
-# The predicate is the one `runs-on:` uses, so the queue and the runners agree
-# on which runs are trusted.
+# A fork's pull request queues in a group of its own, keyed by its number, and
+# the predicate below routes it to GitHub-hosted runners (see `runs-on:`), so
+# the shared queue has nothing to protect from it -- and in the shared queue,
+# anyone able to open a pull request could fill all 100 places by editing its
+# body, holding every trusted run behind theirs and getting the next push to
+# main cancelled. The predicate is the one `runs-on:` uses, so the queue and
+# the runners agree on which runs are trusted.
+#
+# That predicate is a routing choice, NOT a trust boundary: a fork's pull
+# request runs its own copy of this file, so it can edit the predicate,
+# `runs-on:` or add a workflow file (#2856). The boundary is the repository and
+# organization fork-PR approval policy, `all_external_contributors`
+# (docs/fork-pull-requests.md, `npm run fork-trust:check`).
 #
 # `queue: max` holds up to 100 waiting runs; GitHub cancels a run that arrives
 # at a full queue. It orders the queue by when each run started waiting, and
@@ -75,6 +81,9 @@ concurrency:
 # installs the cross toolchains for the runner's own release, and
 # `ubuntu-latest` became 26.04, whose avr-gcc the target catalog does not
 # describe (see .github/actions/cross-toolchains).
+#
+# The split is routing, not the trust boundary (#2856); that is the fork-PR
+# approval policy in docs/fork-pull-requests.md.
 #
 # Issue #1421: that split decides whether caching ~/.npm is a win or a tax, so
 # every `Cache npm dependencies` step below is gated on `runner.environment`.
