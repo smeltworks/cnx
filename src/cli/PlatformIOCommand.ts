@@ -297,32 +297,37 @@ transpile_cnx()
    */
   static uninstall(fs: IFileSystem = NodeFileSystem.instance): void {
     const pioIniPath = getPioIniPath(fs);
-
-    let hasChanges = false;
-
     const scriptPath = inProject(BUILD_SCRIPT);
-    if (fs.exists(scriptPath)) {
-      try {
-        Write.remove(fs, scriptPath, process.cwd());
-        console.log(`✓ Removed: ${scriptPath}`);
-        hasChanges = true;
-      } catch (err) {
-        console.error(`Error removing ${scriptPath}:`, err);
-        process.exit(1);
-      }
-    } else {
-      console.log(`✓ ${BUILD_SCRIPT} not found (already removed)`);
-    }
+    const within = process.cwd();
 
+    const hasScript = fs.exists(scriptPath);
     const pioIni = fs.readFile(pioIniPath);
     const cleaned = PlatformIOCommand.withoutBuildScript(pioIni);
-    if (cleaned !== pioIni) {
-      Write.file(fs, pioIniPath, cleaned, process.cwd());
-      console.log(`✓ Modified: ${pioIniPath}`);
-      hasChanges = true;
-    } else {
-      console.log("✓ platformio.ini already clean (no cnx integration found)");
+    const namesScript = cleaned !== pioIni;
+
+    // #2861: `platformio.ini` first. It is the one change the port refuses
+    // at a symbolic link that leads out of the project (a link at the script
+    // is itself removed), and refused second it left the script gone and
+    // `platformio.ini` still naming it, so the next build failed.
+    try {
+      if (namesScript) Write.file(fs, pioIniPath, cleaned, within);
+      if (hasScript) Write.remove(fs, scriptPath, within);
+    } catch (err) {
+      console.error(`Error: ${CaughtError.messageOf(err)}`);
+      process.exit(1);
     }
+
+    console.log(
+      hasScript
+        ? `✓ Removed: ${scriptPath}`
+        : `✓ ${BUILD_SCRIPT} not found (already removed)`,
+    );
+    console.log(
+      namesScript
+        ? `✓ Modified: ${pioIniPath}`
+        : "✓ platformio.ini already clean (no cnx integration found)",
+    );
+    const hasChanges = hasScript || namesScript;
 
     if (hasChanges) {
       console.log("");

@@ -767,10 +767,7 @@ describe("PlatformIOCommand", () => {
         "process.exit(1)",
       );
 
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("Error removing"),
-        expect.anything(),
-      );
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Error: Permission denied");
     });
 
     it("outputs success message after removal", () => {

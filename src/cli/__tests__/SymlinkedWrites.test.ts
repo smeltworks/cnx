@@ -103,18 +103,27 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
     }
   }
 
-  /** What `--pio-install` printed as its error, or "" when it installed */
-  function install(): string {
+  /**
+   * What `command` printed as its error before it exited, or "" when it
+   * finished. An error it let escape is not caught here.
+   */
+  function errorOf(command: () => void): string {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(process, "exit").mockImplementation(() => {
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => {
       throw new Error("exit");
     });
     try {
-      PlatformIOCommand.install(NodeFileSystem.instance);
+      command();
       return "";
-    } catch {
+    } catch (error) {
+      if (exit.mock.calls.length === 0) throw error;
       return errors.mock.calls.join("\n");
     }
+  }
+
+  /** What `--pio-install` printed as its error, or "" when it installed */
+  function install(): string {
+    return errorOf(() => PlatformIOCommand.install(NodeFileSystem.instance));
   }
 
   /**
@@ -593,6 +602,47 @@ describe("cnx changes nothing through a symbolic link that leaves the project (#
       expect(readFileSync(join(project, "platformio.ini"), "utf-8")).toContain(
         "cnx_build.py",
       );
+    });
+
+    // The uninstall makes two changes, and a refusal at the second left the
+    // first made: the script gone and `platformio.ini` still naming it
+    it("--pio-uninstall refuses a linked platformio.ini, and removes nothing", () => {
+      writeFileSync(join(project, "cnx_build.py"), "# the build script\n");
+      writeFileSync(
+        join(outside, "platformio.ini"),
+        `${PIO_INI}extra_scripts = pre:cnx_build.py\n`,
+      );
+      symlinkSync(
+        join(outside, "platformio.ini"),
+        join(project, "platformio.ini"),
+      );
+      const before = outsideNow();
+
+      const failure = errorOf(() =>
+        PlatformIOCommand.uninstall(NodeFileSystem.instance),
+      );
+
+      expect(failure).toContain("error[E0984]");
+      expect(failure).toContain(join(project, "platformio.ini"));
+      expect(existsSync(join(project, "cnx_build.py"))).toBe(true);
+      expect(outsideNow()).toEqual(before);
+    });
+
+    it("control: --pio-uninstall removes the script and its entry with no link", () => {
+      writeFileSync(join(project, "cnx_build.py"), "# the build script\n");
+      writeFileSync(
+        join(project, "platformio.ini"),
+        `${PIO_INI}extra_scripts = pre:cnx_build.py\n`,
+      );
+
+      expect(
+        errorOf(() => PlatformIOCommand.uninstall(NodeFileSystem.instance)),
+      ).toBe("");
+
+      expect(existsSync(join(project, "cnx_build.py"))).toBe(false);
+      expect(
+        readFileSync(join(project, "platformio.ini"), "utf-8"),
+      ).not.toContain("cnx_build.py");
     });
 
     it("--pio-uninstall removes a linked cnx_build.py, and not what it names", () => {
