@@ -27,6 +27,15 @@ class ProjectPlaces {
       entryOutput: place.explicitOutputFile ?? undefined,
     };
   }
+
+  /**
+   * What a pipeline is handed to ask with. The command line's run and the
+   * editor's take the same one, so both name another project's header where
+   * that project writes it.
+   */
+  static reader(fs: IFileSystem): (entry: string) => IProjectPlaces {
+    return (entry) => ProjectPlaces.of(entry, fs);
+  }
 }
 
 export default ProjectPlaces;

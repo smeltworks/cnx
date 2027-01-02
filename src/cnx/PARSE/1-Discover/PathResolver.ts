@@ -378,6 +378,21 @@ class PathResolver {
   }
 
   /**
+   * #2151: where another project's run writes the header of `cnxPath`, or
+   * null for a file this run places. A run that writes nothing, the editor's,
+   * has no place of its own to spell a quoted include from. It still has this
+   * one: the header is where that project's run puts it.
+   */
+  otherProjectHeaderPathFor(
+    cnxPath: string,
+    ext: THeaderExtension,
+  ): string | null {
+    const place = this.placerOf(cnxPath);
+    if (place.other === null) return null;
+    return place.other.headerPathFor(place.path, ext);
+  }
+
+  /**
    * #2104: the header output root. Only a missing headerOutDir falls back to
    * outDir; `""` is the cwd. The one answer, so a header and the `#include`
    * naming it are always measured from the same root.

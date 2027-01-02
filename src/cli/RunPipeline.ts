@@ -42,8 +42,7 @@ class RunPipeline {
         headerOutDir: config.headerOutDir,
         headerOutDirNamedByUser: config.headerOutNamedByUser,
         entryOutput: explicitOutputFile ?? undefined,
-        projectPlaces: (entry) =>
-          ProjectPlaces.of(entry, NodeFileSystem.instance),
+        projectPlaces: ProjectPlaces.reader(NodeFileSystem.instance),
         defines: config.defines,
         cppRequired: config.cppRequired,
         noCache: config.noCache,

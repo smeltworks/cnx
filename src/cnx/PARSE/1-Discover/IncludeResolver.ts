@@ -123,9 +123,17 @@ interface IResolvedInclude {
  * `.h` or its `.c` -- and where the header for each `.cnx` is written.
  */
 interface IIncludeWriter {
-  /** The directory the generated file is written to */
+  /**
+   * The directory the generated file is written to. For a run that writes
+   * nothing, the directory of the `.cnx`, where it would be (#2272)
+   */
   readonly directory: string;
-  readonly headerPathFor: (cnxPath: string) => string;
+  /**
+   * Where the header of `cnxPath` is written, or null when no run writes it:
+   * a run that writes nothing knows the place of another project's header
+   * alone (#2151)
+   */
+  readonly headerPathFor: (cnxPath: string) => string | null;
 }
 
 /**
@@ -398,14 +406,14 @@ class IncludeResolver {
       // Issue #1467: ask the owner where the header is reachable. The
       // extension swap below is the fallback for a caller with no resolver
       // and for a header outside the output root -- not a second answer.
-      let writerHeader: string | null = null;
-      let reachable: string | null;
-      if (besideWriter && writer !== null) {
-        writerHeader = writer.headerPathFor(absolutePath);
-        reachable = IncludePath.relative(writer.directory, writerHeader);
-      } else {
-        reachable = headerIncludePathFor?.(absolutePath) ?? null;
-      }
+      const writerHeader =
+        besideWriter && writer !== null
+          ? writer.headerPathFor(absolutePath)
+          : null;
+      const reachable =
+        writerHeader !== null && writer !== null
+          ? IncludePath.relative(writer.directory, writerHeader)
+          : (headerIncludePathFor?.(absolutePath) ?? null);
       const headerPath =
         reachable ??
         CnxSourcePath.withExtension(includeInfo.path, headerExtension);

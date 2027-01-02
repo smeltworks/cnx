@@ -31,6 +31,7 @@ import { tmpdir } from "node:os";
 import ConfigLoader from "../ConfigLoader";
 import EffectiveConfig from "../EffectiveConfig";
 import Runner from "../Runner";
+import ServeCommand from "../serve/ServeCommand";
 import type IParsedArgs from "../types/IParsedArgs";
 
 const LIBRARY = `scope Lib {
@@ -330,6 +331,95 @@ describe("a cnx file of another project is generated where that project puts it 
       expect(run).toEqual({ exitCode: 0, printed: "" });
       expect(Object.keys(before)).toContain("include/Part.h");
       expect(filesOf(lib)).toEqual(before);
+    });
+  });
+
+  describe("a quoted include, in the editor's run (review of #2948)", () => {
+    const includesOf = (code: string): string[] =>
+      code.split("\n").filter((line) => line.startsWith("#include"));
+
+    /** What an editor's server hands back for `path`, which it reads as text */
+    async function edited(path: string): Promise<string[]> {
+      const result = await ServeCommand.transpilerFor({
+        target: "host",
+        noCache: true,
+      }).transpile({
+        kind: "source",
+        source: readFileSync(path, "utf-8"),
+        sourcePath: path,
+      });
+      expect(result.errors).toEqual([]);
+      const file = result.files.find((one) => one.sourcePath === path);
+      return includesOf(file?.code ?? "");
+    }
+
+    // The editor's run writes nothing, and the library's header still has a
+    // place: where the library's own run writes it. It was named "Lib.h",
+    // from the library's header root, which a quoted include does not search.
+    it.each([
+      {
+        name: "the library's, with the library's header directory",
+        library: { target: "host", headerOut: "include" },
+        include: "../../lib/src/Lib.cnx",
+        editor: "../../lib/include/Lib.h",
+        commandLine: "../../lib/include/Lib.h",
+      },
+      {
+        name: "the library's, with no header directory",
+        library: { target: "host" },
+        include: "../../lib/src/Lib.cnx",
+        editor: "../../lib/src/Lib.h",
+        commandLine: "../../lib/src/Lib.h",
+      },
+      {
+        // #2101: the editor names its own project's file from the shell's
+        // directory, here the project's. Unchanged by this work.
+        name: "control: a file of the consumer's project",
+        library: { target: "host", headerOut: "include" },
+        include: "../shared/Util.cnx",
+        editor: "shared/Util.h",
+        commandLine: "../shared/Util.h",
+      },
+      {
+        name: "control: a file in no project",
+        library: { target: "host", headerOut: "include" },
+        include: "../../loose/Loose.cnx",
+        editor: "../../loose/Loose.h",
+        commandLine: "../../loose/Loose.h",
+      },
+    ])(
+      "names the header where it is written: $name",
+      async ({ library, include, editor, commandLine }) => {
+        configure(lib, library);
+        write(join(app, "shared/Util.cnx"), PART);
+        write(join(base, "loose/Loose.cnx"), PART);
+        const entry = join(app, "src/main.cnx");
+        write(entry, `#include "${include}"\n\nvoid run() {\n}\n`);
+
+        expect(await edited(entry)).toContain(`#include "${editor}"`);
+
+        expect((await consumer()).exitCode).toBe(0);
+        expect(
+          includesOf(readFileSync(join(app, "src/main.c"), "utf-8")),
+        ).toContain(`#include "${commandLine}"`);
+      },
+    );
+
+    // The same writer spells a C header found beside the source, so the
+    // editor names it as the command line does, from the source's directory
+    it("names a C header beside the source as the command line does", async () => {
+      write(join(app, "src/x.h"), "int x(void);\n");
+      const entry = join(app, "src/main.cnx");
+      write(entry, '#include "./x.h"\n\nvoid run() {\n}\n');
+
+      const inEditor = await edited(entry);
+
+      expect((await consumer()).exitCode).toBe(0);
+      const written = includesOf(
+        readFileSync(join(app, "src/main.c"), "utf-8"),
+      );
+      expect(written).toContain('#include "x.h"');
+      expect(inEditor).toEqual(written);
     });
   });
 

@@ -369,6 +369,15 @@ class Discover {
       headerPathFor: (cnxPath: string) =>
         paths.headerPathFor(cnxPath, headerExtension),
     });
+    // #2151: a run that writes nothing spells from the directory of the
+    // `.cnx` (#2272), and the one header with a written place is another
+    // project's. Without it that header was named from the other project's
+    // header root, which a quoted include does not search.
+    const unwrittenIn = (directory: string) => ({
+      directory,
+      headerPathFor: (cnxPath: string) =>
+        paths.otherProjectHeaderPathFor(cnxPath, headerExtension),
+    });
     for (const [path, { resolved, quotedIncludeDirectory }] of this
       .resolvedIncludes) {
       const output = outputs.get(path);
@@ -381,7 +390,9 @@ class Discover {
         resolved,
         headerExtension,
         headerIncludePathFor,
-        output === undefined ? null : writtenIn(dirname(output.header)),
+        output === undefined
+          ? unwrittenIn(quotedIncludeDirectory)
+          : writtenIn(dirname(output.header)),
       );
       const sourceSpelling =
         output === undefined
