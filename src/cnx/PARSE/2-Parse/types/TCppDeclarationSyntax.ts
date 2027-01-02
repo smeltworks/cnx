@@ -21,7 +21,8 @@ type TCppDeclarationSyntax =
        * #2473 review: the aliased type, `using R = void;`. #2541: behind
        * pointers alone it is the pointer, `using bytes_t = uint8_t*;`, its
        * `const` kept apart on `isConst` as a typedef's is. Null behind any
-       * other declarator.
+       * other declarator, and where GCC's `mode` attribute gives the alias
+       * a type this one does not spell (`ModeAttribute`).
        */
       readonly type: string | null;
       /** #2541: an aliased pointer points to const, `using p = const T*;` */
@@ -39,6 +40,11 @@ type TCppDeclarationSyntax =
       /** #2541: `const` among the specifiers, which `baseType` leaves out */
       readonly isConst: boolean;
       readonly isVolatile: boolean;
+      /**
+       * GCC's `mode` attribute is written on it (`ModeAttribute`): the type
+       * of what it declares is the mode's, which `baseType` does not spell
+       */
+      readonly isTypedByMode: boolean;
       readonly typeSpecifiers: readonly TCppTypeSpecifierSyntax[];
       /**
        * The class its specifiers define with no name, with the text a type

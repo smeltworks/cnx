@@ -89,6 +89,16 @@ class DeclaratorTypes {
   }
 
   /**
+   * The type a header's typedef records: what its specifiers and declarator
+   * spell, and none where GCC's `mode` attribute gives it another
+   * (`ModeAttribute`). A typedef with no recorded type is followed no
+   * further, and names only itself.
+   */
+  static recordedType(spelled: string, isTypedByMode: boolean): string | null {
+    return isTypedByMode ? null : spelled;
+  }
+
+  /**
    * What a typedef declarator names, in a C header and a C++ one alike: its
    * declared type, and the array dimensions it adds: `typedef uint8_t Buf[4];`
    * is an array, and so is `typedef const char *names_t[2];`, of pointers

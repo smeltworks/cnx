@@ -103,12 +103,13 @@ class HeaderDeclarations {
    * headers, read in either order, so this runs once every header is declared.
    */
   static aliasTypedefChains(symbolTable: SymbolTable): void {
-    const typedefs = symbolTable
-      .getAllCSymbols()
-      .filter(
-        (symbol): symbol is ICTypedefSymbol =>
-          symbol.kind === "type" && symbol.arrayDimensions === undefined,
-      );
+    const typedefs = symbolTable.getAllCSymbols().filter(
+      (symbol): symbol is ICTypedefSymbol & { readonly type: string } =>
+        symbol.kind === "type" &&
+        symbol.arrayDimensions === undefined &&
+        // A typedef GCC's `mode` attribute types spells no type to follow
+        symbol.type !== undefined,
+    );
     let aliased = true;
     while (aliased) {
       aliased = false;

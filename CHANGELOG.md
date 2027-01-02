@@ -44,6 +44,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   function is not a value of any other type", with no name for the place. cnx reads no type
   of that field, so what lands in it is C++'s to judge, as for any header type cnx does not
   read. The assignment is now written as it is.
+- **A typedef that GCC's `mode` attribute types is no longer read as the type its specifiers
+  spell.** avr-libc declares every `<stdint.h>` name as
+  `typedef unsigned int uint8_t __attribute__((__mode__(__QI__)));`: the attribute gives the
+  width, and the specifiers say `unsigned int` (or `int`) for all of them. cnx followed each
+  typedef to its specifiers, so on an AVR target `uint8_t`, `uint16_t`, `uint32_t` and
+  `uint64_t` were one type wherever a pointer's type was compared. With
+  `extern uint8_t *bytes;` and `void fill(uint32_t *out);` in a header, `fill(bytes)` under
+  `--target atmega328p` exited 0 with E0896's warning alone, where every other target
+  reported E0895; avr-gcc compiles the call with a warning, and `fill` writes four bytes
+  through a pointer to one. On every target, a header's own
+  `typedef unsigned int small_t __attribute__((__mode__(__QI__)));` was a `u32` to cnx, so
+  `u8 level <- small_level;` was a false E0869, and a `small_t *` passed for a `uint8_t *`
+  parameter a false E0895. A typedef or `using` alias written with the
+  attribute, in a C header or a C++ one, now records no type: its chain ends at its own
+  name, a `<stdint.h>` name is the type the compiler's macros give it, and a value of any
+  other such typedef is left to the C compiler. The header cache is renewed, since an entry
+  written before holds the spelled type.
 - **A function is compared only with a function of its own type.** `clock.ticks = sink`,
   where `sink` is not of the callback's signature, reached C as a comparison of two pointer
   types, and `clock.ticks = 5` as a comparison of a pointer with an integer: each a g++ error,

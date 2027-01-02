@@ -312,6 +312,38 @@ describe("CPointerArgumentAnalyzer through `global.` (#2103)", () => {
     },
   );
 
+  // avr-libc declares each `<stdint.h>` name with GCC's `mode` attribute on
+  // `unsigned int`. Read by their specifiers every width was one type, so a
+  // pointer to bytes was passed for a pointer to words with no E0895
+  describe("on <stdint.h> names a mode attribute types", () => {
+    const header = [
+      "typedef unsigned int uint8_t __attribute__((__mode__(__QI__)));",
+      "typedef unsigned int uint32_t __attribute__((__mode__(__SI__)));",
+      "extern uint8_t *bytes;",
+      "extern uint32_t *words;",
+      "void fill(uint32_t *out);",
+    ].join("\n");
+
+    it.each(["c", "cpp"] as const)(
+      "tells a pointer to bytes from a pointer to words (%s)",
+      (language) => {
+        expect(
+          settledCodes(language, header, "void t() {\n    fill(bytes);\n}"),
+        ).toEqual(["E0895"]);
+      },
+    );
+
+    // NEGATIVE CONTROL -- the pointer the parameter names is passed
+    it.each(["c", "cpp"] as const)(
+      "takes a pointer to words (%s)",
+      (language) => {
+        expect(
+          settledCodes(language, header, "void t() {\n    fill(words);\n}"),
+        ).toEqual(["E0896"]);
+      },
+    );
+  });
+
   it("checks `global.f(a)` as it checks `f(a)`", () => {
     expect(at(["u8 c <- 1;", "global.take(c);"])).toEqual([
       "E0900@3:16 'c' is read-only uint8_t, and parameter 1 of 'take' is a pointer 'take' may write through",

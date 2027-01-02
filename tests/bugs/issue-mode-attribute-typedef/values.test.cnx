@@ -1,0 +1,34 @@
+// test-execution
+// test-cpp-only
+// test-link: mode-value.c
+// A value of a typedef that GCC's `mode` attribute types, in a header cnx
+// reads as C and in one it reads as C++, where the attribute is written on a
+// typedef and on a `using` alias. Each is one byte wide, and was read as the
+// `unsigned int` its declaration spells, so landing in a `u8` was E0869,
+// "Cannot assign u32 to u8 (narrowing)". cnx now reads no type of it, and
+// leaves the value to the compiler.
+//
+// C++ only: cppcheck's MISRA check reads the typedef by its specifiers, as
+// cnx did, and reports rule 10.3 on the C this generates.
+#include "mode-value.h"
+#include "mode-alias.hpp"
+
+u32 runModeValues() {
+    u8 level <- mode_level;
+    if (level != 7) {
+        return 1;
+    }
+    u8 next <- mode_next();
+    if (next != 8) {
+        return 2;
+    }
+    u8 typed <- mode_typed_level();
+    if (typed != 5) {
+        return 3;
+    }
+    u8 aliased <- mode_alias_level();
+    if (aliased != 6) {
+        return 4;
+    }
+    return 0;
+}
