@@ -1,8 +1,9 @@
-import { basename, relative, resolve } from "node:path";
+import { basename, resolve } from "node:path";
 
 import type IAnchorFacts from "../../../PARSE/1-Discover/types/IAnchorFacts";
 import type ITranspileError from "../../../types/ITranspileError";
 import CodedErrorText from "../../../utils/CodedErrorText";
+import PathWithin from "../../../utils/PathWithin";
 import HeaderGeneratorUtils from "./HeaderGeneratorUtils";
 
 /**
@@ -21,17 +22,17 @@ class IncludeGuards {
    * for can/config.cnx — otherwise separately-compiled translation units
    * reintroduce the collision as soon as a consumer includes both headers.
    *
-   * Falls back to the input directory when no project marker is found, and to
-   * the basename for a file outside that base. Both fallbacks can in principle
-   * map two files onto one guard; that is what E0203 is for.
+   * Falls back to the input directory when no project marker is found. A
+   * file of another project has the path it has in that project, which 1.1
+   * found (#2151), so its guard is the one its own project's run gives it.
+   * Two files can in principle map onto one guard; that is what E0203 is for.
    */
   static identity(anchor: IAnchorFacts, sourcePath: string): string {
-    const base = anchor.projectRoot ?? anchor.directory;
-    const relativePath = relative(base, resolve(sourcePath));
-
-    return relativePath.startsWith("..") || relativePath === ""
-      ? basename(sourcePath)
-      : relativePath;
+    return (
+      anchor.otherProjectPaths?.get(resolve(sourcePath)) ??
+      (PathWithin.tail(anchor.projectRoot ?? anchor.directory, sourcePath) ||
+        basename(sourcePath))
+    );
   }
 
   /**

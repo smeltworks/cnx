@@ -248,7 +248,10 @@ class CacheManager {
   /** Whether the cache has been modified and needs flushing */
   private dirty = false;
 
-  constructor(projectRoot: string, fs: IFileSystem) {
+  constructor(
+    private readonly projectRoot: string,
+    fs: IFileSystem,
+  ) {
     this.fs = fs;
     this.cacheDir = join(projectRoot, ".cnx");
     this.cacheSubdir = join(this.cacheDir, "cache");
@@ -261,8 +264,8 @@ class CacheManager {
    */
   initialize(): void {
     // Create .cnx directory structure
-    Write.directory(this.fs, this.cacheDir);
-    Write.directory(this.fs, this.cacheSubdir);
+    Write.directory(this.fs, this.cacheDir, this.projectRoot);
+    Write.directory(this.fs, this.cacheSubdir, this.projectRoot);
 
     // The entries on disk are trusted only when a config this run can read
     // says this build wrote them (#1754 review)
@@ -272,7 +275,7 @@ class CacheManager {
       const legacyCacheFile = join(this.cacheSubdir, "symbols");
       if (this.fs.exists(legacyCacheFile)) {
         try {
-          Write.remove(this.fs, legacyCacheFile);
+          Write.remove(this.fs, legacyCacheFile, this.projectRoot);
         } catch {
           // Ignore if we can't delete
         }
@@ -508,6 +511,7 @@ class CacheManager {
       this.fs,
       this.symbolsPath,
       JSON.stringify(Object.fromEntries(entries)),
+      this.projectRoot,
     );
   }
 
@@ -551,7 +555,12 @@ class CacheManager {
       transpilerVersion: TRANSPILER_VERSION,
       structStateShape: STRUCT_STATE_SHAPE,
     };
-    Write.file(this.fs, this.configPath, JSON.stringify(config, null, 2));
+    Write.file(
+      this.fs,
+      this.configPath,
+      JSON.stringify(config, null, 2),
+      this.projectRoot,
+    );
   }
 
   /**

@@ -125,6 +125,63 @@ describe("Discover", () => {
       selfInclude: "lib.h",
       source: "/out/src/lib.c",
       header: "/out/src/lib.h",
+      // #2861: an output directory outside the project is its own tree
+      sourceTree: "/out",
+      headerTree: "/out",
+      // #2151: only another project's file can be refused
+      refusals: { source: [], header: [] },
+      notGenerated: { source: false, header: false },
+    });
+  });
+
+  // #2151: a refusal is of a file the run would write, and a source run writes
+  // none, so the same text with the same settings is refused nothing
+  describe("a file that is there, outside the run's project, that cnx did not generate", () => {
+    const outside = { ...settings, outDir: "/out" };
+    const TEXT = "void main() { }\n";
+
+    function disk(): MockFileSystem {
+      return new MockFileSystem()
+        .addFile("/proj/src/app.cnx", TEXT)
+        .addFile("/out/app.c", "/* written by hand */\n");
+    }
+
+    it("is refused to a run of files", () => {
+      fs = disk();
+      const anchor = RunAnchor.at(outside.input, null, outside, fs);
+      const { graph } = Discover.run(
+        { kind: "files" },
+        anchor,
+        outside,
+        fs,
+        [],
+        noWorkspace(),
+      );
+
+      const refusals = graph.outputs.c.get("/proj/src/app.cnx")?.refusals;
+      expect(refusals?.source).toHaveLength(1);
+      expect(refusals?.source[0]).toContain("E0985");
+      expect(refusals?.source[0]).toContain("'/out/app.c' is left as it is");
+      // No file is at the header's place
+      expect(refusals?.header).toEqual([]);
+    });
+
+    it("is not refused to a run of source text", () => {
+      fs = disk();
+      const anchor = RunAnchor.at(outside.input, null, outside, fs);
+      const { graph } = Discover.run(
+        { kind: "source", source: TEXT, sourcePath: "/proj/src/app.cnx" },
+        anchor,
+        outside,
+        fs,
+        [],
+        noWorkspace(),
+      );
+
+      expect(graph.outputs.c.get("/proj/src/app.cnx")?.refusals).toEqual({
+        source: [],
+        header: [],
+      });
     });
   });
 
@@ -243,6 +300,8 @@ describe("Discover", () => {
     expect(graph.anchor).toEqual({
       directory: "/proj/src",
       projectRoot: undefined,
+      // #2151: every file is the run's own
+      otherProjectPaths: new Map(),
       defines: { BOARD: "uno" },
       platformio: null,
       configuredCompiler: null,

@@ -1,4 +1,4 @@
-import { basename } from "node:path";
+import { basename, dirname } from "node:path";
 import ProgramLowering from "../../../../cnx/PARSE/2-Parse/ProgramLowering";
 import TestSymbolTable from "../../../../cnx/TRANSPILE/__tests__/TestSymbolTable";
 import type * as Parser from "../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
@@ -229,6 +229,10 @@ class ProgramGeneration {
                 ),
               source: sourcePath,
               header: sourcePath,
+              sourceTree: dirname(sourcePath),
+              headerTree: dirname(sourcePath),
+              refusals: { source: [], header: [] },
+              notGenerated: { source: false, header: false },
             },
           ],
         ]),

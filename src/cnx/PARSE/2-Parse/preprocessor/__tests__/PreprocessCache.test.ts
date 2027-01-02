@@ -21,7 +21,7 @@ import ICacheWriter from "../types/ICacheWriter";
 
 const fs = NodeFileSystem.instance;
 /** 3.1's writer, as the host passes it */
-const writer = Write.cacheWriter(fs);
+const writer = Write.cacheWriter(fs, tmpdir());
 const DAY = 24 * 60 * 60 * 1000;
 
 let root: string;
@@ -139,8 +139,13 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
   });
 
   it("deletes the index a version before this one wrote", () => {
-    Write.file(fs, cachePath("preprocess.json"), '{"version":"0.5.0:4"}');
-    Write.file(fs, cachePath("symbols.json"), "{}");
+    Write.file(
+      fs,
+      cachePath("preprocess.json"),
+      '{"version":"0.5.0:4"}',
+      tmpdir(),
+    );
+    Write.file(fs, cachePath("symbols.json"), "{}", tmpdir());
 
     run([], ["A"]);
 

@@ -94,12 +94,8 @@ class Cli {
 
     // Handle --clean: delete generated files
     if (args.cleanMode) {
-      CleanCommand.execute(
-        config.input,
-        config.outputPath,
-        config.headerOutDir,
-      );
-      return { shouldRun: false, exitCode: 0 };
+      const exitCode = CleanCommand.execute(config);
+      return { shouldRun: false, exitCode };
     }
 
     return { shouldRun: true, exitCode: 0, config };

@@ -1,5 +1,6 @@
 import type IFileStats from "../../types/IFileStats";
 import type IFileSystem from "../../types/IFileSystem";
+import type IFileToWrite from "../../types/IFileToWrite";
 import invariant from "../../utils/invariant";
 
 /**
@@ -61,6 +62,10 @@ class ReadOnceFileSystem implements IFileSystem {
 
   writeFile(path: string): void {
     ReadOnceFileSystem.refuse("write", path);
+  }
+
+  writeFiles(files: readonly IFileToWrite[]): void {
+    ReadOnceFileSystem.refuse("write", files[0]?.path ?? "");
   }
 
   mkdir(path: string): void {

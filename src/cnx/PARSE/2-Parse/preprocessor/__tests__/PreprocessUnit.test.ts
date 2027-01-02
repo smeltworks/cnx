@@ -127,7 +127,7 @@ describe.skipIf(!available)("Preprocessor.readUnit", () => {
 describe.skipIf(!available)("Preprocessor.readUnit keeps what it read", () => {
   let dir: string;
   const fs = NodeFileSystem.instance;
-  const writer = Write.cacheWriter(fs);
+  const writer = Write.cacheWriter(fs, tmpdir());
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-unit-cache-"));
@@ -274,7 +274,7 @@ describe.skipIf(!available)(
   () => {
     let dir: string;
     const fs = NodeFileSystem.instance;
-    const writer = Write.cacheWriter(fs);
+    const writer = Write.cacheWriter(fs, tmpdir());
     /** How many times the compiler that preprocesses was started */
     let starts: number;
     /** Called when a start that passed is over, before its output is handed on */

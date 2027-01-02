@@ -1,12 +1,7 @@
-import { resolve, extname, basename } from "node:path";
-import IFileSystem from "../../types/IFileSystem";
-import CnxSourcePath from "../../utils/CnxSourcePath";
-import CodedErrorText from "../../utils/CodedErrorText";
+import { extname } from "node:path";
 
 /**
- * Input expansion for cnx CLI
- *
- * Validates and resolves file paths for compilation.
+ * What kind of file a run's entry is
  */
 class InputExpansion {
   private static readonly CPP_EXTENSIONS = [
@@ -16,62 +11,6 @@ class InputExpansion {
     ".cxx",
     ".c++",
   ];
-  /**
-   * Expand inputs (files) to list of .cnx files
-   *
-   * @param inputs - Array of file paths
-   * @returns Array of .cnx file paths
-   */
-  static expandInputs(inputs: string[], fs: IFileSystem): string[] {
-    const files: string[] = [];
-
-    for (const input of inputs) {
-      const resolvedPath = resolve(input);
-
-      if (!fs.exists(resolvedPath)) {
-        throw new Error(`Input not found: ${input}`);
-      }
-
-      this.validateFileExtension(resolvedPath);
-      files.push(resolvedPath);
-    }
-
-    return Array.from(new Set(files));
-  }
-
-  /**
-   * Validate file extension
-   *
-   * Accepts: .cnx, .c, .cpp, .cc, .cxx, .c++
-   *
-   * @param path - File path to validate
-   * @throws Error if extension is invalid
-   */
-  static validateFileExtension(path: string): void {
-    const ext = extname(path);
-    const fileName = basename(path);
-
-    // Accept cnx source files
-    if (CnxSourcePath.isSource(path)) {
-      return;
-    }
-
-    const rejection = CnxSourcePath.rejection(fileName, "rename the file.");
-    if (rejection !== null) {
-      throw new Error(CodedErrorText.of(rejection.code, rejection.message));
-    }
-
-    // Accept C/C++ entry point files
-    if (InputExpansion.CPP_EXTENSIONS.includes(ext)) {
-      return;
-    }
-
-    throw new Error(
-      `Invalid file extension '${ext}' for file '${fileName}'. ` +
-        `cnx only accepts .cnx, .c, .cpp, .cc, .cxx, or .c++ files.`,
-    );
-  }
-
   /**
    * Check if a file is a C/C++ entry point
    *

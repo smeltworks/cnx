@@ -19,6 +19,14 @@ interface IAnchorFacts {
   /** The project root found by walking up from the anchor, if any. */
   readonly projectRoot: string | undefined;
 
+  /**
+   * #2151: for each cnx file of another project, by its resolved path, the
+   * path it has within that project. Its include guard is made from it, so
+   * the guard is the one the project's own run gives the file. A file in no
+   * project is not here.
+   */
+  readonly otherProjectPaths?: ReadonlyMap<string, string>;
+
   /** The compile database's defines beneath the caller's, which win. */
   readonly defines: Readonly<Record<string, string | boolean>>;
 }

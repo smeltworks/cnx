@@ -359,6 +359,10 @@ describe.each([
       mkdirSync(dirname(join(dir, name)), { recursive: true });
       copyFileSync(join(process.cwd(), name), join(dir, name));
     }
+    // One project, as the repository the fixtures are copied from is: a
+    // fixture and the cnx file it includes from tests/include/ are both the
+    // run's own, where a run replaces whatever is at an output path (#2151)
+    writeFileSync(join(dir, "package.json"), "{}\n");
   });
 
   afterEach(() => {

@@ -9,6 +9,8 @@ import Write from "../cnx/WRITE/1-Write/Write";
 import IFileConfig from "./types/IFileConfig";
 import CONFIG_FILE_NAMES from "../cnx/types/CONFIG_FILE_NAMES";
 import type IFileSystem from "../cnx/types/IFileSystem";
+import type IFileToWrite from "../cnx/types/IFileToWrite";
+import CaughtError from "../cnx/utils/CaughtError";
 import ConfigLoader from "./ConfigLoader";
 import type TConfigObject from "./types/TConfigObject";
 import PlatformIOIni from "../cnx/PARSE/1-Discover/PlatformIOIni";
@@ -158,20 +160,52 @@ def transpile_cnx():
 transpile_cnx()
 `;
 
-    Write.file(fs, scriptPath, buildScript);
-    console.log(`✓ Created: ${scriptPath}`);
-
     // An already-configured platformio.ini is left as it is; the config is
     // set up either way (#2221 review: a reinstall used to return first)
     const alreadyConfigured = hasEntry(pioIni, BUILD_SCRIPT);
-    if (alreadyConfigured) {
-      console.log("✓ PlatformIO already configured for cnx");
-    } else {
-      Write.file(fs, pioIniPath, PlatformIOCommand.withBuildScript(pioIni));
-      console.log(`✓ Modified: ${pioIniPath}`);
+    const updatedConfig = PlatformIOCommand.withDefaults(existing.config);
+    const within = process.cwd();
+    const files: IFileToWrite[] = [
+      { path: scriptPath, content: buildScript, within },
+      ...(alreadyConfigured
+        ? []
+        : [
+            {
+              path: pioIniPath,
+              content: PlatformIOCommand.withBuildScript(pioIni),
+              within,
+            },
+          ]),
+      ...(updatedConfig === null
+        ? []
+        : [
+            {
+              path: configPath,
+              // Written with pretty formatting
+              content: JSON.stringify(updatedConfig, null, 2) + "\n",
+              within,
+            },
+          ]),
+    ];
+    // #2861: the port writes every file or none, so a symbolic link that
+    // leads out of the project at one of them leaves no half an install
+    try {
+      Write.outputs(fs, files);
+    } catch (err) {
+      console.error(`Error: ${CaughtError.messageOf(err)}`);
+      process.exit(1);
     }
-
-    this.setupConfig(configPath, existing.config, fs);
+    console.log(`✓ Created: ${scriptPath}`);
+    console.log(
+      alreadyConfigured
+        ? "✓ PlatformIO already configured for cnx"
+        : `✓ Modified: ${pioIniPath}`,
+    );
+    console.log(
+      updatedConfig === null
+        ? `✓ ${configPath} already has the PlatformIO defaults`
+        : `✓ Updated: ${configPath}`,
+    );
     if (alreadyConfigured) {
       return;
     }
@@ -229,7 +263,9 @@ transpile_cnx()
   }
 
   /**
-   * Give the project's config PlatformIO-appropriate defaults
+   * The project's config with PlatformIO-appropriate defaults, or null when
+   * it has them, so a reinstall of a project already set up writes nothing
+   * (#2221 review)
    * - Appends .pio/libdeps to include array
    * - Sets headerOut to "include" if not already set
    *
@@ -239,31 +275,20 @@ transpile_cnx()
    * never this project's to shadow: `platformio.ini` makes this directory its
    * own root (#2261, which closed #2235).
    */
-  private static setupConfig(
-    configPath: string,
-    config: IFileConfig,
-    fs: IFileSystem,
-  ): void {
+  private static withDefaults(config: IFileConfig): IFileConfig | null {
     const pioInclude = ".pio/libdeps";
     const includes = config.include ?? [];
     const hasPioInclude = includes.includes(pioInclude);
-    // A reinstall of a project already set up writes nothing (#2221 review)
     if (hasPioInclude && config.headerOut) {
-      console.log(`✓ ${configPath} already has the PlatformIO defaults`);
-      return;
+      return null;
     }
-
-    const updated: IFileConfig = {
+    return {
       ...config,
       // Append .pio/libdeps to include array if not already present
       include: hasPioInclude ? includes : [...includes, pioInclude],
       // Set headerOut only if not already set
       headerOut: config.headerOut || "include",
     };
-
-    // Write config (with pretty formatting)
-    Write.file(fs, configPath, JSON.stringify(updated, null, 2) + "\n");
-    console.log(`✓ Updated: ${configPath}`);
   }
 
   /**
@@ -272,32 +297,37 @@ transpile_cnx()
    */
   static uninstall(fs: IFileSystem = NodeFileSystem.instance): void {
     const pioIniPath = getPioIniPath(fs);
-
-    let hasChanges = false;
-
     const scriptPath = inProject(BUILD_SCRIPT);
-    if (fs.exists(scriptPath)) {
-      try {
-        Write.remove(fs, scriptPath);
-        console.log(`✓ Removed: ${scriptPath}`);
-        hasChanges = true;
-      } catch (err) {
-        console.error(`Error removing ${scriptPath}:`, err);
-        process.exit(1);
-      }
-    } else {
-      console.log(`✓ ${BUILD_SCRIPT} not found (already removed)`);
-    }
+    const within = process.cwd();
 
+    const hasScript = fs.exists(scriptPath);
     const pioIni = fs.readFile(pioIniPath);
     const cleaned = PlatformIOCommand.withoutBuildScript(pioIni);
-    if (cleaned !== pioIni) {
-      Write.file(fs, pioIniPath, cleaned);
-      console.log(`✓ Modified: ${pioIniPath}`);
-      hasChanges = true;
-    } else {
-      console.log("✓ platformio.ini already clean (no cnx integration found)");
+    const namesScript = cleaned !== pioIni;
+
+    // #2861: `platformio.ini` first. It is the one change the port refuses
+    // at a symbolic link that leads out of the project (a link at the script
+    // is itself removed), and refused second it left the script gone and
+    // `platformio.ini` still naming it, so the next build failed.
+    try {
+      if (namesScript) Write.file(fs, pioIniPath, cleaned, within);
+      if (hasScript) Write.remove(fs, scriptPath, within);
+    } catch (err) {
+      console.error(`Error: ${CaughtError.messageOf(err)}`);
+      process.exit(1);
     }
+
+    console.log(
+      hasScript
+        ? `✓ Removed: ${scriptPath}`
+        : `✓ ${BUILD_SCRIPT} not found (already removed)`,
+    );
+    console.log(
+      namesScript
+        ? `✓ Modified: ${pioIniPath}`
+        : "✓ platformio.ini already clean (no cnx integration found)",
+    );
+    const hasChanges = hasScript || namesScript;
 
     if (hasChanges) {
       console.log("");

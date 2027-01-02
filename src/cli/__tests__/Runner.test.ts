@@ -31,7 +31,10 @@ describe("Runner", () => {
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let mockConfig: ICliConfig;
-  let mockTranspilerInstance: { transpile: ReturnType<typeof vi.fn> };
+  let mockTranspilerInstance: {
+    transpile: ReturnType<typeof vi.fn>;
+    outputTreeOf: (path: string) => string;
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -63,6 +66,8 @@ describe("Runner", () => {
         outputFiles: ["/project/src/main.c"],
         errors: [],
       }),
+      // #2861: the user named the directory, so it is its own tree
+      outputTreeOf: (path: string) => dirname(path),
     };
     // vitest v4 requires function keyword for constructor mocks (not arrow functions)
     vi.mocked(Transpiler).mockImplementation(function () {
@@ -121,26 +126,26 @@ describe("Runner", () => {
       expect(transpilerCall.outDir).toBeDefined();
     });
 
-    it("handles explicit output filename", async () => {
+    // #2901: the name is the entry's output path, which 1.1 decides
+    it("hands an explicit output filename to the run", async () => {
       mockConfig.outputPath = "output/result.c";
-
-      mockTranspilerInstance.transpile.mockResolvedValue({
-        success: true,
-        outputFiles: ["/project/output/main.c"],
-        errors: [],
-      });
 
       await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
-      // #1653: 3.1 Write creates the destination's directory, then moves the
-      // file into it. Mocked, or the test makes a real ./output/ (#1826 review).
-      const explicit = resolve("output/result.c");
-      expect(fs.mkdirSync).toHaveBeenCalledWith(dirname(explicit), {
-        recursive: true,
-      });
-      expect(fs.renameSync).toHaveBeenCalledWith(
-        "/project/output/main.c",
-        explicit,
+      const transpilerCall = vi.mocked(Transpiler).mock.calls[0][0];
+      expect(transpilerCall.entryOutput).toBe(resolve("output/result.c"));
+      expect(transpilerCall.outDir).toBe("output");
+      // The run writes it: nothing is renamed afterwards
+      expect(fs.renameSync).not.toHaveBeenCalled();
+    });
+
+    it("hands no output filename to the run when a directory is named", async () => {
+      mockConfig.outputPath = "output/";
+
+      await expect(Runner.execute(mockConfig)).resolves.toBe(0);
+
+      expect(vi.mocked(Transpiler).mock.calls[0][0].entryOutput).toBe(
+        undefined,
       );
     });
 
@@ -194,20 +199,6 @@ describe("Runner", () => {
       });
 
       await expect(Runner.execute(mockConfig)).resolves.toBe(1);
-    });
-
-    it("doesn't rename when generated file matches explicit path", async () => {
-      mockConfig.outputPath = "/project/output/main.c";
-
-      mockTranspilerInstance.transpile.mockResolvedValue({
-        success: true,
-        outputFiles: ["/project/output/main.c"],
-        errors: [],
-      });
-
-      await expect(Runner.execute(mockConfig)).resolves.toBe(0);
-
-      expect(fs.renameSync).not.toHaveBeenCalled();
     });
 
     describe("C++ entry point", () => {

@@ -15,6 +15,7 @@ import IJsonRpcResponse from "./types/IJsonRpcResponse";
 import ConfigPrinter from "../ConfigPrinter";
 import ConfigLoader from "../ConfigLoader";
 import EffectiveConfig from "../EffectiveConfig";
+import ProjectPlaces from "../ProjectPlaces";
 import Transpiler from "../Transpiler";
 import type ICliConfig from "../types/ICliConfig";
 import type IFileConfig from "../types/IFileConfig";
@@ -308,6 +309,9 @@ class ServeCommand {
         // #2101: "" makes the header root the process cwd, so a sideways include's
         // #include text varies with where the server was started.
         outDir: "",
+        // #2151: another project's header is named where that project's own
+        // run writes it, as the command line's run names it
+        projectPlaces: ProjectPlaces.reader(NodeFileSystem.instance),
         includeDirs: config.includeDirs,
         cppRequired: config.cppRequired,
         target: config.target,

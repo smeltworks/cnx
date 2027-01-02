@@ -39,6 +39,9 @@ describe("EffectiveConfig", () => {
     ).toEqual({
       input: "",
       outputPath: join(project, "out"),
+      // #2861: the config file named both, not the run's arguments
+      outputNamedByUser: false,
+      headerOutNamedByUser: false,
       includeDirs: [],
       defines: {},
       verbose: false,
@@ -55,6 +58,26 @@ describe("EffectiveConfig", () => {
       pioEnv: undefined,
       debugMode: true,
     });
+  });
+
+  // #2861: only here is it known which of the two named an output directory
+  it("says which output directories the run's arguments named", () => {
+    const named = EffectiveConfig.of(
+      { outputPath: "build/", headerOutDir: "" },
+      { output: "/project/out", headerOut: "/project/include" },
+    );
+    const fromFile = EffectiveConfig.of(
+      {},
+      { output: "/project/out", headerOut: "/project/include" },
+    );
+
+    expect([named.outputNamedByUser, named.headerOutNamedByUser]).toEqual([
+      true,
+      true,
+    ]);
+    expect([fromFile.outputNamedByUser, fromFile.headerOutNamedByUser]).toEqual(
+      [false, false],
+    );
   });
 
   it("adds a run's include folders after its config file's, each with the folders `/**` stands for", () => {

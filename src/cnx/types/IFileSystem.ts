@@ -12,6 +12,7 @@
  */
 
 import type IFileStats from "./IFileStats";
+import type IFileToWrite from "./IFileToWrite";
 
 interface IFileSystem {
   /**
@@ -21,9 +22,19 @@ interface IFileSystem {
   readFile(path: string): string;
 
   /**
-   * Write content to a file (creates directories if needed).
+   * Write content to a file, which must be inside `within` (#2861).
+   * @throws Error (E0984) if a symbolic link between `within` and the file,
+   *   the file itself included, leads outside `within`
    */
-  writeFile(path: string, content: string): void;
+  writeFile(path: string, content: string, within: string): void;
+
+  /**
+   * Write every file, creating its directory first, or change nothing: each
+   * is asked about as `writeFile` asks before the first is written (#2861).
+   * @throws Error (E0984) for the first file a symbolic link would take
+   *   outside its `within`
+   */
+  writeFiles(files: readonly IFileToWrite[]): void;
 
   /**
    * Check if a path exists (file or directory).
@@ -49,15 +60,20 @@ interface IFileSystem {
   isExecutable(path: string): boolean;
 
   /**
-   * Create a directory (and parent directories if recursive is true).
+   * Create a directory inside `within` (and parent directories if recursive
+   * is true).
+   * @throws Error if a symbolic link between `within` and the directory leads
+   *   outside `within` (#2861)
    */
-  mkdir(path: string, options?: { recursive?: boolean }): void;
+  mkdir(path: string, options: { recursive?: boolean; within: string }): void;
 
   /**
-   * Delete a file.
-   * @throws Error if the file doesn't exist or can't be deleted
+   * Delete a file inside `within`. A symbolic link at `path` itself is
+   * deleted, and what it names is left alone.
+   * @throws Error if the file doesn't exist or can't be deleted, or a
+   *   symbolic link between `within` and it leads outside `within` (#2861)
    */
-  unlink(path: string): void;
+  unlink(path: string, within: string): void;
 
   /**
    * Create a new directory, under the system's directory for temporary files,
@@ -66,14 +82,19 @@ interface IFileSystem {
    */
   makeTemporaryDirectory(prefix: string): string;
 
-  /** Delete a directory and everything in it; nothing when it is already gone */
-  removeDirectory(path: string): void;
+  /**
+   * Delete a directory inside `within` and everything in it; nothing when it
+   * is already gone. Throws as `unlink` does (#2861).
+   */
+  removeDirectory(path: string, within: string): void;
 
   /**
-   * Move a file to a new path.
-   * @throws Error if the source doesn't exist or the move fails
+   * Move a file the caller wrote to a new path inside `within`, in place of
+   * any file or symbolic link there.
+   * @throws Error if the source doesn't exist or the move fails, or a
+   *   symbolic link between `within` and `to` leads outside `within` (#2861)
    */
-  rename(from: string, to: string): void;
+  rename(from: string, to: string, within: string): void;
 
   /**
    * Read directory contents.

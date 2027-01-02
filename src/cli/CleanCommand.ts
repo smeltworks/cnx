@@ -1,134 +1,90 @@
 /**
  * CleanCommand
- * Deletes generated files (.c, .cpp, .h, .hpp) that have matching .cnx sources
+ * Deletes the files a run of the same command line writes
  */
 
-import { basename, dirname, join, resolve } from "node:path";
-import InputExpansion from "../cnx/PARSE/1-Discover/InputExpansion";
-import PathResolver from "../cnx/PARSE/1-Discover/PathResolver";
+import ResultPrinter from "./ResultPrinter";
+import RunPipeline from "./RunPipeline";
+import type ICliConfig from "./types/ICliConfig";
+import type INamedOutput from "./types/INamedOutput";
 import NodeFileSystem from "../cnx/PARSE/1-Discover/NodeFileSystem";
+import CaughtError from "../cnx/utils/CaughtError";
 import Write from "../cnx/WRITE/1-Write/Write";
-import CnxSourcePath from "../cnx/utils/CnxSourcePath";
 
 /**
  * Command to clean generated output files
  */
 class CleanCommand {
   /**
-   * Discover CNX files from entry point.
-   * Returns null if none found or on error.
-   */
-  private static discoverCnxFiles(input: string): string[] | null {
-    try {
-      const cnxFiles = InputExpansion.expandInputs(
-        [input],
-        NodeFileSystem.instance,
-      );
-      if (cnxFiles.length === 0) {
-        console.log("No .cnx files found. Nothing to clean.");
-        return null;
-      }
-      return cnxFiles;
-    } catch (error) {
-      console.error(`Error: ${error}`);
-      return null;
-    }
-  }
-
-  /**
-   * Delete generated files for a given set of extensions.
-   */
-  private static deleteGeneratedFiles(
-    baseName: string,
-    relativePath: string | null,
-    targetDir: string,
-    extensions: string[],
-  ): number {
-    let count = 0;
-    for (const ext of extensions) {
-      const outputPath = relativePath
-        ? join(targetDir, CnxSourcePath.withExtension(relativePath, ext))
-        : join(targetDir, baseName + ext);
-      if (this.deleteIfExists(outputPath)) {
-        count++;
-      }
-    }
-    return count;
-  }
-
-  /**
-   * Execute the clean command
+   * Delete what a run of `config` writes: every file 1.1 names for it, in C
+   * and in C++ (#2056). The run names them, so a clean follows the includes
+   * the run follows and looks where the run writes.
    *
-   * @param input - Entry point .cnx file
-   * @param outDir - Output directory for code files
-   * @param headerOutDir - Optional separate output directory for headers
+   * Only a file that says cnx generated it is deleted. Any other is left:
+   * outside the run's own places it is what the run may not replace (#2151),
+   * an error, and inside them it is a file of the person's own, such as a
+   * hand-written `.cpp` beside a cnx source, and is named.
+   *
+   * @returns the exit code: 1 when the files could not all be named, one the
+   *   run may not replace is there, or one could not be deleted
    */
-  static execute(input: string, outDir: string, headerOutDir?: string): void {
-    if (!outDir) {
-      console.log("No output directory specified. Nothing to clean.");
-      return;
+  static execute(config: ICliConfig): number {
+    const pipeline = RunPipeline.of(config);
+    if (typeof pipeline === "string") {
+      console.error(`Error: ${pipeline}`);
+      return 1;
     }
 
-    const cnxFiles = this.discoverCnxFiles(input);
-    if (!cnxFiles) return;
-
-    const pathResolver = new PathResolver(
-      {
-        inputs: [dirname(resolve(input))],
-        outDir,
-        headerOutDir,
-      },
-      NodeFileSystem.instance,
-    );
-    const resolvedOutDir = resolve(outDir);
-    const resolvedHeaderDir = resolve(pathResolver.headerRoot());
-
-    let deletedCount = 0;
-
-    for (const cnxFile of cnxFiles) {
-      const baseName = CnxSourcePath.stem(basename(cnxFile));
-      const relativePath = pathResolver.getRelativePathFromInputs(cnxFile);
-
-      // Delete code files (.c and .cpp)
-      deletedCount += this.deleteGeneratedFiles(
-        baseName,
-        relativePath,
-        resolvedOutDir,
-        [".c", ".cpp"],
-      );
-
-      // Delete header files (.h and .hpp)
-      deletedCount += this.deleteGeneratedFiles(
-        baseName,
-        relativePath,
-        resolvedHeaderDir,
-        [".h", ".hpp"],
-      );
+    const named = pipeline.namedOutputs();
+    for (const error of named.errors) {
+      ResultPrinter.printError(error);
     }
 
-    if (deletedCount === 0) {
+    let deleted = 0;
+    let failed = named.errors.length;
+    for (const file of named.files) {
+      const outcome = CleanCommand.remove(file);
+      if (outcome === "deleted") deleted++;
+      if (outcome === "failed") failed++;
+    }
+
+    if (deleted === 0) {
       console.log("No generated files found to delete.");
     } else {
-      console.log(`Deleted ${deletedCount} generated file(s).`);
+      console.log(`Deleted ${deleted} generated file(s).`);
     }
+    return failed === 0 ? 0 : 1;
   }
 
-  /**
-   * Delete a file if it exists
-   * @returns true if file was deleted, false otherwise
-   */
-  private static deleteIfExists(filePath: string): boolean {
+  /** Delete one named output, when it is there and the run may replace it */
+  private static remove(
+    file: INamedOutput,
+  ): "deleted" | "absent" | "left" | "failed" {
     // A file that is not there is not an error for our purposes.
-    if (!NodeFileSystem.instance.exists(filePath)) {
-      return false;
+    if (!NodeFileSystem.instance.exists(file.path)) {
+      return "absent";
+    }
+    if (file.refusals.length > 0) {
+      console.error(`Error: ${file.refusals[0]}`);
+      return "failed";
+    }
+    // In the run's own places too: a file cnx did not generate is not a
+    // generated file, whichever language the run before was in
+    if (file.notGenerated) {
+      console.log(
+        `  Left: ${file.path} (it does not say that cnx generated it)`,
+      );
+      return "left";
     }
     try {
-      Write.remove(NodeFileSystem.instance, filePath);
-      console.log(`  Deleted: ${filePath}`);
-      return true;
+      Write.remove(NodeFileSystem.instance, file.path, file.tree);
+      console.log(`  Deleted: ${file.path}`);
+      return "deleted";
     } catch (err: unknown) {
-      console.error(`  Failed to delete ${filePath}: ${err}`);
-      return false;
+      console.error(
+        `  Failed to delete ${file.path}: ${CaughtError.messageOf(err)}`,
+      );
+      return "failed";
     }
   }
 }

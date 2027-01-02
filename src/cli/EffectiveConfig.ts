@@ -25,6 +25,10 @@ class EffectiveConfig {
     const rawConfig: ICliConfig = {
       input: args.inputFiles?.[0] ?? "",
       outputPath: args.outputPath || fileConfig.output || "",
+      // #2861: who named each output directory, known only here, where the
+      // two are merged
+      outputNamedByUser: Boolean(args.outputPath),
+      headerOutNamedByUser: args.headerOutDir !== undefined,
       // Merge include dirs: config includes come first, CLI includes override/append
       includeDirs: [...(fileConfig.include ?? []), ...(args.includeDirs ?? [])],
       defines: args.defines ?? {},

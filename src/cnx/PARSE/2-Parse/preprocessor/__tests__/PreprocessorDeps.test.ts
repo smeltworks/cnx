@@ -24,7 +24,7 @@ import Write from "../../../../WRITE/1-Write/Write";
 
 const available = testPreprocessor().isAvailable();
 
-const writer = Write.cacheWriter(NodeFileSystem.instance);
+const writer = Write.cacheWriter(NodeFileSystem.instance, tmpdir());
 
 /** #1991 review: the files a cached run read are recorded as cpp listed them */
 describe.skipIf(!available)("Preprocessor records what a run read", () => {

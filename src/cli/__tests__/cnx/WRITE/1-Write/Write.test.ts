@@ -6,7 +6,7 @@ import MockFileSystem from "../../../MockFileSystem";
 describe("Write", () => {
   it("creates a file's directory, then writes the file", () => {
     const fs = new MockFileSystem();
-    Write.file(fs, "/out/sub/a.c", "int a;");
+    Write.file(fs, "/out/sub/a.c", "int a;", "/out");
     expect(fs.getMkdirLog()).toEqual([{ path: "/out/sub", recursive: true }]);
     expect(fs.getWrittenContent("/out/sub/a.c")).toBe("int a;");
   });
@@ -15,8 +15,8 @@ describe("Write", () => {
   it("writes every rendered file at its path", () => {
     const fs = new MockFileSystem();
     Write.outputs(fs, [
-      { path: "/out/a.c", content: "int a;" },
-      { path: "/out/a.h", content: "extern int a;" },
+      { path: "/out/a.c", content: "int a;", within: "/out" },
+      { path: "/out/a.h", content: "extern int a;", within: "/out" },
     ]);
     expect(fs.getWrittenContent("/out/a.c")).toBe("int a;");
     expect(fs.getWrittenContent("/out/a.h")).toBe("extern int a;");
@@ -24,7 +24,7 @@ describe("Write", () => {
 
   it("creates a directory that already exists without failing", () => {
     const fs = new MockFileSystem().addDirectory("/out");
-    Write.directory(fs, "/out");
+    Write.directory(fs, "/out", "/out");
     expect(fs.isDirectory("/out")).toBe(true);
   });
 
@@ -50,10 +50,10 @@ describe("Write", () => {
       },
     });
 
-    Write.file(fs, "/out/sub/a.c", "int a;");
-    Write.directory(fs, "/out/sub");
-    Write.move(fs, "/out/old.c", "/elsewhere/main.c");
-    Write.remove(fs, "/out/sub/a.c");
+    Write.file(fs, "/out/sub/a.c", "int a;", "/out");
+    Write.directory(fs, "/out/sub", "/out");
+    Write.move(fs, "/out/old.c", "/elsewhere/main.c", "/elsewhere");
+    Write.remove(fs, "/out/sub/a.c", "/out");
 
     expect(mock.getMkdirLog().map((entry) => entry.path)).toEqual([
       "/out/sub",
@@ -64,13 +64,13 @@ describe("Write", () => {
 
   it("removes a file", () => {
     const fs = new MockFileSystem().addFile("/out/a.c", "int a;");
-    Write.remove(fs, "/out/a.c");
+    Write.remove(fs, "/out/a.c", "/out");
     expect(fs.exists("/out/a.c")).toBe(false);
   });
 
   it("moves a file, creating the destination's directory", () => {
     const fs = new MockFileSystem().addFile("/out/a.c", "int a;");
-    Write.move(fs, "/out/a.c", "/elsewhere/main.c");
+    Write.move(fs, "/out/a.c", "/elsewhere/main.c", "/elsewhere");
     expect(fs.exists("/out/a.c")).toBe(false);
     expect(fs.readFile("/elsewhere/main.c")).toBe("int a;");
     expect(fs.getMkdirLog()).toEqual([{ path: "/elsewhere", recursive: true }]);

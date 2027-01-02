@@ -5,8 +5,8 @@
  * `node:fs` is confined to the port by depcruise, but the port's own mutating
  * methods are reachable from any module holding an `IFileSystem`, and no import
  * rule can see a method call. This holds the rest: outside `src/cnx/WRITE/1-Write/`
- * and the port itself, nothing calls `writeFile`, `mkdir`, `unlink`, `rename`,
- * `makeTemporaryDirectory` or `removeDirectory`. Reads stay free, since
+ * and the port itself, nothing calls `writeFile`, `writeFiles`, `mkdir`,
+ * `unlink`, `rename`, `makeTemporaryDirectory` or `removeDirectory`. Reads stay free, since
  * reading changes nothing.
  */
 import { describe, expect, it } from "vitest";
@@ -15,6 +15,7 @@ import SourceScan from "./SourceScan";
 
 const METHODS = [
   "writeFile",
+  "writeFiles",
   "mkdir",
   "unlink",
   "rename",

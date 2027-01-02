@@ -1,3 +1,4 @@
+import type IProjectPlaces from "./IProjectPlaces";
 import type IConfiguredDatabase from "./IConfiguredDatabase";
 
 /**
@@ -21,10 +22,34 @@ interface ITranspilerConfig {
   outDir: string;
 
   /**
+   * The person running cnx named `outDir`, on the command line. A symbolic
+   * link at it is theirs, and output follows it. Missing means the project's
+   * files or a default named it: a symbolic link between the project and an
+   * output that leads outside the project stops the run (E0984, #2861).
+   */
+  outDirNamedByUser?: boolean;
+
+  /**
    * Separate output directory for header files. Missing means `outDir`;
    * `""` is the current working directory, as for `outDir` (#2104).
    */
   headerOutDir?: string;
+
+  /** As `outDirNamedByUser`, of `headerOutDir` */
+  headerOutDirNamedByUser?: boolean;
+
+  /**
+   * #2901: the file the entry's source is written as, when the run names one
+   * (`-o main.c`). Missing: it is named after the entry, as every other file
+   * is after its source.
+   */
+  entryOutput?: string;
+  /**
+   * #2151: where a run of another project, started at `entry`, writes its
+   * files. A cnx file of another project is written where that project's own
+   * run puts it. Missing: no project's config is read.
+   */
+  projectPlaces?: (entry: string) => IProjectPlaces;
 
   /** Preprocessor defines for C/C++ headers */
   defines?: Record<string, string | boolean>;

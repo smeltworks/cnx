@@ -33,6 +33,7 @@ import EHeaderLanguage from "../cnx/PARSE/1-Discover/types/EHeaderLanguage";
 import ErrorLocation from "../cnx/utils/ErrorLocation";
 import ITranspilerConfig from "../cnx/types/ITranspilerConfig";
 import ITranspilerResult from "./types/ITranspilerResult";
+import type INamedOutput from "./types/INamedOutput";
 import IFileResult from "../cnx/types/IFileResult";
 import type IRunAnchor from "../cnx/PARSE/1-Discover/types/IRunAnchor";
 import IPipelineFile from "../cnx/PARSE/1-Discover/types/IPipelineFile";
@@ -66,7 +67,7 @@ import type IHeaderCompiler from "../cnx/PARSE/2-Parse/preprocessor/types/IHeade
 import type IRecordedRequirement from "../cnx/types/IRecordedRequirement";
 import type IRenderedFile from "./types/IRenderedFile";
 import RequirementAggregator from "../cnx/utils/RequirementAggregator";
-import type IRenderedOutput from "../cnx/TRANSPILE/3-Render/types/IRenderedOutput";
+import type IFileToWrite from "../cnx/types/IFileToWrite";
 import Write from "../cnx/WRITE/1-Write/Write";
 import CaughtError from "../cnx/utils/CaughtError";
 import ProgramChecks from "../cnx/PARSE/4-Resolve/ProgramChecks";
@@ -78,9 +79,23 @@ import IncludeGuards from "../cnx/TRANSPILE/3-Render/headers/IncludeGuards";
  * `headerOutDir`: unset is `outDir`, while `""` is the cwd (#2104).
  */
 type TRunConfig = Required<
-  Omit<ITranspilerConfig, "cppRequired" | "headerOutDir" | "compileCommands">
+  Omit<
+    ITranspilerConfig,
+    | "cppRequired"
+    | "headerOutDir"
+    | "compileCommands"
+    | "projectPlaces"
+    | "entryOutput"
+  >
 > &
-  Pick<ITranspilerConfig, "cppRequired" | "headerOutDir" | "compileCommands">;
+  Pick<
+    ITranspilerConfig,
+    | "cppRequired"
+    | "headerOutDir"
+    | "compileCommands"
+    | "projectPlaces"
+    | "entryOutput"
+  >;
 
 /**
  * Unified transpiler
@@ -89,6 +104,8 @@ class Transpiler {
   private readonly config: TRunConfig;
   private readonly warnings: string[];
   private readonly cacheManager: CacheManager | null;
+  /** The project whose `.cnx` the caches are in; undefined when none is kept */
+  private readonly cacheRoot: string | undefined;
   private readonly preprocessCache: PreprocessCache<IPreprocessCacheEntry> | null;
   /** ADR-015: what each file the build compiles calls, so a warm run reads none */
   private readonly unitCache: PreprocessCache<IUnitCacheEntry> | null;
@@ -171,7 +188,11 @@ class Transpiler {
       input: config.input,
       includeDirs: config.includeDirs ?? [],
       outDir: config.outDir,
+      outDirNamedByUser: config.outDirNamedByUser ?? false,
       headerOutDir: config.headerOutDir,
+      headerOutDirNamedByUser: config.headerOutDirNamedByUser ?? false,
+      projectPlaces: config.projectPlaces,
+      entryOutput: config.entryOutput,
       compileCommands: config.compileCommands,
       defines: config.defines ?? {},
       cppRequired: config.cppRequired,
@@ -191,6 +212,7 @@ class Transpiler {
     // cache it did not already have, and writes none into a project it was
     // merely pointed at (#1719).
     const cacheRoot = this.config.noCache ? undefined : this.anchor.projectRoot;
+    this.cacheRoot = cacheRoot;
     this.cacheManager = cacheRoot ? new CacheManager(cacheRoot, this.fs) : null;
     // #1844: and the preprocessor's runs, so a warm run starts none
     this.preprocessCache = cacheRoot
@@ -329,7 +351,7 @@ class Transpiler {
     // gated on `result.success`.
     const rejected = diagnostics.hasErrors();
     Transpiler._reportWarnings(input.cnxFiles, diagnostics, result);
-    const pendingWrites: IRenderedOutput[] = [];
+    const pendingWrites: IFileToWrite[] = [];
     const sourcesByPath = new Map<string, ISourceParts>();
     const emitted = input.cnxFiles.filter((file) =>
       Transpiler._producesOutput(file),
@@ -380,10 +402,77 @@ class Transpiler {
           new Map(headers.map((header) => [header.path, header.content])),
         ),
       );
-      // 3.1 Write takes what 2.3 rendered, and nothing else (#1991)
-      Write.outputs(this.fs, [...pendingWrites, ...headers]);
+      // 3.1 Write takes what 2.3 rendered, and nothing else (#1991). #2861:
+      // it writes every file or none, so a refused link leaves no .c without
+      // its header (#1233)
+      // #2151: what 1.1 refused of another project's files stops the run,
+      // and the run reports each refused file, as a clean does
+      const refusals = input.cnxFiles
+        .filter((file) => Transpiler._producesOutput(file))
+        .flatMap((file) => {
+          const refused = FileFacts.outputsOf(
+            analysis.discovery,
+            file.path,
+          ).refusals;
+          return [...refused.source, ...refused.header];
+        });
+      if (refusals.length > 0) {
+        result.outputFiles.length = 0;
+        result.errors.push(
+          ...refusals.map((refusal) => Transpiler._pipelineFailure(refusal)),
+        );
+        result.success = false;
+        return;
+      }
+      try {
+        Write.outputs(this.fs, [...pendingWrites, ...headers]);
+      } catch (err) {
+        result.outputFiles.length = 0;
+        throw err;
+      }
       result.outputFiles.push(...headers.map((header) => header.path));
     }
+  }
+
+  /**
+   * #2056: every file a run of this command line writes, in C and in C++, as
+   * 1.1 names it: its tree, and why the run may not replace what is there. A
+   * clean removes these, so it names no file the run does not, and the run
+   * before it may have been in either language.
+   */
+  namedOutputs(): {
+    readonly files: readonly INamedOutput[];
+    readonly errors: readonly ITranspileError[];
+  } {
+    const discovered = Discover.run(
+      { kind: "files" },
+      this.anchor,
+      this.config,
+      this.fs,
+      [],
+      this.workspace,
+    );
+    this.anchor = discovered.anchor;
+    const graph = discovered.graph;
+    const files = new Map<string, INamedOutput>();
+    for (const outputs of [graph.outputs.c, graph.outputs.cpp]) {
+      // A files run generates every cnx file it finds
+      for (const named of outputs.values()) {
+        files.set(named.source, {
+          path: named.source,
+          tree: named.sourceTree,
+          refusals: named.refusals.source,
+          notGenerated: named.notGenerated.source,
+        });
+        files.set(named.header, {
+          path: named.header,
+          tree: named.headerTree,
+          refusals: named.refusals.header,
+          notGenerated: named.notGenerated.header,
+        });
+      }
+    }
+    return { files: [...files.values()], errors: discovered.errors };
   }
 
   /**
@@ -981,14 +1070,19 @@ class Transpiler {
     fileResult: IFileResult,
     result: ITranspilerResult,
     writeOutputToDisk: boolean,
-    pendingWrites: IRenderedOutput[],
+    pendingWrites: IFileToWrite[],
   ): void {
     let outputPath: string | undefined;
     if (writeOutputToDisk && fileResult.success && fileResult.code) {
-      outputPath = FileFacts.outputsOf(discovery, file.path).source;
+      const outputs = FileFacts.outputsOf(discovery, file.path);
+      outputPath = outputs.source;
       // #1233: queued, not written -- the caller flushes only if the whole run
       // succeeds, matching how Stage 6 already gates headers.
-      pendingWrites.push({ path: outputPath, content: fileResult.code });
+      pendingWrites.push({
+        path: outputPath,
+        content: fileResult.code,
+        within: outputs.sourceTree,
+      });
     }
 
     result.files.push({ ...fileResult, outputPath });
@@ -1023,19 +1117,14 @@ class Transpiler {
     discovery: TRunFacts,
     cnxFiles: readonly IPipelineFile[],
     renderedFiles: ReadonlyMap<string, IRenderedFile>,
-  ): IRenderedOutput[] {
+  ): IFileToWrite[] {
     return cnxFiles.flatMap((file) => {
       const content = Transpiler._producesOutput(file)
         ? renderedFiles.get(file.path)?.header
         : undefined;
-      return content
-        ? [
-            {
-              path: FileFacts.outputsOf(discovery, file.path).header,
-              content,
-            },
-          ]
-        : [];
+      if (!content) return [];
+      const outputs = FileFacts.outputsOf(discovery, file.path);
+      return [{ path: outputs.header, content, within: outputs.headerTree }];
     });
   }
 
@@ -1058,10 +1147,22 @@ class Transpiler {
     if (this.cacheManager) {
       this.cacheManager.flush();
     }
-    const writer = Write.cacheWriter(this.fs);
-    this.preprocessCache?.flush(writer);
-    this.unitCache?.flush(writer);
+    if (this.cacheRoot !== undefined) {
+      const writer = Write.cacheWriter(this.fs, this.cacheRoot);
+      this.preprocessCache?.flush(writer);
+      this.unitCache?.flush(writer);
+    }
     return result;
+  }
+
+  /** An error of the run as a whole, which names no position in a source */
+  private static _pipelineFailure(message: string): ITranspileError {
+    return {
+      line: 1,
+      column: 0,
+      message: `Pipeline failed: ${message}`,
+      severity: "error",
+    };
   }
 
   /**
@@ -1071,16 +1172,11 @@ class Transpiler {
     result: ITranspilerResult,
     err: unknown,
   ): ITranspilerResult {
-    result.errors.push({
-      line: 1,
-      column: 0,
-      // Issue #1319: the message, not the Error. `${err}` stringifies to
-      // "Error: <message>", so a diagnostic surfaced here read
-      // "Pipeline failed: Error: E0507: ..." with a doubled prefix the sibling
-      // "Code generation failed" wrapper does not have.
-      message: `Pipeline failed: ${CaughtError.messageOf(err)}`,
-      severity: "error",
-    });
+    // Issue #1319: the message, not the Error. `${err}` stringifies to
+    // "Error: <message>", so a diagnostic surfaced here read
+    // "Pipeline failed: Error: E0507: ..." with a doubled prefix the sibling
+    // "Code generation failed" wrapper does not have.
+    result.errors.push(Transpiler._pipelineFailure(CaughtError.messageOf(err)));
     result.success = false;
     result.warnings = [...result.warnings, ...this.warnings];
     return result;

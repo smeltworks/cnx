@@ -3,20 +3,12 @@
  * Executes the transpiler with the given configuration
  */
 
-import { basename, dirname, resolve } from "node:path";
-import Transpiler from "./Transpiler";
+import { basename, resolve } from "node:path";
 import ICliConfig from "./types/ICliConfig";
 import ResultPrinter from "./ResultPrinter";
+import RunPipeline from "./RunPipeline";
 import ITranspilerResult from "./types/ITranspilerResult";
 import InputExpansion from "../cnx/PARSE/1-Discover/InputExpansion";
-import NodeFileSystem from "../cnx/PARSE/1-Discover/NodeFileSystem";
-import Write from "../cnx/WRITE/1-Write/Write";
-
-/** Result of determining output path */
-interface IOutputPathResult {
-  outDir: string;
-  explicitOutputFile: string | null;
-}
 
 /**
  * Execute the transpiler
@@ -29,28 +21,11 @@ class Runner {
    */
   static async execute(config: ICliConfig): Promise<number> {
     const resolvedInput = resolve(config.input);
-    const { outDir, explicitOutputFile } = this._determineOutputPath(
-      config,
-      resolvedInput,
-    );
-
-    const pipeline = new Transpiler(
-      {
-        input: resolvedInput,
-        includeDirs: config.includeDirs,
-        outDir,
-        headerOutDir: config.headerOutDir,
-        defines: config.defines,
-        cppRequired: config.cppRequired,
-        noCache: config.noCache,
-        parseOnly: config.parseOnly,
-        target: config.target,
-        compileCommands: config.compileCommands,
-        pioEnv: config.pioEnv,
-        debugMode: config.debugMode,
-      },
-      NodeFileSystem.instance,
-    );
+    const pipeline = RunPipeline.of(config);
+    if (typeof pipeline === "string") {
+      console.error(`Error: ${pipeline}`);
+      return 1;
+    }
 
     if (InputExpansion.isCppEntryPoint(resolvedInput)) {
       console.log(`Scanning ${basename(resolvedInput)} for cnx includes...`);
@@ -62,66 +37,8 @@ class Runner {
       this._printCppEntryPointResult(result, resolvedInput);
     }
 
-    this._renameOutputIfNeeded(result, explicitOutputFile);
-
     ResultPrinter.print(result);
     return result.success ? 0 : 1;
-  }
-
-  /**
-   * Determine output directory and explicit filename from config.
-   */
-  private static _determineOutputPath(
-    config: ICliConfig,
-    resolvedInput: string,
-  ): IOutputPathResult {
-    if (!config.outputPath) {
-      return { outDir: dirname(resolvedInput), explicitOutputFile: null };
-    }
-
-    const isExplicitFile =
-      /\.(c|cpp)$/.test(config.outputPath) && !config.outputPath.endsWith("/");
-
-    // Directory path
-    if (
-      NodeFileSystem.instance.isDirectory(config.outputPath) ||
-      config.outputPath.endsWith("/")
-    ) {
-      return { outDir: config.outputPath, explicitOutputFile: null };
-    }
-
-    // Explicit output file
-    if (isExplicitFile) {
-      return {
-        outDir: dirname(config.outputPath),
-        explicitOutputFile: resolve(config.outputPath),
-      };
-    }
-
-    // Default: treat as directory
-    return { outDir: config.outputPath, explicitOutputFile: null };
-  }
-
-  /**
-   * Rename output file if explicit filename was specified.
-   */
-  private static _renameOutputIfNeeded(
-    result: ITranspilerResult,
-    explicitOutputFile: string | null,
-  ): void {
-    if (
-      !explicitOutputFile ||
-      !result.success ||
-      result.outputFiles.length === 0
-    ) {
-      return;
-    }
-
-    const generatedFile = result.outputFiles[0];
-    if (generatedFile !== explicitOutputFile) {
-      Write.move(NodeFileSystem.instance, generatedFile, explicitOutputFile);
-      result.outputFiles[0] = explicitOutputFile;
-    }
   }
 
   /**

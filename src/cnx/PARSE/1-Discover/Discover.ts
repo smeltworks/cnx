@@ -1,3 +1,4 @@
+import GeneratedBanner from "../../utils/GeneratedBanner";
 import { basename, dirname, join, resolve } from "node:path";
 
 import Installation from "./Installation";
@@ -368,6 +369,15 @@ class Discover {
       headerPathFor: (cnxPath: string) =>
         paths.headerPathFor(cnxPath, headerExtension),
     });
+    // #2151: a run that writes nothing spells from the directory of the
+    // `.cnx` (#2272), and the one header with a written place is another
+    // project's. Without it that header was named from the other project's
+    // header root, which a quoted include does not search.
+    const unwrittenIn = (directory: string) => ({
+      directory,
+      headerPathFor: (cnxPath: string) =>
+        paths.otherProjectHeaderPathFor(cnxPath, headerExtension),
+    });
     for (const [path, { resolved, quotedIncludeDirectory }] of this
       .resolvedIncludes) {
       const output = outputs.get(path);
@@ -380,7 +390,9 @@ class Discover {
         resolved,
         headerExtension,
         headerIncludePathFor,
-        output === undefined ? null : writtenIn(dirname(output.header)),
+        output === undefined
+          ? unwrittenIn(quotedIncludeDirectory)
+          : writtenIn(dirname(output.header)),
       );
       const sourceSpelling =
         output === undefined
@@ -539,6 +551,7 @@ class Discover {
       anchor: {
         directory: this.anchor.directory,
         projectRoot: this.anchor.projectRoot,
+        otherProjectPaths: this._otherProjectPaths(files.cnxFiles),
         defines: this.anchor.defines,
         // ADR-049's build-system rung, from the text discovery read. The
         // build machine's environment too: PlatformIO appends its
@@ -652,6 +665,46 @@ class Discover {
     );
   }
 
+  /**
+   * #2151: why the run may not write `output`, generated from `cnxPath`. A
+   * place the run does not name, in another project or beside a source in no
+   * project, is not the run's to change beyond the build artifacts there.
+   */
+  private _refusalOf(
+    cnxPath: string,
+    output: string,
+    notGenerated: boolean,
+  ): string[] {
+    const paths = this.anchor.pathResolver;
+    if (!paths.writesElsewhere(cnxPath, output)) return [];
+    if (!paths.placedInOwnProject(cnxPath, output)) {
+      return [
+        CodedErrorText.of(
+          "E0986",
+          `'${output}' is left as it is: the config of the project that holds '${cnxPath}' names a directory outside that project`,
+        ),
+      ];
+    }
+    return notGenerated
+      ? [
+          CodedErrorText.of(
+            "E0985",
+            `'${output}' is left as it is: it is outside this run's project, and the file that is there does not say that cnx generated it`,
+          ),
+        ]
+      : [];
+  }
+
+  /**
+   * Whether a file is at `output` that does not say cnx generated it. The one
+   * reading of it: E0985 and a clean both go by this answer.
+   */
+  private _notGenerated(output: string): boolean {
+    if (!this.fs.exists(output) || !this.fs.isFile(output)) return false;
+    const text = this._textOf(output);
+    return text === null || !GeneratedBanner.marker().test(text);
+  }
+
   private _textOf(path: string): string | null {
     try {
       return this.fs.readFile(path);
@@ -674,6 +727,22 @@ class Discover {
   }
 
   /**
+   * #2151: the path each cnx file of another project has within that
+   * project, by the file's resolved path. A file in no project is not here.
+   */
+  private _otherProjectPaths(
+    files: readonly IPipelineFile[],
+  ): ReadonlyMap<string, string> {
+    const paths = this.anchor.pathResolver;
+    const found = new Map<string, string>();
+    for (const file of files) {
+      const path = paths.pathInOwnProject(file.path);
+      if (path !== null) found.set(resolve(file.path), path);
+    }
+    return found;
+  }
+
+  /**
    * #1991: where each file's output goes in a run of one mode (#1713). A
    * source run's file is named by its basename, as a files run names a file
    * outside every input directory.
@@ -689,6 +758,11 @@ class Discover {
       files.map((file): [string, IOutputPaths] => {
         const source = paths.getOutputPath(file, extensions.source);
         const header = paths.getHeaderOutputPath(file, extensions.header);
+        // A source run writes nothing, so it reads no file at these paths
+        const notGenerated = {
+          source: writeOutputToDisk && this._notGenerated(source),
+          header: writeOutputToDisk && this._notGenerated(header),
+        };
         return [
           file.path,
           {
@@ -702,6 +776,17 @@ class Discover {
                 ),
             source,
             header,
+            sourceTree: paths.sourceTree(file.path, source),
+            headerTree: paths.headerTree(file.path, header),
+            refusals: {
+              source: writeOutputToDisk
+                ? this._refusalOf(file.path, source, notGenerated.source)
+                : [],
+              header: writeOutputToDisk
+                ? this._refusalOf(file.path, header, notGenerated.header)
+                : [],
+            },
+            notGenerated,
           },
         ];
       }),
@@ -1007,6 +1092,17 @@ class Discover {
       );
       readByPath.set(cnxPath, { ...read, cnxDecisions: resolver.cnxDecisions });
     }
+
+    // #2151: the whole cnx include graph says where the run enters each other
+    // project, which places that project's files
+    this.anchor.pathResolver.enter(
+      new Map(
+        [...includesByPath].map(([path, included]): [string, string[]] => [
+          path,
+          included.map((file) => file.path),
+        ]),
+      ),
+    );
 
     // Issue #580: Sort files topologically for correct cross-file const inference
     const sortedCnxFiles = this._sortFilesByDependency(depGraph, fileByPath);

@@ -11,6 +11,11 @@ interface ICliConfig {
   input: string;
   /** Output path (file or directory) */
   outputPath: string;
+  /**
+   * #2861: the run's arguments named `outputPath`. Not true when the config
+   * file did, or nothing did.
+   */
+  outputNamedByUser?: boolean;
   /** Additional include directories */
   includeDirs: string[];
   /** Preprocessor defines */
@@ -28,6 +33,8 @@ interface ICliConfig {
   parseOnly: boolean;
   /** Separate output directory for headers */
   headerOutDir?: string;
+  /** #2861: as `outputNamedByUser`, of `headerOutDir` */
+  headerOutNamedByUser?: boolean;
   /** ADR-010: the compile database the config file names */
   compileCommands?: IConfiguredDatabase;
   /** The program's target, when its source names none (ADR-049) */
